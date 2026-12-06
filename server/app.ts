@@ -1,0 +1,4457 @@
+import dotenv from 'dotenv';
+
+dotenv.config({ path: ['.env.development.local', '.env'] });
+
+import cookieParser from 'cookie-parser';
+import express, { type Express, type NextFunction, type Request, type Response } from 'express';
+import fs from 'fs';
+import multer from 'multer';
+import path from 'path';
+import QRCode from 'qrcode';
+import type {
+  AccessMode,
+  CalendarContentBlock,
+  CalendarSettings,
+  CalendarThemeConfig,
+  ContributionSettings,
+  DayStatus,
+  ExperienceType,
+  GlobalAppearanceConfig,
+  GlobalThemeId,
+  MediaAttachmentItem,
+  MemoryWallLayout,
+  PdfBookExportOptions,
+  PublicCalendarDay,
+  PublicCalendarResponse,
+  ResourceType,
+  ScrapbookSettings,
+  TemplateCategory,
+  ThemeId,
+  UserProfile,
+} from '../src/types/calendar.ts';
+import {
+  ALLOWED_UPLOAD_EXTENSIONS,
+  ALLOWED_UPLOAD_MIME_SET,
+  getContentTypeFromPath,
+} from './images.ts';
+import {
+  MAX_AUDIO_BYTES,
+  MAX_VIDEO_BYTES,
+  detectAudioOrVideoSignature,
+} from './media.ts';
+import { checkPostgresHealthStatus, ensureSupabaseSchemaMigrated } from './migrate.ts';
+import { generateAiMemoryAssist, isAiStudioConfigured } from './ai.ts';
+import { generateMemoryBookPdf, type PdfBookPageEntry } from './pdfExport.ts';
+import { platformStore } from './platformStore.ts';
+import {
+  checkRateLimit,
+  signToken,
+  verifyBackgroundMediaSignature,
+  verifyMediaSignature,
+  verifyMediaVariantSignature,
+  verifyMemoryWallBgMediaSignature,
+  verifyMemoryWallEntryMediaSignature,
+  verifyToken,
+  verifyVolumeObjectSignature,
+  type BackgroundMediaVariant,
+  type TokenPayload,
+} from './security.ts';
+import { isSupabaseBackendConfigured, repository, resolveSafeUploadPath } from './store.ts';
+import { resolveSafeVolumeStoragePath } from './s3Storage.ts';
+import { getTodayInTimezone, isDateUnlocked, isTodayInTimezone } from './timezone.ts';
+import { buildDefaultThemeConfig } from '../src/lib/themes.ts';
+import {
+  cleanEnv,
+  isSupabaseApiConfigured,
+  resolveRuntimeStorageMode,
+  resolveSupabaseAnonKey,
+  resolveSupabaseUrl,
+} from './env.ts';
+
+interface AuthenticatedRequest extends Request {
+  authUser?: UserProfile;
+}
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 20 * 1024 * 1024, // 20 MB
+    files: 1,
+  },
+  fileFilter: (_req, file, cb) => {
+    const mime = (file.mimetype || '').toLowerCase();
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    const isAllowedMime = ALLOWED_UPLOAD_MIME_SET.has(mime);
+    const isOctetWithAllowedExt =
+      (!mime || mime === 'application/octet-stream') && ALLOWED_UPLOAD_EXTENSIONS.has(ext);
+    if (!isAllowedMime && !isOctetWithAllowedExt) {
+      cb(
+        new Error(
+          'Unsupported file format. Supported formats: JPG, PNG, WEBP, HEIC, HEIF, AVIF, GIF, BMP, TIFF.'
+        )
+      );
+      return;
+    }
+    cb(null, true);
+  },
+});
+
+const mediaUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: MAX_VIDEO_BYTES, // 50 MB max
+    files: 1,
+  },
+});
+
+function handleUploadError(uploadErr: unknown, res: Response): void {
+  if (uploadErr instanceof multer.MulterError && uploadErr.code === 'LIMIT_FILE_SIZE') {
+    res.status(413).json({ error: 'File size exceeds the maximum upload limit.' });
+    return;
+  }
+  const msg = uploadErr instanceof Error ? uploadErr.message : 'Invalid file upload.';
+  res.status(400).json({ error: msg });
+}
+
+const AUTH_COOKIE_NAME = 'lm_admin_session';
+const FAMILY_COOKIE_NAME = 'lm_family_session';
+
+const MAX_PASSWORD_LENGTH = 512;
+
+function safeErrorMessage(err: unknown, fallback = 'Unable to complete request.'): string {
+  const raw = err instanceof Error ? err.message : String(err || '');
+  const lower = raw.toLowerCase();
+  if (
+    !raw.trim() ||
+    lower.includes('postgresql://') ||
+    lower.includes('postgres://') ||
+    lower.includes('econnrefused') ||
+    lower.includes('enotfound') ||
+    lower.includes('getaddrinfo') ||
+    lower.includes('relation "') ||
+    lower.includes('column "') ||
+    lower.includes('syntax error at') ||
+    lower.includes('password authentication failed')
+  ) {
+    return fallback;
+  }
+  return raw;
+}
+
+const MAX_PASSWORD_LENGTH = 512;
+
+function safeErrorMessage(err: unknown, fallback = 'Unable to complete request.'): string {
+  const raw = err instanceof Error ? err.message : String(err || '');
+  const lower = raw.toLowerCase();
+  if (
+    !raw.trim() ||
+    lower.includes('postgresql://') ||
+    lower.includes('postgres://') ||
+    lower.includes('econnrefused') ||
+    lower.includes('enotfound') ||
+    lower.includes('getaddrinfo') ||
+    lower.includes('relation "') ||
+    lower.includes('column "') ||
+    lower.includes('syntax error at') ||
+    lower.includes('password authentication failed')
+  ) {
+    return fallback;
+  }
+  return raw;
+}
+
+function getClientIp(req: Request): string {
+  const fwd = req.headers['x-forwarded-for'];
+  if (typeof fwd === 'string' && fwd.trim()) {
+    return fwd.split(',')[0].trim();
+  }
+  return req.ip || 'unknown';
+}
+
+function isHttpsRequest(req: Request): boolean {
+  const xfProto = req.headers['x-forwarded-proto'];
+  const protoStr = Array.isArray(xfProto) ? xfProto[0] : xfProto;
+  if (req.secure || (protoStr && protoStr.split(',')[0].trim().toLowerCase() === 'https')) {
+    return true;
+  }
+  const origin = req.headers.origin;
+  if (typeof origin === 'string' && origin.startsWith('https://')) {
+    return true;
+  }
+  if (cleanEnv(process.env.APP_URL).startsWith('https://')) {
+    return true;
+  }
+  return false;
+}
+
+function cookieOptions(req: Request, maxAgeMs: number) {
+  const isHttps = isHttpsRequest(req);
+  return {
+    httpOnly: true,
+    secure: isHttps,
+    sameSite: (isHttps ? 'none' : 'lax') as 'none' | 'lax',
+    partitioned: isHttps,
+    maxAge: maxAgeMs,
+    path: '/',
+  };
+}
+
+function clearCookieHelper(req: Request, res: Response, name: string): void {
+  const isHttps = isHttpsRequest(req);
+  res.clearCookie(name, {
+    httpOnly: true,
+    secure: isHttps,
+    sameSite: isHttps ? 'none' : 'lax',
+    partitioned: isHttps,
+    path: '/',
+  });
+}
+
+function extractAuthTokenCandidates(req: Request): {
+  tokens: string[];
+  hasAuthCookie: boolean;
+} {
+  const tokens: string[] = [];
+  const header = req.headers.authorization;
+  if (header && header.startsWith('Bearer ')) {
+    const bearer = header.slice(7).trim();
+    if (bearer) tokens.push(bearer);
+  }
+  const cookies = (req as Request & { cookies?: Record<string, string> }).cookies;
+  const cookieToken = cookies?.[AUTH_COOKIE_NAME]?.trim() || '';
+  if (cookieToken && !tokens.includes(cookieToken)) {
+    tokens.push(cookieToken);
+  }
+  return { tokens, hasAuthCookie: Boolean(cookieToken) };
+}
+
+function extractFamilyToken(req: Request): string | null {
+  const headerToken = req.headers['x-family-token'];
+  if (typeof headerToken === 'string' && headerToken.trim()) {
+    return headerToken.trim();
+  }
+  const cookies = (req as Request & { cookies?: Record<string, string> }).cookies;
+  if (cookies && cookies[FAMILY_COOKIE_NAME]) {
+    return cookies[FAMILY_COOKIE_NAME];
+  }
+  return null;
+}
+
+function getRequestedCalendarId(req: Request): string | undefined {
+  const fromQuery = typeof req.query.calendarId === 'string' ? req.query.calendarId.trim() : '';
+  if (fromQuery) return fromQuery;
+  const fromHeader = req.headers['x-calendar-id'];
+  if (typeof fromHeader === 'string' && fromHeader.trim()) return fromHeader.trim();
+  const bodyCalId =
+    req.body && typeof (req.body as { calendarId?: unknown }).calendarId === 'string'
+      ? ((req.body as { calendarId?: string }).calendarId || '').trim()
+      : '';
+  return bodyCalId || undefined;
+}
+
+function getRequestedMemoryWallId(req: Request): string | undefined {
+  const fromQuery =
+    typeof req.query.memoryWallId === 'string' ? req.query.memoryWallId.trim() : '';
+  if (fromQuery) return fromQuery;
+  const fromHeader = req.headers['x-memory-wall-id'];
+  if (typeof fromHeader === 'string' && fromHeader.trim()) return fromHeader.trim();
+  const bodyWallId =
+    req.body && typeof (req.body as { memoryWallId?: unknown }).memoryWallId === 'string'
+      ? ((req.body as { memoryWallId?: string }).memoryWallId || '').trim()
+      : '';
+  return bodyWallId || undefined;
+}
+
+function getRequestedExperienceId(req: Request): string | undefined {
+  const fromQuery =
+    typeof req.query.experienceId === 'string' ? req.query.experienceId.trim() : '';
+  if (fromQuery) return fromQuery;
+  const fromHeader = req.headers['x-experience-id'];
+  if (typeof fromHeader === 'string' && fromHeader.trim()) return fromHeader.trim();
+  const bodyExpId =
+    req.body && typeof (req.body as { experienceId?: unknown }).experienceId === 'string'
+      ? ((req.body as { experienceId?: string }).experienceId || '').trim()
+      : '';
+  return bodyExpId || undefined;
+}
+
+async function resolveAuthenticatedUser(req: Request): Promise<UserProfile | null> {
+  const { tokens } = extractAuthTokenCandidates(req);
+  if (tokens.length === 0) return null;
+
+  let lastDbError: Error | null = null;
+
+  for (const token of tokens) {
+    const localPayload = verifyToken(token);
+    if (
+      localPayload &&
+      ['admin', 'parent', 'editor', 'family_member'].includes(localPayload.role)
+    ) {
+      try {
+        const stillValid = await repository.isSessionTokenValid(localPayload.sub, localPayload);
+        if (!stillValid) continue;
+        const profile = await repository.getUserProfile(localPayload.sub);
+        if (profile) return profile;
+      } catch (err) {
+        lastDbError = err as Error;
+      }
+      continue;
+    }
+
+    if (isSupabaseBackendConfigured()) {
+      try {
+        const sbUser = await repository.verifySupabaseUserToken(token);
+        if (sbUser) return sbUser;
+      } catch (err) {
+        lastDbError = err as Error;
+      }
+    }
+  }
+
+  if (lastDbError) {
+    throw lastDbError;
+  }
+
+  return null;
+}
+
+async function resolveValidFamilySession(
+  req: Request,
+  res: Response,
+  resourceId: string,
+  resourceType: ResourceType = 'calendar'
+): Promise<{ valid: boolean; reason?: string; payload?: TokenPayload }> {
+  const rawToken = extractFamilyToken(req);
+  if (!rawToken) return { valid: false };
+
+  const payload = verifyToken(rawToken);
+  if (!payload || (payload.role !== 'family' && payload.role !== 'family_member')) {
+    clearCookieHelper(req, res, FAMILY_COOKIE_NAME);
+    return { valid: false, reason: 'invalid' };
+  }
+
+  // Enforce strict per-resource scope: an invitation or passphrase token only unlocks its own resource
+  if (resourceType === 'experience') {
+    if (!payload.experienceId || payload.experienceId !== resourceId) {
+      return { valid: false, reason: 'invalid_resource' };
+    }
+  } else if (resourceType === 'memory_wall') {
+    if (!payload.memoryWallId || payload.memoryWallId !== resourceId) {
+      return { valid: false, reason: 'invalid_resource' };
+    }
+  } else {
+    if ((payload.memoryWallId || payload.experienceId) && !payload.calendarId) {
+      return { valid: false, reason: 'invalid_calendar' };
+    }
+    if (!payload.calendarId || payload.calendarId !== resourceId) {
+      return { valid: false, reason: 'invalid_calendar' };
+    }
+    if (payload.sub === 'family-passphrase') {
+      try {
+        const calSettings = await repository.getCalendarSettings(resourceId);
+        if (calSettings.access_mode !== 'password') {
+          clearCookieHelper(req, res, FAMILY_COOKIE_NAME);
+          return { valid: false, reason: 'revoked' };
+        }
+      } catch {
+        clearCookieHelper(req, res, FAMILY_COOKIE_NAME);
+        return { valid: false, reason: 'invalid_calendar' };
+      }
+    }
+  }
+
+  // Verify live revocation & expiration in DB on every request
+  if (payload.invitationId || payload.memberId) {
+    const stillActive = await repository.verifyActiveInviteSession(
+      resourceId,
+      payload.invitationId,
+      payload.memberId,
+      resourceType
+    );
+    if (!stillActive) {
+      clearCookieHelper(req, res, FAMILY_COOKIE_NAME);
+      return { valid: false, reason: 'revoked' };
+    }
+  }
+
+  return { valid: true, payload };
+}
+
+async function requireAuthenticated(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const user = await resolveAuthenticatedUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required. Please sign in.' });
+      return;
+    }
+    req.authUser = user;
+    next();
+  } catch {
+    res.status(401).json({ error: 'Authentication verification failed.' });
+  }
+}
+
+async function requireStudioRead(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  let user: UserProfile | null = null;
+  try {
+    user = await resolveAuthenticatedUser(req);
+  } catch {
+    res.status(401).json({ error: 'Authentication verification failed.' });
+    return;
+  }
+  if (!user) {
+    res.status(401).json({ error: 'Unauthorized. Please sign in.' });
+    return;
+  }
+
+  try {
+    const calendarId = getRequestedCalendarId(req);
+    if (calendarId) {
+      const canAccess = await repository.canEditCalendarContent(calendarId, user);
+      if (!canAccess) {
+        res.status(403).json({ error: 'Forbidden: you do not have edit access to this calendar studio.' });
+        return;
+      }
+    }
+    req.authUser = user;
+    next();
+  } catch (err) {
+    const msg = (err as Error).message || '';
+    if (msg === 'Calendar not found.') {
+      res.status(404).json({ error: msg });
+      return;
+    }
+    res.status(500).json({ error: 'Unable to verify calendar workspace access.' });
+  }
+}
+
+async function requireAdminOnly(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  let user: UserProfile | null = null;
+  try {
+    user = await resolveAuthenticatedUser(req);
+  } catch {
+    res.status(401).json({ error: 'Authentication verification failed.' });
+    return;
+  }
+  if (!user) {
+    res.status(401).json({ error: 'Unauthorized. Please sign in.' });
+    return;
+  }
+
+  try {
+    const experienceId = getRequestedExperienceId(req);
+    if (experienceId && req.path.includes('/invitations')) {
+      const isExpOwner = await platformStore.isExperienceOwner(experienceId, user);
+      if (!isExpOwner) {
+        res.status(403).json({
+          error: 'Forbidden: only Experience owners or administrators can manage invitations.',
+        });
+        return;
+      }
+      req.authUser = user;
+      next();
+      return;
+    }
+
+    const memoryWallId = getRequestedMemoryWallId(req);
+    if (memoryWallId && req.path.includes('/invitations')) {
+      const isWallOwner = await repository.isMemoryWallOwner(memoryWallId, user);
+      if (!isWallOwner) {
+        res.status(403).json({
+          error: 'Forbidden: only Memory Wall owners or administrators can manage invitations.',
+        });
+        return;
+      }
+      req.authUser = user;
+      next();
+      return;
+    }
+
+    const requestedCalId = getRequestedCalendarId(req);
+    const calId = await repository.resolveAccessibleCalendarIdForUser(user, requestedCalId);
+    if (!calId) {
+      res.status(404).json({ error: 'Calendar not found.' });
+      return;
+    }
+
+    const isOwner = await repository.isCalendarOwner(calId, user);
+    if (!isOwner) {
+      res.status(403).json({
+        error: 'Forbidden: only calendar owners or administrators can perform this action.',
+      });
+      return;
+    }
+    req.authUser = user;
+    next();
+  } catch (err) {
+    const msg = (err as Error).message || '';
+    if (msg === 'Calendar not found.' || msg === 'Memory Wall not found.') {
+      res.status(404).json({ error: msg });
+      return;
+    }
+    res.status(500).json({ error: 'Unable to verify ownership permissions.' });
+  }
+}
+
+async function requireContentEditor(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  let user: UserProfile | null = null;
+  try {
+    user = await resolveAuthenticatedUser(req);
+  } catch {
+    res.status(401).json({ error: 'Authentication verification failed.' });
+    return;
+  }
+  if (!user) {
+    res.status(401).json({ error: 'Unauthorized. Please sign in.' });
+    return;
+  }
+
+  try {
+    const calId = await repository.resolveAccessibleCalendarIdForUser(
+      user,
+      getRequestedCalendarId(req)
+    );
+    if (!calId) {
+      res.status(404).json({ error: 'Calendar not found.' });
+      return;
+    }
+    const settings = await repository.getCalendarSettings(calId);
+    const allowed = await repository.canEditCalendarContent(settings.id, user);
+    if (!allowed) {
+      res.status(403).json({ error: 'Forbidden: you do not have edit access to this calendar.' });
+      return;
+    }
+    req.authUser = user;
+    next();
+  } catch (err) {
+    const msg = (err as Error).message || '';
+    if (msg === 'Calendar not found.') {
+      res.status(404).json({ error: msg });
+      return;
+    }
+    res.status(500).json({ error: 'Unable to verify calendar edit access.' });
+  }
+}
+
+async function requireThemeCustomizer(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  let user: UserProfile | null = null;
+  try {
+    user = await resolveAuthenticatedUser(req);
+  } catch {
+    res.status(401).json({ error: 'Authentication verification failed.' });
+    return;
+  }
+  if (!user) {
+    res.status(401).json({ error: 'Unauthorized. Please sign in.' });
+    return;
+  }
+
+  try {
+    const calId = await repository.resolveAccessibleCalendarIdForUser(
+      user,
+      getRequestedCalendarId(req)
+    );
+    if (!calId) {
+      res.status(404).json({ error: 'Calendar not found.' });
+      return;
+    }
+    const settings = await repository.getCalendarSettings(calId);
+    const allowed = await repository.canCustomizeCalendar(settings.id, user);
+    if (!allowed) {
+      res.status(403).json({
+        error: 'Forbidden: you do not have permission to customize this calendar theme.',
+      });
+      return;
+    }
+    req.authUser = user;
+    next();
+  } catch (err) {
+    const msg = (err as Error).message || '';
+    if (msg === 'Calendar not found.') {
+      res.status(404).json({ error: msg });
+      return;
+    }
+    res.status(500).json({ error: 'Unable to verify theme customization access.' });
+  }
+}
+
+async function requirePlatformAdmin(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const user = await resolveAuthenticatedUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required. Please sign in.' });
+      return;
+    }
+    if (user.role !== 'admin') {
+      res.status(403).json({
+        error: 'Forbidden: only authorized platform administrators can manage Global Appearance & Brand Studio.',
+      });
+      return;
+    }
+    req.authUser = user;
+    next();
+  } catch {
+    res.status(401).json({ error: 'Authentication verification failed.' });
+  }
+}
+
+let migrationOncePromise: Promise<void> | null = null;
+function runMigrationOnce(): Promise<void> {
+  if (!migrationOncePromise) {
+    if (cleanEnv(process.env.AUTO_MIGRATE_ON_BOOT) === 'true') {
+      migrationOncePromise = ensureSupabaseSchemaMigrated().catch((err) => {
+        console.warn('Opt-in startup schema check failed:', (err as Error).message);
+      });
+    } else {
+      migrationOncePromise = Promise.resolve();
+    }
+  }
+  return migrationOncePromise;
+}
+
+export async function createApiApp(): Promise<Express> {
+  if (process.env.NODE_ENV === 'production' && resolveRuntimeStorageMode() === 'local') {
+    console.warn(
+      '[storage] Running in production with ephemeral local storage. Configure S3-compatible object storage (S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY) or attach a Railway Persistent Volume (RAILWAY_VOLUME_MOUNT_PATH).'
+    );
+  }
+  if (cleanEnv(process.env.AUTO_MIGRATE_ON_BOOT) === 'true') {
+    void runMigrationOnce().catch((err) => {
+      console.warn('Background schema migration skipped:', (err as Error).message);
+    });
+  }
+
+  const app = express();
+  app.set('trust proxy', 1);
+
+  app.use((_req, res, next) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    next();
+  });
+
+  app.use(cookieParser());
+  app.use(express.json({ limit: '1mb' }));
+
+  // CSRF defense on mutating API routes
+  app.use('/api', (req, res, next) => {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+      const hasCustomHeader = req.headers['x-requested-with'] === 'XMLHttpRequest';
+      const rawOrigin = req.headers.origin;
+      const rawHost = (req.headers['x-forwarded-host'] || req.headers.host || '') as string;
+      const expectedHost = rawHost.split(',')[0].trim().toLowerCase();
+      let originMatchesHost = false;
+      if (typeof rawOrigin === 'string' && expectedHost) {
+        try {
+          originMatchesHost = new URL(rawOrigin).host.toLowerCase() === expectedHost;
+        } catch {
+          originMatchesHost = false;
+        }
+      }
+      if (!hasCustomHeader && !originMatchesHost) {
+        res.status(403).json({ error: 'Forbidden: missing request verification header.' });
+        return;
+      }
+    }
+    next();
+  });
+
+  // ---------------------------------------------------------------------------
+  // Health Check & Runtime Public Supabase Config (Instant response)
+  // ---------------------------------------------------------------------------
+  app.get('/api/health', async (_req, res) => {
+    const pgHealth = await checkPostgresHealthStatus();
+    const healthy = !pgHealth.dbConfigured || pgHealth.dbConnected === true;
+    const dbBackend = isSupabaseApiConfigured()
+      ? 'supabase'
+      : pgHealth.dbConfigured
+        ? 'railway-postgres'
+        : 'local';
+    res.status(healthy ? 200 : 503).json({
+      ok: healthy,
+      storage: resolveRuntimeStorageMode(),
+      dbBackend,
+      dbConfigured: pgHealth.dbConfigured,
+      dbConnected: pgHealth.dbConnected,
+      schemaReady: pgHealth.schemaReady,
+      migrationsTracked: pgHealth.migrationsTracked,
+      ...(pgHealth.error ? { dbError: 'Database health probe failed' } : {}),
+      serverTime: new Date().toISOString(),
+    });
+  });
+
+  app.get('/api/config/public', (_req, res) => {
+    const supabaseUrl = resolveSupabaseUrl();
+    const supabaseAnonKey = resolveSupabaseAnonKey();
+    res.json({ supabaseUrl, supabaseAnonKey });
+  });
+
+  // Enforce strict no-cache privacy headers and wait for migration check if still in progress
+  app.use('/api', (req, res, next) => {
+    if (req.path !== '/health' && req.path !== '/config/public') {
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Vary', 'Cookie, Authorization');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
+    runMigrationOnce()
+      .then(() => next())
+      .catch(() => next());
+  });
+
+  // ---------------------------------------------------------------------------
+  // Authentication & Registration Routes
+  // ---------------------------------------------------------------------------
+  app.get('/api/auth/status', async (req, res) => {
+    try {
+      const { hasAuthCookie } = extractAuthTokenCandidates(req);
+      let authError: string | undefined;
+      let user: UserProfile | null = null;
+
+      const state = await repository.getAdminAuthState();
+
+      try {
+        user = await resolveAuthenticatedUser(req);
+      } catch (err) {
+        authError = (err as Error).message || 'Failed to verify session against user profiles.';
+      }
+
+      const requestedCalId = getRequestedCalendarId(req);
+      let hasFamilyAccess = false;
+      if (user) {
+        if (user.role === 'admin' || user.role === 'parent') {
+          hasFamilyAccess = true;
+        } else if (requestedCalId) {
+          try {
+            hasFamilyAccess =
+              (await repository.canEditCalendarContent(requestedCalId, user)) ||
+              (await repository.hasActiveMemberAccess(requestedCalId, user.id));
+          } catch {
+            hasFamilyAccess = false;
+          }
+        } else {
+          const userCals = await repository.listUserCalendars(user);
+          hasFamilyAccess = userCals.length > 0;
+        }
+      }
+      if (!hasFamilyAccess) {
+        const rawFamToken = extractFamilyToken(req);
+        const parsedFam = rawFamToken ? verifyToken(rawFamToken) : null;
+        const scopedCalId = requestedCalId || parsedFam?.calendarId;
+        if (scopedCalId) {
+          const fam = await resolveValidFamilySession(req, res, scopedCalId);
+          hasFamilyAccess = fam.valid;
+        }
+      }
+
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.json({
+        authenticated: Boolean(user),
+        hasAuthCookie,
+        hasFamilyAccess,
+        needsSetup: state.needsSetup,
+        supabaseConfigured: state.supabaseConfigured,
+        user,
+        ...(authError ? { authError } : {}),
+      });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/auth/session', async (req, res) => {
+    try {
+      const { accessToken, rememberMe } = (req.body || {}) as {
+        accessToken?: string;
+        rememberMe?: boolean;
+      };
+      const bearerHeader = req.headers.authorization;
+      const bearerToken =
+        bearerHeader && bearerHeader.startsWith('Bearer ')
+          ? bearerHeader.slice(7).trim()
+          : '';
+      const candidateToken = (accessToken || bearerToken || '').trim();
+
+      if (!candidateToken) {
+        res.status(400).json({ error: 'Access token is required to establish session.' });
+        return;
+      }
+
+      let user: UserProfile | null = null;
+      const localPayload = verifyToken(candidateToken);
+      if (
+        localPayload &&
+        ['admin', 'parent', 'editor', 'family_member'].includes(localPayload.role)
+      ) {
+        const stillValid = await repository.isSessionTokenValid(localPayload.sub, localPayload);
+        if (stillValid) {
+          user = await repository.getUserProfile(localPayload.sub);
+        }
+      } else if (isSupabaseBackendConfigured()) {
+        user = await repository.verifySupabaseUserToken(candidateToken);
+      }
+
+      if (!user) {
+        res.status(401).json({ error: 'Session token could not be verified. Please sign in again.' });
+        return;
+      }
+
+      const minIatMs = await repository.getMinTokenIatMs(user.id);
+      const ttlSeconds = rememberMe === false ? 60 * 60 * 24 * 7 : 60 * 60 * 24 * 30;
+      const sessionToken = signToken(
+        {
+          sub: user.id,
+          email: user.email,
+          fullName: user.full_name,
+          role: user.role,
+        },
+        ttlSeconds,
+        minIatMs > 0 ? minIatMs + 1 : undefined
+      );
+      res.cookie(AUTH_COOKIE_NAME, sessionToken, cookieOptions(req, ttlSeconds * 1000));
+      res.json({ token: sessionToken, user });
+    } catch (err) {
+      res.status(500).json({ error: safeErrorMessage(err, 'Session establishment failed.') });
+    }
+  });
+
+  app.post('/api/auth/setup', async (req, res) => {
+    const limit = checkRateLimit(`setup:${getClientIp(req)}`, 10, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many setup attempts. Please wait a few minutes.' });
+      return;
+    }
+    try {
+      const { email, password, fullName } = req.body as {
+        email?: string;
+        password?: string;
+        fullName?: string;
+      };
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        res.status(400).json({ error: 'Please enter a valid email address.' });
+        return;
+      }
+      if (!password || password.length < 8 || password.length > MAX_PASSWORD_LENGTH) {
+        res.status(400).json({ error: 'Password must be between 8 and 512 characters long.' });
+        return;
+      }
+      const admin = await repository.claimInitialAdmin(email, password, fullName);
+      const token = signToken({
+        sub: admin.id,
+        email: admin.email,
+        fullName: admin.full_name,
+        role: 'admin',
+      });
+      res.cookie(AUTH_COOKIE_NAME, token, cookieOptions(req, 1000 * 60 * 60 * 24 * 7));
+      res.status(201).json({ token, user: admin });
+    } catch (err) {
+      res.status(403).json({ error: safeErrorMessage(err, 'Initial setup failed.') });
+    }
+  });
+
+  // Public Registration: strictly creates 'family_member' role, never 'admin'
+  app.post('/api/auth/signup', async (req, res) => {
+    const limit = checkRateLimit(`signup:${getClientIp(req)}`, 15, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many sign-up attempts. Please try again later.' });
+      return;
+    }
+
+    try {
+      const { fullName, email, password, acceptedTerms, inviteToken, deferInviteAccept } =
+        req.body as {
+          fullName?: string;
+          email?: string;
+          password?: string;
+          acceptedTerms?: boolean;
+          inviteToken?: string;
+          deferInviteAccept?: boolean;
+        };
+
+      if (!fullName || fullName.trim().length < 2) {
+        res.status(400).json({ error: 'Please enter your full name.' });
+        return;
+      }
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        res.status(400).json({ error: 'Please enter a valid email address.' });
+        return;
+      }
+      if (!password || password.length < 8 || password.length > MAX_PASSWORD_LENGTH) {
+        res.status(400).json({ error: 'Password must be between 8 and 512 characters long.' });
+        return;
+      }
+      if (!acceptedTerms) {
+        res.status(400).json({ error: 'Please accept the terms and privacy policy to continue.' });
+        return;
+      }
+
+      const result = await repository.registerFamilyAccount({
+        fullName,
+        email,
+        password,
+        inviteToken,
+        deferInviteAccept: Boolean(deferInviteAccept),
+      });
+
+      if (result.requiresEmailVerification) {
+        res.status(201).json({
+          user: result.user,
+          requiresEmailVerification: true,
+          linkedToCalendar: result.linkedToCalendar,
+          token: null,
+        });
+        return;
+      }
+
+      const token = signToken({
+        sub: result.user.id,
+        email: result.user.email,
+        fullName: result.user.full_name,
+        role: 'family_member',
+      });
+      res.cookie(AUTH_COOKIE_NAME, token, cookieOptions(req, 1000 * 60 * 60 * 24 * 7));
+      res.status(201).json({
+        token,
+        user: result.user,
+        requiresEmailVerification: false,
+        linkedToCalendar: result.linkedToCalendar,
+      });
+    } catch (err) {
+      res.status(400).json({ error: safeErrorMessage(err, 'Registration could not be completed.') });
+    }
+  });
+
+  app.post('/api/auth/login', async (req, res) => {
+    const limit = checkRateLimit(`login:${getClientIp(req)}`, 20, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many sign-in attempts. Please wait a few minutes.' });
+      return;
+    }
+
+    try {
+      const { email, password, rememberMe } = req.body as {
+        email?: string;
+        password?: string;
+        rememberMe?: boolean;
+      };
+      if (!email || !password) {
+        res.status(400).json({ error: 'Email and password are required.' });
+        return;
+      }
+      if (password.length > MAX_PASSWORD_LENGTH) {
+        res.status(401).json({ error: 'Invalid email or password.' });
+        return;
+      }
+      const user = await repository.verifyUserLogin(email, password);
+      if (!user) {
+        res.status(401).json({ error: 'Invalid email or password.' });
+        return;
+      }
+      const minIatMs = await repository.getMinTokenIatMs(user.id);
+      const ttlSeconds = rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24 * 7;
+      const token = signToken(
+        {
+          sub: user.id,
+          email: user.email,
+          fullName: user.full_name,
+          role: user.role,
+        },
+        ttlSeconds,
+        minIatMs > 0 ? minIatMs + 1 : undefined
+      );
+      res.cookie(AUTH_COOKIE_NAME, token, cookieOptions(req, ttlSeconds * 1000));
+      res.json({ token, user });
+    } catch (err) {
+      res.status(401).json({ error: safeErrorMessage(err, 'Authentication failed.') });
+    }
+  });
+
+  app.post('/api/auth/logout', async (req, res) => {
+    try {
+      const { tokens } = extractAuthTokenCandidates(req);
+      for (const token of tokens) {
+        await repository.revokeSessionToken(token).catch(() => {});
+      }
+    } finally {
+      clearCookieHelper(req, res, AUTH_COOKIE_NAME);
+      res.json({ ok: true });
+    }
+  });
+
+  app.post('/api/auth/reset-password', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { currentPassword, newPassword } = req.body as {
+        currentPassword?: string;
+        newPassword?: string;
+      };
+      if (!currentPassword || !newPassword || newPassword.length < 8 || newPassword.length > MAX_PASSWORD_LENGTH) {
+        res.status(400).json({ error: 'Provide current password and a new password (8 to 512 chars).' });
+        return;
+      }
+      const minCutoffMs = await repository.updateUserPassword(
+        req.authUser!.id,
+        currentPassword,
+        newPassword
+      );
+      const token = signToken(
+        {
+          sub: req.authUser!.id,
+          email: req.authUser!.email,
+          fullName: req.authUser!.full_name,
+          role: req.authUser!.role,
+        },
+        60 * 60 * 24 * 7,
+        minCutoffMs + 1
+      );
+      res.cookie(AUTH_COOKIE_NAME, token, cookieOptions(req, 1000 * 60 * 60 * 24 * 7));
+      res.json({ ok: true, token });
+    } catch (err) {
+      res.status(400).json({ error: safeErrorMessage(err, 'Unable to update password.') });
+    }
+  });
+
+  app.post('/api/auth/forgot-password', async (req, res) => {
+    const limit = checkRateLimit(`forgot:${getClientIp(req)}`, 8, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many recovery attempts. Please wait a few minutes.' });
+      return;
+    }
+
+    try {
+      const { email } = (req.body || {}) as { email?: string };
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        res.status(400).json({ error: 'Please enter a valid email address.' });
+        return;
+      }
+
+      const resendKey = cleanEnv(process.env.RESEND_API_KEY);
+      if (!isSupabaseApiConfigured() && !resendKey) {
+        res.status(503).json({
+          error:
+            'Password recovery email delivery is not configured on this server. Signed-in users can update their password in Account Settings, or contact an administrator.',
+        });
+        return;
+      }
+
+      const issued = await repository.createPasswordResetToken(email);
+      if (issued.issued && issued.rawToken && resendKey) {
+        const appOrigin =
+          cleanEnv(process.env.APP_URL).replace(/\/+$/, '') ||
+          `${req.protocol}://${req.get('host')}`;
+        const resetUrl = `${appOrigin}/reset-password?recoveryToken=${encodeURIComponent(issued.rawToken)}`;
+        const fromEmail = cleanEnv(process.env.RESEND_FROM_EMAIL) || 'Little Moments <noreply@littlemoments.app>';
+
+        const emailResp = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${resendKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: fromEmail,
+            to: [email.trim().toLowerCase()],
+            subject: 'Reset your 24 Little Moments password',
+            html: `<p>Hello${
+              issued.fullName
+                ? ` ${issued.fullName.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c))}`
+                : ''
+            },</p><p>Click the link below to reset your password (expires in 30 minutes):</p><p><a href="${resetUrl}">Reset Password</a></p>`,
+          }),
+        });
+        if (!emailResp.ok) {
+          console.warn(`[auth] Password reset email dispatch failed with status ${emailResp.status}.`);
+          res.status(502).json({
+            error: 'Unable to dispatch password recovery email right now. Please try again later.',
+          });
+          return;
+        }
+      }
+
+      res.json({
+        ok: true,
+        message: 'If an account matches this email, recovery instructions have been sent.',
+      });
+    } catch (err) {
+      res.status(500).json({ error: safeErrorMessage(err, 'Password recovery service unavailable.') });
+    }
+  });
+
+  app.post('/api/auth/recover-password', async (req, res) => {
+    const limit = checkRateLimit(`recover:${getClientIp(req)}`, 10, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many recovery attempts. Please wait a few minutes.' });
+      return;
+    }
+
+    try {
+      const { token, newPassword } = (req.body || {}) as {
+        token?: string;
+        newPassword?: string;
+      };
+      if (!token || !newPassword || newPassword.length < 8 || newPassword.length > MAX_PASSWORD_LENGTH) {
+        res.status(400).json({ error: 'Valid recovery token and a new password (8 to 512 chars) are required.' });
+        return;
+      }
+      await repository.consumePasswordResetToken(token, newPassword);
+      clearCookieHelper(req, res, AUTH_COOKIE_NAME);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: safeErrorMessage(err, 'Invalid or expired password recovery link.') });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Account Settings Routes (Any authenticated user)
+  // ---------------------------------------------------------------------------
+  app.get('/api/account', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const requestedCalId = getRequestedCalendarId(req);
+      const accessibleCalId = await repository.resolveAccessibleCalendarIdForUser(
+        req.authUser!,
+        requestedCalId
+      );
+      let settings: CalendarSettings | null = null;
+      let hasMemberAccess = false;
+      if (accessibleCalId) {
+        settings = await repository.getCalendarSettings(accessibleCalId);
+        hasMemberAccess =
+          req.authUser!.role === 'admin' ||
+          req.authUser!.role === 'parent' ||
+          (await repository.canEditCalendarContent(settings.id, req.authUser!)) ||
+          (await repository.hasActiveMemberAccess(settings.id, req.authUser!.id));
+      }
+      res.json({
+        user: req.authUser,
+        hasCalendarAccess: hasMemberAccess,
+        calendarTitle: settings ? settings.calendar_title : '24 Little Moments',
+        sessionInfo: {
+          cookieProtected: true,
+          csrfProtected: true,
+          timezone: settings ? settings.timezone : 'UTC',
+        },
+      });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.patch('/api/account', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { full_name, email } = req.body as { full_name?: string; email?: string };
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        res.status(400).json({ error: 'Please enter a valid email address.' });
+        return;
+      }
+      const updated = await repository.updateUserProfile(req.authUser!.id, {
+        full_name,
+        email,
+      });
+      const minIatMs = await repository.getMinTokenIatMs(updated.id);
+      const token = signToken(
+        {
+          sub: updated.id,
+          email: updated.email,
+          fullName: updated.full_name,
+          role: updated.role,
+        },
+        60 * 60 * 24 * 7,
+        minIatMs > 0 ? minIatMs + 1 : undefined
+      );
+      res.cookie(AUTH_COOKIE_NAME, token, cookieOptions(req, 1000 * 60 * 60 * 24 * 7));
+      res.json({ user: updated, token });
+    } catch (err) {
+      res.status(400).json({ error: safeErrorMessage(err, 'Unable to update account profile.') });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Private Family Invitation & Access Gate Routes (Rate-limited)
+  // ---------------------------------------------------------------------------
+  app.get('/api/invite/:token', async (req, res) => {
+    const limit = checkRateLimit(`invite-preview:${getClientIp(req)}`, 30, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many invitation checks. Please wait a moment.' });
+      return;
+    }
+
+    try {
+      const preview = await repository.previewInvitation(req.params.token || '');
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(preview);
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/invite/:token/accept', async (req, res) => {
+    const limit = checkRateLimit(`invite-accept:${getClientIp(req)}`, 15, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many invitation attempts. Please wait a moment.' });
+      return;
+    }
+
+    try {
+      const authUser = await resolveAuthenticatedUser(req);
+      if (!authUser) {
+        res.status(401).json({
+          error: 'Please sign in or create a family account to accept this invitation.',
+          code: 'AUTH_REQUIRED',
+        });
+        return;
+      }
+
+      const body = (req.body || {}) as { displayName?: unknown };
+      const displayName =
+        typeof body.displayName === 'string' ? body.displayName : '';
+
+      const accepted = await repository.acceptInvitation(
+        req.params.token || '',
+        authUser,
+        displayName
+      );
+      const familyToken = signToken(
+        {
+          sub: accepted.memberId,
+          role: 'family_member',
+          fullName: accepted.invitedName,
+          calendarId: accepted.calendarId ?? undefined,
+          memoryWallId: accepted.memoryWallId ?? undefined,
+          experienceId: accepted.experienceId ?? undefined,
+          invitationId: accepted.invitationId,
+          memberId: accepted.memberId,
+        },
+        60 * 60 * 24 * 14
+      );
+      res.cookie(FAMILY_COOKIE_NAME, familyToken, cookieOptions(req, 1000 * 60 * 60 * 24 * 14));
+      res.json({
+        ok: true,
+        token: familyToken,
+        resourceType: accepted.resourceType,
+        calendarId: accepted.calendarId,
+        memoryWallId: accepted.memoryWallId,
+        experienceId: accepted.experienceId ?? null,
+        invitedName: accepted.invitedName,
+        invitedRole: accepted.invitedRole,
+      });
+    } catch (err) {
+      const msg = (err as Error).message || 'Unable to accept invitation.';
+      const lower = msg.toLowerCase();
+      const status = lower.includes('revoked')
+        ? 403
+        : lower.includes('expired')
+        ? 410
+        : lower.includes('maximum number of uses')
+        ? 409
+        : lower.includes('invalid')
+        ? 404
+        : 400;
+      res.status(status).json({ error: msg });
+    }
+  });
+
+  app.post('/api/family/verify-invite', async (req, res) => {
+    const limit = checkRateLimit(`invite-accept:${getClientIp(req)}`, 15, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many invitation attempts. Please wait a moment.' });
+      return;
+    }
+
+    try {
+      const { inviteToken, displayName } = (req.body || {}) as {
+        inviteToken?: string;
+        displayName?: unknown;
+      };
+      if (!inviteToken) {
+        res.status(400).json({ error: 'Invitation token is missing.' });
+        return;
+      }
+      const authUser = await resolveAuthenticatedUser(req);
+      if (!authUser) {
+        res.status(401).json({
+          error: 'Please sign in or create a family account to accept this invitation.',
+          code: 'AUTH_REQUIRED',
+        });
+        return;
+      }
+      const cleanDisplayName = typeof displayName === 'string' ? displayName : '';
+      const accepted = await repository.acceptInvitation(
+        inviteToken,
+        authUser,
+        cleanDisplayName
+      );
+      const familyToken = signToken(
+        {
+          sub: accepted.memberId,
+          role: 'family_member',
+          fullName: accepted.invitedName,
+          calendarId: accepted.calendarId ?? undefined,
+          memoryWallId: accepted.memoryWallId ?? undefined,
+          experienceId: accepted.experienceId ?? undefined,
+          invitationId: accepted.invitationId,
+          memberId: accepted.memberId,
+        },
+        60 * 60 * 24 * 14
+      );
+      res.cookie(FAMILY_COOKIE_NAME, familyToken, cookieOptions(req, 1000 * 60 * 60 * 24 * 14));
+      res.json({
+        token: familyToken,
+        resourceType: accepted.resourceType,
+        calendarId: accepted.calendarId,
+        memoryWallId: accepted.memoryWallId,
+        experienceId: accepted.experienceId ?? null,
+        invitedName: accepted.invitedName,
+        invitedRole: accepted.invitedRole,
+      });
+    } catch (err) {
+      const msg = (err as Error).message || 'Unable to accept invitation.';
+      const lower = msg.toLowerCase();
+      const status = lower.includes('revoked')
+        ? 403
+        : lower.includes('expired')
+        ? 410
+        : lower.includes('maximum number of uses')
+        ? 409
+        : lower.includes('invalid')
+        ? 404
+        : 400;
+      res.status(status).json({ error: msg });
+    }
+  });
+
+  app.post('/api/family/unlock', async (req, res) => {
+    const limit = checkRateLimit(`family-unlock:${getClientIp(req)}`, 20, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many passphrase attempts. Please wait a moment.' });
+      return;
+    }
+
+    try {
+      const { password, calendarId } = req.body as { password?: string; calendarId?: string };
+      if (!password) {
+        res.status(400).json({ error: 'Please enter the family passphrase.' });
+        return;
+      }
+      if (!calendarId || !calendarId.trim()) {
+        res.status(400).json({ error: 'Calendar identifier is required to unlock.' });
+        return;
+      }
+      const result = await repository.verifyFamilyPassword(password, calendarId.trim());
+      if (!result.valid) {
+        res.status(401).json({ error: 'Incorrect family passphrase.' });
+        return;
+      }
+      const familyToken = signToken(
+        { sub: 'family-passphrase', role: 'family', calendarId: result.calendarId },
+        60 * 60 * 24 * 14
+      );
+      res.cookie(FAMILY_COOKIE_NAME, familyToken, cookieOptions(req, 1000 * 60 * 60 * 24 * 14));
+      res.json({ token: familyToken, calendarId: result.calendarId });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg === 'Calendar not found.' ? 404 : 500).json({ error: msg });
+    }
+  });
+
+  app.post('/api/family/leave', (req, res) => {
+    clearCookieHelper(req, res, FAMILY_COOKIE_NAME);
+    res.json({ ok: true });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Personal Workspace, Multi-Calendar Lifecycle & Ownership Transfer Routes
+  // ---------------------------------------------------------------------------
+  app.get('/api/workspace', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const [overview, exps, events, notes, entitlements] = await Promise.all([
+        repository.getWorkspaceOverview(req.authUser!),
+        platformStore.listUserExperiences(req.authUser!),
+        platformStore.listFamilyEvents(req.authUser!),
+        platformStore.listNotifications(req.authUser!.id),
+        platformStore.getEntitlements(req.authUser!.id),
+      ]);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ...overview,
+        ownedExperiences: exps.owned,
+        sharedExperiences: exps.shared,
+        upcomingEvents: events.slice(0, 8),
+        unreadNotificationsCount: notes.unreadCount,
+        entitlements,
+        recentlyOpened: platformStore.getRecentlyOpened(req.authUser!.id),
+        counts: {
+          ...overview.counts,
+          ownedExperiences: exps.owned.length,
+          sharedExperiences: exps.shared.length,
+        },
+      });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/calendars', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const calendars = await repository.listUserCalendars(req.authUser!);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ calendars });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/calendars', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = req.body as {
+        calendar_title?: string;
+        baby_name?: string;
+        description?: string;
+        calendar_year?: number;
+        start_date?: string;
+        end_date?: string;
+        timezone?: string;
+        total_days?: number;
+        hero_title?: string;
+        hero_subtitle?: string;
+        theme_id?: ThemeId;
+      };
+      if (!body.calendar_title || body.calendar_title.trim().length < 2) {
+        res.status(400).json({ error: 'Calendar title must be at least 2 characters.' });
+        return;
+      }
+      const result = await repository.createCalendar(
+        {
+          calendar_title: body.calendar_title.trim(),
+          baby_name: body.baby_name?.trim(),
+          description: body.description?.trim(),
+          calendar_year: body.calendar_year,
+          start_date: body.start_date,
+          end_date: body.end_date,
+          timezone: body.timezone,
+          total_days: body.total_days,
+          hero_title: body.hero_title?.trim(),
+          hero_subtitle: body.hero_subtitle?.trim(),
+          theme_id: body.theme_id,
+        },
+        req.authUser!
+      );
+      res.status(201).json(result);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.patch('/api/calendars/:id', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const calId = req.params.id;
+      const isOwner = await repository.isCalendarOwner(calId, req.authUser!);
+      if (!isOwner) {
+        res.status(403).json({ error: 'Forbidden: only the calendar owner can modify lifecycle settings.' });
+        return;
+      }
+      const body = req.body as {
+        calendar_title?: string;
+        description?: string;
+        is_archived?: boolean;
+      };
+      if (body.calendar_title !== undefined && body.calendar_title.trim().length < 2) {
+        res.status(400).json({ error: 'Calendar title must be at least 2 characters.' });
+        return;
+      }
+      const calendar = await repository.updateCalendarLifecycle(calId, body, req.authUser!.id);
+      res.json({ calendar });
+    } catch (err) {
+      const msg = (err as Error).message;
+      res.status(msg === 'Calendar not found.' ? 404 : 400).json({ error: msg });
+    }
+  });
+
+  app.delete('/api/calendars/:id', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const calId = req.params.id;
+      const isOwner = await repository.isCalendarOwner(calId, req.authUser!);
+      if (!isOwner) {
+        res.status(403).json({ error: 'Forbidden: only the calendar owner can delete this calendar.' });
+        return;
+      }
+      await repository.deleteCalendar(calId, req.authUser!.id);
+      res.json({ ok: true });
+    } catch (err) {
+      const msg = (err as Error).message;
+      res.status(msg === 'Calendar not found.' ? 404 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/calendars/:id/transfer-ownership', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const calId = req.params.id;
+      const isOwner = await repository.isCalendarOwner(calId, req.authUser!);
+      if (!isOwner) {
+        res.status(403).json({ error: 'Forbidden: only the calendar owner can transfer ownership.' });
+        return;
+      }
+      const { targetIdentifier } = (req.body || {}) as { targetIdentifier?: string };
+      if (!targetIdentifier || !targetIdentifier.trim()) {
+        res.status(400).json({ error: 'Recipient email address or user ID is required.' });
+        return;
+      }
+      const calendar = await repository.transferCalendarOwnership(
+        calId,
+        targetIdentifier,
+        req.authUser!
+      );
+      res.json({ calendar });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Standalone Multi-Tenant Memory Walls API & Media Routes
+  // ---------------------------------------------------------------------------
+  app.get('/api/memory-walls', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const result = await repository.listUserMemoryWalls(req.authUser!);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/memory-walls', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = req.body as {
+        title?: string;
+        description?: string;
+        theme_id?: ThemeId;
+        layout_style?: MemoryWallLayout;
+        access_mode?: AccessMode;
+      };
+      if (!body.title || body.title.trim().length < 2) {
+        res.status(400).json({ error: 'Memory Wall title must be at least 2 characters.' });
+        return;
+      }
+      if (body.layout_style && !['grid', 'masonry', 'timeline', 'scrapbook'].includes(body.layout_style)) {
+        res.status(400).json({ error: 'Invalid layout style.' });
+        return;
+      }
+      if (body.access_mode && !['public', 'password', 'invite'].includes(body.access_mode)) {
+        res.status(400).json({ error: 'Invalid access mode.' });
+        return;
+      }
+      const memoryWall = await repository.createMemoryWall(
+        {
+          title: body.title.trim(),
+          description: body.description?.trim(),
+          theme_id: body.theme_id,
+          layout_style: body.layout_style,
+          access_mode: body.access_mode,
+        },
+        req.authUser!
+      );
+      res.status(201).json({ memoryWall });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/memory-walls/:id', async (req, res) => {
+    try {
+      const wallId = req.params.id;
+      const authUser = await resolveAuthenticatedUser(req);
+      let hasInviteSession = false;
+      if (authUser) {
+        hasInviteSession = await repository.hasActiveMemoryWallMemberAccess(wallId, authUser.id);
+      }
+      if (!hasInviteSession) {
+        const famCheck = await resolveValidFamilySession(req, res, wallId, 'memory_wall');
+        hasInviteSession = famCheck.valid;
+      }
+      const detail = await repository.getMemoryWallDetail(wallId, authUser, hasInviteSession);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(detail);
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg === 'Memory Wall not found.' ? 404 : 500).json({ error: msg });
+    }
+  });
+
+  app.patch('/api/memory-walls/:id', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const wallId = req.params.id;
+      const perms = await repository.getMemoryWallPermissions(wallId, req.authUser!);
+      if (!perms.role || perms.role === 'viewer') {
+        res.status(403).json({ error: 'Forbidden: you do not have edit access to this Memory Wall.' });
+        return;
+      }
+      const body = (req.body || {}) as Record<string, unknown>;
+      const touchesSettings = [
+        'title',
+        'description',
+        'access_mode',
+        'public_wall_enabled',
+        'is_archived',
+        'contribution_settings',
+      ].some((k) => body[k] !== undefined);
+      if (touchesSettings && perms.role !== 'owner') {
+        res.status(403).json({ error: 'Forbidden: only the Memory Wall owner can change settings or archive status.' });
+        return;
+      }
+      const touchesTheme = [
+        'theme_id',
+        'layout_style',
+        'scrapbook_settings',
+        'background_type',
+        'background_preset_id',
+        'background_color',
+        'gradient_settings',
+        'background_position',
+        'background_overlay',
+        'background_effects',
+        'typography_settings',
+        'tile_settings',
+        'custom_design_settings',
+        'use_same_background_on_mobile',
+      ].some((k) => body[k] !== undefined);
+      if (touchesTheme && !perms.canCustomizeTheme) {
+        res.status(403).json({ error: 'Forbidden: you do not have permission to customize this Memory Wall theme.' });
+        return;
+      }
+      if (typeof body.title === 'string' && body.title.trim().length < 2) {
+        res.status(400).json({ error: 'Memory Wall title must be at least 2 characters.' });
+        return;
+      }
+
+      const memoryWall = await repository.updateMemoryWall(wallId, body, req.authUser!.id);
+      res.json({ memoryWall });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg === 'Memory Wall not found.' ? 404 : 400).json({ error: msg });
+    }
+  });
+
+  app.delete('/api/memory-walls/:id', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const wallId = req.params.id;
+      const isOwner = await repository.isMemoryWallOwner(wallId, req.authUser!);
+      if (!isOwner) {
+        res.status(403).json({ error: 'Forbidden: only the Memory Wall owner can delete this wall.' });
+        return;
+      }
+      await repository.deleteMemoryWall(wallId);
+      res.json({ ok: true });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg === 'Memory Wall not found.' ? 404 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/memory-walls/:id/transfer-ownership', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const wallId = req.params.id;
+      const isOwner = await repository.isMemoryWallOwner(wallId, req.authUser!);
+      if (!isOwner) {
+        res.status(403).json({ error: 'Forbidden: only the Memory Wall owner can transfer ownership.' });
+        return;
+      }
+      const { targetIdentifier } = (req.body || {}) as { targetIdentifier?: string };
+      if (!targetIdentifier || !targetIdentifier.trim()) {
+        res.status(400).json({ error: 'Recipient email or user ID is required.' });
+        return;
+      }
+      const memoryWall = await repository.transferMemoryWallOwnership(
+        wallId,
+        targetIdentifier,
+        req.authUser!
+      );
+      res.json({ memoryWall });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/memory-walls/:id/entries', requireAuthenticated, (req: AuthenticatedRequest, res) => {
+    upload.single('photo')(req, res, async (uploadErr) => {
+      if (uploadErr) {
+        handleUploadError(uploadErr, res);
+        return;
+      }
+      try {
+        const wallId = req.params.id;
+        const access = await platformStore.canAccessResource(req.authUser!, 'memory_wall', wallId);
+        if (!access.canContribute) {
+          res.status(403).json({ error: 'Forbidden: you do not have permission to add entries to this Memory Wall.' });
+          return;
+        }
+        const body = (req.body || {}) as {
+          title?: string;
+          caption?: string;
+          description?: string;
+          entry_date?: string;
+          location?: string;
+          categories?: string[] | string;
+          people_tags?: string[] | string;
+          media_items?: MediaAttachmentItem[] | string;
+          audio_url?: string | null;
+          video_url?: string | null;
+        };
+        const parseList = (v: unknown): string[] => {
+          if (Array.isArray(v)) return v.map(String).filter(Boolean);
+          if (typeof v === 'string') {
+            try {
+              const p = JSON.parse(v);
+              if (Array.isArray(p)) return p.map(String).filter(Boolean);
+            } catch {
+              return v.split(',').map((s) => s.trim()).filter(Boolean);
+            }
+          }
+          return [];
+        };
+        let parsedMediaItems: MediaAttachmentItem[] = [];
+        if (Array.isArray(body.media_items)) parsedMediaItems = body.media_items;
+        else if (typeof body.media_items === 'string') {
+          try {
+            const p = JSON.parse(body.media_items);
+            if (Array.isArray(p)) parsedMediaItems = p;
+          } catch {
+            parsedMediaItems = [];
+          }
+        }
+        const hasPhoto = Boolean(req.file && req.file.buffer);
+        const hasMedia = parsedMediaItems.length > 0 || Boolean(body.audio_url || body.video_url);
+        const hasText = Boolean(
+          body.title?.trim() || body.caption?.trim() || body.description?.trim()
+        );
+        if (!hasPhoto && !hasText && !hasMedia) {
+          res.status(400).json({ error: 'Please provide a photo, media attachment, or write a memory note.' });
+          return;
+        }
+        await platformStore.validateOwnedMediaAttachments(
+          'memory_wall',
+          wallId,
+          undefined,
+          parsedMediaItems
+        );
+        const entry = await repository.createMemoryWallEntry(
+          wallId,
+          req.file?.buffer || null,
+          {
+            title: body.title,
+            caption: body.caption,
+            description: body.description,
+            entry_date: body.entry_date || null,
+            location: body.location,
+            categories: parseList(body.categories),
+            people_tags: parseList(body.people_tags),
+            media_items: parsedMediaItems,
+            audio_url: body.audio_url || null,
+            video_url: body.video_url || null,
+          },
+          req.authUser!
+        );
+        res.status(201).json({ entry });
+      } catch (err) {
+        const msg = (err as Error).message || '';
+        res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({ error: msg.replace('FORBIDDEN:', '').trim() });
+      }
+    });
+  });
+
+  app.patch('/api/memory-walls/:id/entries/:entryId', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id, entryId } = req.params;
+      const perms = await repository.getMemoryWallPermissions(id, req.authUser!);
+      if (!perms.canEditContent) {
+        res.status(403).json({ error: 'Forbidden: you do not have permission to edit entries on this Memory Wall.' });
+        return;
+      }
+      const body = (req.body || {}) as {
+        title?: string;
+        caption?: string;
+        description?: string;
+        entry_date?: string | null;
+        location?: string;
+        categories?: string[];
+        people_tags?: string[];
+        media_items?: MediaAttachmentItem[];
+      };
+      await platformStore.validateOwnedMediaAttachments(
+        'memory_wall',
+        id,
+        undefined,
+        body.media_items
+      );
+      const entry = await repository.updateMemoryWallEntry(id, entryId, body, req.authUser!.id);
+      res.json({ entry });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({ error: msg.replace('FORBIDDEN:', '').trim() });
+    }
+  });
+
+  app.post('/api/memory-walls/:id/entries/:entryId/approve', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id, entryId } = req.params;
+      const perms = await repository.getMemoryWallPermissions(id, req.authUser!);
+      if (!perms.canEditContent) {
+        res.status(403).json({ error: 'Forbidden: only owners or editors can approve submitted memories.' });
+        return;
+      }
+      const { decision } = (req.body || {}) as { decision?: 'approved' | 'rejected' };
+      const entry = await repository.approveMemoryWallEntry(
+        id,
+        entryId,
+        decision === 'rejected' ? 'rejected' : 'approved',
+        req.authUser!.id
+      );
+      res.json({ entry });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.delete('/api/memory-walls/:id/entries/:entryId', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id, entryId } = req.params;
+      const perms = await repository.getMemoryWallPermissions(id, req.authUser!);
+      if (!perms.canEditContent) {
+        res.status(403).json({ error: 'Forbidden: you do not have permission to delete entries from this Memory Wall.' });
+        return;
+      }
+      await repository.deleteMemoryWallEntry(id, entryId, req.authUser!.id);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/memory-walls/:id/background', requireAuthenticated, (req: AuthenticatedRequest, res) => {
+    upload.single('image')(req, res, async (uploadErr) => {
+      if (uploadErr) {
+        handleUploadError(uploadErr, res);
+        return;
+      }
+      try {
+        const wallId = req.params.id;
+        const perms = await repository.getMemoryWallPermissions(wallId, req.authUser!);
+        if (!perms.canCustomizeTheme) {
+          res.status(403).json({ error: 'Forbidden: you do not have permission to customize this Memory Wall background.' });
+          return;
+        }
+        if (!req.file || !req.file.buffer) {
+          res.status(400).json({ error: 'No background image file provided' });
+          return;
+        }
+        const deviceRaw =
+          typeof req.query.device === 'string'
+            ? req.query.device
+            : typeof (req.body as { device?: string })?.device === 'string'
+              ? (req.body as { device?: string }).device
+              : 'desktop';
+        const device = deviceRaw === 'mobile' ? 'mobile' : 'desktop';
+        const memoryWall = await repository.uploadMemoryWallBackground(
+          wallId,
+          device,
+          req.file.buffer,
+          req.authUser!.id
+        );
+        res.status(201).json({ memoryWall });
+      } catch (err) {
+        res.status(400).json({ error: (err as Error).message });
+      }
+    });
+  });
+
+  app.delete('/api/memory-walls/:id/background', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const wallId = req.params.id;
+      const perms = await repository.getMemoryWallPermissions(wallId, req.authUser!);
+      if (!perms.canCustomizeTheme) {
+        res.status(403).json({ error: 'Forbidden: you do not have permission to customize this Memory Wall background.' });
+        return;
+      }
+      const device = req.query.device === 'mobile' ? 'mobile' : 'desktop';
+      const memoryWall = await repository.deleteMemoryWallBackground(wallId, device);
+      res.json({ memoryWall });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/memory-walls/:id/members', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const wallId = req.params.id;
+      const isOwner = await repository.isMemoryWallOwner(wallId, req.authUser!);
+      if (!isOwner) {
+        res.status(403).json({ error: 'Forbidden: only the Memory Wall owner can view collaborators.' });
+        return;
+      }
+      const members = await repository.listMemoryWallMembers(wallId);
+      res.json({ members });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.patch('/api/memory-walls/:id/members/:memberId/permissions', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id, memberId } = req.params;
+      const isOwner = await repository.isMemoryWallOwner(id, req.authUser!);
+      if (!isOwner) {
+        res.status(403).json({ error: 'Forbidden: only the Memory Wall owner can change collaborator permissions.' });
+        return;
+      }
+      const body = (req.body || {}) as {
+        resource_role?: 'editor' | 'viewer';
+        can_upload_photos?: boolean;
+        can_customize_theme?: boolean;
+      };
+      if (body.resource_role !== undefined && !['editor', 'viewer'].includes(body.resource_role)) {
+        res.status(400).json({ error: 'Invalid collaborator role' });
+        return;
+      }
+      await repository.updateMemoryWallMemberPermissions(id, memberId, body, req.authUser!.id);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/memory-walls/:id/members/:memberId/revoke', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id, memberId } = req.params;
+      const isOwner = await repository.isMemoryWallOwner(id, req.authUser!);
+      if (!isOwner) {
+        res.status(403).json({ error: 'Forbidden: only the Memory Wall owner can revoke access.' });
+        return;
+      }
+      await repository.revokeMemoryWallMemberAccess(id, memberId, req.authUser!.id);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.delete('/api/memory-walls/:id/members/:memberId', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id, memberId } = req.params;
+      const isOwner = await repository.isMemoryWallOwner(id, req.authUser!);
+      if (!isOwner) {
+        res.status(403).json({ error: 'Forbidden: only the Memory Wall owner can remove collaborators.' });
+        return;
+      }
+      await repository.removeMemoryWallMember(id, memberId, req.authUser!.id);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/media/memory-wall/:wallId/:entryId/:variant', async (req, res) => {
+    try {
+      const { wallId, entryId, variant } = req.params;
+      const exp = String(req.query.exp || '');
+      const scope = String(req.query.scope || '');
+      const sig = String(req.query.sig || '');
+      if (variant !== 'full' && variant !== 'thumb') {
+        res.status(400).send('Invalid media variant');
+        return;
+      }
+      if (scope !== 'public' && scope !== 'admin') {
+        res.status(403).send('Forbidden');
+        return;
+      }
+      const entry = await repository.getMemoryWallEntryById(wallId, entryId);
+      if (!entry) {
+        res.status(404).send('Not found');
+        return;
+      }
+      const relPath = variant === 'thumb' ? entry.thumbnail_path : entry.storage_path;
+      if (!relPath) {
+        res.status(404).send('Image not found');
+        return;
+      }
+      if (!verifyMemoryWallEntryMediaSignature(wallId, entryId, variant, relPath, scope, exp, sig)) {
+        res.status(403).send('Expired or invalid media signature');
+        return;
+      }
+      const absPath = resolveSafeUploadPath(relPath);
+      if (!fs.existsSync(absPath)) {
+        res.status(404).send('File missing on disk');
+        return;
+      }
+      res.setHeader('Content-Type', getContentTypeFromPath(relPath));
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.sendFile(absPath);
+    } catch {
+      res.status(403).send('Forbidden');
+    }
+  });
+
+  app.get('/api/media/memory-wall-bg/:wallId/:variant', async (req, res) => {
+    try {
+      const { wallId, variant } = req.params;
+      const exp = String(req.query.exp || '');
+      const scope = String(req.query.scope || '');
+      const sig = String(req.query.sig || '');
+      const validVariants: BackgroundMediaVariant[] = [
+        'desktop-webp',
+        'desktop-fallback',
+        'desktop-mobile',
+        'mobile-webp',
+        'mobile-fallback',
+      ];
+      if (!validVariants.includes(variant as BackgroundMediaVariant)) {
+        res.status(400).send('Invalid background variant');
+        return;
+      }
+      if (scope !== 'public' && scope !== 'admin') {
+        res.status(403).send('Forbidden');
+        return;
+      }
+      const relPath = await repository.getMemoryWallBgFilePath(wallId, variant as BackgroundMediaVariant);
+      if (!relPath) {
+        res.status(404).send('Background image not found');
+        return;
+      }
+      if (!verifyMemoryWallBgMediaSignature(wallId, variant as BackgroundMediaVariant, relPath, scope, exp, sig)) {
+        res.status(403).send('Expired or invalid signature');
+        return;
+      }
+      const absPath = resolveSafeUploadPath(relPath);
+      if (!fs.existsSync(absPath)) {
+        res.status(404).send('File missing on disk');
+        return;
+      }
+      res.setHeader('Content-Type', relPath.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.sendFile(absPath);
+    } catch {
+      res.status(403).send('Forbidden');
+    }
+  });
+
+  app.get('/api/media/volume-object', (req, res) => {
+    try {
+      const bucket = String(req.query.bucket || '');
+      const relPath = String(req.query.path || '');
+      const exp = String(req.query.exp || '');
+      const sig = String(req.query.sig || '');
+      if (!bucket || !relPath || !verifyVolumeObjectSignature(bucket, relPath, exp, sig)) {
+        res.status(403).send('Forbidden');
+        return;
+      }
+      const absPath = resolveSafeVolumeStoragePath(bucket, relPath);
+      if (!fs.existsSync(absPath)) {
+        res.status(404).send('Not found');
+        return;
+      }
+      const stat = fs.statSync(absPath);
+      const mimeType = getContentTypeFromPath(relPath);
+      const rangeHeader = req.headers.range;
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+
+      if (rangeHeader && /^bytes=\d*-\d*$/i.test(rangeHeader)) {
+        const [startStr, endStr] = rangeHeader.replace(/^bytes=/i, '').split('-');
+        const start = startStr ? Number(startStr) : 0;
+        const end = endStr ? Math.min(Number(endStr), stat.size - 1) : stat.size - 1;
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start > end || start >= stat.size) {
+          res.status(416).setHeader('Content-Range', `bytes */${stat.size}`).end();
+          return;
+        }
+        res.status(206);
+        res.setHeader('Content-Range', `bytes ${start}-${end}/${stat.size}`);
+        res.setHeader('Content-Length', String(end - start + 1));
+        res.setHeader('Content-Type', mimeType);
+        fs.createReadStream(absPath, { start, end }).pipe(res);
+        return;
+      }
+
+      res.setHeader('Content-Length', String(stat.size));
+      res.setHeader('Content-Type', mimeType);
+      fs.createReadStream(absPath).pipe(res);
+    } catch {
+      res.status(403).send('Forbidden');
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Private Calendar Data API (Strictly Authorized + Date-Enforced + Per-Calendar Themes)
+  // ---------------------------------------------------------------------------
+  const buildNeutralLockedCalendarPayload = (
+    opts: {
+      accessMode?: AccessMode;
+      publicEnabled?: boolean;
+      accessReason?: string;
+      calendarId?: string;
+    } = {}
+  ): PublicCalendarResponse => {
+    const mode: AccessMode = opts.accessMode === 'password' ? 'password' : 'invite';
+    return {
+      requires_access: true,
+      access_mode: mode,
+      public_calendar_enabled: opts.publicEnabled ?? true,
+      server_today: getTodayInTimezone('UTC'),
+      timezone: 'UTC',
+      access_reason: opts.accessReason,
+      calendar: {
+        id: opts.calendarId || '',
+        baby_name: '',
+        calendar_title: '24 Little Moments',
+        calendar_year: new Date().getFullYear(),
+        start_date: '',
+        end_date: '',
+        timezone: 'UTC',
+        total_days: 24,
+        hero_title: 'Create Your Little Christmas Memories',
+        hero_subtitle:
+          mode === 'password'
+            ? 'Enter the family passphrase to open this private Advent Calendar.'
+            : 'Make every December moment special with your own personalized Advent Calendar and Memory Wall.',
+        countdown_visible: false,
+        music_enabled: true,
+        snow_enabled: true,
+      },
+      theme: buildDefaultThemeConfig('elegant-christmas'),
+      days: [],
+    };
+  };
+
+  const handleCalendarRequest = async (req: Request, res: Response) => {
+    try {
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.setHeader('Vary', 'Cookie, Authorization');
+      const requestedCalendarId =
+        typeof req.query.calendarId === 'string' ? req.query.calendarId.trim() : '';
+
+      const rawFamToken = extractFamilyToken(req);
+      const parsedFam = rawFamToken ? verifyToken(rawFamToken) : null;
+      const authUser = await resolveAuthenticatedUser(req);
+
+      let targetCalendarId: string | undefined =
+        requestedCalendarId || (parsedFam?.calendarId ? parsedFam.calendarId : undefined);
+
+      // NEVER fall back to the first calendar in the DB for anonymous visitors or users without an explicit/owned calendar
+      if (!targetCalendarId) {
+        if (authUser) {
+          const userList = await repository.listUserCalendars(authUser);
+          const ownOrShared = userList.find(
+            (c) =>
+              !c.is_archived &&
+              (c.owner_user_id === authUser.id ||
+                c.owner_id === authUser.id ||
+                (!c.owner_user_id && !c.owner_id) ||
+                authUser.role !== 'admin')
+          );
+          targetCalendarId = ownOrShared?.id;
+        }
+      }
+
+      if (!targetCalendarId) {
+        const neutralPayload = buildNeutralLockedCalendarPayload({
+          accessMode: 'invite',
+          publicEnabled: true,
+          accessReason: authUser ? 'no_calendar' : 'platform_landing',
+        });
+        if (req.path === '/api/calendar') {
+          res.status(401).json({
+            ...neutralPayload,
+            error: 'Private calendar access required. Please open your invitation link or sign in.',
+          });
+          return;
+        }
+        res.json(neutralPayload);
+        return;
+      }
+
+      let settings;
+      try {
+        settings = await repository.getCalendarSettings(targetCalendarId);
+      } catch (err) {
+        const msg = (err as Error).message || '';
+        if (msg === 'Calendar not found.') {
+          res.status(404).json({ error: msg });
+          return;
+        }
+        throw err;
+      }
+
+      const serverToday = getTodayInTimezone(settings.timezone);
+      let hasAccess = false;
+      let accessReason: string | undefined;
+
+      if (authUser) {
+        const isEditorOrOwner = await repository.canEditCalendarContent(settings.id, authUser);
+        if (isEditorOrOwner) {
+          hasAccess = true;
+        } else {
+          hasAccess = await repository.hasActiveMemberAccess(settings.id, authUser.id);
+        }
+      }
+
+      if (!hasAccess) {
+        const famCheck = await resolveValidFamilySession(req, res, settings.id);
+        hasAccess = famCheck.valid;
+        if (!famCheck.valid && famCheck.reason) {
+          accessReason = famCheck.reason;
+        }
+      }
+
+      const canBypassDisabled =
+        authUser !== null && (await repository.canEditCalendarContent(settings.id, authUser));
+      const requiresAccess = !settings.public_calendar_enabled
+        ? !canBypassDisabled
+        : !hasAccess;
+
+      const effectiveAccessMode: AccessMode =
+        settings.access_mode === 'password' ? 'password' : 'invite';
+
+      if (requiresAccess) {
+        const lockedPayload = buildNeutralLockedCalendarPayload({
+          accessMode: effectiveAccessMode,
+          publicEnabled: settings.public_calendar_enabled,
+          accessReason: accessReason || (authUser ? 'unauthorized' : 'invite_required'),
+          calendarId: effectiveAccessMode === 'password' ? settings.id : '',
+        });
+        if (req.path === '/api/calendar') {
+          res.status(401).json({
+            ...lockedPayload,
+            error: 'Private calendar access required. Please open your invitation link or sign in.',
+          });
+          return;
+        }
+        res.json(lockedPayload);
+        return;
+      }
+
+      const baseCalendar = {
+        id: settings.id,
+        baby_name: settings.baby_name,
+        calendar_title: settings.calendar_title,
+        calendar_year: settings.calendar_year,
+        start_date: settings.start_date,
+        end_date: settings.end_date,
+        timezone: settings.timezone,
+        total_days: settings.total_days,
+        hero_title: settings.hero_title,
+        hero_subtitle: settings.hero_subtitle,
+        countdown_visible: settings.countdown_visible,
+        music_enabled: settings.music_enabled,
+        snow_enabled: settings.snow_enabled,
+        sound_effects_enabled: settings.sound_effects_enabled ?? true,
+        confetti_enabled: settings.confetti_enabled ?? true,
+        is_draft: Boolean(settings.is_draft),
+        background_audio_url: settings.background_audio_url || null,
+      };
+
+      const fullTheme = await repository.getCalendarTheme(settings.id, 'public');
+
+      const allDays = await repository.getPublicDaysWithSignedUrls(settings);
+
+      const sanitizedDays: PublicCalendarDay[] = allDays.map((day) => {
+        const unlocked = isDateUnlocked(day.scheduled_date, settings.timezone);
+        const isToday = isTodayInTimezone(day.scheduled_date, settings.timezone);
+        const isPublished = day.status === 'published' || (day.status === 'scheduled' && unlocked);
+        const isAvailable = unlocked && isPublished;
+
+        if (!isAvailable) {
+          return {
+            day_number: day.day_number,
+            scheduled_date: day.scheduled_date,
+            is_unlocked: unlocked,
+            is_today: isToday,
+            is_available: false,
+            photo_url: null,
+            thumbnail_url: null,
+            variants: null,
+            photo_title: null,
+            message: null,
+            caption: null,
+            published_at: null,
+            content_blocks: null,
+            media_items: null,
+            activity_prompt: null,
+            quiz_question: null,
+            quiz_options: null,
+            quiz_answer: null,
+            surprise_note: null,
+            external_link: null,
+            audio_url: null,
+            video_url: null,
+          };
+        }
+
+        return {
+          day_number: day.day_number,
+          scheduled_date: day.scheduled_date,
+          is_unlocked: true,
+          is_today: isToday,
+          is_available: true,
+          photo_url: day.photo_url,
+          thumbnail_url: day.thumbnail_url,
+          variants: day.variants ?? null,
+          photo_title: day.photo_title,
+          message: day.message,
+          caption: day.caption,
+          published_at: day.published_at,
+          content_blocks: day.content_blocks ?? [],
+          media_items: day.media_items ?? [],
+          activity_prompt: day.activity_prompt ?? '',
+          quiz_question: day.quiz_question ?? '',
+          quiz_options: day.quiz_options ?? [],
+          quiz_answer: day.quiz_answer ?? '',
+          surprise_note: day.surprise_note ?? '',
+          external_link: day.external_link ?? '',
+          audio_url: day.audio_url ?? null,
+          video_url: day.video_url ?? null,
+        };
+      });
+
+      const response: PublicCalendarResponse = {
+        requires_access: false,
+        access_mode: settings.access_mode,
+        public_calendar_enabled: settings.public_calendar_enabled,
+        server_today: serverToday,
+        timezone: settings.timezone,
+        calendar: baseCalendar,
+        theme: fullTheme,
+        days: sanitizedDays,
+      };
+
+      res.json(response);
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg === 'Calendar not found.' ? 404 : 500).json({ error: msg });
+    }
+  };
+
+  app.get('/api/public/calendar', handleCalendarRequest);
+  app.get('/api/calendar', handleCalendarRequest);
+
+  // ---------------------------------------------------------------------------
+  // Signed Private Media Delivery Routes (Local Persistent Mode)
+  // ---------------------------------------------------------------------------
+  app.get('/api/media/:dayId/:variant', async (req, res, next) => {
+    try {
+      const { dayId, variant } = req.params;
+      if (dayId === 'asset') {
+        next();
+        return;
+      }
+      const exp = String(req.query.exp || '');
+      const scope = String(req.query.scope || '');
+      const sig = String(req.query.sig || '');
+
+      if (variant !== 'full' && variant !== 'thumb') {
+        res.status(400).send('Invalid media variant');
+        return;
+      }
+      if (scope !== 'public' && scope !== 'admin') {
+        res.status(403).send('Forbidden');
+        return;
+      }
+
+      const day = await repository.getAdminDayById(dayId);
+      if (!day) {
+        res.status(404).send('Not found');
+        return;
+      }
+
+      const relPath = variant === 'thumb' ? day.thumbnail_path : day.storage_path;
+      if (!relPath) {
+        res.status(404).send('Image not found');
+        return;
+      }
+
+      if (!verifyMediaSignature(day.id, variant, relPath, scope, exp, sig)) {
+        res.status(403).send('Expired or invalid media signature');
+        return;
+      }
+
+      if (scope === 'public') {
+        const settings = await repository.getCalendarSettings(day.calendar_id);
+        const unlocked = isDateUnlocked(day.scheduled_date, settings.timezone);
+        const published = day.status === 'published' || (day.status === 'scheduled' && unlocked);
+        if (!unlocked || !published) {
+          res.status(403).send('This memory is not yet unlocked.');
+          return;
+        }
+      }
+
+      const absPath = resolveSafeUploadPath(relPath);
+      if (!fs.existsSync(absPath)) {
+        res.status(404).send('File missing on disk');
+        return;
+      }
+
+      res.setHeader('Content-Type', getContentTypeFromPath(relPath));
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.sendFile(absPath);
+    } catch {
+      res.status(403).send('Forbidden');
+    }
+  });
+
+  app.get('/api/media-variant/:dayId/:tier/:format', async (req, res) => {
+    try {
+      const { dayId, tier, format } = req.params;
+      const exp = String(req.query.exp || '');
+      const scope = String(req.query.scope || '');
+      const sig = String(req.query.sig || '');
+
+      if (!['avif', 'webp', 'fallback'].includes(format)) {
+        res.status(400).send('Invalid media format');
+        return;
+      }
+      if (scope !== 'public' && scope !== 'admin') {
+        res.status(403).send('Forbidden');
+        return;
+      }
+
+      const day = await repository.getAdminDayById(dayId);
+      if (!day) {
+        res.status(404).send('Not found');
+        return;
+      }
+
+      const relPath = repository.getDayVariantFilePath(day, tier, format as 'avif' | 'webp' | 'fallback');
+      if (!relPath) {
+        res.status(404).send('Image variant not found');
+        return;
+      }
+
+      if (!verifyMediaVariantSignature(day.id, tier, format as 'avif' | 'webp' | 'fallback', relPath, scope, exp, sig)) {
+        res.status(403).send('Expired or invalid media signature');
+        return;
+      }
+
+      if (scope === 'public') {
+        const settings = await repository.getCalendarSettings(day.calendar_id);
+        const unlocked = isDateUnlocked(day.scheduled_date, settings.timezone);
+        const published = day.status === 'published' || (day.status === 'scheduled' && unlocked);
+        if (!unlocked || !published) {
+          res.status(403).send('This memory is not yet unlocked.');
+          return;
+        }
+      }
+
+      const absPath = resolveSafeUploadPath(relPath);
+      if (!fs.existsSync(absPath)) {
+        res.status(404).send('File missing on disk');
+        return;
+      }
+
+      res.setHeader('Content-Type', getContentTypeFromPath(relPath));
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.sendFile(absPath);
+    } catch {
+      res.status(403).send('Forbidden');
+    }
+  });
+
+  app.get('/api/bg-media/:calendarId/:variant', async (req, res) => {
+    try {
+      const { calendarId, variant } = req.params;
+      const exp = String(req.query.exp || '');
+      const scope = String(req.query.scope || '');
+      const sig = String(req.query.sig || '');
+
+      const validVariants: BackgroundMediaVariant[] = [
+        'desktop-webp',
+        'desktop-fallback',
+        'desktop-mobile',
+        'mobile-webp',
+        'mobile-fallback',
+      ];
+      if (!validVariants.includes(variant as BackgroundMediaVariant)) {
+        res.status(400).send('Invalid background variant');
+        return;
+      }
+      if (scope !== 'public' && scope !== 'admin') {
+        res.status(403).send('Forbidden');
+        return;
+      }
+
+      const relPath = await repository.getBackgroundMediaFilePath(
+        calendarId,
+        variant as BackgroundMediaVariant
+      );
+      if (!relPath) {
+        res.status(404).send('Background image not found');
+        return;
+      }
+
+      if (
+        !verifyBackgroundMediaSignature(
+          calendarId,
+          variant as BackgroundMediaVariant,
+          relPath,
+          scope,
+          exp,
+          sig
+        )
+      ) {
+        res.status(403).send('Expired or invalid signature');
+        return;
+      }
+
+      const absPath = resolveSafeUploadPath(relPath);
+      if (!fs.existsSync(absPath)) {
+        res.status(404).send('File missing on disk');
+        return;
+      }
+
+      res.setHeader(
+        'Content-Type',
+        relPath.endsWith('.webp') ? 'image/webp' : 'image/jpeg'
+      );
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.sendFile(absPath);
+    } catch {
+      res.status(403).send('Forbidden');
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Admin Dashboard, Themes & Management API Routes (Strict RBAC + Per-Calendar Auth)
+  // ---------------------------------------------------------------------------
+  app.get('/api/admin/overview', requireStudioRead, async (req: AuthenticatedRequest, res) => {
+    try {
+      const calId = await repository.resolveAccessibleCalendarIdForUser(
+        req.authUser!,
+        getRequestedCalendarId(req)
+      );
+      if (!calId) {
+        res.json({
+          noCalendar: true,
+          stats: null,
+          settings: null,
+          days: [],
+          recentActivity: [],
+          theme: null,
+          canCustomizeTheme: false,
+          serverToday: getTodayInTimezone('UTC'),
+        });
+        return;
+      }
+      const [stats, settings, days, recentActivity, theme] = await Promise.all([
+        repository.getDashboardStats(calId),
+        repository.getCalendarSettings(calId),
+        repository.getAdminDays(calId),
+        repository.listRecentActivity(10, calId),
+        repository.getCalendarTheme(calId, 'admin'),
+      ]);
+      const canCustomizeTheme = await repository.canCustomizeCalendar(settings.id, req.authUser!);
+      res.json({
+        noCalendar: false,
+        stats,
+        settings,
+        days,
+        recentActivity,
+        theme,
+        canCustomizeTheme,
+        serverToday: getTodayInTimezone(settings.timezone),
+      });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg === 'Calendar not found.' ? 404 : 500).json({ error: msg });
+    }
+  });
+
+  app.get('/api/admin/days', requireStudioRead, async (req: AuthenticatedRequest, res) => {
+    try {
+      const calId = await repository.resolveAccessibleCalendarIdForUser(
+        req.authUser!,
+        getRequestedCalendarId(req)
+      );
+      if (!calId) {
+        res.json({ days: [] });
+        return;
+      }
+      const days = await repository.getAdminDays(calId);
+      res.json({ days });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg === 'Calendar not found.' ? 404 : 500).json({ error: msg });
+    }
+  });
+
+  app.put('/api/admin/days/reorder', requireContentEditor, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { orderedDayNumbers } = (req.body || {}) as { orderedDayNumbers?: number[] };
+      if (!Array.isArray(orderedDayNumbers) || orderedDayNumbers.length === 0) {
+        res.status(400).json({ error: 'orderedDayNumbers array is required.' });
+        return;
+      }
+      const days = await repository.reorderCalendarDays(
+        getRequestedCalendarId(req),
+        orderedDayNumbers,
+        req.authUser!.id
+      );
+      res.json({ days });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.put('/api/admin/days/:dayNumber', requireContentEditor, async (req: AuthenticatedRequest, res) => {
+    try {
+      const dayNumber = Number(req.params.dayNumber);
+      if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 31) {
+        res.status(400).json({ error: 'Invalid day number' });
+        return;
+      }
+      const body = req.body as {
+        photo_title?: string;
+        message?: string;
+        caption?: string;
+        scheduled_date?: string;
+        status?: DayStatus;
+        sort_order?: number;
+        content_blocks?: CalendarContentBlock[];
+        media_items?: MediaAttachmentItem[];
+        activity_prompt?: string;
+        quiz_question?: string;
+        quiz_options?: string[];
+        quiz_answer?: string;
+        surprise_note?: string;
+        external_link?: string;
+        audio_url?: string | null;
+        video_url?: string | null;
+      };
+      if (body.status && !['empty', 'draft', 'scheduled', 'published'].includes(body.status)) {
+        res.status(400).json({ error: 'Invalid publication status' });
+        return;
+      }
+      if (body.scheduled_date && !/^\d{4}-\d{2}-\d{2}$/.test(body.scheduled_date)) {
+        res.status(400).json({ error: 'Invalid scheduled date format (expected YYYY-MM-DD)' });
+        return;
+      }
+      const requestedCalId = getRequestedCalendarId(req);
+      const targetCal = await repository.getCalendarSettings(requestedCalId);
+      await platformStore.validateOwnedMediaAttachments(
+        'calendar',
+        targetCal.id,
+        undefined,
+        body.media_items
+      );
+      if (Array.isArray(body.content_blocks)) {
+        for (const blk of body.content_blocks) {
+          if (blk?.media_asset_id) {
+            await platformStore.validateOwnedMediaAttachments('calendar', targetCal.id, blk.media_asset_id);
+          }
+        }
+      }
+      const updated = await repository.updateDayContent(
+        dayNumber,
+        body,
+        req.authUser!.id,
+        targetCal.id
+      );
+      res.json({ day: updated });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({ error: msg.replace('FORBIDDEN:', '').trim() });
+    }
+  });
+
+  app.post('/api/admin/days/:dayNumber/photo', requireContentEditor, (req: AuthenticatedRequest, res) => {
+    const dayNumber = Number(req.params.dayNumber);
+    if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 31) {
+      res.status(400).json({ error: 'Invalid day number' });
+      return;
+    }
+    upload.single('photo')(req, res, async (uploadErr) => {
+      if (uploadErr) {
+        handleUploadError(uploadErr, res);
+        return;
+      }
+      try {
+        if (!req.file || !req.file.buffer) {
+          res.status(400).json({ error: 'No image file provided' });
+          return;
+        }
+        const body = req.body as {
+          photo_title?: string;
+          message?: string;
+          caption?: string;
+          status?: DayStatus;
+          allowDuplicate?: string;
+        };
+        const result = await repository.uploadDayPhoto(
+          dayNumber,
+          req.file.buffer,
+          {
+            photo_title: body.photo_title,
+            message: body.message,
+            caption: body.caption,
+            status: body.status,
+            allowDuplicate: body.allowDuplicate === 'true',
+          },
+          req.authUser!.id,
+          getRequestedCalendarId(req)
+        );
+        res.status(201).json(result);
+      } catch (err) {
+        const msg = (err as Error).message;
+        if (msg.startsWith('DUPLICATE_PHOTO:')) {
+          res.status(409).json({ error: msg.replace('DUPLICATE_PHOTO:', ''), code: 'DUPLICATE_PHOTO' });
+          return;
+        }
+        res.status(400).json({ error: msg });
+      }
+    });
+  });
+
+  app.delete('/api/admin/days/:dayNumber/photo', requireContentEditor, async (req: AuthenticatedRequest, res) => {
+    try {
+      const dayNumber = Number(req.params.dayNumber);
+      if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 31) {
+        res.status(400).json({ error: 'Invalid day number' });
+        return;
+      }
+      const day = await repository.deleteDayPhoto(
+        dayNumber,
+        req.authUser!.id,
+        getRequestedCalendarId(req)
+      );
+      res.json({ day });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.delete('/api/admin/days/:dayNumber', requireContentEditor, async (req: AuthenticatedRequest, res) => {
+    try {
+      const dayNumber = Number(req.params.dayNumber);
+      if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 31) {
+        res.status(400).json({ error: 'Invalid day number' });
+        return;
+      }
+      const day = await repository.resetDayContent(
+        dayNumber,
+        req.authUser!.id,
+        getRequestedCalendarId(req)
+      );
+      res.json({ day });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/admin/settings', requireStudioRead, async (req: AuthenticatedRequest, res) => {
+    try {
+      const calId = await repository.resolveAccessibleCalendarIdForUser(
+        req.authUser!,
+        getRequestedCalendarId(req)
+      );
+      if (!calId) {
+        res.status(404).json({ error: 'Calendar not found.' });
+        return;
+      }
+      const settings = await repository.getCalendarSettings(calId);
+      res.json({ settings });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg === 'Calendar not found.' ? 404 : 500).json({ error: msg });
+    }
+  });
+
+  app.put('/api/admin/settings', requireAdminOnly, async (req: AuthenticatedRequest, res) => {
+    try {
+      const calId = await repository.resolveAccessibleCalendarIdForUser(
+        req.authUser!,
+        getRequestedCalendarId(req)
+      );
+      if (!calId) {
+        res.status(404).json({ error: 'Calendar not found.' });
+        return;
+      }
+      const body = req.body as {
+        baby_name?: string;
+        calendar_title?: string;
+        calendar_year?: number;
+        start_date?: string;
+        end_date?: string;
+        timezone?: string;
+        total_days?: number;
+        hero_title?: string;
+        hero_subtitle?: string;
+        countdown_visible?: boolean;
+        music_enabled?: boolean;
+        snow_enabled?: boolean;
+        sound_effects_enabled?: boolean;
+        confetti_enabled?: boolean;
+        is_draft?: boolean;
+        contribution_settings?: ContributionSettings;
+        public_calendar_enabled?: boolean;
+        access_mode?: AccessMode;
+        new_family_password?: string;
+      };
+      if (body.access_mode && !['public', 'password', 'invite'].includes(body.access_mode)) {
+        res.status(400).json({ error: 'Invalid access mode' });
+        return;
+      }
+      const settings = await repository.updateSettings(
+        body,
+        req.authUser!.id,
+        calId
+      );
+      res.json({ settings });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/calendars/:id/duplicate', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const calId = req.params.id;
+      const canAccess = await repository.canEditCalendarContent(calId, req.authUser!);
+      if (!canAccess) {
+        res.status(403).json({ error: 'Forbidden: you do not have permission to duplicate this calendar.' });
+        return;
+      }
+      const body = (req.body || {}) as { newTitle?: string; title?: string };
+      const duplicated = await repository.duplicateCalendar(
+        calId,
+        body.newTitle ?? body.title ?? '',
+        req.authUser!
+      );
+      res.status(201).json(duplicated);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/admin/calendars/:id/audio', requireContentEditor, (req: AuthenticatedRequest, res) => {
+    mediaUpload.single('audio')(req, res, async (uploadErr) => {
+      if (uploadErr) {
+        handleUploadError(uploadErr, res);
+        return;
+      }
+      try {
+        if (!req.file || !req.file.buffer) {
+          res.status(400).json({ error: 'No audio file uploaded.' });
+          return;
+        }
+        const detected = detectAudioOrVideoSignature(
+          req.file.buffer,
+          req.file.mimetype,
+          req.file.originalname,
+          'audio'
+        );
+        if (!detected || detected.mediaKind !== 'audio') {
+          res.status(400).json({ error: 'Invalid audio format. Supported: MP3, WAV, WebM, OGG, M4A.' });
+          return;
+        }
+        if (req.file.buffer.length > MAX_AUDIO_BYTES) {
+          res.status(413).json({ error: 'Audio exceeds 25 MB maximum size.' });
+          return;
+        }
+        const settings = await repository.uploadCalendarBackgroundAudio(
+          req.params.id,
+          req.file.buffer,
+          detected.extension,
+          detected.mimeType,
+          req.authUser!.id
+        );
+        res.status(201).json({ settings });
+      } catch (err) {
+        res.status(400).json({ error: (err as Error).message });
+      }
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Theme & Custom Background Builder Routes
+  // ---------------------------------------------------------------------------
+  app.get('/api/admin/theme', requireStudioRead, async (req: AuthenticatedRequest, res) => {
+    try {
+      const calId = await repository.resolveAccessibleCalendarIdForUser(
+        req.authUser!,
+        getRequestedCalendarId(req)
+      );
+      if (!calId) {
+        res.status(404).json({ error: 'Calendar not found.' });
+        return;
+      }
+      const theme = await repository.getCalendarTheme(calId, 'admin');
+      const canCustomize = await repository.canCustomizeCalendar(theme.calendar_id, req.authUser!);
+      res.json({ theme, canCustomize });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg === 'Calendar not found.' ? 404 : 500).json({ error: msg });
+    }
+  });
+
+  app.put('/api/admin/theme', requireThemeCustomizer, async (req: AuthenticatedRequest, res) => {
+    try {
+      const calId = getRequestedCalendarId(req);
+      const body = (req.body || {}) as Partial<CalendarThemeConfig>;
+      const theme = await repository.updateCalendarTheme(calId, body, req.authUser!.id);
+      res.json({ theme });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/admin/theme/reset', requireThemeCustomizer, async (req: AuthenticatedRequest, res) => {
+    try {
+      const calId = getRequestedCalendarId(req);
+      const { theme_id } = (req.body || {}) as { theme_id?: ThemeId };
+      const theme = await repository.resetCalendarTheme(calId, theme_id, req.authUser!.id);
+      res.json({ theme });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/admin/theme/background', requireThemeCustomizer, (req: AuthenticatedRequest, res) => {
+    upload.single('image')(req, res, async (uploadErr) => {
+      if (uploadErr) {
+        handleUploadError(uploadErr, res);
+        return;
+      }
+      try {
+        const deviceRaw =
+          typeof req.query.device === 'string'
+            ? req.query.device
+            : typeof (req.body as { device?: string })?.device === 'string'
+              ? (req.body as { device?: string }).device
+              : 'desktop';
+        const device = deviceRaw === 'mobile' ? 'mobile' : 'desktop';
+        if (!req.file || !req.file.buffer) {
+          res.status(400).json({ error: 'No background image file provided' });
+          return;
+        }
+        const theme = await repository.uploadCalendarBackground(
+          getRequestedCalendarId(req),
+          device,
+          req.file.buffer,
+          req.authUser!.id
+        );
+        res.status(201).json({ theme });
+      } catch (err) {
+        res.status(400).json({ error: (err as Error).message });
+      }
+    });
+  });
+
+  app.delete('/api/admin/theme/background', requireThemeCustomizer, async (req: AuthenticatedRequest, res) => {
+    try {
+      const device = req.query.device === 'mobile' ? 'mobile' : 'desktop';
+      const theme = await repository.deleteCalendarBackground(
+        getRequestedCalendarId(req),
+        device,
+        req.authUser!.id
+      );
+      res.json({ theme });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Global Appearance & Brand Studio Routes (Platform Admin Only)
+  // ---------------------------------------------------------------------------
+  app.get('/api/global-appearance', async (_req, res) => {
+    try {
+      const data = await repository.getGlobalAppearance();
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(data);
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/admin/global-appearance', requirePlatformAdmin, async (_req, res) => {
+    try {
+      const data = await repository.getAdminGlobalAppearance();
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(data);
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.put('/api/admin/global-appearance', requirePlatformAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as Partial<GlobalAppearanceConfig>;
+      const updated = await repository.updateGlobalAppearance(body, req.authUser!);
+      res.json(updated);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/admin/global-appearance/apply-theme', requirePlatformAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { theme_id } = (req.body || {}) as { theme_id?: GlobalThemeId };
+      if (!theme_id || !['ruby-christmas', 'nordic-festive', 'candy-christmas'].includes(theme_id)) {
+        res.status(400).json({ error: 'Please select one of the valid global themes.' });
+        return;
+      }
+      const updated = await repository.applyGlobalTheme(theme_id, req.authUser!);
+      res.json(updated);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/admin/global-appearance/restore-previous', requirePlatformAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const updated = await repository.restorePreviousGlobalAppearance(req.authUser!);
+      res.json(updated);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/admin/global-appearance/reset', requirePlatformAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { scope, theme_id } = (req.body || {}) as {
+        scope?: 'theme' | 'all';
+        theme_id?: GlobalThemeId;
+      };
+      const updated = await repository.resetGlobalAppearance(
+        scope === 'theme' ? 'theme' : 'all',
+        theme_id,
+        req.authUser!
+      );
+      res.json(updated);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Admin Invitations & Family Members Routes (Calendars, Memory Walls & Experiences)
+  // ---------------------------------------------------------------------------
+  app.get('/api/admin/invitations', requireAdminOnly, async (req: AuthenticatedRequest, res) => {
+    try {
+      const experienceId = getRequestedExperienceId(req);
+      const memoryWallId = experienceId ? undefined : getRequestedMemoryWallId(req);
+      const calId =
+        experienceId || memoryWallId
+          ? undefined
+          : (await repository.resolveAccessibleCalendarIdForUser(
+              req.authUser!,
+              getRequestedCalendarId(req)
+            )) || undefined;
+      const invitations = await repository.listFamilyInvitations(calId, memoryWallId, experienceId);
+      res.json({ invitations });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/admin/invitations', requireAdminOnly, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = req.body as {
+        invited_name?: string;
+        invited_email?: string;
+        expires_in_days?: number | null;
+        max_uses?: number | null | 'unlimited';
+        resource_type?: ResourceType;
+        invited_role?: 'viewer' | 'editor';
+        memoryWallId?: string;
+        experienceId?: string;
+      };
+      if (
+        body.invited_email &&
+        body.invited_email.trim() &&
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.invited_email.trim())
+      ) {
+        res.status(400).json({ error: 'Please provide a valid recipient email address.' });
+        return;
+      }
+
+      let normalizedMaxUses: number | null | undefined;
+      if (body.max_uses === null || body.max_uses === 'unlimited') {
+        normalizedMaxUses = null;
+      } else if (body.max_uses === undefined) {
+        normalizedMaxUses = undefined;
+      } else {
+        const parsed = Number(body.max_uses);
+        if (!Number.isInteger(parsed) || parsed < 1 || parsed > 10000) {
+          res.status(400).json({
+            error: 'Max uses must be a whole number of at least 1, or Unlimited.',
+          });
+          return;
+        }
+        normalizedMaxUses = parsed;
+      }
+
+      const experienceId = getRequestedExperienceId(req);
+      const memoryWallId = experienceId ? undefined : getRequestedMemoryWallId(req);
+      const calId =
+        experienceId || memoryWallId
+          ? undefined
+          : (await repository.resolveAccessibleCalendarIdForUser(
+              req.authUser!,
+              getRequestedCalendarId(req)
+            )) || undefined;
+
+      const result = await repository.createFamilyInvitation({
+        calendar_id: calId,
+        memory_wall_id: memoryWallId,
+        experience_id: experienceId,
+        resource_type: experienceId
+          ? 'experience'
+          : memoryWallId
+          ? 'memory_wall'
+          : body.resource_type || 'calendar',
+        invited_role: body.invited_role === 'editor' ? 'editor' : 'viewer',
+        invited_name: body.invited_name,
+        invited_email: body.invited_email,
+        expires_in_days: body.expires_in_days,
+        max_uses: normalizedMaxUses,
+        created_by: req.authUser!.id,
+      });
+      res.status(201).json(result);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/admin/invitations/:id/resend', requireAdminOnly, async (req: AuthenticatedRequest, res) => {
+    try {
+      const experienceId = getRequestedExperienceId(req);
+      const memoryWallId = experienceId ? undefined : getRequestedMemoryWallId(req);
+      const calId =
+        experienceId || memoryWallId
+          ? undefined
+          : (await repository.resolveAccessibleCalendarIdForUser(
+              req.authUser!,
+              getRequestedCalendarId(req)
+            )) || undefined;
+      const result = await repository.resendFamilyInvitation(
+        req.params.id,
+        req.authUser!.id,
+        calId,
+        memoryWallId,
+        experienceId
+      );
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/admin/invitations/:id/revoke', requireAdminOnly, async (req: AuthenticatedRequest, res) => {
+    try {
+      const experienceId = getRequestedExperienceId(req);
+      const memoryWallId = experienceId ? undefined : getRequestedMemoryWallId(req);
+      const calId =
+        experienceId || memoryWallId
+          ? undefined
+          : (await repository.resolveAccessibleCalendarIdForUser(
+              req.authUser!,
+              getRequestedCalendarId(req)
+            )) || undefined;
+      await repository.revokeFamilyInvitation(
+        req.params.id,
+        req.authUser!.id,
+        calId,
+        memoryWallId,
+        experienceId
+      );
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.delete('/api/admin/invitations/:id', requireAdminOnly, async (req: AuthenticatedRequest, res) => {
+    try {
+      const experienceId = getRequestedExperienceId(req);
+      const memoryWallId = experienceId ? undefined : getRequestedMemoryWallId(req);
+      const calId =
+        experienceId || memoryWallId
+          ? undefined
+          : (await repository.resolveAccessibleCalendarIdForUser(
+              req.authUser!,
+              getRequestedCalendarId(req)
+            )) || undefined;
+      await repository.revokeFamilyInvitation(
+        req.params.id,
+        req.authUser!.id,
+        calId,
+        memoryWallId,
+        experienceId
+      );
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  // Backward-compatible legacy alias routes
+  app.get('/api/admin/invites', requireAdminOnly, async (req: AuthenticatedRequest, res) => {
+    try {
+      const calId =
+        (await repository.resolveAccessibleCalendarIdForUser(
+          req.authUser!,
+          getRequestedCalendarId(req)
+        )) || undefined;
+      const invites = await repository.listFamilyInvitations(calId);
+      res.json({ invites });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/admin/invites', requireAdminOnly, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { label } = req.body as { label?: string };
+      const calId =
+        (await repository.resolveAccessibleCalendarIdForUser(
+          req.authUser!,
+          getRequestedCalendarId(req)
+        )) || undefined;
+      const result = await repository.createFamilyInvitation({
+        calendar_id: calId,
+        invited_name: label || 'Family Invitation',
+        created_by: req.authUser!.id,
+      });
+      res.status(201).json({ invite: result.invitation, rawToken: result.rawToken });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.delete('/api/admin/invites/:id', requireAdminOnly, async (req: AuthenticatedRequest, res) => {
+    try {
+      const calId =
+        (await repository.resolveAccessibleCalendarIdForUser(
+          req.authUser!,
+          getRequestedCalendarId(req)
+        )) || undefined;
+      await repository.revokeFamilyInvitation(req.params.id, req.authUser!.id, calId);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  // Family Members routes
+  app.get('/api/admin/members', requireAdminOnly, async (req: AuthenticatedRequest, res) => {
+    try {
+      const calId =
+        (await repository.resolveAccessibleCalendarIdForUser(
+          req.authUser!,
+          getRequestedCalendarId(req)
+        )) || undefined;
+      const members = await repository.listCalendarMembers(calId);
+      res.json({ members });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/admin/members/:id/revoke', requireAdminOnly, async (req: AuthenticatedRequest, res) => {
+    try {
+      const calId =
+        (await repository.resolveAccessibleCalendarIdForUser(
+          req.authUser!,
+          getRequestedCalendarId(req)
+        )) || undefined;
+      await repository.revokeMemberAccess(req.params.id, req.authUser!.id, calId);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.patch('/api/admin/members/:id/role', requireAdminOnly, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { role } = req.body as { role?: 'parent' | 'editor' | 'family_member' };
+      if (role !== 'parent' && role !== 'editor' && role !== 'family_member') {
+        res.status(400).json({ error: 'Role must be parent, editor, or family_member' });
+        return;
+      }
+      const calId =
+        (await repository.resolveAccessibleCalendarIdForUser(
+          req.authUser!,
+          getRequestedCalendarId(req)
+        )) || undefined;
+      await repository.updateMemberRole(req.params.id, role, req.authUser!.id, calId);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.patch('/api/admin/members/:id/permissions', requireAdminOnly, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { role, resource_role, can_customize_theme, can_edit_content } = req.body as {
+        role?: 'parent' | 'editor' | 'family_member';
+        resource_role?: 'editor' | 'viewer';
+        can_customize_theme?: boolean;
+        can_edit_content?: boolean;
+      };
+      if (role !== undefined && !['parent', 'editor', 'family_member'].includes(role)) {
+        res.status(400).json({ error: 'Invalid member role' });
+        return;
+      }
+      if (resource_role !== undefined && !['editor', 'viewer'].includes(resource_role)) {
+        res.status(400).json({ error: 'Invalid resource role' });
+        return;
+      }
+      const calId =
+        (await repository.resolveAccessibleCalendarIdForUser(
+          req.authUser!,
+          getRequestedCalendarId(req)
+        )) || undefined;
+      await repository.updateMemberPermissions(
+        req.params.id,
+        { role, resource_role, can_customize_theme, can_edit_content },
+        req.authUser!.id,
+        calId
+      );
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.delete('/api/admin/members/:id', requireAdminOnly, async (req: AuthenticatedRequest, res) => {
+    try {
+      const calId =
+        (await repository.resolveAccessibleCalendarIdForUser(
+          req.authUser!,
+          getRequestedCalendarId(req)
+        )) || undefined;
+      await repository.removeMember(req.params.id, req.authUser!.id, calId);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Phase 1-6 Platform API Routes (Experiences, Voice/Video, Capsules, AI, PDF, Collaboration)
+  // ---------------------------------------------------------------------------
+  app.get('/api/experiences', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const result = await platformStore.listUserExperiences(req.authUser!);
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/experiences', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as {
+        experience_type?: Exclude<ExperienceType, 'calendar' | 'memory_wall'>;
+        title?: string;
+        subtitle?: string;
+        description?: string;
+        event_date?: string | null;
+        timezone?: string;
+        theme_id?: ThemeId;
+        template_id?: string | null;
+        access_mode?: AccessMode;
+        capsule_open_at?: string | null;
+        design_config?: Partial<CalendarThemeConfig>;
+      };
+      const validTypes = new Set([
+        'baby_first_year',
+        'birthday',
+        'anniversary',
+        'pregnancy',
+        'wedding',
+        'school_day',
+        'celebration',
+        'time_capsule',
+        'custom',
+      ]);
+      if (!body.experience_type || !validTypes.has(body.experience_type)) {
+        res.status(400).json({ error: 'Invalid experience type.' });
+        return;
+      }
+      if (!body.title || body.title.trim().length < 2) {
+        res.status(400).json({ error: 'Experience title must be at least 2 characters.' });
+        return;
+      }
+      const created = await platformStore.createExperience(
+        {
+          experience_type: body.experience_type,
+          title: body.title,
+          subtitle: body.subtitle,
+          description: body.description,
+          event_date: body.event_date,
+          timezone: body.timezone,
+          theme_id: body.theme_id,
+          template_id: body.template_id,
+          access_mode: body.access_mode,
+          capsule_open_at: body.capsule_open_at,
+          design_config: body.design_config,
+        },
+        req.authUser!
+      );
+      res.status(201).json(created);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/experiences/:id', async (req, res) => {
+    try {
+      const id = req.params.id;
+      const authUser = await resolveAuthenticatedUser(req);
+      let hasInviteSession = false;
+      if (authUser) {
+        hasInviteSession = await platformStore.hasActiveExperienceMemberAccess(id, authUser.id);
+      }
+      if (!hasInviteSession) {
+        const famCheck = await resolveValidFamilySession(req, res, id, 'experience');
+        hasInviteSession = famCheck.valid;
+      }
+      const detail = await platformStore.getExperienceDetail(id, authUser, hasInviteSession);
+      res.json(detail);
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      if (msg.startsWith('FORBIDDEN:')) {
+        res.status(403).json({ error: msg.replace('FORBIDDEN:', '').trim() });
+        return;
+      }
+      res.status(msg === 'Experience not found.' ? 404 : 500).json({ error: msg });
+    }
+  });
+
+  app.patch('/api/experiences/:id', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const perms = await platformStore.getExperiencePermissions(req.params.id, req.authUser!);
+      if (!perms.role || perms.role === 'viewer') {
+        res.status(403).json({ error: 'Forbidden: you do not have edit permission for this experience.' });
+        return;
+      }
+      const updated = await platformStore.updateExperience(req.params.id, req.body || {}, req.authUser!);
+      res.json(updated);
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      if (msg.startsWith('FORBIDDEN:')) {
+        res.status(403).json({ error: msg.replace('FORBIDDEN:', '').trim() });
+        return;
+      }
+      res.status(msg === 'Experience not found.' ? 404 : 400).json({ error: msg });
+    }
+  });
+
+  app.delete('/api/experiences/:id', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const isOwner = await platformStore.isExperienceOwner(req.params.id, req.authUser!);
+      if (!isOwner) {
+        res.status(403).json({ error: 'Forbidden: only the owner can delete this experience.' });
+        return;
+      }
+      await platformStore.deleteExperience(req.params.id);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.put('/api/experiences/:id/chapters/reorder', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const perms = await platformStore.getExperiencePermissions(req.params.id, req.authUser!);
+      if (!perms.canEditContent) {
+        res.status(403).json({ error: 'Forbidden: edit access required.' });
+        return;
+      }
+      const { chapterIds } = (req.body || {}) as { chapterIds?: string[] };
+      if (!Array.isArray(chapterIds)) {
+        res.status(400).json({ error: 'chapterIds array is required.' });
+        return;
+      }
+      const chapters = await platformStore.reorderExperienceChapters(req.params.id, chapterIds);
+      res.json({ chapters });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({ error: msg.replace('FORBIDDEN:', '').trim() });
+    }
+  });
+
+  app.patch('/api/experiences/:id/chapters/:chapterId', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const perms = await platformStore.getExperiencePermissions(req.params.id, req.authUser!);
+      if (!perms.canEditContent) {
+        res.status(403).json({ error: 'Forbidden: edit access required.' });
+        return;
+      }
+      const chapter = await platformStore.updateExperienceChapter(
+        req.params.id,
+        req.params.chapterId,
+        req.body || {}
+      );
+      res.json({ chapter });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({ error: msg.replace('FORBIDDEN:', '').trim() });
+    }
+  });
+
+  app.post('/api/experiences/:id/entries', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const access = await platformStore.canAccessResource(req.authUser!, 'experience', req.params.id);
+      if (!access.canContribute) {
+        res.status(403).json({ error: 'Forbidden: you cannot add entries to this experience.' });
+        return;
+      }
+      const entry = await platformStore.createExperienceEntry(
+        req.params.id,
+        req.body || {},
+        req.authUser!,
+        access.canEditContent
+      );
+      res.status(201).json({ entry });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({ error: msg.replace('FORBIDDEN:', '').trim() });
+    }
+  });
+
+  app.patch('/api/experiences/:id/entries/:entryId', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const perms = await platformStore.getExperiencePermissions(req.params.id, req.authUser!);
+      if (!perms.canEditContent) {
+        res.status(403).json({ error: 'Forbidden: edit access required.' });
+        return;
+      }
+      const entry = await platformStore.updateExperienceEntry(
+        req.params.id,
+        req.params.entryId,
+        req.body || {},
+        req.authUser!.id
+      );
+      res.json({ entry });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({ error: msg.replace('FORBIDDEN:', '').trim() });
+    }
+  });
+
+  app.post('/api/experiences/:id/entries/:entryId/approve', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const perms = await platformStore.getExperiencePermissions(req.params.id, req.authUser!);
+      if (!perms.canEditContent) {
+        res.status(403).json({ error: 'Forbidden: only owners/editors can approve entries.' });
+        return;
+      }
+      const { decision } = (req.body || {}) as { decision?: 'approved' | 'rejected' };
+      const entry = await platformStore.updateExperienceEntry(
+        req.params.id,
+        req.params.entryId,
+        { approval_status: decision === 'rejected' ? 'rejected' : 'approved' },
+        req.authUser!.id
+      );
+      res.json({ entry });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({ error: msg.replace('FORBIDDEN:', '').trim() });
+    }
+  });
+
+  app.delete('/api/experiences/:id/entries/:entryId', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const perms = await platformStore.getExperiencePermissions(req.params.id, req.authUser!);
+      if (!perms.canEditContent) {
+        res.status(403).json({ error: 'Forbidden: edit access required.' });
+        return;
+      }
+      await platformStore.deleteExperienceEntry(req.params.id, req.params.entryId);
+      res.json({ ok: true });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({ error: msg.replace('FORBIDDEN:', '').trim() });
+    }
+  });
+
+  app.post('/api/experiences/:id/capsule/seal', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const isOwner = await platformStore.isExperienceOwner(req.params.id, req.authUser!);
+      if (!isOwner) {
+        res.status(403).json({ error: 'Forbidden: only the capsule owner can seal it.' });
+        return;
+      }
+      const { capsule_open_at } = (req.body || {}) as { capsule_open_at?: string };
+      if (!capsule_open_at) {
+        res.status(400).json({ error: 'capsule_open_at timestamp is required to seal.' });
+        return;
+      }
+      const detail = await platformStore.sealTimeCapsule(req.params.id, capsule_open_at, req.authUser!);
+      res.json(detail);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/experiences/:id/capsule/open', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const access = await platformStore.canAccessResource(req.authUser!, 'experience', req.params.id);
+      if (!access.allowed) {
+        res.status(403).json({ error: 'Forbidden: you do not have access to this capsule.' });
+        return;
+      }
+      const detail = await platformStore.openTimeCapsule(req.params.id, req.authUser!);
+      res.json(detail);
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.includes('remains sealed') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.get('/api/experiences/:id/members', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const isOwner = await platformStore.isExperienceOwner(req.params.id, req.authUser!);
+      if (!isOwner) {
+        res.status(403).json({ error: 'Forbidden: only owner can view collaborators.' });
+        return;
+      }
+      const members = await platformStore.listExperienceMembers(req.params.id);
+      res.json({ members });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.patch('/api/experiences/:id/members/:memberId/permissions', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const isOwner = await platformStore.isExperienceOwner(req.params.id, req.authUser!);
+      if (!isOwner) {
+        res.status(403).json({ error: 'Forbidden: only owner can update permissions.' });
+        return;
+      }
+      await platformStore.updateExperienceMemberPermissions(req.params.id, req.params.memberId, req.body || {});
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/experiences/:id/members/:memberId/revoke', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const isOwner = await platformStore.isExperienceOwner(req.params.id, req.authUser!);
+      if (!isOwner) {
+        res.status(403).json({ error: 'Forbidden: only owner can revoke access.' });
+        return;
+      }
+      await platformStore.revokeExperienceMember(req.params.id, req.params.memberId);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.delete('/api/experiences/:id/members/:memberId', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const isOwner = await platformStore.isExperienceOwner(req.params.id, req.authUser!);
+      if (!isOwner) {
+        res.status(403).json({ error: 'Forbidden: only owner can remove members.' });
+        return;
+      }
+      await platformStore.removeExperienceMember(req.params.id, req.params.memberId);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Private Media Assets Upload, Direct Presign & Range Streaming
+  // ---------------------------------------------------------------------------
+  app.post('/api/media/upload', requireAuthenticated, (req: AuthenticatedRequest, res) => {
+    mediaUpload.single('file')(req, res, async (uploadErr) => {
+      if (uploadErr) {
+        handleUploadError(uploadErr, res);
+        return;
+      }
+      try {
+        if (!req.file || !req.file.buffer) {
+          res.status(400).json({ error: 'No media file provided.' });
+          return;
+        }
+        const body = (req.body || {}) as {
+          resourceType?: ResourceType;
+          resourceId?: string;
+          expectedKind?: 'image' | 'audio' | 'video';
+          title?: string;
+          description?: string;
+          durationSeconds?: string;
+        };
+        if (!body.resourceType || !body.resourceId) {
+          res.status(400).json({ error: 'resourceType and resourceId are required.' });
+          return;
+        }
+        const access = await platformStore.canAccessResource(
+          req.authUser!,
+          body.resourceType,
+          body.resourceId
+        );
+        if (!access.canContribute) {
+          res.status(403).json({ error: 'Forbidden: you cannot upload media to this resource.' });
+          return;
+        }
+        const asset = await platformStore.createLocalOrSupabaseMediaAsset(
+          {
+            buffer: req.file.buffer,
+            mimeType: req.file.mimetype,
+            originalName: req.file.originalname,
+            resourceType: body.resourceType,
+            resourceId: body.resourceId,
+            expectedKind: body.expectedKind,
+            title: body.title,
+            description: body.description,
+            durationSeconds: body.durationSeconds ? Number(body.durationSeconds) : null,
+          },
+          req.authUser!
+        );
+        res.status(201).json({ asset });
+      } catch (err) {
+        res.status(400).json({ error: (err as Error).message });
+      }
+    });
+  });
+
+  app.post('/api/media/presign-upload', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as {
+        resourceType?: ResourceType;
+        resourceId?: string;
+        mediaKind?: 'audio' | 'video';
+        extension?: string;
+        sizeBytes?: number;
+      };
+      if (!body.resourceType || !body.resourceId || !body.mediaKind) {
+        res.status(400).json({ error: 'resourceType, resourceId, and mediaKind are required.' });
+        return;
+      }
+      const access = await platformStore.canAccessResource(
+        req.authUser!,
+        body.resourceType,
+        body.resourceId
+      );
+      if (!access.canContribute) {
+        res.status(403).json({ error: 'Forbidden: you cannot upload media to this resource.' });
+        return;
+      }
+      const presigned = await platformStore.presignDirectMediaUpload({
+        resourceType: body.resourceType,
+        resourceId: body.resourceId,
+        mediaKind: body.mediaKind,
+        extension: body.extension || 'mp4',
+        sizeBytes: Number(body.sizeBytes || 0),
+      });
+      res.json(presigned);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/media/complete-upload', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as {
+        storagePath?: string;
+        resourceType?: ResourceType;
+        resourceId?: string;
+        mediaKind?: 'audio' | 'video';
+        mimeType?: string;
+        originalName?: string;
+        sizeBytes?: number;
+        durationSeconds?: number | null;
+        title?: string;
+        description?: string;
+      };
+      if (!body.storagePath || !body.resourceType || !body.resourceId || !body.mediaKind) {
+        res.status(400).json({ error: 'Missing uploaded asset metadata.' });
+        return;
+      }
+      const access = await platformStore.canAccessResource(
+        req.authUser!,
+        body.resourceType,
+        body.resourceId
+      );
+      if (!access.canContribute) {
+        res.status(403).json({ error: 'Forbidden: upload access denied.' });
+        return;
+      }
+      const asset = await platformStore.completeDirectMediaUpload(
+        {
+          storagePath: body.storagePath,
+          resourceType: body.resourceType,
+          resourceId: body.resourceId,
+          mediaKind: body.mediaKind,
+          mimeType: body.mimeType || 'application/octet-stream',
+          originalName: body.originalName || 'upload',
+          sizeBytes: Number(body.sizeBytes || 0),
+          durationSeconds: body.durationSeconds ?? null,
+          title: body.title,
+          description: body.description,
+        },
+        req.authUser!
+      );
+      res.status(201).json({ asset });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({ error: msg.replace('FORBIDDEN:', '').trim() });
+    }
+  });
+
+  app.get('/api/media/asset/:assetId', async (req, res) => {
+    try {
+      const exp = String(req.query.exp || '');
+      const scope = String(req.query.scope || '');
+      const sig = String(req.query.sig || '');
+      const resolved = await platformStore.resolveAuthorizedMediaAssetFile(
+        req.params.assetId,
+        exp,
+        scope,
+        sig
+      );
+      if (resolved.signedRedirectUrl) {
+        res.redirect(302, resolved.signedRedirectUrl);
+        return;
+      }
+      if (!resolved.absPath || !fs.existsSync(resolved.absPath)) {
+        res.status(404).send('Media file not found');
+        return;
+      }
+
+      const stat = fs.statSync(resolved.absPath);
+      const total = stat.size;
+      const range = req.headers.range;
+      res.setHeader('Content-Type', resolved.mimeType);
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+
+      if (range && /^bytes=\d*-\d*$/i.test(range)) {
+        const [startStr, endStr] = range.replace(/^bytes=/i, '').split('-');
+        const start = startStr ? Number(startStr) : 0;
+        const end = endStr ? Math.min(Number(endStr), total - 1) : total - 1;
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start > end || start >= total) {
+          res.status(416).setHeader('Content-Range', `bytes */${total}`).end();
+          return;
+        }
+        res.status(206);
+        res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+        res.setHeader('Content-Length', String(end - start + 1));
+        fs.createReadStream(resolved.absPath, { start, end }).pipe(res);
+        return;
+      }
+
+      res.setHeader('Content-Length', String(total));
+      fs.createReadStream(resolved.absPath).pipe(res);
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('NOT_FOUND:') ? 404 : 403).send(msg.startsWith('NOT_FOUND:') ? 'Media not found' : 'Forbidden');
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Templates, Favorites, Permission-Gated Search & Recently Opened
+  // ---------------------------------------------------------------------------
+  app.get('/api/templates', async (req, res) => {
+    try {
+      const authUser = await resolveAuthenticatedUser(req);
+      const templates = await platformStore.listTemplates(authUser?.id);
+      res.json({ templates });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/templates', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as {
+        name?: string;
+        category?: TemplateCategory;
+        description?: string;
+        theme_id?: ThemeId;
+        supported_types?: ExperienceType[];
+        design_config?: Record<string, unknown>;
+        preview_image?: string;
+      };
+      if (!body.name || body.name.trim().length < 2) {
+        res.status(400).json({ error: 'Template name must be at least 2 characters.' });
+        return;
+      }
+      const template = await platformStore.createCustomTemplate(req.authUser!, {
+        name: body.name,
+        category: body.category || 'family',
+        description: body.description,
+        theme_id: body.theme_id || 'elegant-christmas',
+        supported_types: body.supported_types,
+        design_config: body.design_config,
+        preview_image: body.preview_image,
+      });
+      res.status(201).json({ template });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/favorites', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const favorites = await platformStore.listFavorites(req.authUser!.id);
+      res.json({ favorites });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/favorites', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as {
+        resource_type?: ResourceType;
+        resource_id?: string;
+        entry_id?: string | null;
+        title_snapshot?: string;
+        subtitle_snapshot?: string;
+        preview_url?: string | null;
+      };
+      if (!body.resource_type || !body.resource_id) {
+        res.status(400).json({ error: 'resource_type and resource_id are required.' });
+        return;
+      }
+      const result = await platformStore.toggleFavorite(req.authUser!, {
+        resource_type: body.resource_type,
+        resource_id: body.resource_id,
+        entry_id: body.entry_id,
+        title_snapshot: body.title_snapshot || 'Saved Memory',
+        subtitle_snapshot: body.subtitle_snapshot,
+        preview_url: body.preview_url,
+      });
+      res.json(result);
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('Forbidden:') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.get('/api/search', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const results = await platformStore.searchAccessibleMemories(req.authUser!, {
+        q: typeof req.query.q === 'string' ? req.query.q : undefined,
+        resourceType: (typeof req.query.resourceType === 'string' ? req.query.resourceType : 'all') as ResourceType | 'all',
+        category: typeof req.query.category === 'string' ? req.query.category : undefined,
+        from: typeof req.query.from === 'string' ? req.query.from : undefined,
+        to: typeof req.query.to === 'string' ? req.query.to : undefined,
+        sort: (typeof req.query.sort === 'string' ? req.query.sort : 'newest') as 'newest' | 'oldest' | 'title',
+      });
+      res.json({ results });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/recently-opened', requireAuthenticated, (req: AuthenticatedRequest, res) => {
+    res.json({ items: platformStore.getRecentlyOpened(req.authUser!.id) });
+  });
+
+  app.post('/api/recently-opened', requireAuthenticated, (req: AuthenticatedRequest, res) => {
+    const body = (req.body || {}) as {
+      resource_type?: ResourceType;
+      resource_id?: string;
+      title?: string;
+      subtitle?: string;
+    };
+    if (!body.resource_type || !body.resource_id || !body.title) {
+      res.status(400).json({ error: 'resource_type, resource_id, and title are required.' });
+      return;
+    }
+    const items = platformStore.recordRecentlyOpened(
+      req.authUser!.id,
+      body.resource_type,
+      body.resource_id,
+      body.title,
+      body.subtitle
+    );
+    res.json({ items });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Collaboration: Comments, Reactions & Approval Queue
+  // ---------------------------------------------------------------------------
+  app.get('/api/collaboration/comments', async (req, res) => {
+    try {
+      const resourceType = String(req.query.resourceType || '') as ResourceType;
+      const resourceId = String(req.query.resourceId || '');
+      const entryId = typeof req.query.entryId === 'string' ? req.query.entryId : null;
+      if (!resourceType || !resourceId) {
+        res.status(400).json({ error: 'resourceType and resourceId are required.' });
+        return;
+      }
+      const authUser = await resolveAuthenticatedUser(req);
+      let hasInviteSession = false;
+      if (!authUser) {
+        const fam = await resolveValidFamilySession(req, res, resourceId, resourceType);
+        hasInviteSession = fam.valid;
+      }
+      const result = await platformStore.listComments(
+        authUser,
+        resourceType,
+        resourceId,
+        entryId,
+        hasInviteSession
+      );
+      res.json(result);
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('Forbidden:') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/collaboration/comments', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as {
+        resource_type?: ResourceType;
+        resource_id?: string;
+        entry_id?: string | null;
+        body?: string;
+      };
+      if (!body.resource_type || !body.resource_id || !body.body) {
+        res.status(400).json({ error: 'resource_type, resource_id, and body are required.' });
+        return;
+      }
+      const comment = await platformStore.addComment(req.authUser!, {
+        resource_type: body.resource_type,
+        resource_id: body.resource_id,
+        entry_id: body.entry_id,
+        body: body.body,
+      });
+      res.status(201).json({ comment });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('Forbidden:') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.delete('/api/collaboration/comments/:id', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      await platformStore.deleteComment(req.authUser!, req.params.id);
+      res.json({ ok: true });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('Forbidden:') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/collaboration/reactions', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as {
+        resource_type?: ResourceType;
+        resource_id?: string;
+        entry_id?: string | null;
+        reaction_type?: string;
+      };
+      if (!body.resource_type || !body.resource_id || !body.reaction_type) {
+        res.status(400).json({ error: 'resource_type, resource_id, and reaction_type are required.' });
+        return;
+      }
+      const reactions = await platformStore.toggleReaction(req.authUser!, {
+        resource_type: body.resource_type,
+        resource_id: body.resource_id,
+        entry_id: body.entry_id,
+        reaction_type: body.reaction_type,
+      });
+      res.json({ reactions });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('Forbidden:') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.get('/api/collaboration/approvals', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const items = await platformStore.listPendingApprovals(req.authUser!);
+      res.json({ items });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Family Moments Calendar & Notifications
+  // ---------------------------------------------------------------------------
+  app.get('/api/family-events', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const events = await platformStore.listFamilyEvents(req.authUser!);
+      res.json({ events });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/family-events', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as {
+        title?: string;
+        event_type?: 'birthday' | 'anniversary' | 'milestone' | 'family_event' | 'time_capsule' | 'holiday';
+        event_date?: string;
+        recurring_yearly?: boolean;
+        notes?: string;
+        shared_with_user_ids?: string[];
+        linked_resource_type?: ResourceType | null;
+        linked_resource_id?: string | null;
+        reminder_enabled?: boolean;
+      };
+      if (!body.title || !body.event_date) {
+        res.status(400).json({ error: 'Title and event_date are required.' });
+        return;
+      }
+      const event = await platformStore.createFamilyEvent(req.authUser!, {
+        title: body.title,
+        event_type: body.event_type,
+        event_date: body.event_date,
+        recurring_yearly: body.recurring_yearly,
+        notes: body.notes,
+        shared_with_user_ids: body.shared_with_user_ids,
+        linked_resource_type: body.linked_resource_type,
+        linked_resource_id: body.linked_resource_id,
+        reminder_enabled: body.reminder_enabled,
+      });
+      res.status(201).json({ event });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.patch('/api/family-events/:id', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const event = await platformStore.updateFamilyEvent(req.authUser!, req.params.id, req.body || {});
+      res.json({ event });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('Forbidden:') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.delete('/api/family-events/:id', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      await platformStore.deleteFamilyEvent(req.authUser!, req.params.id);
+      res.json({ ok: true });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('Forbidden:') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.get('/api/notifications', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const data = await platformStore.listNotifications(req.authUser!.id);
+      res.json(data);
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/notifications/read', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { ids } = (req.body || {}) as { ids?: string[] };
+      await platformStore.markNotificationsRead(req.authUser!.id, ids);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/notifications/preferences', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const preferences = await platformStore.getNotificationPreferences(req.authUser!.id);
+      res.json({ preferences });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.put('/api/notifications/preferences', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const preferences = await platformStore.updateNotificationPreferences(req.authUser!.id, req.body || {});
+      res.json({ preferences });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // AI Memory Studio, Real PDF Memory Book Export, QR Codes, Entitlements & Referrals
+  // ---------------------------------------------------------------------------
+  app.get('/api/ai/status', requireAuthenticated, (_req, res) => {
+    res.json({ aiAvailable: isAiStudioConfigured() });
+  });
+
+  app.post('/api/ai/assist', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    const limit = checkRateLimit(`ai-assist:${req.authUser!.id}`, 30, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many writing assistant requests. Please wait a moment.' });
+      return;
+    }
+    try {
+      const body = (req.body || {}) as {
+        task?: 'caption' | 'story' | 'album_titles' | 'book_chapter' | 'smart_organize';
+        mode?: 'caption' | 'story' | 'title' | 'summary' | 'letter' | 'book_intro';
+        contextTitle?: string;
+        title?: string;
+        notes?: string;
+        contextType?: string;
+        experienceType?: string;
+        items?: Array<{ id: string; title: string; description: string; date: string }>;
+      };
+      const resolvedTask: 'caption' | 'story' | 'album_titles' | 'book_chapter' | 'smart_organize' =
+        body.task ||
+        (body.mode === 'title'
+          ? 'album_titles'
+          : body.mode === 'book_intro'
+          ? 'book_chapter'
+          : body.mode === 'summary'
+          ? 'smart_organize'
+          : body.mode === 'caption'
+          ? 'caption'
+          : 'story');
+
+      const result = await generateAiMemoryAssist({
+        task: resolvedTask,
+        notes: body.notes,
+        title: body.title || body.contextTitle,
+        contextType: body.contextType || body.experienceType,
+        items: body.items,
+      });
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/exports/pdf', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as Partial<PdfBookExportOptions> & {
+        resourceType?: ResourceType;
+        resourceId?: string;
+        includeDates?: boolean;
+      };
+      if (!body.resourceType || !body.resourceId) {
+        res.status(400).json({ error: 'resourceType and resourceId are required.' });
+        return;
+      }
+      const access = await platformStore.canAccessResource(
+        req.authUser!,
+        body.resourceType,
+        body.resourceId
+      );
+      if (!access.allowed) {
+        res.status(403).json({ error: 'Forbidden: you do not have permission to export this resource.' });
+        return;
+      }
+      if (access.capsuleLocked) {
+        res.status(403).json({ error: 'Forbidden: cannot export a Time Capsule while it is sealed.' });
+        return;
+      }
+
+      const entries: PdfBookPageEntry[] = [];
+      let defaultTitle = '24 Little Moments Keepsake Book';
+      let defaultSubtitle = '';
+      const includeDates = body.includeDates !== false;
+
+      if (body.resourceType === 'calendar') {
+        const settings = await repository.getCalendarSettings(body.resourceId);
+        defaultTitle = settings.calendar_title;
+        defaultSubtitle = settings.hero_subtitle || '';
+        const days = await repository.getAdminDays(settings.id);
+        for (const d of days) {
+          const isUnlocked =
+            access.canEditContent ||
+            (isDateUnlocked(d.scheduled_date, settings.timezone) &&
+              (d.status === 'published' || d.status === 'scheduled'));
+          if (!isUnlocked) continue;
+          if (!d.photo_title && !d.message && !d.caption && !d.storage_path) continue;
+          const imgBuf = await platformStore.loadStorageBuffer(d.storage_path);
+          entries.push({
+            title: d.photo_title || `Day ${d.day_number}`,
+            dateLabel: includeDates ? d.scheduled_date : undefined,
+            caption: d.caption,
+            body: d.message,
+            imageBuffer: imgBuf,
+          });
+        }
+      } else if (body.resourceType === 'memory_wall') {
+        const detail = await repository.getMemoryWallDetail(body.resourceId, req.authUser!, false);
+        defaultTitle = detail.wall.title;
+        defaultSubtitle = detail.wall.description;
+        for (const e of detail.entries) {
+          const imgBuf = await platformStore.loadStorageBuffer(e.storage_path);
+          entries.push({
+            title: e.title || 'Memory',
+            dateLabel: includeDates ? e.entry_date : undefined,
+            caption: e.caption,
+            body: e.description,
+            imageBuffer: imgBuf,
+          });
+        }
+      } else {
+        const detail = await platformStore.getExperienceDetail(body.resourceId, req.authUser!, false);
+        if (
+          detail.experience.experience_type === 'time_capsule' &&
+          detail.experience.capsule_status !== 'opened' &&
+          detail.experience.capsule_status !== 'draft'
+        ) {
+          res.status(403).json({
+            error: 'Forbidden: cannot export a Time Capsule while it is sealed or awaiting ceremonial opening.',
+          });
+          return;
+        }
+        defaultTitle = detail.experience.title;
+        defaultSubtitle = detail.experience.subtitle || detail.experience.description;
+        const chapterMap = new Map(detail.chapters.map((c) => [c.id, c]));
+        for (const e of detail.entries) {
+          const imgBuf = await platformStore.loadMediaAssetImageBuffer(e.media_asset_id);
+          const chapter = e.chapter_id ? chapterMap.get(e.chapter_id) : undefined;
+          entries.push({
+            title: e.title || chapter?.title || 'Keepsake Chapter',
+            subtitle: chapter?.title,
+            dateLabel: includeDates ? e.entry_date : undefined,
+            caption: e.caption,
+            body: e.body,
+            imageBuffer: imgBuf,
+          });
+        }
+      }
+
+      const exportOptions: PdfBookExportOptions = {
+        resourceType: body.resourceType,
+        resourceId: body.resourceId,
+        coverTitle: body.coverTitle?.trim() || defaultTitle,
+        coverSubtitle: body.coverSubtitle?.trim() || defaultSubtitle,
+        pageSize: body.pageSize || 'a4',
+        orientation: body.orientation || 'portrait',
+        fontChoice: body.fontChoice || 'cormorant',
+        backgroundColor: body.backgroundColor || '#FAF7F2',
+        textColor: body.textColor || '#3D2E2A',
+        accentColor: body.accentColor || '#8F1238',
+        photoLayout: body.photoLayout || 'editorial',
+        includeCaptions: body.includeCaptions !== false,
+        includePageNumbers: body.includePageNumbers !== false,
+        chapterOrder: body.chapterOrder,
+      };
+
+      const pdfBytes = await generateMemoryBookPdf({
+        options: exportOptions,
+        entries,
+        collectionTitle: defaultTitle,
+        collectionSubtitle: defaultSubtitle,
+      });
+
+      await platformStore.recordExportUsage(req.authUser!.id);
+      const safeFilename = (exportOptions.coverTitle || defaultTitle)
+        .replace(/[^a-z0-9-_]+/gi, '-')
+        .toLowerCase();
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${safeFilename || 'memory-book'}.pdf"`);
+      res.send(pdfBytes);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/qr-code', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    const limit = checkRateLimit(`qr:${req.authUser!.id}`, 60, 60 * 1000);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many QR code requests. Please wait a moment.' });
+      return;
+    }
+    try {
+      const targetUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+      if (
+        !targetUrl ||
+        targetUrl.length > 1024 ||
+        (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://') && !targetUrl.startsWith('/'))
+      ) {
+        res.status(400).json({ error: 'A valid share URL (up to 1024 characters) is required.' });
+        return;
+      }
+      const dataUrl = await QRCode.toDataURL(targetUrl, {
+        width: 360,
+        margin: 2,
+        color: { dark: '#1f1614', light: '#ffffff' },
+      });
+      res.json({ dataUrl });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/entitlements', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const entitlements = await platformStore.getEntitlements(req.authUser!.id);
+      res.json({ entitlements });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/referrals', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const referral = await platformStore.getOrCreateReferral(req.authUser!);
+      res.json(referral);
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/referrals/claim', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { code } = (req.body || {}) as { code?: string };
+      if (!code) {
+        res.status(400).json({ error: 'Referral code is required.' });
+        return;
+      }
+      const result = await platformStore.claimReferral(code, req.authUser!.id);
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.use('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API route not found' });
+  });
+
+  return app;
+}

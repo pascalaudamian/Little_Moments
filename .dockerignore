@@ -1,0 +1,13 @@
+.git
+.github
+.data
+.env
+.env.*
+!.env.example
+node_modules
+dist
+infra
+tests
+.aistudio
+walkthrough.md
+*.log

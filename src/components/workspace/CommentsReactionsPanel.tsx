@@ -1,0 +1,230 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { MessageSquare, Send, Trash2 } from 'lucide-react';
+import type {
+  ResourceCommentRecord,
+  ResourceReactionSummary,
+  ResourceType,
+} from '../../types/calendar';
+import {
+  addCollaborationComment,
+  deleteCollaborationComment,
+  fetchCollaborationComments,
+  toggleCollaborationReaction,
+} from '../../lib/api';
+import { useToast } from '../ToastContext';
+
+interface CommentsReactionsPanelProps {
+  resourceType: ResourceType;
+  resourceId: string;
+  entryId?: string | null;
+  canComment?: boolean;
+  canModerate?: boolean;
+  currentUserId?: string | null;
+  compact?: boolean;
+}
+
+const REACTION_OPTIONS = [
+  { id: 'heart', emoji: '❤️', label: 'Love' },
+  { id: 'touched', emoji: '🥹', label: 'Touched' },
+  { id: 'celebrate', emoji: '🎉', label: 'Celebrate' },
+  { id: 'sparkle', emoji: '✨', label: 'Special' },
+];
+
+export function CommentsReactionsPanel({
+  resourceType,
+  resourceId,
+  entryId = null,
+  canComment = true,
+  canModerate = false,
+  currentUserId = null,
+  compact = false,
+}: CommentsReactionsPanelProps) {
+  const { notify } = useToast();
+  const [comments, setComments] = useState<ResourceCommentRecord[]>([]);
+  const [reactions, setReactions] = useState<ResourceReactionSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [draft, setDraft] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetchCollaborationComments(resourceType, resourceId, entryId);
+      setComments(res.comments || []);
+      setReactions(res.reactions || []);
+    } catch {
+      // keep silent when read-only guest lacks collaboration read permission
+    } finally {
+      setLoading(false);
+    }
+  }, [resourceType, resourceId, entryId]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const handleToggleReaction = async (reactionId: string) => {
+    try {
+      const res = await toggleCollaborationReaction({
+        resource_type: resourceType,
+        resource_id: resourceId,
+        entry_id: entryId,
+        reaction_type: reactionId,
+      });
+      setReactions(res.reactions || []);
+    } catch (err) {
+      notify((err as Error).message, 'error');
+    }
+  };
+
+  const handleAddComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = draft.trim();
+    if (!trimmed) return;
+    setSubmitting(true);
+    try {
+      const res = await addCollaborationComment({
+        resource_type: resourceType,
+        resource_id: resourceId,
+        entry_id: entryId,
+        body: trimmed,
+      });
+      setComments((prev) => [...prev, res.comment]);
+      setDraft('');
+    } catch (err) {
+      notify((err as Error).message, 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    try {
+      await deleteCollaborationComment(commentId);
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
+    } catch (err) {
+      notify((err as Error).message, 'error');
+    }
+  };
+
+  return (
+    <div
+      className={`${compact ? 'pt-3 space-y-3' : 'pt-4 space-y-4'} border-t`}
+      style={{ borderColor: 'var(--app-border)' }}
+    >
+      {/* Reaction Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {REACTION_OPTIONS.map((opt) => {
+            const match = reactions.find((r) => r.reaction_type === opt.id);
+            const active = Boolean(match?.user_reacted);
+            const count = match?.count || 0;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => void handleToggleReaction(opt.id)}
+                title={opt.label}
+                className="min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors"
+                style={
+                  active
+                    ? {
+                        backgroundColor: 'var(--app-primary-soft)',
+                        borderColor: 'var(--app-primary)',
+                        color: 'var(--app-primary)',
+                      }
+                    : {
+                        backgroundColor: 'var(--app-surface)',
+                        borderColor: 'var(--app-border)',
+                        color: 'var(--app-text)',
+                      }
+                }
+              >
+                <span>{opt.emoji}</span>
+                <span className="tabular-nums">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <span className="text-xs flex items-center gap-1.5 tabular-nums" style={{ color: 'var(--app-muted)' }}>
+          <MessageSquare className="w-3.5 h-3.5" />
+          <span>{comments.length} notes</span>
+        </span>
+      </div>
+
+      {/* Comments Feed */}
+      {loading ? (
+        <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
+          Loading family notes...
+        </p>
+      ) : comments.length > 0 ? (
+        <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+          {comments.map((comment) => {
+            const canDelete =
+              canModerate || (Boolean(currentUserId) && comment.author_user_id === currentUserId);
+            return (
+              <div
+                key={comment.id}
+                className="rounded-lg border px-3 py-2 flex items-start justify-between gap-2"
+                style={{
+                  backgroundColor: 'var(--app-background)',
+                  borderColor: 'var(--app-border)',
+                }}
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-medium" style={{ color: 'var(--app-text)' }}>
+                    {comment.author_name || 'Family Member'}{' '}
+                    <span className="font-normal tabular-nums" style={{ color: 'var(--app-muted)' }}>
+                      · {comment.created_at.slice(0, 10)}
+                    </span>
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed break-words" style={{ color: 'var(--app-text)' }}>
+                    {comment.body}
+                  </p>
+                </div>
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteComment(comment.id)}
+                    aria-label="Delete comment"
+                    className="p-1.5 rounded-md hover:text-rose-600 shrink-0"
+                    style={{ color: 'var(--app-muted)' }}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
+          No family notes yet. Leave the first loving note below.
+        </p>
+      )}
+
+      {/* Composer */}
+      {canComment && (
+        <form onSubmit={(e) => void handleAddComment(e)} className="flex items-center gap-2">
+          <input
+            type="text"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="Write a loving note or reaction..."
+            maxLength={500}
+            className="app-input flex-1 min-h-[40px] px-3 py-1.5 text-sm"
+          />
+          <button
+            type="submit"
+            disabled={submitting || !draft.trim()}
+            className="app-btn-primary min-h-[40px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>Post</span>
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}

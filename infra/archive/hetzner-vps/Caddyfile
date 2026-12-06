@@ -1,0 +1,37 @@
+{
+  email {$LETSENCRYPT_EMAIL}
+}
+
+{$SUPABASE_API_DOMAIN} {
+  encode zstd gzip
+
+  request_body {
+    max_size 60MB
+  }
+
+  header {
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    X-Content-Type-Options "nosniff"
+    X-Robots-Tag "noindex, nofollow"
+    -Server
+  }
+
+  reverse_proxy kong:8000
+}
+
+{$SUPABASE_STUDIO_DOMAIN} {
+  encode zstd gzip
+
+  header {
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    X-Content-Type-Options "nosniff"
+    X-Robots-Tag "noindex, nofollow"
+    -Server
+  }
+
+  basic_auth {
+    {$STUDIO_BASIC_AUTH_USER} {$STUDIO_BASIC_AUTH_HASH}
+  }
+
+  reverse_proxy studio:3000
+}

@@ -1,0 +1,781 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Gift,
+  Heart,
+  HelpCircle,
+  Image as ImageIcon,
+  Maximize2,
+  Minimize2,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import type { CalendarThemeConfig, PublicCalendarDay } from '../types/calendar';
+import {
+  FONT_FAMILY_MAP,
+  buildDefaultThemeConfig,
+  getButtonRadiusPx,
+  getPhotoFrameStyles,
+} from '../lib/themes';
+import { musicBox } from '../lib/audio';
+import { toggleFavorite } from '../lib/api';
+import { ResponsivePicture } from './ResponsivePicture';
+import { useOverlayBack } from '../lib/overlayHistory';
+import { useToast } from './ToastContext';
+import { CommentsReactionsPanel } from './workspace/CommentsReactionsPanel';
+
+interface PhotoModalProps {
+  calendarId?: string;
+  day: PublicCalendarDay | null;
+  availableDays: PublicCalendarDay[];
+  babyName?: string;
+  soundEffectsEnabled?: boolean;
+  confettiEnabled?: boolean;
+  commentsEnabled?: boolean;
+  canComment?: boolean;
+  onClose: () => void;
+  onNavigateDay: (day: PublicCalendarDay) => void;
+  theme?: CalendarThemeConfig;
+}
+
+function formatLongDate(dateStr: string): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (!y || !m || !d) return dateStr;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(dt);
+}
+
+function safeExternalUrl(raw?: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+const CONFETTI_SPECS = Array.from({ length: 18 }, (_, i) => ({
+  id: i,
+  left: `${8 + ((i * 5.1) % 84)}%`,
+  delay: `${(i % 5) * 0.06}s`,
+  xShift: (i % 2 === 0 ? 1 : -1) * (18 + (i % 4) * 14),
+  rotate: (i * 47) % 360,
+}));
+
+export function PhotoModal({
+  calendarId,
+  day,
+  availableDays,
+  babyName,
+  soundEffectsEnabled = true,
+  confettiEnabled = true,
+  commentsEnabled = true,
+  canComment = true,
+  onClose,
+  onNavigateDay,
+  theme,
+}: PhotoModalProps) {
+  const { notify } = useToast();
+  const [isUnwrapping, setIsUnwrapping] = useState(true);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const [imgError, setImgError] = useState(false);
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+  const [selectedQuizOption, setSelectedQuizOption] = useState<string | null>(null);
+  const [surpriseRevealed, setSurpriseRevealed] = useState(false);
+  const [favorited, setFavorited] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+
+  useOverlayBack('photo-modal', Boolean(day), onClose);
+  useOverlayBack('photo-fullscreen', Boolean(day && fullscreen), () => setFullscreen(false));
+
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+  useEffect(() => {
+    if (!day) return;
+    setImgLoaded(false);
+    setImgError(false);
+    setFullscreen(false);
+    setActivePhotoIndex(0);
+    setSelectedQuizOption(null);
+    setSurpriseRevealed(false);
+    setIsUnwrapping(true);
+    musicBox.playDoorChime(soundEffectsEnabled);
+
+    if (confettiEnabled && !reducedMotion) {
+      setShowConfetti(true);
+      const ct = window.setTimeout(() => setShowConfetti(false), 1800);
+      const ut = window.setTimeout(() => setIsUnwrapping(false), 620);
+      return () => {
+        window.clearTimeout(ct);
+        window.clearTimeout(ut);
+      };
+    }
+
+    const t = window.setTimeout(() => setIsUnwrapping(false), 620);
+    return () => window.clearTimeout(t);
+  }, [day?.day_number, soundEffectsEnabled, confettiEnabled, reducedMotion]);
+
+  useEffect(() => {
+    if (!day) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (fullscreen) {
+          setFullscreen(false);
+        } else {
+          onClose();
+        }
+      } else if (e.key === 'ArrowLeft') {
+        const idx = availableDays.findIndex((d) => d.day_number === day.day_number);
+        if (idx > 0) onNavigateDay(availableDays[idx - 1]);
+      } else if (e.key === 'ArrowRight') {
+        const idx = availableDays.findIndex((d) => d.day_number === day.day_number);
+        if (idx >= 0 && idx < availableDays.length - 1) onNavigateDay(availableDays[idx + 1]);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [day, fullscreen, availableDays, onClose, onNavigateDay]);
+
+  const extraImages = useMemo(() => {
+    if (!day) return [];
+    const list: Array<{ url: string; title?: string }> = [];
+    if (day.photo_url || day.thumbnail_url) {
+      list.push({
+        url: day.photo_url || day.thumbnail_url || '',
+        title: day.photo_title || `Day ${day.day_number}`,
+      });
+    }
+    for (const m of day.media_items || []) {
+      if (m.media_kind === 'image' && m.signed_url) {
+        list.push({ url: m.signed_url, title: m.title });
+      }
+    }
+    for (const blk of day.content_blocks || []) {
+      if (blk.type === 'photo' && (blk.media_url || blk.url)) {
+        list.push({ url: blk.media_url || blk.url || '', title: blk.title });
+      }
+    }
+    return list;
+  }, [day]);
+
+  if (!day) return null;
+
+  const resolvedTheme = theme || buildDefaultThemeConfig('elegant-christmas');
+  const isDark = Boolean(resolvedTheme.custom_design_settings?.isDark);
+  const typo = resolvedTheme.typography_settings;
+  const tile = resolvedTheme.tile_settings;
+  const titleFont = FONT_FAMILY_MAP[typo.titleFont];
+  const numberFont = FONT_FAMILY_MAP[typo.numberFont];
+  const surfaceBg = isDark ? '#10231C' : resolvedTheme.background_color || '#FAF8F3';
+  const frameStyles = getPhotoFrameStyles(tile.photoFrameStyle, tile, typo.accentColor, isDark);
+  const buttonRadius = getButtonRadiusPx(tile.buttonStyle);
+
+  const currentIdx = availableDays.findIndex((d) => d.day_number === day.day_number);
+  const prevDay = currentIdx > 0 ? availableDays[currentIdx - 1] : null;
+  const nextDay =
+    currentIdx >= 0 && currentIdx < availableDays.length - 1 ? availableDays[currentIdx + 1] : null;
+
+  const safeHref = safeExternalUrl(day.external_link);
+  const activeExtraImg = activePhotoIndex > 0 ? extraImages[activePhotoIndex] : null;
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+    const delta = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(delta) < 48) return;
+    if (delta > 0 && prevDay) {
+      onNavigateDay(prevDay);
+    } else if (delta < 0 && nextDay) {
+      onNavigateDay(nextDay);
+    }
+  };
+
+  const handleToggleFav = async () => {
+    if (!calendarId) return;
+    try {
+      const res = await toggleFavorite({
+        resource_type: 'calendar',
+        resource_id: calendarId,
+        entry_id: `day-${day.day_number}`,
+        title_snapshot: day.photo_title || `Day ${day.day_number}`,
+        subtitle_snapshot: day.caption || formatLongDate(day.scheduled_date),
+        preview_url: day.thumbnail_url || day.photo_url,
+      });
+      setFavorited(res.favorited);
+      notify(res.favorited ? 'Saved to Favorites.' : 'Removed from Favorites.', 'info');
+    } catch {
+      notify('Sign in to save favorites to your personal workspace.', 'info');
+    }
+  };
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}
+        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-6"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Day ${day.day_number} Memory`}
+      >
+        {/* Fullscreen Lightbox View */}
+        {fullscreen && (day.photo_url || day.thumbnail_url || day.variants || activeExtraImg) ? (
+          <div
+            className="fixed inset-0 z-60 h-[100dvh] w-screen bg-[#111111]/95 flex flex-col items-center justify-center p-4"
+            onClick={(e) => {
+              e.stopPropagation();
+              setFullscreen(false);
+            }}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+          >
+            <button
+              type="button"
+              onClick={() => setFullscreen(false)}
+              aria-label="Exit fullscreen photo"
+              className="absolute top-4 right-4 min-h-[48px] min-w-[48px] rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors"
+            >
+              <Minimize2 className="w-5 h-5" />
+            </button>
+            {activeExtraImg ? (
+              <img
+                src={activeExtraImg.url}
+                alt={activeExtraImg.title || `Day ${day.day_number} memory`}
+                referrerPolicy="no-referrer"
+                onClick={(e) => e.stopPropagation()}
+                className="max-h-[80dvh] max-w-[94vw] object-contain rounded-lg shadow-2xl"
+              />
+            ) : (
+              <ResponsivePicture
+                variants={day.variants}
+                photoUrl={day.photo_url}
+                thumbnailUrl={day.thumbnail_url}
+                context="fullscreen"
+                alt={day.photo_title || `Day ${day.day_number} baby memory`}
+                className="flex items-center justify-center"
+                imgClassName="max-h-[80dvh] max-w-[94vw] object-contain rounded-lg shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              />
+            )}
+            {(day.photo_title || day.caption) && (
+              <p className="mt-4 font-handwritten text-2xl text-white/90 text-center px-4">
+                {day.photo_title || day.caption}
+              </p>
+            )}
+          </div>
+        ) : (
+          <motion.div
+            initial={{ opacity: 0, y: 24, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.98 }}
+            transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+            onClick={(e) => e.stopPropagation()}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            className="relative w-full max-w-2xl max-h-[92dvh] flex flex-col border-t sm:border rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden"
+            style={{ backgroundColor: surfaceBg, borderColor: tile.borderColor }}
+          >
+            {/* Celebratory Confetti Overlay */}
+            {showConfetti && (
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-56 z-40 overflow-hidden">
+                {CONFETTI_SPECS.map((c) => (
+                  <motion.span
+                    key={c.id}
+                    initial={{ y: -12, x: 0, opacity: 1, rotate: 0 }}
+                    animate={{ y: 220, x: c.xShift, opacity: 0, rotate: c.rotate }}
+                    transition={{ duration: 1.4, delay: Number.parseFloat(c.delay), ease: 'easeOut' }}
+                    className="absolute top-0 w-2 h-2.5 rounded-xs"
+                    style={{
+                      left: c.left,
+                      backgroundColor:
+                        c.id % 3 === 0
+                          ? typo.accentColor
+                          : c.id % 3 === 1
+                          ? '#EAB308'
+                          : '#10B981',
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* Mobile Sheet Grab Indicator */}
+            <div
+              className="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0"
+              style={{ backgroundColor: tile.cardBg }}
+            >
+              <span
+                className="w-10 h-1 rounded-full"
+                style={{ backgroundColor: tile.borderColor }}
+                aria-hidden="true"
+              />
+            </div>
+
+            {/* Door Unwrapping Animation Overlay */}
+            <AnimatePresence>
+              {isUnwrapping && (
+                <motion.div
+                  initial={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.35 }}
+                  className="absolute inset-0 z-30 flex flex-col items-center justify-center"
+                  style={{ backgroundColor: surfaceBg }}
+                >
+                  <motion.div
+                    initial={{ scale: 0.85, rotateY: 0 }}
+                    animate={{ scale: 1.05, rotateY: -75, opacity: 0 }}
+                    transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                    className="w-36 h-48 sm:w-40 sm:h-52 rounded-2xl border shadow-lg flex flex-col items-center justify-center"
+                    style={{ backgroundColor: tile.cardBg, borderColor: typo.accentColor }}
+                  >
+                    <span
+                      className="text-5xl"
+                      style={{ fontFamily: numberFont, color: typo.accentColor }}
+                    >
+                      {String(day.day_number).padStart(2, '0')}
+                    </span>
+                    <span
+                      className="mt-2 font-handwritten text-xl"
+                      style={{ color: typo.accentColor }}
+                    >
+                      Opening...
+                    </span>
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Sticky Modal Header */}
+            <div
+              className="flex items-center justify-between px-4 sm:px-7 py-3 sm:py-4 border-b shrink-0"
+              style={{ backgroundColor: tile.cardBg, borderColor: tile.borderColor }}
+            >
+              <div className="flex items-center gap-2 text-xs sm:text-sm" style={{ color: typo.subtitleColor }}>
+                <span className="font-medium tabular-nums" style={{ color: typo.accentColor }}>
+                  Day {String(day.day_number).padStart(2, '0')}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{formatLongDate(day.scheduled_date)}</span>
+              </div>
+
+              <div className="flex items-center gap-1">
+                {calendarId && (
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleFav()}
+                    aria-label="Favorite this day"
+                    className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center transition-colors"
+                    style={{ color: favorited ? '#E11D48' : typo.titleColor }}
+                  >
+                    <Heart className={`w-4 h-4 ${favorited ? 'fill-current' : ''}`} />
+                  </button>
+                )}
+                {(day.photo_url || activeExtraImg) && !imgError && (
+                  <button
+                    type="button"
+                    onClick={() => setFullscreen(true)}
+                    aria-label="View photo in fullscreen"
+                    className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center transition-colors"
+                    style={{ color: typo.titleColor }}
+                  >
+                    <Maximize2 className="w-4 h-4" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close memory modal"
+                  className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center transition-colors"
+                  style={{ color: typo.titleColor }}
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Scrollable Framed Photo, Multi-Media & Interactive Body */}
+            <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-8 space-y-6">
+              <div
+                style={{
+                  ...frameStyles.containerStyle,
+                  boxShadow:
+                    frameStyles.containerStyle.boxShadow ||
+                    '0 14px 34px -16px rgba(0, 0, 0, 0.25)',
+                }}
+              >
+                <div
+                  className="relative aspect-[4/3] w-full overflow-hidden"
+                  style={{
+                    borderRadius: frameStyles.imageRadius,
+                    backgroundColor: tile.lockedBg,
+                  }}
+                >
+                  {activeExtraImg ? (
+                    <img
+                      src={activeExtraImg.url}
+                      alt={activeExtraImg.title || `Day ${day.day_number}`}
+                      referrerPolicy="no-referrer"
+                      onClick={() => setFullscreen(true)}
+                      className="w-full h-full object-cover cursor-zoom-in"
+                    />
+                  ) : (day.photo_url || day.thumbnail_url || day.variants) && !imgError ? (
+                    <>
+                      {!imgLoaded && (
+                        <div
+                          className="absolute inset-0 animate-pulse opacity-60"
+                          style={{ backgroundColor: tile.lockedBg }}
+                        />
+                      )}
+                      <ResponsivePicture
+                        variants={day.variants}
+                        photoUrl={day.photo_url}
+                        thumbnailUrl={day.thumbnail_url}
+                        context="modal"
+                        alt={day.photo_title || `Day ${day.day_number} photograph`}
+                        className="block w-full h-full"
+                        imgClassName={`w-full h-full object-cover cursor-zoom-in transition-opacity duration-300 ${
+                          imgLoaded ? 'opacity-100' : 'opacity-0'
+                        }`}
+                        onLoad={() => setImgLoaded(true)}
+                        onError={() => setImgError(true)}
+                        onClick={() => setFullscreen(true)}
+                      />
+                    </>
+                  ) : (
+                    <div
+                      className="w-full h-full flex flex-col items-center justify-center p-6 text-center"
+                      style={{ color: typo.subtitleColor }}
+                    >
+                      <ImageIcon className="w-8 h-8 mb-2" style={{ color: typo.accentColor }} />
+                      <p className="text-sm">Photograph unavailable</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Extra photo thumbnails switcher when multiple photos attached */}
+                {extraImages.length > 1 && (
+                  <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1">
+                    {extraImages.map((img, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => setActivePhotoIndex(i)}
+                        className="w-14 h-11 rounded-lg overflow-hidden border-2 shrink-0 transition-opacity"
+                        style={{
+                          borderColor: activePhotoIndex === i ? typo.accentColor : 'transparent',
+                          opacity: activePhotoIndex === i ? 1 : 0.65,
+                        }}
+                      >
+                        <img
+                          src={img.url}
+                          alt={img.title || `Photo ${i + 1}`}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Handwritten Footnote */}
+                <div className="mt-3.5 sm:mt-5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-0.5 sm:gap-2 px-1">
+                  <p
+                    className="font-handwritten text-2xl sm:text-3xl"
+                    style={{ color: typo.titleColor }}
+                  >
+                    {day.photo_title || `Moment ${day.day_number}`}
+                  </p>
+                  <p className="font-handwritten text-lg" style={{ color: typo.accentColor }}>
+                    {day.caption || (babyName ? `${babyName}'s 1st Christmas` : 'December keepsake')}
+                  </p>
+                </div>
+              </div>
+
+              {/* Personalized Message */}
+              {day.message && (
+                <div className="text-center max-w-lg mx-auto px-1">
+                  <p
+                    className="text-xl sm:text-2xl italic leading-relaxed"
+                    style={{ fontFamily: titleFont, color: typo.titleColor }}
+                  >
+                    &ldquo;{day.message}&rdquo;
+                  </p>
+                </div>
+              )}
+
+              {/* Voice Memory Player */}
+              {day.audio_url && (
+                <div
+                  className="rounded-2xl border p-4 space-y-2"
+                  style={{ backgroundColor: tile.cardBg, borderColor: tile.borderColor }}
+                >
+                  <p className="text-xs font-medium" style={{ color: typo.accentColor }}>
+                    Voice Memory Recording
+                  </p>
+                  <audio controls src={day.audio_url} className="w-full h-10" />
+                </div>
+              )}
+
+              {/* Video Memory Player */}
+              {day.video_url && (
+                <div
+                  className="rounded-2xl border p-4 space-y-2"
+                  style={{ backgroundColor: tile.cardBg, borderColor: tile.borderColor }}
+                >
+                  <p className="text-xs font-medium" style={{ color: typo.accentColor }}>
+                    Video Memory Clip
+                  </p>
+                  <video
+                    controls
+                    playsInline
+                    preload="metadata"
+                    src={day.video_url}
+                    className="w-full max-h-80 rounded-xl bg-black"
+                  />
+                </div>
+              )}
+
+              {/* Family Activity Prompt */}
+              {day.activity_prompt && (
+                <div
+                  className="rounded-2xl border p-4 space-y-1.5"
+                  style={{ backgroundColor: tile.cardBg, borderColor: tile.borderColor }}
+                >
+                  <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: typo.accentColor }}>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Today&apos;s Family Activity</span>
+                  </div>
+                  <p className="text-sm leading-relaxed" style={{ color: typo.titleColor }}>
+                    {day.activity_prompt}
+                  </p>
+                </div>
+              )}
+
+              {/* Interactive Quiz */}
+              {day.quiz_question && (
+                <div
+                  className="rounded-2xl border p-4 space-y-3"
+                  style={{ backgroundColor: tile.cardBg, borderColor: tile.borderColor }}
+                >
+                  <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: typo.accentColor }}>
+                    <HelpCircle className="w-3.5 h-3.5" />
+                    <span>Family Question</span>
+                  </div>
+                  <p className="text-sm font-medium" style={{ color: typo.titleColor }}>
+                    {day.quiz_question}
+                  </p>
+                  {day.quiz_options && day.quiz_options.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {day.quiz_options.map((opt) => {
+                        const chosen = selectedQuizOption === opt;
+                        const isCorrect =
+                          day.quiz_answer &&
+                          opt.trim().toLowerCase() === day.quiz_answer.trim().toLowerCase();
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => setSelectedQuizOption(opt)}
+                            className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium text-left transition-colors"
+                            style={{
+                              borderColor: chosen ? typo.accentColor : tile.borderColor,
+                              backgroundColor: chosen ? surfaceBg : tile.cardBg,
+                              color: typo.titleColor,
+                            }}
+                          >
+                            <span>{opt}</span>
+                            {chosen && day.quiz_answer && (
+                              <span
+                                className="ml-2 text-[11px]"
+                                style={{ color: isCorrect ? '#15803D' : typo.subtitleColor }}
+                              >
+                                {isCorrect ? '✓ Exact match!' : `· Answer: ${day.quiz_answer}`}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {(!day.quiz_options || day.quiz_options.length === 0) && day.quiz_answer && (
+                    <p className="text-xs italic" style={{ color: typo.subtitleColor }}>
+                      Answer: {day.quiz_answer}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Tap-to-Reveal Surprise Note */}
+              {day.surprise_note && (
+                <div
+                  className="rounded-2xl border p-4 space-y-2"
+                  style={{ backgroundColor: tile.cardBg, borderColor: tile.borderColor }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: typo.accentColor }}>
+                      <Gift className="w-3.5 h-3.5" />
+                      <span>Surprise Note</span>
+                    </div>
+                    {!surpriseRevealed && (
+                      <button
+                        type="button"
+                        onClick={() => setSurpriseRevealed(true)}
+                        className="text-xs font-medium underline"
+                        style={{ color: typo.accentColor }}
+                      >
+                        Tap to Unwrap
+                      </button>
+                    )}
+                  </div>
+                  {surpriseRevealed ? (
+                    <p className="text-sm leading-relaxed" style={{ color: typo.titleColor }}>
+                      {day.surprise_note}
+                    </p>
+                  ) : (
+                    <p className="text-xs" style={{ color: typo.subtitleColor }}>
+                      A hidden note is tucked inside this door.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Safe External Link */}
+              {safeHref && (
+                <a
+                  href={safeHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-medium"
+                  style={{
+                    borderColor: tile.borderColor,
+                    backgroundColor: tile.cardBg,
+                    color: typo.accentColor,
+                  }}
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Open Keepsake Link</span>
+                </a>
+              )}
+
+              {/* Additional Modular Content Blocks */}
+              {day.content_blocks &&
+                day.content_blocks.filter((b) => b.type !== 'photo').length > 0 && (
+                  <div className="space-y-2.5">
+                    {day.content_blocks
+                      .filter((b) => b.type !== 'photo')
+                      .map((blk) => (
+                        <div
+                          key={blk.id}
+                          className="rounded-xl border p-3.5 space-y-1"
+                          style={{ backgroundColor: tile.cardBg, borderColor: tile.borderColor }}
+                        >
+                          {blk.title && (
+                            <p className="text-xs font-semibold" style={{ color: typo.accentColor }}>
+                              {blk.title}
+                            </p>
+                          )}
+                          {blk.body && (
+                            <p className="text-sm leading-relaxed" style={{ color: typo.titleColor }}>
+                              {blk.body}
+                            </p>
+                          )}
+                          {blk.url && safeExternalUrl(blk.url) && (
+                            <a
+                              href={safeExternalUrl(blk.url) || '#'}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs underline"
+                              style={{ color: typo.accentColor }}
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              <span>Visit link</span>
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                  </div>
+                )}
+
+              {/* Family Comments & Reactions */}
+              {calendarId && commentsEnabled && (
+                <CommentsReactionsPanel
+                  resourceType="calendar"
+                  resourceId={calendarId}
+                  entryId={`day-${day.day_number}`}
+                  canComment={canComment}
+                  compact
+                />
+              )}
+            </div>
+
+            {/* Sticky Thumb-Zone Footer Navigation */}
+            <div
+              className="px-4 sm:px-8 py-3.5 border-t flex items-center justify-between gap-3 shrink-0 pb-safe sm:pb-4"
+              style={{ backgroundColor: surfaceBg, borderColor: tile.borderColor }}
+            >
+              <button
+                type="button"
+                disabled={!prevDay}
+                onClick={() => prevDay && onNavigateDay(prevDay)}
+                className="min-h-[46px] px-4 py-2 text-sm font-medium flex items-center gap-1.5 border disabled:opacity-40 disabled:pointer-events-none transition-colors whitespace-nowrap"
+                style={{
+                  borderRadius: buttonRadius,
+                  backgroundColor: tile.cardBg,
+                  borderColor: tile.borderColor,
+                  color: typo.titleColor,
+                }}
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>{prevDay ? `Day ${prevDay.day_number}` : 'Prev'}</span>
+              </button>
+
+              <span className="text-xs tabular-nums text-center" style={{ color: typo.subtitleColor }}>
+                {currentIdx >= 0 ? `${currentIdx + 1} / ${availableDays.length}` : ''}
+              </span>
+
+              <button
+                type="button"
+                disabled={!nextDay}
+                onClick={() => nextDay && onNavigateDay(nextDay)}
+                className="min-h-[46px] px-4 py-2 text-sm font-medium flex items-center gap-1.5 border disabled:opacity-40 disabled:pointer-events-none transition-colors whitespace-nowrap"
+                style={{
+                  borderRadius: buttonRadius,
+                  backgroundColor: tile.cardBg,
+                  borderColor: tile.borderColor,
+                  color: typo.titleColor,
+                }}
+              >
+                <span>{nextDay ? `Day ${nextDay.day_number}` : 'Next'}</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </motion.div>
+    </AnimatePresence>
+  );
+}

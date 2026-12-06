@@ -1,0 +1,155 @@
+name: Build, Verify & Deploy to Railway
+
+on:
+  push:
+    branches:
+      - main
+      - staging
+  pull_request:
+    branches:
+      - main
+      - staging
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: "Target deployment environment"
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Typecheck, Build & Security/Regression Audits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run lint
+
+      - name: Production Vite bundle check
+        run: npm run build
+
+      - name: Run Multi-Tenant Security Audit
+        run: npx tsx tests/audit-multi-tenant.mts
+
+      - name: Run Platform V2, Capsule & PDF Audit
+        run: npx tsx tests/platform-v2-audit.mts
+
+      - name: Run Landing Privacy Audit
+        run: npx tsx tests/privacy-landing-audit.mts
+
+      - name: Run Legacy Migration Preservation Audit
+        run: npx tsx tests/legacy-migration.mts
+
+      - name: Run Migration Sort & Checksum Audit
+        run: npx tsx tests/migration-runner.mts
+
+  deploy_staging:
+    name: Deploy to Railway (Staging)
+    needs: verify
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/staging' || (github.event_name == 'workflow_dispatch' && inputs.target_environment == 'staging'))
+    environment: staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+
+      - name: Verify Staging DB connectivity & apply controlled migrations
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          POSTGRES_SSL_MODE: ${{ secrets.STAGING_POSTGRES_SSL_MODE || 'require' }}
+        run: |
+          npm run db:migrate
+          npm run db:verify
+
+      - name: Deploy Staging Service to Railway
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_STAGING_TOKEN }}
+          RAILWAY_SERVICE_NAME: ${{ vars.RAILWAY_STAGING_SERVICE || 'little-moments-staging' }}
+        run: npx --yes @railway/cli up --detach --environment staging --service "${RAILWAY_SERVICE_NAME}"
+
+      - name: Verify Staging /api/health
+        env:
+          HEALTHCHECK_URL: ${{ vars.STAGING_APP_URL }}/api/health
+        run: |
+          for i in $(seq 1 20); do
+            STATUS=$(curl -sS -o /tmp/health.json -w "%{http_code}" "${HEALTHCHECK_URL}" || echo "000")
+            cat /tmp/health.json || true
+            if [ "${STATUS}" = "200" ] && grep -q '"ok":true' /tmp/health.json && grep -q '"dbConnected":true' /tmp/health.json && grep -q '"schemaReady":true' /tmp/health.json && grep -Eq '"storage":"(s3|volume|supabase)"' /tmp/health.json; then
+              echo "Staging health, Railway PostgreSQL, schema, and persistent storage connectivity verified."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Staging health check failed!" >&2
+          exit 1
+
+  deploy_production:
+    name: Deploy to Railway (Production)
+    needs: verify
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.target_environment == 'production'))
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+
+      - name: Check Production Migration Status
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          POSTGRES_SSL_MODE: ${{ secrets.PROD_POSTGRES_SSL_MODE || 'require' }}
+        run: npm run db:status
+
+      - name: Apply Production Migrations Transactionally
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          POSTGRES_SSL_MODE: ${{ secrets.PROD_POSTGRES_SSL_MODE || 'require' }}
+        run: |
+          npm run db:migrate
+          npm run db:verify
+
+      - name: Deploy Production Service to Railway
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_PRODUCTION_TOKEN }}
+          RAILWAY_SERVICE_NAME: ${{ vars.RAILWAY_PROD_SERVICE || 'little-moments-production' }}
+        run: npx --yes @railway/cli up --detach --environment production --service "${RAILWAY_SERVICE_NAME}"
+
+      - name: Verify Production /api/health
+        env:
+          HEALTHCHECK_URL: ${{ vars.PROD_APP_URL }}/api/health
+        run: |
+          for i in $(seq 1 24); do
+            STATUS=$(curl -sS -o /tmp/health.json -w "%{http_code}" "${HEALTHCHECK_URL}" || echo "000")
+            cat /tmp/health.json || true
+            if [ "${STATUS}" = "200" ] && grep -q '"ok":true' /tmp/health.json && grep -q '"dbConnected":true' /tmp/health.json && grep -q '"schemaReady":true' /tmp/health.json && grep -Eq '"storage":"(s3|volume|supabase)"' /tmp/health.json; then
+              echo "Production health, Railway PostgreSQL, schema, and persistent storage verified."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Production health check failed! Trigger Railway rollback immediately." >&2
+          exit 1

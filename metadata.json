@@ -1,0 +1,8 @@
+{
+  "name": "Little Moments",
+  "description": "A home for your family\u0027s most beautiful memories.\nTransformă momentele mici în amintiri care durează pentru totdeauna.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
