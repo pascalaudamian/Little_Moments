@@ -42,7 +42,7 @@ async function main() {
   const idx014 = ordered.findIndex((m) => m.filename === '014_rls_storage_and_infra_hardening.sql');
   const idx015 = ordered.findIndex((m) => m.filename === '015_railway_pg_auth_and_recovery.sql');
   assert.ok(idxThemes !== -1 && idxResp !== -1 && idxThemes < idxResp, '006 themes must sort before 006 responsive');
-  assert.ok(idx014 !== -1 && idx015 === ordered.length - 1, '015_railway_pg_auth_and_recovery.sql must run after 014');
+  assert.ok(idx014 !== -1 && idx015 > idx014, '015_railway_pg_auth_and_recovery.sql must run after 014');
 
   const sql015 = fs.readFileSync(ordered[idx015].fullPath, 'utf8');
   assert.ok(sql015.includes('CREATE TABLE IF NOT EXISTS public.password_reset_tokens'));

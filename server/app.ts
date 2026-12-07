@@ -138,28 +138,6 @@ function safeErrorMessage(err: unknown, fallback = 'Unable to complete request.'
   return raw;
 }
 
-const MAX_PASSWORD_LENGTH = 512;
-
-function safeErrorMessage(err: unknown, fallback = 'Unable to complete request.'): string {
-  const raw = err instanceof Error ? err.message : String(err || '');
-  const lower = raw.toLowerCase();
-  if (
-    !raw.trim() ||
-    lower.includes('postgresql://') ||
-    lower.includes('postgres://') ||
-    lower.includes('econnrefused') ||
-    lower.includes('enotfound') ||
-    lower.includes('getaddrinfo') ||
-    lower.includes('relation "') ||
-    lower.includes('column "') ||
-    lower.includes('syntax error at') ||
-    lower.includes('password authentication failed')
-  ) {
-    return fallback;
-  }
-  return raw;
-}
-
 function getClientIp(req: Request): string {
   const fwd = req.headers['x-forwarded-for'];
   if (typeof fwd === 'string' && fwd.trim()) {
@@ -683,9 +661,31 @@ export async function createApiApp(): Promise<Express> {
   // ---------------------------------------------------------------------------
   // Health Check & Runtime Public Supabase Config (Instant response)
   // ---------------------------------------------------------------------------
-  app.get('/api/health', async (_req, res) => {
+  app.get('/api/health', async (req, res) => {
     const pgHealth = await checkPostgresHealthStatus();
-    const healthy = !pgHealth.dbConfigured || pgHealth.dbConnected === true;
+    const storageMode = resolveRuntimeStorageMode();
+    let storageReachable: boolean | null = null;
+    if (req.query.probeStorage === 'true' || req.query.deep === '1') {
+      if (storageMode === 's3') {
+        try {
+          const { createRailwayObjectStorageAdapter } = await import('./s3Storage.ts');
+          const s3Cfg = (await import('./env.ts')).resolveS3Config();
+          if (s3Cfg) {
+            const check = await createRailwayObjectStorageAdapter().getBucket(s3Cfg.bucket);
+            storageReachable = !check.error && Boolean(check.data);
+          } else {
+            storageReachable = false;
+          }
+        } catch {
+          storageReachable = false;
+        }
+      } else {
+        storageReachable = true;
+      }
+    }
+    const healthy =
+      (!pgHealth.dbConfigured || pgHealth.dbConnected === true) &&
+      (storageReachable === null || storageReachable === true);
     const dbBackend = isSupabaseApiConfigured()
       ? 'supabase'
       : pgHealth.dbConfigured
@@ -693,7 +693,8 @@ export async function createApiApp(): Promise<Express> {
         : 'local';
     res.status(healthy ? 200 : 503).json({
       ok: healthy,
-      storage: resolveRuntimeStorageMode(),
+      storage: storageMode,
+      ...(storageReachable !== null ? { storageReachable } : {}),
       dbBackend,
       dbConfigured: pgHealth.dbConfigured,
       dbConnected: pgHealth.dbConnected,

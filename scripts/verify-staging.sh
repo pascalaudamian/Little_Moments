@@ -18,12 +18,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "[1/8] Checking /api/health and /api/config/public on ${BASE_URL}..."
-HEALTH_STATUS="$(curl -sS -o /tmp/lm-stg-health.json -w "%{http_code}" "${BASE_URL}/api/health")"
+echo "[1/8] Checking /api/health?probeStorage=true and /api/config/public on ${BASE_URL}..."
+HEALTH_STATUS="$(curl -sS -o /tmp/lm-stg-health.json -w "%{http_code}" "${BASE_URL}/api/health?probeStorage=true")"
 cat /tmp/lm-stg-health.json && echo ""
 if [[ "${HEALTH_STATUS}" != "200" ]] \
   || ! grep -q '"dbConnected":true' /tmp/lm-stg-health.json \
   || ! grep -q '"schemaReady":true' /tmp/lm-stg-health.json \
+  || ! grep -q '"storageReachable":true' /tmp/lm-stg-health.json \
   || ! grep -Eq '"storage":"(s3|volume|supabase)"' /tmp/lm-stg-health.json; then
   echo "ERROR: /api/health did not confirm healthy PostgreSQL + persistent Storage connectivity!" >&2
   exit 1
@@ -36,7 +37,7 @@ curl -fsS "${BASE_URL}/sw.js" | grep -q 'CACHE_NAME'
 ICON_STATUS="$(curl -s -o /dev/null -w "%{http_code}" "${BASE_URL}/pwa-192x192.png")"
 test "${ICON_STATUS}" = "200"
 
-echo "[3/8] Registering isolated staging test users (Owner A & Outsider B)..."
+echo "[3/8] Registering, logging in, logging out & revoking tokens for isolated test users..."
 OWNER_EMAIL="staging-owner-${RUN_TAG}@example.com"
 OUTSIDER_EMAIL="staging-outsider-${RUN_TAG}@example.com"
 PASS="StagingAudit!2026#${RUN_TAG}"
@@ -44,7 +45,18 @@ PASS="StagingAudit!2026#${RUN_TAG}"
 SIGNUP_A="$(curl -fsS -c "${TMP_COOKIE_A}" -H "Content-Type: application/json" -H "X-Requested-With: XMLHttpRequest" \
   -d "{\"fullName\":\"Staging Owner\",\"email\":\"${OWNER_EMAIL}\",\"password\":\"${PASS}\",\"acceptedTerms\":true}" \
   "${BASE_URL}/api/auth/signup")"
-TOKEN_A="$(printf '%s' "${SIGNUP_A}" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));process.stdout.write(d.token||'')")"
+TOKEN_A_INIT="$(printf '%s' "${SIGNUP_A}" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));process.stdout.write(d.token||'')")"
+test -n "${TOKEN_A_INIT}"
+
+curl -fsS -X POST -H "Authorization: Bearer ${TOKEN_A_INIT}" -H "X-Requested-With: XMLHttpRequest" \
+  "${BASE_URL}/api/auth/logout" >/dev/null
+REVOKED_CODE="$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer ${TOKEN_A_INIT}" "${BASE_URL}/api/account")"
+test "${REVOKED_CODE}" = "401"
+
+LOGIN_A="$(curl -fsS -c "${TMP_COOKIE_A}" -H "Content-Type: application/json" -H "X-Requested-With: XMLHttpRequest" \
+  -d "{\"email\":\"${OWNER_EMAIL}\",\"password\":\"${PASS}\"}" \
+  "${BASE_URL}/api/auth/login")"
+TOKEN_A="$(printf '%s' "${LOGIN_A}" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));process.stdout.write(d.token||'')")"
 test -n "${TOKEN_A}"
 
 SIGNUP_B="$(curl -fsS -c "${TMP_COOKIE_B}" -H "Content-Type: application/json" -H "X-Requested-With: XMLHttpRequest" \
@@ -76,7 +88,7 @@ echo "[5/8] Verifying Outsider cross-tenant denial (HTTP 403)..."
 DENY_CODE="$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer ${TOKEN_B}" "${BASE_URL}/api/experiences/${CAP_ID}")"
 test "${DENY_CODE}" = "403"
 
-echo "[6/8] Testing photo upload + signed media retrieval on Staging Storage..."
+echo "[6/8] Testing photo upload, signed media retrieval & HTTP 206 Range on Staging Storage..."
 TMP_PNG="$(mktemp /tmp/lm-stg-img-XXXXXX.png)"
 node -e "const fs=require('fs');const b=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2Z0AAAAASUVORK5CYII=','base64');fs.writeFileSync('${TMP_PNG}',b);"
 UP_RES="$(curl -fsS -H "Authorization: Bearer ${TOKEN_A}" -H "X-Requested-With: XMLHttpRequest" \
@@ -87,6 +99,8 @@ SIGNED_URL="$(printf '%s' "${UP_RES}" | node -e "const d=JSON.parse(require('fs'
 test -n "${SIGNED_URL}"
 MEDIA_CODE="$(curl -s -o /dev/null -w "%{http_code}" "${BASE_URL}${SIGNED_URL}")"
 test "${MEDIA_CODE}" = "200"
+RANGE_CODE="$(curl -s -o /dev/null -w "%{http_code}" -H "Range: bytes=0-15" "${BASE_URL}${SIGNED_URL}")"
+test "${RANGE_CODE}" = "206"
 
 echo "[7/8] Verifying Time Capsule lock & pre-open PDF export block (HTTP 403)..."
 curl -fsS -X POST -H "Authorization: Bearer ${TOKEN_A}" -H "Content-Type: application/json" -H "X-Requested-With: XMLHttpRequest" \

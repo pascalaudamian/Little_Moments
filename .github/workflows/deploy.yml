@@ -60,6 +60,9 @@ jobs:
       - name: Run Migration Sort & Checksum Audit
         run: npx tsx tests/migration-runner.mts
 
+      - name: Run Railway Auth, Session, RBAC & Storage Security Audit
+        run: npx tsx tests/railway-security-audit.mts
+
   deploy_staging:
     name: Deploy to Railway (Staging)
     needs: verify

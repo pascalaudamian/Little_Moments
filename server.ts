@@ -5,7 +5,6 @@ import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { createApiApp } from './server/app.ts';
 import { closeRailwayPgPool } from './server/pgBackend.ts';
-import { closeRailwayPgPool } from './server/pgBackend.ts';
 
 function resolveCliArg(flag: string): string | undefined {
   const idx = process.argv.indexOf(flag);
