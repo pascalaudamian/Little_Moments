@@ -24,7 +24,14 @@ export function VideoMemoryCard({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [posterDataUrl, setPosterDataUrl] = useState<string | null>(null);
+  const [videoMeta, setVideoMeta] = useState<{
+    duration?: number;
+    width?: number;
+    height?: number;
+  } | null>(null);
   const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
 
@@ -47,8 +54,37 @@ export function VideoMemoryCard({
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setSelectedFile(file);
     setPreviewUrl(URL.createObjectURL(file));
+    setPosterDataUrl(null);
+    setVideoMeta(null);
     if (!title.trim()) {
       setTitle(file.name.replace(/\.[^.]+$/, ''));
+    }
+  };
+
+  const handleVideoLoadedData = (videoEl: HTMLVideoElement) => {
+    const duration = Number.isFinite(videoEl.duration) ? Math.round(videoEl.duration) : undefined;
+    const width = videoEl.videoWidth || undefined;
+    const height = videoEl.videoHeight || undefined;
+    setVideoMeta({ duration, width, height });
+
+    if (width && height && !posterDataUrl) {
+      try {
+        const canvas = document.createElement('canvas');
+        const targetW = Math.min(320, width);
+        const targetH = Math.max(1, Math.round((height / width) * targetW));
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(videoEl, 0, 0, targetW, targetH);
+          const url = canvas.toDataURL('image/jpeg', 0.8);
+          if (url && url.startsWith('data:image/')) {
+            setPosterDataUrl(url);
+          }
+        }
+      } catch {
+        // Ignore cross-codec or tainted-canvas poster failures gracefully
+      }
     }
   };
 
@@ -56,6 +92,8 @@ export function VideoMemoryCard({
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setSelectedFile(null);
     setPreviewUrl(null);
+    setPosterDataUrl(null);
+    setVideoMeta(null);
     setProgress(0);
   };
 
@@ -71,6 +109,8 @@ export function VideoMemoryCard({
           resourceId,
           expectedKind: 'video',
           title: title.trim() || 'Video Keepsake',
+          description: description.trim() || undefined,
+          durationSeconds: videoMeta?.duration ?? null,
           filename: selectedFile.name,
         },
         (pct) => setProgress(pct)
@@ -78,6 +118,7 @@ export function VideoMemoryCard({
       notify('Video memory uploaded and attached.', 'success');
       clearSelection();
       setTitle('');
+      setDescription('');
       onUploaded(res.asset);
     } catch (err) {
       notify((err as Error).message, 'error');
@@ -106,6 +147,8 @@ export function VideoMemoryCard({
         {selectedFile && (
           <span className="text-[11px] tabular-nums" style={{ color: 'var(--app-muted)' }}>
             {(selectedFile.size / (1024 * 1024)).toFixed(1)} MB
+            {videoMeta?.duration ? ` · ${videoMeta.duration}s` : ''}
+            {videoMeta?.width && videoMeta?.height ? ` · ${videoMeta.width}×${videoMeta.height}` : ''}
           </span>
         )}
       </div>
@@ -139,9 +182,24 @@ export function VideoMemoryCard({
               controls
               playsInline
               preload="metadata"
+              poster={posterDataUrl || undefined}
               src={previewUrl}
+              onLoadedData={(e) => handleVideoLoadedData(e.currentTarget)}
               className="w-full max-h-60 rounded-lg bg-black"
             />
+          )}
+          {posterDataUrl && (
+            <div className="flex items-center gap-2.5">
+              <img
+                src={posterDataUrl}
+                alt="Video poster preview"
+                className="w-16 h-10 rounded object-cover border"
+                style={{ borderColor: 'var(--app-border)' }}
+              />
+              <span className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
+                Preview frame captured from clip
+              </span>
+            </div>
           )}
           {isMovFile && (
             <p className="text-[11px] leading-snug" style={{ color: 'var(--app-muted)' }}>
@@ -154,6 +212,13 @@ export function VideoMemoryCard({
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Title for this video clip"
             className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+          />
+          <input
+            type="text"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Optional description or memory context"
+            className="app-input w-full min-h-[38px] px-3 py-1.5 text-xs"
           />
           {uploading && progress > 0 && (
             <div className="space-y-1">

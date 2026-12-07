@@ -388,6 +388,117 @@ export function verifyVolumeObjectSignature(
   }
 }
 
+function getWeddingTokenAesKey(): Buffer {
+  return crypto
+    .createHash('sha256')
+    .update(`${getSigningSecret()}:wedding-share-token-aes-v1`)
+    .digest();
+}
+
+export function encryptWeddingShareToken(plainToken: string): string {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getWeddingTokenAesKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(plainToken, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${iv.toString('base64url')}.${tag.toString('base64url')}.${encrypted.toString('base64url')}`;
+}
+
+export function decryptWeddingShareToken(ciphertext: string | null | undefined): string | null {
+  if (!ciphertext || typeof ciphertext !== 'string') return null;
+  const parts = ciphertext.split('.');
+  if (parts.length !== 3) return null;
+  try {
+    const [ivB64, tagB64, dataB64] = parts;
+    const decipher = crypto.createDecipheriv(
+      'aes-256-gcm',
+      getWeddingTokenAesKey(),
+      Buffer.from(ivB64, 'base64url')
+    );
+    decipher.setAuthTag(Buffer.from(tagB64, 'base64url'));
+    const plain = Buffer.concat([
+      decipher.update(Buffer.from(dataB64, 'base64url')),
+      decipher.final(),
+    ]);
+    return plain.toString('utf8');
+  } catch {
+    return null;
+  }
+}
+
+export function signWeddingGuestPhotoUrl(
+  photoId: string,
+  storagePath: string,
+  scope: 'public' | 'admin',
+  tier = 'original',
+  format = 'original',
+  ttlSeconds = 900
+): string {
+  const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
+  const message = `wgphoto:${photoId}:${storagePath}:${scope}:${tier}:${format}:${exp}`;
+  const sig = crypto.createHmac('sha256', getSigningSecret()).update(message).digest('base64url');
+  return `/api/media/wedding-guest/${encodeURIComponent(photoId)}?exp=${exp}&scope=${scope}&tier=${encodeURIComponent(tier)}&format=${encodeURIComponent(format)}&sig=${sig}`;
+}
+
+export function verifyWeddingGuestPhotoSignature(
+  photoId: string,
+  storagePath: string,
+  scope: 'public' | 'admin',
+  tier: string,
+  format: string,
+  expStr: string,
+  sig: string
+): boolean {
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) {
+    return false;
+  }
+  const message = `wgphoto:${photoId}:${storagePath}:${scope}:${tier}:${format}:${exp}`;
+  const expected = crypto.createHmac('sha256', getSigningSecret()).update(message).digest('base64url');
+  try {
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expected);
+    return sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
+  } catch {
+    return false;
+  }
+}
+
+export function signWeddingShareCoverUrl(
+  experienceId: string,
+  storagePath: string,
+  tokenHash: string,
+  scope: 'public' | 'admin',
+  ttlSeconds = 900
+): string {
+  const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
+  const message = `wgcover:${experienceId}:${storagePath}:${tokenHash}:${scope}:${exp}`;
+  const sig = crypto.createHmac('sha256', getSigningSecret()).update(message).digest('base64url');
+  return `/api/media/wedding-cover/${encodeURIComponent(experienceId)}?exp=${exp}&scope=${scope}&sig=${sig}`;
+}
+
+export function verifyWeddingShareCoverSignature(
+  experienceId: string,
+  storagePath: string,
+  tokenHash: string,
+  scope: 'public' | 'admin',
+  expStr: string,
+  sig: string
+): boolean {
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) {
+    return false;
+  }
+  const message = `wgcover:${experienceId}:${storagePath}:${tokenHash}:${scope}:${exp}`;
+  const expected = crypto.createHmac('sha256', getSigningSecret()).update(message).digest('base64url');
+  try {
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expected);
+    return sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
+  } catch {
+    return false;
+  }
+}
+
 // Sliding-window in-memory rate limiter for auth & invitation verification endpoints
 const rateBuckets = new Map<string, number[]>();
 

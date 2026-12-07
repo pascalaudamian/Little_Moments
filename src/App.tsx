@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Download, Menu, Share2 } from 'lucide-react';
 import type {
   ActivityLogRecord,
@@ -80,6 +81,15 @@ import { FamilyMomentsCalendarView } from './components/workspace/FamilyMomentsC
 import { NotificationsCenterView } from './components/workspace/NotificationsCenterView';
 import { PdfBookExportModal } from './components/workspace/PdfBookExportModal';
 import { SlideshowPlayerModal, type SlideshowSlideItem } from './components/workspace/SlideshowPlayerModal';
+import { DEMO_EXPERIENCE_LIST, type DemoRouteKey } from './data/demoExperiences';
+import { DemoExperienceShell } from './components/demo/DemoExperienceShell';
+import { AdventCalendarDemo } from './components/demo/AdventCalendarDemo';
+import { MemoryWallDemo } from './components/demo/MemoryWallDemo';
+import { BabysFirstYearDemo } from './components/demo/BabysFirstYearDemo';
+import { TimeCapsuleDemo } from './components/demo/TimeCapsuleDemo';
+import { WeddingsPregnancyDemo } from './components/demo/WeddingsPregnancyDemo';
+import { BirthdaysAnniversariesDemo } from './components/demo/BirthdaysAnniversariesDemo';
+import { WeddingGuestSharePage } from './components/wedding/WeddingGuestSharePage';
 
 const OPENED_STORAGE_KEY = 'lm_opened_doors_v1';
 const CALENDAR_STORAGE_KEY = 'lm_selected_calendar_id';
@@ -114,6 +124,7 @@ interface ParsedLocation {
   inviteToken: string | null;
   memoryWallId: string | null;
   experienceId: string | null;
+  weddingShareToken: string | null;
 }
 
 const ADMIN_PATH_TO_TAB: Record<string, AdminTab> = {
@@ -159,16 +170,27 @@ function getInitialCalendarId(): string {
 function parseRoute(pathname: string): ParsedLocation {
   const clean = pathname.replace(/\/+$/, '') || '/';
   if (clean === '/login') {
-    return { route: 'login', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null };
+    return { route: 'login', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
   }
   if (clean === '/signup') {
-    return { route: 'signup', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null };
+    return { route: 'signup', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
   }
   if (clean === '/forgot-password') {
-    return { route: 'forgot-password', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null };
+    return { route: 'forgot-password', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
   }
   if (clean === '/reset-password') {
-    return { route: 'reset-password', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null };
+    return { route: 'reset-password', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
+  }
+  if (clean.startsWith('/wedding-share/')) {
+    const tokenPart = clean.slice('/wedding-share/'.length).split('/')[0] || '';
+    return {
+      route: 'wedding-share',
+      adminTab: 'overview',
+      inviteToken: null,
+      memoryWallId: null,
+      experienceId: null,
+      weddingShareToken: tokenPart ? decodeURIComponent(tokenPart) : null,
+    };
   }
   if (clean.startsWith('/invite/')) {
     const tokenPart = clean.slice('/invite/'.length).split('/')[0] || '';
@@ -178,6 +200,7 @@ function parseRoute(pathname: string): ParsedLocation {
       inviteToken: tokenPart ? decodeURIComponent(tokenPart) : null,
       memoryWallId: null,
       experienceId: null,
+      weddingShareToken: null,
     };
   }
   if (clean.startsWith('/memory-wall/')) {
@@ -188,6 +211,7 @@ function parseRoute(pathname: string): ParsedLocation {
       inviteToken: null,
       memoryWallId: wallPart ? decodeURIComponent(wallPart) : null,
       experienceId: null,
+      weddingShareToken: null,
     };
   }
   if (clean.startsWith('/experience/')) {
@@ -198,6 +222,7 @@ function parseRoute(pathname: string): ParsedLocation {
       inviteToken: null,
       memoryWallId: null,
       experienceId: expPart ? decodeURIComponent(expPart) : null,
+      weddingShareToken: null,
     };
   }
   if (clean === '/workspace' || clean.startsWith('/workspace/')) {
@@ -212,7 +237,7 @@ function parseRoute(pathname: string): ParsedLocation {
       (sub === 'experience' || sub === 'experience-studio') && parts[1]
         ? decodeURIComponent(parts[1])
         : null;
-    return { route: 'workspace', adminTab: tab, inviteToken: null, memoryWallId, experienceId };
+    return { route: 'workspace', adminTab: tab, inviteToken: null, memoryWallId, experienceId, weddingShareToken: null };
   }
   if (clean === '/admin' || clean.startsWith('/admin/')) {
     const parts = clean.slice('/admin'.length).replace(/^\/+/, '').split('/').filter(Boolean);
@@ -226,15 +251,33 @@ function parseRoute(pathname: string): ParsedLocation {
       (sub === 'experience' || sub === 'experience-studio') && parts[1]
         ? decodeURIComponent(parts[1])
         : null;
-    return { route: 'admin', adminTab: tab, inviteToken: null, memoryWallId, experienceId };
+    return { route: 'admin', adminTab: tab, inviteToken: null, memoryWallId, experienceId, weddingShareToken: null };
+  }
+  if (clean === '/demo' || clean === '/demo/advent-calendar') {
+    return { route: 'demo-advent', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
+  }
+  if (clean === '/demo/memory-wall') {
+    return { route: 'demo-memory-wall', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
+  }
+  if (clean === '/demo/babys-first-year') {
+    return { route: 'demo-baby', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
+  }
+  if (clean === '/demo/time-capsule') {
+    return { route: 'demo-time-capsule', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
+  }
+  if (clean === '/demo/weddings-pregnancy') {
+    return { route: 'demo-weddings', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
+  }
+  if (clean === '/demo/birthdays-anniversaries') {
+    return { route: 'demo-birthdays', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
   }
   if (clean === '/memories' || clean.startsWith('/memories/') || clean === '/gallery') {
-    return { route: 'memories', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null };
+    return { route: 'memories', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
   }
   if (clean === '/calendar' || clean.startsWith('/calendar/')) {
-    return { route: 'calendar', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null };
+    return { route: 'calendar', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
   }
-  return { route: 'home', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null };
+  return { route: 'home', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
 }
 
 function buildPathForRoute(
@@ -243,9 +286,13 @@ function buildPathForRoute(
   calendarId?: string,
   inviteToken?: string | null,
   memoryWallId?: string | null,
-  experienceId?: string | null
+  experienceId?: string | null,
+  weddingShareToken?: string | null
 ): string {
   let base = '/';
+  if (route === 'wedding-share' && weddingShareToken && weddingShareToken.trim()) {
+    return `/wedding-share/${encodeURIComponent(weddingShareToken.trim())}`;
+  }
   if (route === 'invite' && inviteToken && inviteToken.trim()) {
     return `/invite/${encodeURIComponent(inviteToken.trim())}`;
   }
@@ -259,6 +306,12 @@ function buildPathForRoute(
   else if (route === 'signup') base = '/signup';
   else if (route === 'forgot-password') base = '/forgot-password';
   else if (route === 'reset-password') base = '/reset-password';
+  else if (route === 'demo-advent') base = '/demo/advent-calendar';
+  else if (route === 'demo-memory-wall') base = '/demo/memory-wall';
+  else if (route === 'demo-baby') base = '/demo/babys-first-year';
+  else if (route === 'demo-time-capsule') base = '/demo/time-capsule';
+  else if (route === 'demo-weddings') base = '/demo/weddings-pregnancy';
+  else if (route === 'demo-birthdays') base = '/demo/birthdays-anniversaries';
   else if (route === 'memories') base = '/memories';
   else if (route === 'calendar') base = '/calendar';
   else if (route === 'workspace' || route === 'admin') {
@@ -309,6 +362,9 @@ function AppContent() {
   );
   const [selectedExperienceId, setSelectedExperienceId] = useState<string | null>(
     initialLoc.experienceId
+  );
+  const [weddingShareToken, setWeddingShareToken] = useState<string | null>(
+    initialLoc.weddingShareToken
   );
   const [memoryWallStudioSection, setMemoryWallStudioSection] =
     useState<MemoryWallStudioSection>('entries');
@@ -425,7 +481,8 @@ function AppContent() {
       calendarIdOverride?: string,
       inviteTokenOverride?: string | null,
       memoryWallIdOverride?: string | null,
-      experienceIdOverride?: string | null
+      experienceIdOverride?: string | null,
+      weddingShareTokenOverride?: string | null
     ) => {
       const isStudioRoute = route === 'admin' || route === 'workspace';
       const isNextStudioRoute = nextRoute === 'admin' || nextRoute === 'workspace';
@@ -446,6 +503,8 @@ function AppContent() {
         memoryWallIdOverride !== undefined ? memoryWallIdOverride : selectedMemoryWallId;
       const effectiveExp =
         experienceIdOverride !== undefined ? experienceIdOverride : selectedExperienceId;
+      const effectiveWeddingToken =
+        weddingShareTokenOverride !== undefined ? weddingShareTokenOverride : weddingShareToken;
 
       if (nextRoute === 'invite' && effectiveInvite) {
         setInviteToken(effectiveInvite);
@@ -456,6 +515,9 @@ function AppContent() {
       }
       if (experienceIdOverride !== undefined) {
         setSelectedExperienceId(experienceIdOverride);
+      }
+      if (weddingShareTokenOverride !== undefined) {
+        setWeddingShareToken(weddingShareTokenOverride);
       }
       setRoute(nextRoute);
       if (isNextStudioRoute) {
@@ -468,7 +530,8 @@ function AppContent() {
         calForUrl,
         effectiveInvite,
         effectiveWall,
-        effectiveExp
+        effectiveExp,
+        effectiveWeddingToken
       );
       const currentFull = `${window.location.pathname}${window.location.search}`;
       if (currentFull !== targetPath) {
@@ -486,6 +549,7 @@ function AppContent() {
       selectedCalendarId,
       selectedExperienceId,
       selectedMemoryWallId,
+      weddingShareToken,
     ]
   );
 
@@ -543,6 +607,7 @@ function AppContent() {
       setInviteToken(parsed.inviteToken);
       setSelectedMemoryWallId(parsed.memoryWallId);
       setSelectedExperienceId(parsed.experienceId);
+      setWeddingShareToken(parsed.weddingShareToken);
       if (parsed.inviteToken || queryInvite) {
         savePendingInvite(parsed.inviteToken || queryInvite);
       }
@@ -974,8 +1039,21 @@ function AppContent() {
     }
   }, [loadPublic, route, selectedCalendarId]);
 
-  // Keep HTML document title strictly private unless an authorized calendar is open
+  // Keep HTML document title & description strictly private unless an authorized calendar is open
   useEffect(() => {
+    const demoMeta = DEMO_EXPERIENCE_LIST.find((item) => item.route === route);
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (demoMeta) {
+      document.title = `${demoMeta.title} · Interactive Demo · Little Moments`;
+      if (metaDesc) {
+        metaDesc.setAttribute(
+          'content',
+          `Explore the interactive Little Moments ${demoMeta.title} demo: ${demoMeta.description}`
+        );
+      }
+      return;
+    }
+
     const isAuthorizedCal =
       (route === 'calendar' || route === 'memories') &&
       Boolean(publicData && !publicData.requires_access && publicData.calendar?.calendar_title);
@@ -983,6 +1061,12 @@ function AppContent() {
       document.title = `${publicData.calendar.calendar_title} · Little Moments`;
     } else if (route !== 'memory-wall' && route !== 'experience') {
       document.title = DEFAULT_DOCUMENT_TITLE;
+      if (metaDesc && route === 'home') {
+        metaDesc.setAttribute(
+          'content',
+          'A home for your family’s most beautiful memories. Create Advent Calendars, Memory Walls, Baby’s First Year, Time Capsules, and milestone keepsakes.'
+        );
+      }
     }
   }, [publicData, route]);
 
@@ -1086,6 +1170,18 @@ function AppContent() {
   };
 
   // ---------------------------------------------------------------------------
+  // Public Wedding Guest Photo Sharing (/wedding-share/:token)
+  // ---------------------------------------------------------------------------
+  if (route === 'wedding-share' && weddingShareToken) {
+    return (
+      <WeddingGuestSharePage
+        token={weddingShareToken}
+        onNavigateHome={() => void navigate('home', 'overview', undefined, null, null, null, null)}
+      />
+    );
+  }
+
+  // ---------------------------------------------------------------------------
   // Standalone Memory Wall Viewer (/memory-wall/:id) & Experience (/experience/:id)
   // ---------------------------------------------------------------------------
   if (route === 'memory-wall' && selectedMemoryWallId) {
@@ -1129,6 +1225,12 @@ function AppContent() {
               }
             }}
             onWorkspaceChanged={loadWorkspaceOnly}
+            onPreviewGuestPage={(sharePath) => {
+              const tokenPart = sharePath.replace(/^\/wedding-share\//, '').split('/')[0] || '';
+              if (tokenPart) {
+                void navigate('wedding-share', 'overview', undefined, null, null, null, decodeURIComponent(tokenPart));
+              }
+            }}
           />
         </div>
       </div>
@@ -1629,6 +1731,12 @@ function AppContent() {
                 currentUserId={authStatus.user.id}
                 onBack={() => void selectAdminTab('my-milestones', undefined, null)}
                 onWorkspaceChanged={loadWorkspaceOnly}
+                onPreviewGuestPage={(sharePath) => {
+                  const tokenPart = sharePath.replace(/^\/wedding-share\//, '').split('/')[0] || '';
+                  if (tokenPart) {
+                    void navigate('wedding-share', 'overview', undefined, null, null, null, decodeURIComponent(tokenPart));
+                  }
+                }}
               />
             ) : effectiveTab === 'memory-wall-studio' && selectedMemoryWallId ? (
               <MemoryWallStudio
@@ -1904,11 +2012,14 @@ function AppContent() {
   }
 
   // ---------------------------------------------------------------------------
-  // Generic Platform Landing (/) & Authorized Calendar / Memory Views
+  // Generic Platform Landing (/), Interactive Demos (/demo/*) & Authorized Views
   // ---------------------------------------------------------------------------
   const isHomeRoute = route === 'home';
+  const isDemoRoute = route.startsWith('demo-');
+  const activeDemoRoute = (isDemoRoute ? route : 'demo-advent') as DemoRouteKey;
   const isAuthorizedCalendarView =
     !isHomeRoute &&
+    !isDemoRoute &&
     Boolean(publicData && !publicData.requires_access && publicData.calendar?.id);
 
   const calendarMeta = isAuthorizedCalendarView ? publicData?.calendar : undefined;
@@ -1921,7 +2032,7 @@ function AppContent() {
     ? FONT_FAMILY_MAP[activePublicTheme.typography_settings?.bodyFont || 'plus-jakarta']
     : 'var(--app-body-font)';
 
-  const fallbackSnow = isAuthorizedCalendarView ? Boolean(calendarMeta?.snow_enabled ?? true) : true;
+  const fallbackSnow = isAuthorizedCalendarView ? Boolean(calendarMeta?.snow_enabled ?? true) : false;
   const effectiveEffects: BackgroundEffectsSettings = activePublicTheme?.background_effects
     ? activePublicTheme.background_effects
     : {
@@ -1935,52 +2046,102 @@ function AppContent() {
         patternOpacity: 0,
       };
 
+  const renderDemoContent = (demoKey: DemoRouteKey) => {
+    switch (demoKey) {
+      case 'demo-advent':
+        return <AdventCalendarDemo />;
+      case 'demo-memory-wall':
+        return <MemoryWallDemo />;
+      case 'demo-baby':
+        return <BabysFirstYearDemo />;
+      case 'demo-time-capsule':
+        return <TimeCapsuleDemo />;
+      case 'demo-weddings':
+        return <WeddingsPregnancyDemo />;
+      case 'demo-birthdays':
+        return <BirthdaysAnniversariesDemo />;
+      default:
+        return <AdventCalendarDemo />;
+    }
+  };
+
   return (
-    <div
-      className={`${isAuthorizedCalendarView ? 'calendar-scope ' : ''}min-h-screen flex flex-col relative overflow-x-hidden`}
-      style={
-        {
-          fontFamily: bodyFontFamily,
-          backgroundColor: activePublicTheme?.background_color || 'var(--app-background)',
-          color: activePublicTheme?.typography_settings?.titleColor || 'var(--app-text)',
-          '--calendar-heading-font': titleFontFamily,
-          '--calendar-body-font': bodyFontFamily,
-        } as CSSProperties
-      }
-    >
-      {isAuthorizedCalendarView && <ThemeBackgroundLayer theme={activePublicTheme} />}
-      <ThemeEffectsCanvas
-        effects={effectiveEffects}
-        accentColor={activePublicTheme?.typography_settings?.accentColor || '#C4A477'}
-        isDark={isDarkTheme}
-      />
-
-      <Header
-        title={
-          isAuthorizedCalendarView
-            ? calendarMeta?.calendar_title || '24 Little Moments'
-            : '24 Little Moments'
+    <MotionConfig reducedMotion="user">
+      <div
+        className={`${isAuthorizedCalendarView ? 'calendar-scope ' : ''}min-h-screen flex flex-col relative overflow-x-hidden`}
+        style={
+          {
+            fontFamily: bodyFontFamily,
+            backgroundColor: activePublicTheme?.background_color || 'var(--app-background)',
+            color: activePublicTheme?.typography_settings?.titleColor || 'var(--app-text)',
+            '--calendar-heading-font': titleFontFamily,
+            '--calendar-body-font': bodyFontFamily,
+          } as CSSProperties
         }
-        activeRoute={route}
-        onNavigate={(next) => void navigate(next)}
-        musicEnabled={isAuthorizedCalendarView ? Boolean(calendarMeta?.music_enabled ?? true) : true}
-        isMusicPlaying={isMusicPlaying}
-        onToggleMusic={handleToggleMusic}
-        isAuthenticated={Boolean(authStatus?.authenticated)}
-        userRole={authStatus?.user?.role || null}
-        onLogout={handleLogout}
-        theme={activePublicTheme}
-      />
-
-      <main className="flex-1 relative z-20">
-        {isHomeRoute ? (
-          <PlatformLandingPage
-            isAuthenticated={Boolean(authStatus?.authenticated && authStatus?.user)}
-            onSignIn={() => void navigate('login')}
-            onSignUp={() => void navigate('signup')}
-            onOpenWorkspace={() => void navigate('workspace', 'overview')}
+      >
+        {isAuthorizedCalendarView && <ThemeBackgroundLayer theme={activePublicTheme} />}
+        {isAuthorizedCalendarView && (
+          <ThemeEffectsCanvas
+            effects={effectiveEffects}
+            accentColor={activePublicTheme?.typography_settings?.accentColor || '#C4A477'}
+            isDark={isDarkTheme}
           />
-        ) : publicError ? (
+        )}
+
+        <Header
+          title={
+            isAuthorizedCalendarView
+              ? calendarMeta?.calendar_title || '24 Little Moments'
+              : 'Little Moments'
+          }
+          activeRoute={route}
+          onNavigate={(next) => void navigate(next)}
+          musicEnabled={isAuthorizedCalendarView ? Boolean(calendarMeta?.music_enabled ?? true) : true}
+          isMusicPlaying={isMusicPlaying}
+          onToggleMusic={handleToggleMusic}
+          isAuthenticated={Boolean(authStatus?.authenticated)}
+          userRole={authStatus?.user?.role || null}
+          onLogout={handleLogout}
+          theme={activePublicTheme}
+        />
+
+        <main className="flex-1 relative z-20">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={route}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {isHomeRoute ? (
+                <PlatformLandingPage
+                  isAuthenticated={Boolean(authStatus?.authenticated && authStatus?.user)}
+                  onSignIn={() => void navigate('login')}
+                  onSignUp={() => void navigate('signup')}
+                  onOpenWorkspace={() => void navigate('workspace', 'overview')}
+                  onOpenDemo={(demoRoute) => void navigate(demoRoute)}
+                />
+              ) : isDemoRoute ? (
+                <DemoExperienceShell
+                  currentRoute={activeDemoRoute}
+                  isAuthenticated={Boolean(authStatus?.authenticated && authStatus?.user)}
+                  onNavigateDemo={(nextDemo) => void navigate(nextDemo)}
+                  onBackToExperiences={() => {
+                    void navigate('home').then(() => {
+                      window.setTimeout(() => {
+                        document
+                          .getElementById('experiences')
+                          ?.scrollIntoView({ behavior: 'smooth' });
+                      }, 160);
+                    });
+                  }}
+                  onSignUp={() => void navigate('signup')}
+                  onOpenWorkspace={() => void navigate('workspace', 'overview')}
+                >
+                  {renderDemoContent(activeDemoRoute)}
+                </DemoExperienceShell>
+              ) : publicError ? (
           <div className="max-w-lg mx-auto my-16 px-4 text-center">
             <div className="app-surface p-8 backdrop-blur-md">
               <h1 className="font-serif-display text-3xl" style={{ color: 'var(--app-text)' }}>
@@ -2072,79 +2233,83 @@ function AppContent() {
               }}
             />
 
-            <AdventCalendar
-              days={publicData?.days || []}
-              openedDayNumbers={openedDoors}
-              loading={publicLoading}
-              theme={activePublicTheme}
-              onSelectDay={handleSelectPublicDay}
-            />
-          </>
-        )}
+              <AdventCalendar
+                days={publicData?.days || []}
+                openedDayNumbers={openedDoors}
+                loading={publicLoading}
+                theme={activePublicTheme}
+                onSelectDay={handleSelectPublicDay}
+              />
+            </>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
-      <footer
-        className="relative z-20 border-t backdrop-blur-md py-6 px-4 sm:px-6 transition-colors"
-        style={{
-          borderColor: activePublicTheme?.tile_settings?.borderColor || 'var(--app-border)',
-          backgroundColor: activePublicTheme
-            ? isDarkTheme
-              ? 'rgba(13, 30, 24, 0.86)'
-              : 'rgba(250, 248, 243, 0.88)'
-            : 'var(--app-surface-tint)',
-        }}
-      >
-        <div
-          className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs"
+      {!isHomeRoute && !isDemoRoute && (
+        <footer
+          className="relative z-20 border-t backdrop-blur-md py-6 px-4 sm:px-6 transition-colors"
           style={{
-            color:
-              activePublicTheme?.typography_settings?.subtitleColor || 'var(--app-muted)',
+            borderColor: activePublicTheme?.tile_settings?.borderColor || 'var(--app-border)',
+            backgroundColor: activePublicTheme
+              ? isDarkTheme
+                ? 'rgba(13, 30, 24, 0.86)'
+                : 'rgba(250, 248, 243, 0.88)'
+              : 'var(--app-surface-tint)',
           }}
         >
-          <p>
-            {isAuthorizedCalendarView
-              ? `${calendarMeta?.calendar_title || '24 Little Moments'} · ${calendarMeta?.calendar_year || 2026}`
-              : '24 Little Moments · Private Family Advent Calendars & Memory Walls'}
-          </p>
-          <div className="flex items-center gap-4">
-            {isAuthorizedCalendarView ? (
-              <button
-                type="button"
-                onClick={() => void navigate('memories')}
-                className="hover:opacity-80 transition-opacity"
-              >
-                Our Little Memories
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void navigate('home')}
-                className="hover:opacity-80 transition-opacity"
-              >
-                Home
-              </button>
-            )}
-            <span aria-hidden="true">·</span>
-            {authStatus?.authenticated ? (
-              <button
-                type="button"
-                onClick={() => void navigate('workspace')}
-                className="hover:opacity-80 transition-opacity"
-              >
-                My Workspace
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void navigate('login')}
-                className="hover:opacity-80 transition-opacity"
-              >
-                Sign In
-              </button>
-            )}
+          <div
+            className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs"
+            style={{
+              color:
+                activePublicTheme?.typography_settings?.subtitleColor || 'var(--app-muted)',
+            }}
+          >
+            <p>
+              {isAuthorizedCalendarView
+                ? `${calendarMeta?.calendar_title || '24 Little Moments'} · ${calendarMeta?.calendar_year || 2026}`
+                : '24 Little Moments · Private Family Advent Calendars & Memory Walls'}
+            </p>
+            <div className="flex items-center gap-4">
+              {isAuthorizedCalendarView ? (
+                <button
+                  type="button"
+                  onClick={() => void navigate('memories')}
+                  className="hover:opacity-80 transition-opacity"
+                >
+                  Our Little Memories
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void navigate('home')}
+                  className="hover:opacity-80 transition-opacity"
+                >
+                  Home
+                </button>
+              )}
+              <span aria-hidden="true">·</span>
+              {authStatus?.authenticated ? (
+                <button
+                  type="button"
+                  onClick={() => void navigate('workspace')}
+                  className="hover:opacity-80 transition-opacity"
+                >
+                  My Workspace
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void navigate('login')}
+                  className="hover:opacity-80 transition-opacity"
+                >
+                  Sign In
+                </button>
+              )}
+            </div>
           </div>
-        </div>
-      </footer>
+        </footer>
+      )}
 
       {isAuthorizedCalendarView && (
         <PhotoModal
@@ -2164,7 +2329,8 @@ function AppContent() {
           }}
         />
       )}
-    </div>
+      </div>
+    </MotionConfig>
   );
 }
 

@@ -114,10 +114,16 @@ export function PhotoModal({
     setActivePhotoIndex(0);
     setSelectedQuizOption(null);
     setSurpriseRevealed(false);
-    setIsUnwrapping(true);
     musicBox.playDoorChime(soundEffectsEnabled);
 
-    if (confettiEnabled && !reducedMotion) {
+    if (reducedMotion) {
+      setShowConfetti(false);
+      setIsUnwrapping(false);
+      return;
+    }
+
+    setIsUnwrapping(true);
+    if (confettiEnabled) {
       setShowConfetti(true);
       const ct = window.setTimeout(() => setShowConfetti(false), 1800);
       const ut = window.setTimeout(() => setIsUnwrapping(false), 620);
@@ -337,7 +343,7 @@ export function PhotoModal({
 
             {/* Door Unwrapping Animation Overlay */}
             <AnimatePresence>
-              {isUnwrapping && (
+              {!reducedMotion && isUnwrapping && (
                 <motion.div
                   initial={{ opacity: 1 }}
                   exit={{ opacity: 0 }}

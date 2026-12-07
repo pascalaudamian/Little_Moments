@@ -29,6 +29,8 @@ import type {
   AccessMode,
   ContributionSettings,
   FamilyInvitationRecord,
+  MediaAssetRecord,
+  MediaAttachmentItem,
   MemoryWallDetailResponse,
   MemoryWallEntryRecord,
   MemoryWallLayout,
@@ -55,6 +57,7 @@ import {
   updateMemoryWall,
   updateMemoryWallEntry,
   updateMemoryWallMemberPermissions,
+  uploadMediaAsset,
   uploadMemoryWallBackground,
   uploadMemoryWallEntry,
 } from '../../lib/api';
@@ -106,6 +109,8 @@ export function MemoryWallStudio({
   const [entryPeople, setEntryPeople] = useState('');
   const [entryAudioUrl, setEntryAudioUrl] = useState<string | null>(null);
   const [entryVideoUrl, setEntryVideoUrl] = useState<string | null>(null);
+  const [entryExtraPhotos, setEntryExtraPhotos] = useState<MediaAttachmentItem[]>([]);
+  const [uploadingExtraPhotos, setUploadingExtraPhotos] = useState(false);
   const [showVoice, setShowVoice] = useState(false);
   const [showVideo, setShowVideo] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
@@ -114,6 +119,7 @@ export function MemoryWallStudio({
   const [uploadingEntry, setUploadingEntry] = useState(false);
   const [uploadPercent, setUploadPercent] = useState(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const extraPhotosInputRef = useRef<HTMLInputElement | null>(null);
 
   const [editingEntry, setEditingEntry] = useState<MemoryWallEntryRecord | null>(null);
   const [savingEntryEdit, setSavingEntryEdit] = useState(false);
@@ -217,10 +223,48 @@ export function MemoryWallStudio({
   const canEdit = Boolean(detail?.can_edit_content);
   const canCustomize = Boolean(detail?.can_customize_theme);
 
+  const handleExtraPhotosSelected = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setUploadingExtraPhotos(true);
+    try {
+      const added: MediaAttachmentItem[] = [];
+      for (const file of Array.from(files).slice(0, 8)) {
+        if (file.size > 20 * 1024 * 1024) {
+          notify(`"${file.name}" exceeds 20 MB and was skipped.`, 'error');
+          continue;
+        }
+        const res = await uploadMediaAsset(file, {
+          resourceType: 'memory_wall',
+          resourceId: wallId,
+          expectedKind: 'image',
+          title: file.name.replace(/\.[^.]+$/, ''),
+        });
+        const asset = res.asset as MediaAssetRecord & { storage_path?: string };
+        added.push({
+          id: asset.id,
+          media_kind: 'image',
+          storage_path: asset.storage_path || null,
+          signed_url: asset.signed_url || null,
+          thumbnail_url: asset.thumbnail_url || asset.signed_url || null,
+          title: asset.title,
+        });
+      }
+      if (added.length > 0) {
+        setEntryExtraPhotos((prev) => [...prev, ...added]);
+        notify(`Attached ${added.length} additional photo${added.length > 1 ? 's' : ''}.`, 'success');
+      }
+    } catch (err) {
+      notify((err as Error).message, 'error');
+    } finally {
+      setUploadingExtraPhotos(false);
+    }
+  };
+
   const handleAddEntry = async (e: React.FormEvent) => {
     e.preventDefault();
     if (
       !entryFile &&
+      entryExtraPhotos.length === 0 &&
       !entryTitle.trim() &&
       !entryCaption.trim() &&
       !entryDescription.trim() &&
@@ -255,12 +299,14 @@ export function MemoryWallStudio({
             .split(',')
             .map((s) => s.trim())
             .filter(Boolean),
+          media_items: entryExtraPhotos,
           audio_url: entryAudioUrl,
           video_url: entryVideoUrl,
         },
         (pct) => setUploadPercent(pct)
       );
       setEntryFile(null);
+      setEntryExtraPhotos([]);
       setEntryTitle('');
       setEntryCaption('');
       setEntryDescription('');
@@ -272,6 +318,7 @@ export function MemoryWallStudio({
       setShowVoice(false);
       setShowVideo(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
+      if (extraPhotosInputRef.current) extraPhotosInputRef.current.value = '';
       notify('Memory added to the wall.', 'success');
       await Promise.all([loadWall(), onWorkspaceChanged()]);
     } catch (err) {
@@ -863,10 +910,16 @@ export function MemoryWallStudio({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium mb-1" style={{ color: 'var(--app-text)' }}>
+                  <label
+                    htmlFor="studio-entry-photo"
+                    className="block text-xs font-medium mb-1"
+                    style={{ color: 'var(--app-text)' }}
+                  >
                     Photograph (up to 20 MB)
                   </label>
                   <input
+                    id="studio-entry-photo"
+                    name="photo"
                     ref={fileInputRef}
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/gif,image/bmp,image/tiff,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.gif,.bmp,.tif,.tiff"
@@ -934,6 +987,61 @@ export function MemoryWallStudio({
                     className="app-input w-full min-h-[40px] px-3.5 py-1.5 text-sm"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium" style={{ color: 'var(--app-text)' }}>
+                    Additional Photographs ({entryExtraPhotos.length})
+                  </span>
+                  <div>
+                    <input
+                      ref={extraPhotosInputRef}
+                      type="file"
+                      multiple
+                      accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/gif,image/bmp,image/tiff,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.gif,.bmp,.tif,.tiff"
+                      onChange={(e) => {
+                        void handleExtraPhotosSelected(e.target.files);
+                        e.target.value = '';
+                      }}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={uploadingExtraPhotos}
+                      onClick={() => extraPhotosInputRef.current?.click()}
+                      className="app-btn-secondary min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <ImagePlus className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+                      <span>{uploadingExtraPhotos ? 'Uploading...' : 'Add Extra Photos'}</span>
+                    </button>
+                  </div>
+                </div>
+                {entryExtraPhotos.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {entryExtraPhotos.map((item) => (
+                      <div
+                        key={item.id}
+                        className="relative w-16 h-16 rounded-lg overflow-hidden border"
+                        style={{ borderColor: 'var(--app-border)' }}
+                      >
+                        <img
+                          src={item.thumbnail_url || item.signed_url || ''}
+                          alt={item.title || 'Attached photo'}
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setEntryExtraPhotos((prev) => prev.filter((p) => p.id !== item.id))}
+                          aria-label="Remove attached photo"
+                          className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {(entryAudioUrl || entryVideoUrl || showVoice || showVideo) && (
@@ -1149,14 +1257,20 @@ export function MemoryWallStudio({
                   <div>
                     {(entry.thumbnail_url || entry.photo_url) && (
                       <div
-                        className="aspect-[4/3] border-b overflow-hidden"
+                        className="relative aspect-[4/3] border-b overflow-hidden"
                         style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
                       >
                         <img
                           src={entry.thumbnail_url || entry.photo_url || ''}
                           alt={entry.title || entry.caption || 'Memory'}
+                          loading="lazy"
                           className="w-full h-full object-cover"
                         />
+                        {(entry.media_items?.filter((m) => m.media_kind === 'image').length || 0) > 0 && (
+                          <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
+                            +{entry.media_items?.filter((m) => m.media_kind === 'image').length} more
+                          </span>
+                        )}
                       </div>
                     )}
                     <div className="p-4 space-y-1.5">
@@ -1581,7 +1695,35 @@ export function MemoryWallStudio({
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setDesignDraft({
+                  theme_id: wall.theme_id,
+                  layout_style: wall.layout_style,
+                  background_type: wall.background_type,
+                  background_color: wall.background_color,
+                  use_same_background_on_mobile: wall.use_same_background_on_mobile,
+                  background_effects: wall.background_effects,
+                  typography_settings: wall.typography_settings,
+                  tile_settings: wall.tile_settings,
+                  custom_design_settings: wall.custom_design_settings,
+                  scrapbook_settings: wall.scrapbook_settings || {
+                    paperStyle: 'warm-ivory',
+                    showStickers: true,
+                    showDatesOnPolaroid: true,
+                    columns: 3,
+                    handwritingFont: 'caveat',
+                  },
+                });
+                notify('Discarded unsaved design edits.', 'info');
+              }}
+              className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-1.5"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Discard Unsaved Changes</span>
+            </button>
             <button
               type="button"
               onClick={() => handleApplyPreset(wall.theme_id)}

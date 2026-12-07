@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Volume2, VolumeX, Menu, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Menu, Play, Volume2, VolumeX, X } from 'lucide-react';
 import type { CalendarThemeConfig, UserRole } from '../types/calendar';
 import { FONT_FAMILY_MAP, getButtonRadiusPx } from '../lib/themes';
 
@@ -7,6 +7,12 @@ export type AppRoute =
   | 'home'
   | 'calendar'
   | 'memories'
+  | 'demo-advent'
+  | 'demo-memory-wall'
+  | 'demo-baby'
+  | 'demo-time-capsule'
+  | 'demo-weddings'
+  | 'demo-birthdays'
   | 'workspace'
   | 'memory-wall'
   | 'experience'
@@ -15,7 +21,8 @@ export type AppRoute =
   | 'signup'
   | 'forgot-password'
   | 'reset-password'
-  | 'invite';
+  | 'invite'
+  | 'wedding-share';
 
 interface HeaderProps {
   title: string;
@@ -42,6 +49,14 @@ export function Header({
   theme,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 14);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const handleNav = (route: AppRoute) => {
     setMobileMenuOpen(false);
@@ -49,37 +64,42 @@ export function Header({
   };
 
   const isWorkspaceActive = activeRoute === 'admin' || activeRoute === 'workspace';
-
+  const isDemoRoute = activeRoute.startsWith('demo-');
   const hasCustomTheme = Boolean(theme);
   const isDark = Boolean(theme?.custom_design_settings?.isDark);
   const headerStyle = theme?.custom_design_settings?.headerStyle || 'frosted';
+
   const titleFont = hasCustomTheme
     ? FONT_FAMILY_MAP[theme?.typography_settings?.titleFont || 'cormorant']
-    : 'var(--app-heading-font)';
+    : '"Cormorant Garamond", Georgia, serif';
   const titleColor = hasCustomTheme
     ? theme?.typography_settings?.titleColor || '#51483F'
-    : 'var(--app-text)';
+    : '#403632';
   const subtitleColor = hasCustomTheme
     ? theme?.typography_settings?.subtitleColor || '#7B7065'
-    : 'var(--app-muted)';
+    : '#6B5E58';
   const accentColor = hasCustomTheme
     ? theme?.typography_settings?.accentColor || '#C4A477'
-    : 'var(--app-primary)';
+    : '#7D243B';
   const borderColor = hasCustomTheme
     ? theme?.tile_settings?.borderColor || '#E8DED0'
-    : 'var(--app-border)';
+    : scrolled
+    ? 'rgba(216, 184, 173, 0.55)'
+    : 'rgba(216, 184, 173, 0.35)';
   const cardBg = hasCustomTheme
     ? theme?.tile_settings?.cardBg || '#FFFFFF'
-    : 'var(--app-surface)';
+    : '#FFFFFF';
   const buttonRadius = hasCustomTheme
     ? getButtonRadiusPx(theme?.tile_settings?.buttonStyle || 'rounded')
-    : 'var(--app-btn-radius)';
+    : '12px';
 
   const headerBg =
-    headerStyle === 'minimal'
+    headerStyle === 'minimal' && hasCustomTheme
       ? 'transparent'
       : !hasCustomTheme
-      ? 'var(--app-surface-tint)'
+      ? scrolled
+        ? 'rgba(251, 247, 241, 0.94)'
+        : 'rgba(251, 247, 241, 0.78)'
       : headerStyle === 'solid'
       ? isDark
         ? '#0E1F1A'
@@ -88,17 +108,23 @@ export function Header({
       ? 'rgba(14, 31, 26, 0.85)'
       : 'rgba(250, 248, 243, 0.88)';
 
+  const adventNavTarget: AppRoute = hasCustomTheme ? 'calendar' : 'demo-advent';
+  const wallNavTarget: AppRoute = hasCustomTheme ? 'memories' : 'demo-memory-wall';
+  const isAdventActive = activeRoute === 'calendar' || activeRoute === 'demo-advent';
+  const isWallActive = activeRoute === 'memories' || activeRoute === 'demo-memory-wall';
+
   return (
     <header
-      className={`sticky top-0 z-30 transition-colors ${
-        headerStyle === 'frosted' ? 'backdrop-blur-md' : ''
-      } ${headerStyle === 'minimal' ? '' : 'border-b'}`}
+      className={`sticky top-0 z-30 transition-all duration-200 ${
+        headerStyle === 'frosted' || !hasCustomTheme ? 'backdrop-blur-md' : ''
+      } ${headerStyle === 'minimal' && hasCustomTheme ? '' : 'border-b'}`}
       style={{
         backgroundColor: headerBg,
-        borderColor: headerStyle === 'minimal' ? 'transparent' : borderColor,
+        borderColor: headerStyle === 'minimal' && hasCustomTheme ? 'transparent' : borderColor,
+        boxShadow: !hasCustomTheme && scrolled ? '0 8px 24px -18px rgba(64, 54, 50, 0.22)' : 'none',
       }}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <button
           type="button"
@@ -109,11 +135,14 @@ export function Header({
             color: titleColor,
           }}
         >
-          {title || '24 Little Moments'}
+          {hasCustomTheme ? title || '24 Little Moments' : 'Little Moments'}
         </button>
 
         {/* Zone 2: Clean single-line navigation links */}
-        <nav className="hidden md:flex items-center gap-7 text-sm font-medium">
+        <nav
+          aria-label="Primary navigation"
+          className="hidden md:flex items-center gap-7 text-sm font-medium"
+        >
           <button
             type="button"
             onClick={() => handleNav('home')}
@@ -127,56 +156,43 @@ export function Header({
           </button>
           <button
             type="button"
-            onClick={() => handleNav('calendar')}
+            onClick={() => handleNav(adventNavTarget)}
             className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
             style={{
-              color: activeRoute === 'calendar' ? titleColor : subtitleColor,
-              borderColor: activeRoute === 'calendar' ? accentColor : 'transparent',
+              color: isAdventActive ? titleColor : subtitleColor,
+              borderColor: isAdventActive ? accentColor : 'transparent',
             }}
           >
-            Advent Calendar
+            Advent Calendars
           </button>
           <button
             type="button"
-            onClick={() => handleNav('memories')}
+            onClick={() => handleNav(wallNavTarget)}
             className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
             style={{
-              color: activeRoute === 'memories' ? titleColor : subtitleColor,
-              borderColor: activeRoute === 'memories' ? accentColor : 'transparent',
+              color: isWallActive ? titleColor : subtitleColor,
+              borderColor: isWallActive ? accentColor : 'transparent',
             }}
           >
-            Memory Wall
+            Memory Walls
           </button>
           {isAuthenticated ? (
-            <>
-              <button
-                type="button"
-                onClick={() => handleNav('workspace')}
-                className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
-                style={{
-                  color: isWorkspaceActive ? titleColor : subtitleColor,
-                  borderColor: isWorkspaceActive ? accentColor : 'transparent',
-                }}
-              >
-                My Workspace
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onLogout?.();
-                }}
-                className="py-1 whitespace-nowrap shrink-0 transition-colors border-b border-transparent"
-                style={{ color: subtitleColor }}
-              >
-                Sign Out
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => handleNav('workspace')}
+              className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
+              style={{
+                color: isWorkspaceActive ? titleColor : subtitleColor,
+                borderColor: isWorkspaceActive ? accentColor : 'transparent',
+              }}
+            >
+              My Workspace
+            </button>
           ) : (
             <button
               type="button"
               onClick={() => handleNav('login')}
-              className="py-1 whitespace-nowrap shrink-0 transition-colors border-b border-transparent"
+              className="py-1 whitespace-nowrap shrink-0 transition-colors border-b border-transparent hover:opacity-80"
               style={{ color: subtitleColor }}
             >
               Sign In
@@ -184,29 +200,46 @@ export function Header({
           )}
         </nav>
 
-        {/* Zone 3: Primary control + Mobile menu trigger */}
+        {/* Zone 3: Single Primary Action + Mobile Drawer Toggle */}
         <div className="flex items-center gap-2 shrink-0">
-          {musicEnabled && (
+          {hasCustomTheme ? (
+            musicEnabled && (
+              <button
+                type="button"
+                onClick={onToggleMusic}
+                aria-label={isMusicPlaying ? 'Pause holiday music' : 'Play holiday music'}
+                className="min-h-[40px] px-3.5 py-2 text-xs font-medium border transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
+                style={{
+                  borderRadius: buttonRadius,
+                  backgroundColor: isMusicPlaying ? accentColor : cardBg,
+                  color: isMusicPlaying ? (isDark ? '#0E1F1A' : '#FFFFFF') : titleColor,
+                  borderColor: isMusicPlaying ? accentColor : borderColor,
+                }}
+              >
+                {isMusicPlaying ? (
+                  <Volume2 className="w-4 h-4 shrink-0" />
+                ) : (
+                  <VolumeX className="w-4 h-4 shrink-0" style={{ color: accentColor }} />
+                )}
+                <span className="hidden sm:inline">
+                  {isMusicPlaying ? 'Pause Lullaby' : 'Play Lullaby'}
+                </span>
+              </button>
+            )
+          ) : (
             <button
               type="button"
-              onClick={onToggleMusic}
-              aria-label={isMusicPlaying ? 'Pause holiday music' : 'Play holiday music'}
-              className="min-h-[40px] px-3.5 py-2 text-xs font-medium border transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
+              onClick={() =>
+                handleNav(isDemoRoute ? (isAuthenticated ? 'workspace' : 'signup') : 'demo-advent')
+              }
+              className="min-h-[40px] px-4 py-2 text-xs font-medium text-white transition-all duration-150 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 hover:opacity-95 active:scale-[0.98]"
               style={{
                 borderRadius: buttonRadius,
-                backgroundColor: isMusicPlaying ? accentColor : cardBg,
-                color: isMusicPlaying ? (isDark ? '#0E1F1A' : '#FFFFFF') : titleColor,
-                borderColor: isMusicPlaying ? accentColor : borderColor,
+                backgroundColor: accentColor,
               }}
             >
-              {isMusicPlaying ? (
-                <Volume2 className="w-4 h-4 shrink-0" />
-              ) : (
-                <VolumeX className="w-4 h-4 shrink-0" style={{ color: accentColor }} />
-              )}
-              <span className="hidden sm:inline">
-                {isMusicPlaying ? 'Pause Lullaby' : 'Play Lullaby'}
-              </span>
+              <Play className="w-3.5 h-3.5 shrink-0" />
+              <span>{isDemoRoute ? (isAuthenticated ? 'Open Workspace' : 'Create Account') : 'Play Demo'}</span>
             </button>
           )}
 
@@ -228,7 +261,7 @@ export function Header({
           className="md:hidden border-t px-4 py-3 flex flex-col gap-1"
           style={{
             backgroundColor: !hasCustomTheme
-              ? 'var(--app-surface)'
+              ? '#FBF7F1'
               : isDark
               ? '#0E1F1A'
               : theme?.background_color || '#FAF8F3',
@@ -250,30 +283,47 @@ export function Header({
           </button>
           <button
             type="button"
-            onClick={() => handleNav('calendar')}
+            onClick={() => handleNav(adventNavTarget)}
             className="min-h-[44px] px-3 rounded-xl text-left text-sm font-medium transition-colors"
             style={{
-              backgroundColor: activeRoute === 'calendar' ? cardBg : 'transparent',
-              color: activeRoute === 'calendar' ? titleColor : subtitleColor,
-              border:
-                activeRoute === 'calendar' ? `1px solid ${borderColor}` : '1px solid transparent',
+              backgroundColor: isAdventActive ? cardBg : 'transparent',
+              color: isAdventActive ? titleColor : subtitleColor,
+              border: isAdventActive ? `1px solid ${borderColor}` : '1px solid transparent',
             }}
           >
-            Advent Calendar
+            Advent Calendars
           </button>
           <button
             type="button"
-            onClick={() => handleNav('memories')}
+            onClick={() => handleNav(wallNavTarget)}
             className="min-h-[44px] px-3 rounded-xl text-left text-sm font-medium transition-colors"
             style={{
-              backgroundColor: activeRoute === 'memories' ? cardBg : 'transparent',
-              color: activeRoute === 'memories' ? titleColor : subtitleColor,
-              border:
-                activeRoute === 'memories' ? `1px solid ${borderColor}` : '1px solid transparent',
+              backgroundColor: isWallActive ? cardBg : 'transparent',
+              color: isWallActive ? titleColor : subtitleColor,
+              border: isWallActive ? `1px solid ${borderColor}` : '1px solid transparent',
             }}
           >
-            Memory Wall
+            Memory Walls
           </button>
+          {!hasCustomTheme && (
+            <button
+              type="button"
+              onClick={() => handleNav('demo-baby')}
+              className="min-h-[44px] px-3 rounded-xl text-left text-sm font-medium transition-colors"
+              style={{
+                backgroundColor:
+                  activeRoute === 'demo-baby' ||
+                  activeRoute === 'demo-time-capsule' ||
+                  activeRoute === 'demo-weddings' ||
+                  activeRoute === 'demo-birthdays'
+                    ? cardBg
+                    : 'transparent',
+                color: subtitleColor,
+              }}
+            >
+              All Interactive Demos
+            </button>
+          )}
           {isAuthenticated ? (
             <>
               <button
@@ -317,3 +367,4 @@ export function Header({
     </header>
   );
 }
+

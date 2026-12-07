@@ -13,6 +13,8 @@ interface AiMemoryStudioModalProps {
   initialTitle?: string;
   initialNotes?: string;
   contextType?: string;
+  items?: Array<{ id: string; title: string; description: string; date: string }>;
+  onApplyCategories?: (categories: string[]) => void;
   onApplyText: (text: string, target: 'title' | 'caption' | 'story') => void;
 }
 
@@ -21,6 +23,7 @@ const TASK_OPTIONS: Array<{ id: AiTask; label: string }> = [
   { id: 'story', label: 'Heartfelt Story Drafts' },
   { id: 'album_titles', label: 'Album & Collection Titles' },
   { id: 'book_chapter', label: 'Memory Book Intro' },
+  { id: 'smart_organize', label: 'Smart Organize Tags & Chapters' },
 ];
 
 export function AiMemoryStudioModal({
@@ -30,6 +33,8 @@ export function AiMemoryStudioModal({
   initialTitle = '',
   initialNotes = '',
   contextType = 'family keepsake',
+  items,
+  onApplyCategories,
   onApplyText,
 }: AiMemoryStudioModalProps) {
   const { notify } = useToast();
@@ -42,6 +47,7 @@ export function AiMemoryStudioModal({
   const [notes, setNotes] = useState(initialNotes);
   const [loading, setLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [structured, setStructured] = useState<Record<string, unknown> | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -50,6 +56,7 @@ export function AiMemoryStudioModal({
     setTitle(initialTitle);
     setNotes(initialNotes);
     setSuggestions([]);
+    setStructured(null);
     setStatusMessage(null);
     setChecking(true);
     void fetchAiStatus()
@@ -70,9 +77,11 @@ export function AiMemoryStudioModal({
         title: title.trim() || undefined,
         notes: notes.trim() || undefined,
         contextType,
+        items: task === 'smart_organize' ? items : undefined,
       });
       setAiAvailable(res.aiAvailable);
       setSuggestions(res.suggestions || []);
+      setStructured(res.structured || null);
       if (res.message) setStatusMessage(res.message);
     } catch (err) {
       notify((err as Error).message, 'error');
@@ -209,9 +218,53 @@ export function AiMemoryStudioModal({
 
           {suggestions.length > 0 && (
             <div className="space-y-3 pt-2 border-t" style={{ borderColor: 'var(--app-border)' }}>
-              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--app-muted)' }}>
-                Suggested Drafts
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--app-muted)' }}>
+                  {task === 'smart_organize' ? 'Suggested Categories & Chapters' : 'Suggested Drafts'}
+                </p>
+                {task === 'smart_organize' && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {onApplyCategories && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onApplyCategories(suggestions);
+                          notify('Applied suggested categories.', 'success');
+                          onClose();
+                        }}
+                        className="app-btn-primary min-h-[32px] px-3 py-1 text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+                      >
+                        <Check className="w-3 h-3" />
+                        <span>Apply Categories</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(suggestions.join(', '));
+                        notify('Categories copied to clipboard.', 'success');
+                      }}
+                      className="app-btn-secondary min-h-[32px] px-3 py-1 text-xs font-medium whitespace-nowrap"
+                    >
+                      Copy All
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {typeof structured?.groupingSummary === 'string' && structured.groupingSummary.trim() && (
+                <div
+                  className="rounded-xl border p-3.5 text-xs leading-relaxed"
+                  style={{
+                    backgroundColor: 'var(--app-surface-tint)',
+                    borderColor: 'var(--app-border)',
+                    color: 'var(--app-text)',
+                  }}
+                >
+                  {structured.groupingSummary}
+                </div>
+              )}
+
               {suggestions.map((text, idx) => (
                 <div
                   key={idx}

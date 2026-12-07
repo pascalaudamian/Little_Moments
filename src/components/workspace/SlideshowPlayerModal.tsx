@@ -5,6 +5,7 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  Download,
   Maximize2,
   Minimize2,
   Music,
@@ -48,6 +49,7 @@ export function SlideshowPlayerModal({
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const customAudioRef = useRef<HTMLAudioElement | null>(null);
+  const cancelExportRef = useRef(false);
 
   const [orderedSlides, setOrderedSlides] = useState<Array<SlideshowSlideItem & { enabled: boolean }>>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -58,21 +60,29 @@ export function SlideshowPlayerModal({
   const [showOrderDrawer, setShowOrderDrawer] = useState(false);
   const [audioOn, setAudioOn] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [exportingVideo, setExportingVideo] = useState(false);
+  const [videoProgress, setVideoProgress] = useState('');
+  const [videoNotice, setVideoNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) {
+      cancelExportRef.current = true;
       musicBox.stop();
       if (customAudioRef.current) {
         customAudioRef.current.pause();
       }
       setAudioOn(false);
+      setExportingVideo(false);
+      setVideoProgress('');
       return;
     }
+    cancelExportRef.current = false;
     const filtered = items.filter((i) => Boolean(i.imageUrl || i.title || i.caption));
     setOrderedSlides(filtered.map((item) => ({ ...item, enabled: true })));
     setCurrentIndex(0);
     setIsPlaying(true);
     setShowOrderDrawer(false);
+    setVideoNotice(null);
   }, [open, items]);
 
   const activeSlides = useMemo(
@@ -146,6 +156,209 @@ export function SlideshowPlayerModal({
       next.splice(target, 0, item);
       return next;
     });
+  };
+
+  const handleExportVideo = async () => {
+    if (exportingVideo || activeSlides.length === 0) return;
+    if (
+      typeof MediaRecorder === 'undefined' ||
+      typeof HTMLCanvasElement === 'undefined' ||
+      typeof HTMLCanvasElement.prototype.captureStream !== 'function'
+    ) {
+      setVideoNotice('Browser video recording is unavailable here — export a Printable PDF Book instead.');
+      return;
+    }
+
+    setVideoNotice(null);
+    setIsPlaying(false);
+    cancelExportRef.current = false;
+    setExportingVideo(true);
+    setVideoProgress('Preparing slides...');
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1280;
+    canvas.height = 720;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      setExportingVideo(false);
+      setVideoNotice('Canvas recording context unavailable — export a Printable PDF Book instead.');
+      return;
+    }
+
+    const mimeCandidates = [
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm',
+    ];
+    const selectedMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+
+    let stream: MediaStream;
+    let recorder: MediaRecorder;
+    try {
+      stream = canvas.captureStream(30);
+      recorder = selectedMime
+        ? new MediaRecorder(stream, { mimeType: selectedMime, videoBitsPerSecond: 2_500_000 })
+        : new MediaRecorder(stream);
+    } catch {
+      setExportingVideo(false);
+      setVideoNotice('Browser video recording is unavailable here — export a Printable PDF Book instead.');
+      return;
+    }
+
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (evt) => {
+      if (evt.data && evt.data.size > 0) chunks.push(evt.data);
+    };
+
+    const stoppedPromise = new Promise<void>((resolve) => {
+      recorder.onstop = () => resolve();
+    });
+
+    const loadImageSafe = (src?: string | null): Promise<HTMLImageElement | null> => {
+      if (!src) return Promise.resolve(null);
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        const timer = window.setTimeout(() => resolve(null), 5000);
+        img.onload = () => {
+          window.clearTimeout(timer);
+          resolve(img);
+        };
+        img.onerror = () => {
+          window.clearTimeout(timer);
+          resolve(null);
+        };
+        img.src = src;
+      });
+    };
+
+    const drawWrappedText = (text: string, x: number, y: number, maxWidth: number, lineHeight: number, maxLines: number) => {
+      const words = text.split(/\s+/).filter(Boolean);
+      let line = '';
+      let currentY = y;
+      let linesDrawn = 0;
+      for (const word of words) {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          ctx.fillText(line, x, currentY);
+          currentY += lineHeight;
+          linesDrawn += 1;
+          line = word;
+          if (linesDrawn >= maxLines - 1) break;
+        } else {
+          line = test;
+        }
+      }
+      if (line && linesDrawn < maxLines) {
+        ctx.fillText(line, x, currentY);
+      }
+    };
+
+    try {
+      recorder.start(250);
+      const slideMs = durationSec * 1000;
+      const frameStepMs = 33;
+
+      for (let i = 0; i < activeSlides.length; i++) {
+        if (cancelExportRef.current) break;
+        const slide = activeSlides[i];
+        setVideoProgress(`Recording slide ${i + 1} of ${activeSlides.length}...`);
+        const img = await loadImageSafe(slide.imageUrl);
+        if (cancelExportRef.current) break;
+
+        const frames = Math.max(15, Math.round(slideMs / frameStepMs));
+        for (let f = 0; f < frames; f++) {
+          if (cancelExportRef.current) break;
+          const progress = f / frames;
+          const fadeAlpha = Math.min(1, progress * 4);
+          const zoomScale = transition === 'zoom' ? 1 + progress * 0.05 : 1;
+
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#0F1013';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          ctx.save();
+          ctx.globalAlpha = fadeAlpha;
+          if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+            const availW = canvas.width - 120;
+            const availH = showCaptions ? canvas.height - 220 : canvas.height - 80;
+            const ratio = Math.min(availW / img.naturalWidth, availH / img.naturalHeight) * zoomScale;
+            const drawW = img.naturalWidth * ratio;
+            const drawH = img.naturalHeight * ratio;
+            const drawX = (canvas.width - drawW) / 2;
+            const drawY = (showCaptions ? 44 : (canvas.height - drawH) / 2) + (availH - drawH) / 2;
+            try {
+              ctx.drawImage(img, drawX, drawY, drawW, drawH);
+            } catch {
+              ctx.fillStyle = '#1E1F25';
+              ctx.fillRect(280, 120, 720, 400);
+            }
+          } else {
+            ctx.fillStyle = '#1A1B20';
+            ctx.fillRect(240, 110, 800, 410);
+            ctx.fillStyle = '#E5D5B8';
+            ctx.font = '600 40px Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(slide.title.slice(0, 48), canvas.width / 2, 320);
+          }
+
+          if (showCaptions) {
+            const grad = ctx.createLinearGradient(0, canvas.height - 210, 0, canvas.height);
+            grad.addColorStop(0, 'rgba(15,16,19,0)');
+            grad.addColorStop(0.35, 'rgba(15,16,19,0.78)');
+            grad.addColorStop(1, 'rgba(15,16,19,0.95)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, canvas.height - 210, canvas.width, 210);
+
+            ctx.textAlign = 'center';
+            if (slide.date) {
+              ctx.fillStyle = 'rgba(255,255,255,0.65)';
+              ctx.font = '500 16px sans-serif';
+              ctx.fillText(slide.date, canvas.width / 2, canvas.height - 138);
+            }
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '600 32px Georgia, serif';
+            ctx.fillText(slide.title.slice(0, 64), canvas.width / 2, canvas.height - 96);
+            if (slide.caption) {
+              ctx.fillStyle = 'rgba(255,255,255,0.82)';
+              ctx.font = '400 20px sans-serif';
+              drawWrappedText(slide.caption, canvas.width / 2, canvas.height - 58, 920, 26, 2);
+            }
+          }
+          ctx.restore();
+
+          await new Promise((r) => window.setTimeout(r, frameStepMs));
+        }
+      }
+
+      if (recorder.state !== 'inactive') {
+        recorder.stop();
+      }
+      await stoppedPromise;
+      stream.getTracks().forEach((t) => t.stop());
+
+      if (!cancelExportRef.current && chunks.length > 0) {
+        const blob = new Blob(chunks, { type: selectedMime || 'video/webm' });
+        const safeName = (title || 'little-moments-slideshow')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safeName || 'slideshow'}.webm`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+        setVideoNotice('Slideshow video (.webm) downloaded.');
+      }
+    } catch {
+      setVideoNotice('Video recording could not be completed in this browser — export a Printable PDF Book instead.');
+    } finally {
+      setExportingVideo(false);
+      setVideoProgress('');
+    }
   };
 
   if (!open) return null;
@@ -334,9 +547,9 @@ export function SlideshowPlayerModal({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            disabled={activeSlides.length <= 1}
+            disabled={activeSlides.length <= 1 || exportingVideo}
             onClick={() => setCurrentIndex((p) => (p - 1 + activeSlides.length) % activeSlides.length)}
-            className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs flex items-center gap-1 disabled:opacity-40"
+            className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs flex items-center gap-1 disabled:opacity-40 whitespace-nowrap"
           >
             <ChevronLeft className="w-4 h-4" />
             <span>Prev</span>
@@ -344,8 +557,9 @@ export function SlideshowPlayerModal({
 
           <button
             type="button"
+            disabled={exportingVideo}
             onClick={() => setIsPlaying((p) => !p)}
-            className="min-h-[40px] px-4 py-1.5 rounded-lg bg-white text-black font-medium text-xs flex items-center gap-1.5"
+            className="min-h-[40px] px-4 py-1.5 rounded-lg bg-white text-black font-medium text-xs flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
           >
             {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
             <span>{isPlaying ? 'Pause' : 'Play'}</span>
@@ -353,28 +567,58 @@ export function SlideshowPlayerModal({
 
           <button
             type="button"
-            disabled={activeSlides.length <= 1}
+            disabled={activeSlides.length <= 1 || exportingVideo}
             onClick={() => setCurrentIndex((p) => (p + 1) % activeSlides.length)}
-            className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs flex items-center gap-1 disabled:opacity-40"
+            className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs flex items-center gap-1 disabled:opacity-40 whitespace-nowrap"
           >
             <span>Next</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
 
-        {onOpenPdfExport && (
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onOpenPdfExport();
-            }}
-            className="min-h-[40px] px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-2"
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>Save Printable Keepsake Book (PDF)</span>
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {videoNotice && (
+            <span className="text-xs text-amber-200">{videoNotice}</span>
+          )}
+          {exportingVideo ? (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-white/80 tabular-nums">{videoProgress}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  cancelExportRef.current = true;
+                }}
+                className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-medium whitespace-nowrap"
+              >
+                Cancel Export
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={activeSlides.length === 0}
+              onClick={() => void handleExportVideo()}
+              className="min-h-[40px] px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-2 disabled:opacity-40 whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export Video (.webm)</span>
+            </button>
+          )}
+
+          {onOpenPdfExport && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenPdfExport();
+              }}
+              className="min-h-[40px] px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-2 whitespace-nowrap"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Save Printable Keepsake Book (PDF)</span>
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

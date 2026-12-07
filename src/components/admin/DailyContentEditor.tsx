@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowUp,
   Check,
+  Eye,
   Film,
   Image as ImageIcon,
   Mic,
@@ -19,6 +20,7 @@ import type {
   CalendarDayAdmin,
   DayStatus,
   MediaAttachmentItem,
+  PublicCalendarDay,
 } from '../../types/calendar';
 import {
   deleteAdminDayPhoto,
@@ -31,6 +33,7 @@ import { useToast } from '../ToastContext';
 import { VoiceRecorderCard } from '../workspace/VoiceRecorderCard';
 import { VideoMemoryCard } from '../workspace/VideoMemoryCard';
 import { AiMemoryStudioModal } from '../workspace/AiMemoryStudioModal';
+import { PhotoModal } from '../PhotoModal';
 
 interface DailyContentEditorProps {
   calendarId: string;
@@ -99,6 +102,7 @@ export function DailyContentEditor({
   const [showVoiceRecorder, setShowVoiceRecorder] = useState(false);
   const [showVideoUploader, setShowVideoUploader] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [uploadingExtraPhoto, setUploadingExtraPhoto] = useState(false);
 
   const [pendingFile, setPendingFile] = useState<File | null>(null);
@@ -390,8 +394,17 @@ export function DailyContentEditor({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={() => setPreviewOpen(true)}
+            className="app-btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
+          >
+            <Eye className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+            <span>Preview Day</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setAiOpen(true)}
-            className="app-btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
+            className="app-btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
             <span>AI Writing Studio</span>
@@ -999,6 +1012,47 @@ export function DailyContentEditor({
           else if (target === 'caption') setCaption(text);
           else setMessage(text);
         }}
+      />
+
+      <PhotoModal
+        calendarId={calendarId}
+        day={
+          previewOpen
+            ? ({
+                day_number: currentDay.day_number,
+                scheduled_date: scheduledDate,
+                is_unlocked: true,
+                is_today: false,
+                is_available: true,
+                photo_url: activePhotoSrc || null,
+                thumbnail_url: activePhotoSrc || null,
+                photo_title: photoTitle,
+                message,
+                caption,
+                published_at: currentDay.published_at || null,
+                audio_url: audioUrl,
+                video_url: videoUrl,
+                media_items: mediaItems,
+                content_blocks: contentBlocks,
+                activity_prompt: activityPrompt,
+                quiz_question: quizQuestion,
+                quiz_options: quizOptionsText
+                  .split(',')
+                  .map((s) => s.trim())
+                  .filter(Boolean),
+                quiz_answer: quizAnswer,
+                surprise_note: surpriseNote,
+                external_link: externalLink,
+              } satisfies PublicCalendarDay)
+            : null
+        }
+        availableDays={[]}
+        soundEffectsEnabled={false}
+        confettiEnabled={false}
+        commentsEnabled={false}
+        canComment={false}
+        onClose={() => setPreviewOpen(false)}
+        onNavigateDay={() => {}}
       />
     </div>
   );

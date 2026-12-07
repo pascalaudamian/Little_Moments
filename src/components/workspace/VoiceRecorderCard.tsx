@@ -40,6 +40,7 @@ export function VoiceRecorderCard({
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
   const [recordedName, setRecordedName] = useState<string>('voice-memory.webm');
   const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [micUnavailableReason, setMicUnavailableReason] = useState<string | null>(null);
@@ -185,8 +186,8 @@ export function VoiceRecorderCard({
 
   const handleSelectAudioFile = (file?: File) => {
     if (!file) return;
-    if (file.size > 20 * 1024 * 1024) {
-      notify('Audio file exceeds the 20 MB limit.', 'error');
+    if (file.size > 25 * 1024 * 1024) {
+      notify('Audio file exceeds the 25 MB limit.', 'error');
       return;
     }
     if (recordedUrl) URL.revokeObjectURL(recordedUrl);
@@ -210,6 +211,7 @@ export function VoiceRecorderCard({
           resourceId,
           expectedKind: 'audio',
           title: title.trim() || 'Voice Keepsake',
+          description: description.trim() || undefined,
           durationSeconds: elapsedSec > 0 ? elapsedSec : null,
           filename: recordedName,
         },
@@ -218,6 +220,7 @@ export function VoiceRecorderCard({
       notify('Voice memory uploaded and attached.', 'success');
       handleReset();
       setTitle('');
+      setDescription('');
       onUploaded(res.asset);
     } catch (err) {
       notify((err as Error).message, 'error');
@@ -280,6 +283,13 @@ export function VoiceRecorderCard({
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Title for this voice note (e.g. Bedtime lullaby)"
             className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+          />
+          <input
+            type="text"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Optional description or story behind this clip"
+            className="app-input w-full min-h-[38px] px-3 py-1.5 text-xs"
           />
           {uploading && progress > 0 && (
             <div className="space-y-1">

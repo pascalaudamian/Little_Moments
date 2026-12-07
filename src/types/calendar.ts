@@ -1008,7 +1008,113 @@ export interface PdfBookExportOptions {
   includeCaptions: boolean;
   includePageNumbers: boolean;
   chapterOrder?: string[];
+  includeGuestContributions?: boolean;
+  selectedGuestContributionIds?: string[];
 }
+
+export type WeddingShareTemplateId =
+  | 'minimal-elegant'
+  | 'romantic'
+  | 'modern-celebration';
+
+export type WeddingQrPaperFormat = 'a4' | 'table-card';
+
+export type WeddingAllowedImageFormat =
+  | 'jpeg'
+  | 'png'
+  | 'webp'
+  | 'avif'
+  | 'heic'
+  | 'gif'
+  | 'bmp'
+  | 'tiff';
+
+export type WeddingShareApprovalStatus = 'pending' | 'approved' | 'rejected';
+
+export interface WeddingGuestShareSettings {
+  id: string;
+  experience_id: string;
+  enabled: boolean;
+  has_token: boolean;
+  token_prefix: string | null;
+  share_path: string | null;
+  token_created_at: string | null;
+  token_revoked_at: string | null;
+  closes_at: string | null;
+  max_file_size_mb: number;
+  allowed_formats: WeddingAllowedImageFormat[];
+  allow_messages: boolean;
+  allow_anonymous: boolean;
+  require_approval: boolean;
+  show_couple_names: boolean;
+  show_wedding_date: boolean;
+  show_cover_photo: boolean;
+  couple_names_display: string;
+  welcome_message: string;
+  cover_photo_url: string | null;
+  qr_template: WeddingShareTemplateId;
+  qr_paper_format: WeddingQrPaperFormat;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WeddingGuestSharePublicInfo {
+  status: 'active' | 'disabled' | 'revoked' | 'expired' | 'not_found';
+  active: boolean;
+  couple_names: string | null;
+  wedding_date: string | null;
+  welcome_message: string;
+  cover_photo_url: string | null;
+  allow_messages: boolean;
+  allow_anonymous: boolean;
+  require_approval: boolean;
+  max_file_size_mb: number;
+  allowed_formats: WeddingAllowedImageFormat[];
+  closes_at: string | null;
+}
+
+export interface WeddingGuestPhotoRecord {
+  id: string;
+  contribution_id: string;
+  experience_id: string;
+  mime_type: string;
+  size_bytes: number;
+  caption: string;
+  sort_order: number;
+  signed_url: string | null;
+  thumbnail_url: string | null;
+  image_variants?: SignedImageVariantsMap;
+  created_at: string;
+}
+
+export interface WeddingGuestContributionRecord {
+  id: string;
+  experience_id: string;
+  guest_name: string;
+  is_anonymous: boolean;
+  message: string;
+  source: 'qr_guest_upload';
+  approval_status: WeddingShareApprovalStatus;
+  is_hidden: boolean;
+  is_featured: boolean;
+  moderation_note: string;
+  moderated_by: string | null;
+  moderated_at: string | null;
+  photos: WeddingGuestPhotoRecord[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WeddingGuestModerationStats {
+  total_submissions: number;
+  total_photos: number;
+  pending_count: number;
+  approved_count: number;
+  rejected_count: number;
+  hidden_count: number;
+  featured_count: number;
+}
+
 
 
 

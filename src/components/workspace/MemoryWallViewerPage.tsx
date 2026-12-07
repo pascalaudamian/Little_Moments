@@ -10,10 +10,15 @@ import {
   Lock,
   MapPin,
   Play,
+  Search,
   Settings,
+  Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import type {
+  MediaAssetRecord,
+  MediaAttachmentItem,
   MemoryWallDetailResponse,
   MemoryWallEntryRecord,
   MemoryWallLayout,
@@ -22,6 +27,7 @@ import {
   fetchMemoryWallDetail,
   recordRecentlyOpened,
   toggleFavorite,
+  uploadMediaAsset,
   uploadMemoryWallEntry,
 } from '../../lib/api';
 import {
@@ -73,7 +79,11 @@ export function MemoryWallViewerPage({
   const [error, setError] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [viewLayout, setViewLayout] = useState<MemoryWallLayout>('masonry');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [monthFilter, setMonthFilter] = useState('all');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [lightboxPhotoIndex, setLightboxPhotoIndex] = useState(0);
   const [favoritedIds, setFavoritedIds] = useState<Record<string, boolean>>({});
   const [pdfOpen, setPdfOpen] = useState(false);
   const [slideshowOpen, setSlideshowOpen] = useState(false);
@@ -81,6 +91,11 @@ export function MemoryWallViewerPage({
   // Contribution drawer for authorized contributors
   const [addOpen, setAddOpen] = useState(false);
   const [addFile, setAddFile] = useState<File | null>(null);
+  const [addFilePreview, setAddFilePreview] = useState<string | null>(null);
+  const [addDragActive, setAddDragActive] = useState(false);
+  const [addUploadPercent, setAddUploadPercent] = useState<number | null>(null);
+  const [addExtraPhotos, setAddExtraPhotos] = useState<MediaAttachmentItem[]>([]);
+  const [uploadingExtras, setUploadingExtras] = useState(false);
   const [addTitle, setAddTitle] = useState('');
   const [addCaption, setAddCaption] = useState('');
   const [addDescription, setAddDescription] = useState('');
@@ -91,7 +106,37 @@ export function MemoryWallViewerPage({
   const [addAudioUrl, setAddAudioUrl] = useState<string | null>(null);
   const [addVideoUrl, setAddVideoUrl] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const addFormRef = useRef<HTMLFormElement | null>(null);
   const addFileRef = useRef<HTMLInputElement | null>(null);
+  const addExtrasRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!addOpen) return;
+    requestAnimationFrame(() => {
+      addFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }, [addOpen]);
+
+  useEffect(() => {
+    if (!addFile) {
+      setAddFilePreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(addFile);
+    setAddFilePreview(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [addFile]);
+
+  const handleSelectAddFile = (file: File | null) => {
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024) {
+      notify('Please choose an image up to 20 MB.', 'error');
+      return;
+    }
+    setAddFile(file);
+  };
 
   useOverlayBack('memory-wall-quick-add', addOpen, () => setAddOpen(false));
   useOverlayBack('memory-wall-lightbox', lightboxIndex !== null, () => setLightboxIndex(null));
@@ -134,15 +179,85 @@ export function MemoryWallViewerPage({
     };
   }, [detail]);
 
+  const availableCategories = useMemo(() => {
+    const set = new Set<string>();
+    for (const e of detail?.entries || []) {
+      for (const c of e.categories || []) {
+        if (c.trim()) set.add(c.trim());
+      }
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [detail?.entries]);
+
+  const availableMonths = useMemo(() => {
+    const set = new Set<string>();
+    for (const e of detail?.entries || []) {
+      if (e.entry_date && e.entry_date.length >= 7) {
+        set.add(e.entry_date.slice(0, 7));
+      }
+    }
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [detail?.entries]);
+
   const sortedEntries = useMemo(() => {
-    const list = [...(detail?.entries || [])];
+    const q = searchQuery.trim().toLowerCase();
+    const list = (detail?.entries || []).filter((e) => {
+      if (categoryFilter !== 'all') {
+        const hasCat = (e.categories || []).some(
+          (c) => c.toLowerCase() === categoryFilter.toLowerCase()
+        );
+        if (!hasCat) return false;
+      }
+      if (monthFilter !== 'all' && !(e.entry_date || '').startsWith(monthFilter)) {
+        return false;
+      }
+      if (q) {
+        const haystack = [
+          e.title,
+          e.caption,
+          e.description,
+          e.location,
+          ...(e.categories || []),
+          ...(e.people_tags || []),
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
     list.sort((a, b) =>
       sortOrder === 'newest'
         ? b.entry_date.localeCompare(a.entry_date) || b.created_at.localeCompare(a.created_at)
         : a.entry_date.localeCompare(b.entry_date) || a.created_at.localeCompare(b.created_at)
     );
     return list;
-  }, [detail?.entries, sortOrder]);
+  }, [detail?.entries, sortOrder, searchQuery, categoryFilter, monthFilter]);
+
+  const timelineGroups = useMemo(() => {
+    const groups: Array<{ key: string; label: string; entries: MemoryWallEntryRecord[] }> = [];
+    const map = new Map<string, MemoryWallEntryRecord[]>();
+    for (const entry of sortedEntries) {
+      const ym = entry.entry_date?.slice(0, 7) || 'undated';
+      const arr = map.get(ym) || [];
+      arr.push(entry);
+      map.set(ym, arr);
+    }
+    for (const [ym, entries] of map.entries()) {
+      let label = 'Undated Memories';
+      if (/^\d{4}-\d{2}$/.test(ym)) {
+        const [y, m] = ym.split('-').map(Number);
+        label = new Intl.DateTimeFormat('en-US', {
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'UTC',
+        }).format(new Date(Date.UTC(y, m - 1, 1)));
+      }
+      groups.push({ key: ym, label, entries });
+    }
+    return groups;
+  }, [sortedEntries]);
 
   const handleToggleFavoriteEntry = async (entry: MemoryWallEntryRecord) => {
     try {
@@ -161,32 +276,84 @@ export function MemoryWallViewerPage({
     }
   };
 
+  const handleExtraPhotosSelected = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setUploadingExtras(true);
+    try {
+      const added: MediaAttachmentItem[] = [];
+      for (const file of Array.from(files).slice(0, 8)) {
+        if (file.size > 20 * 1024 * 1024) {
+          notify(`"${file.name}" exceeds the 20 MB limit and was skipped.`, 'error');
+          continue;
+        }
+        const res = await uploadMediaAsset(file, {
+          resourceType: 'memory_wall',
+          resourceId: wallId,
+          expectedKind: 'image',
+          title: file.name.replace(/\.[^.]+$/, ''),
+        });
+        const asset = res.asset as MediaAssetRecord & { storage_path?: string };
+        added.push({
+          id: asset.id,
+          media_kind: 'image',
+          storage_path: asset.storage_path || null,
+          signed_url: asset.signed_url || null,
+          thumbnail_url: asset.thumbnail_url || asset.signed_url || null,
+          title: asset.title,
+        });
+      }
+      if (added.length > 0) {
+        setAddExtraPhotos((prev) => [...prev, ...added]);
+        notify(`Attached ${added.length} additional photograph${added.length > 1 ? 's' : ''}.`, 'success');
+      }
+    } catch (err) {
+      notify((err as Error).message, 'error');
+    } finally {
+      setUploadingExtras(false);
+    }
+  };
+
   const handleQuickAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!addFile && !addTitle.trim() && !addCaption.trim() && !addAudioUrl && !addVideoUrl) {
+    if (
+      !addFile &&
+      addExtraPhotos.length === 0 &&
+      !addTitle.trim() &&
+      !addCaption.trim() &&
+      !addAudioUrl &&
+      !addVideoUrl
+    ) {
       notify('Please select media or enter a title.', 'error');
       return;
     }
     setAdding(true);
+    setAddUploadPercent(addFile ? 0 : null);
     try {
-      const res = await uploadMemoryWallEntry(wallId, addFile, {
-        title: addTitle.trim(),
-        caption: addCaption.trim(),
-        description: addDescription.trim(),
-        entry_date: addDate || null,
-        location: addLocation.trim(),
-        categories: addCategories
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean),
-        people_tags: addPeople
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean),
-        audio_url: addAudioUrl,
-        video_url: addVideoUrl,
-      });
+      const res = await uploadMemoryWallEntry(
+        wallId,
+        addFile,
+        {
+          title: addTitle.trim(),
+          caption: addCaption.trim(),
+          description: addDescription.trim(),
+          entry_date: addDate || null,
+          location: addLocation.trim(),
+          categories: addCategories
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
+          people_tags: addPeople
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
+          media_items: addExtraPhotos,
+          audio_url: addAudioUrl,
+          video_url: addVideoUrl,
+        },
+        addFile ? (pct) => setAddUploadPercent(pct) : undefined
+      );
       setAddFile(null);
+      setAddExtraPhotos([]);
       setAddTitle('');
       setAddCaption('');
       setAddDescription('');
@@ -196,6 +363,7 @@ export function MemoryWallViewerPage({
       setAddAudioUrl(null);
       setAddVideoUrl(null);
       if (addFileRef.current) addFileRef.current.value = '';
+      if (addExtrasRef.current) addExtrasRef.current.value = '';
       setAddOpen(false);
       notify(
         res.entry.approval_status === 'pending'
@@ -208,6 +376,7 @@ export function MemoryWallViewerPage({
       notify((err as Error).message, 'error');
     } finally {
       setAdding(false);
+      setAddUploadPercent(null);
     }
   };
 
@@ -307,12 +476,31 @@ export function MemoryWallViewerPage({
     handwritingFont: 'caveat',
   };
 
+  const getEntryPhotos = (entry: MemoryWallEntryRecord): Array<{ url: string; title?: string }> => {
+    const photos: Array<{ url: string; title?: string }> = [];
+    const primary = entry.photo_url || entry.thumbnail_url;
+    if (primary) photos.push({ url: primary, title: entry.title });
+    for (const item of entry.media_items || []) {
+      if (item.media_kind === 'image' && (item.signed_url || item.thumbnail_url)) {
+        const u = item.signed_url || item.thumbnail_url || '';
+        if (u && !photos.some((p) => p.url === u)) {
+          photos.push({ url: u, title: item.title });
+        }
+      }
+    }
+    return photos;
+  };
+
   const openLightbox = (entry: MemoryWallEntryRecord) => {
     const idx = sortedEntries.findIndex((e) => e.id === entry.id);
-    if (idx >= 0) setLightboxIndex(idx);
+    if (idx >= 0) {
+      setLightboxIndex(idx);
+      setLightboxPhotoIndex(0);
+    }
   };
 
   const activeLightbox = lightboxIndex !== null ? sortedEntries[lightboxIndex] : null;
+  const activeLightboxPhotos = activeLightbox ? getEntryPhotos(activeLightbox) : [];
 
   const renderEntryMetadata = (entry: MemoryWallEntryRecord) => {
     const bits: string[] = [];
@@ -441,11 +629,11 @@ export function MemoryWallViewerPage({
               <button
                 type="button"
                 onClick={() => setAddOpen((v) => !v)}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5"
+                className="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                 style={{ backgroundColor: theme.typography_settings.accentColor }}
               >
                 <ImagePlus className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Contribute</span>
+                <span>Contribute</span>
               </button>
             )}
             {(detail.resource_role === 'owner' ||
@@ -523,7 +711,7 @@ export function MemoryWallViewerPage({
             <button
               type="button"
               onClick={() => setSortOrder((s) => (s === 'newest' ? 'oldest' : 'newest'))}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
               style={{
                 borderColor: theme.tile_settings.borderColor,
                 backgroundColor: theme.tile_settings.cardBg,
@@ -536,31 +724,253 @@ export function MemoryWallViewerPage({
           </div>
         </div>
 
+        {/* In-Wall Search, Category & Month Filter Toolbar */}
+        {(detail.entries.length > 0) && (
+          <div
+            className="rounded-2xl border p-3 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 backdrop-blur-xs"
+            style={{
+              borderColor: theme.tile_settings.borderColor,
+              backgroundColor: theme.tile_settings.cardBg,
+            }}
+          >
+            <div className="relative flex-1 min-w-[200px]">
+              <Search
+                className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2"
+                style={{ color: theme.typography_settings.subtitleColor }}
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search memories, people, captions, or locations..."
+                className="app-input w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs"
+              />
+            </div>
+
+            {availableCategories.length > 0 && (
+              <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                aria-label="Filter by category"
+                className="app-input min-h-[38px] px-3 py-1.5 text-xs"
+              >
+                <option value="all">All Categories</option>
+                {availableCategories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {availableMonths.length > 1 && (
+              <select
+                value={monthFilter}
+                onChange={(e) => setMonthFilter(e.target.value)}
+                aria-label="Jump to month"
+                className="app-input min-h-[38px] px-3 py-1.5 text-xs"
+              >
+                <option value="all">All Dates</option>
+                {availableMonths.map((ym) => (
+                  <option key={ym} value={ym}>
+                    {ym}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {(searchQuery || categoryFilter !== 'all' || monthFilter !== 'all') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setCategoryFilter('all');
+                  setMonthFilter('all');
+                }}
+                className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0"
+                style={{
+                  borderColor: theme.tile_settings.borderColor,
+                  color: theme.typography_settings.accentColor,
+                }}
+              >
+                Clear Filters ({sortedEntries.length})
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Inline Contribution Drawer */}
         {addOpen && canContribute && (
           <form
+            ref={addFormRef}
             onSubmit={handleQuickAdd}
-            className="rounded-3xl border p-6 space-y-4 backdrop-blur-md"
+            encType="multipart/form-data"
+            className="rounded-3xl border p-6 space-y-5 backdrop-blur-md"
             style={{
               borderColor: theme.tile_settings.borderColor,
               backgroundColor: theme.tile_settings.cardBg,
               boxShadow: getShadowStyle(theme.tile_settings.shadow, isDark),
             }}
           >
-            <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-medium" style={{ fontFamily: titleFont }}>
-                Contribute a Memory
-              </h2>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-2xl font-medium" style={{ fontFamily: titleFont }}>
+                  Contribute a Memory
+                </h2>
+                <p className="text-xs mt-0.5" style={{ color: theme.typography_settings.subtitleColor }}>
+                  Upload a picture, write a note, or share a voice or video keepsake.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setAddOpen(false)}
-                className="p-1"
+                aria-label="Close contribution form"
+                className="min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center"
                 style={{ color: theme.typography_settings.subtitleColor }}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+
+            {/* Dedicated Picture Upload Field (integrates with upload.single('photo')) */}
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label
+                  htmlFor="contribute-photo-input"
+                  className="text-xs font-medium"
+                  style={{ color: theme.typography_settings.titleColor }}
+                >
+                  Upload a Picture (Optional · up to 20 MB)
+                </label>
+                <span className="text-xs" style={{ color: theme.typography_settings.subtitleColor }}>
+                  JPEG, PNG, WEBP, AVIF, HEIC, GIF, BMP, TIFF
+                </span>
+              </div>
+
+              {!addFile ? (
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setAddDragActive(true);
+                  }}
+                  onDragLeave={() => setAddDragActive(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setAddDragActive(false);
+                    handleSelectAddFile(e.dataTransfer.files?.[0] || null);
+                  }}
+                  className="rounded-2xl border border-dashed p-4 space-y-3 transition-colors"
+                  style={{
+                    borderColor: addDragActive
+                      ? theme.typography_settings.accentColor
+                      : theme.tile_settings.borderColor,
+                    backgroundColor: isDark ? 'rgba(14,31,26,0.35)' : 'rgba(255,255,255,0.55)',
+                  }}
+                >
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0"
+                        style={{
+                          borderColor: theme.tile_settings.borderColor,
+                          color: theme.typography_settings.accentColor,
+                        }}
+                      >
+                        <ImagePlus className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium" style={{ color: theme.typography_settings.titleColor }}>
+                          Add a keepsake photograph
+                        </p>
+                        <p className="text-xs" style={{ color: theme.typography_settings.subtitleColor }}>
+                          Choose an image file below or drag &amp; drop a picture here.
+                        </p>
+                      </div>
+                    </div>
+                    <input
+                      id="contribute-photo-input"
+                      name="photo"
+                      ref={addFileRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/gif,image/bmp,image/tiff,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.gif,.bmp,.tif,.tiff"
+                      onChange={(e) => handleSelectAddFile(e.target.files?.[0] || null)}
+                      className="app-input w-full sm:w-auto max-w-full min-h-[40px] px-2.5 py-1.5 text-xs file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:cursor-pointer"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className="rounded-2xl border p-3.5 flex flex-col sm:flex-row items-start sm:items-center gap-4"
+                  style={{
+                    borderColor: theme.tile_settings.borderColor,
+                    backgroundColor: isDark ? 'rgba(14,31,26,0.35)' : 'rgba(255,255,255,0.55)',
+                  }}
+                >
+                  <input
+                    id="contribute-photo-input"
+                    name="photo"
+                    ref={addFileRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/gif,image/bmp,image/tiff,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.gif,.bmp,.tif,.tiff"
+                    onChange={(e) => handleSelectAddFile(e.target.files?.[0] || null)}
+                    className="sr-only"
+                  />
+                  {addFilePreview && (
+                    <img
+                      src={addFilePreview}
+                      alt={addFile.name}
+                      className="w-20 h-20 rounded-xl object-cover border shrink-0"
+                      style={{ borderColor: theme.tile_settings.borderColor }}
+                    />
+                  )}
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <p
+                      className="text-sm font-medium truncate"
+                      style={{ color: theme.typography_settings.titleColor }}
+                    >
+                      {addFile.name}
+                    </p>
+                    <p className="text-xs" style={{ color: theme.typography_settings.subtitleColor }}>
+                      {addFile.size < 1024 * 1024
+                        ? `${Math.max(1, Math.round(addFile.size / 1024))} KB`
+                        : `${(addFile.size / (1024 * 1024)).toFixed(1)} MB`}{' '}
+                      · Ready to share
+                    </p>
+                    <div className="pt-1 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => addFileRef.current?.click()}
+                        className="min-h-[34px] px-3 py-1 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                        style={{
+                          borderColor: theme.tile_settings.borderColor,
+                          color: theme.typography_settings.titleColor,
+                        }}
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Change Picture</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAddFile(null);
+                          if (addFileRef.current) addFileRef.current.value = '';
+                        }}
+                        className="min-h-[34px] px-3 py-1 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                        style={{
+                          borderColor: theme.tile_settings.borderColor,
+                          color: theme.typography_settings.subtitleColor,
+                        }}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input
                 type="text"
                 value={addTitle}
@@ -580,13 +990,6 @@ export function MemoryWallViewerPage({
                 value={addDate}
                 onChange={(e) => setAddDate(e.target.value)}
                 className="app-input min-h-[42px] px-3 py-2 text-sm"
-              />
-              <input
-                ref={addFileRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/gif,image/bmp,image/tiff,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.gif,.bmp,.tif,.tiff"
-                onChange={(e) => setAddFile(e.target.files?.[0] || null)}
-                className="app-input min-h-[42px] px-2.5 py-1.5 text-xs"
               />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -619,6 +1022,56 @@ export function MemoryWallViewerPage({
               placeholder="Write the story behind this moment..."
               className="app-input w-full px-3 py-2 text-sm"
             />
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-medium" style={{ color: theme.typography_settings.subtitleColor }}>
+                  Additional Photos ({addExtraPhotos.length})
+                </span>
+                <div>
+                  <input
+                    ref={addExtrasRef}
+                    type="file"
+                    multiple
+                    accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/gif,image/bmp,image/tiff,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.gif,.bmp,.tif,.tiff"
+                    onChange={(e) => {
+                      void handleExtraPhotosSelected(e.target.files);
+                      e.target.value = '';
+                    }}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={uploadingExtras}
+                    onClick={() => addExtrasRef.current?.click()}
+                    className="min-h-[34px] px-3 py-1 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap shrink-0"
+                    style={{
+                      borderColor: theme.tile_settings.borderColor,
+                      color: theme.typography_settings.titleColor,
+                    }}
+                  >
+                    <ImagePlus className="w-3.5 h-3.5" />
+                    <span>{uploadingExtras ? 'Uploading...' : 'Attach Extra Photos'}</span>
+                  </button>
+                </div>
+              </div>
+              {addExtraPhotos.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {addExtraPhotos.map((item) => (
+                    <div key={item.id} className="relative w-16 h-16 rounded-lg overflow-hidden border" style={{ borderColor: theme.tile_settings.borderColor }}>
+                      <img src={item.thumbnail_url || item.signed_url || ''} alt={item.title || 'Extra photo'} className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setAddExtraPhotos((prev) => prev.filter((p) => p.id !== item.id))}
+                        aria-label="Remove extra photo"
+                        className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <VoiceRecorderCard
                 resourceType="memory_wall"
@@ -635,10 +1088,14 @@ export function MemoryWallViewerPage({
               <button
                 type="submit"
                 disabled={adding}
-                className="min-h-[40px] px-5 py-2 rounded-xl text-xs font-medium text-white disabled:opacity-60"
+                className="min-h-[42px] px-5 py-2 rounded-xl text-xs font-medium text-white disabled:opacity-60 whitespace-nowrap shrink-0"
                 style={{ backgroundColor: theme.typography_settings.accentColor }}
               >
-                {adding ? 'Saving...' : 'Save Memory'}
+                {adding
+                  ? addUploadPercent !== null
+                    ? `Uploading (${addUploadPercent}%)...`
+                    : 'Saving...'
+                  : 'Save Memory'}
               </button>
             </div>
           </form>
@@ -647,25 +1104,40 @@ export function MemoryWallViewerPage({
         {/* Entries Rendering */}
         {sortedEntries.length === 0 ? (
           <div
-            className="rounded-3xl border p-12 text-center backdrop-blur-md"
+            className="rounded-3xl border p-12 text-center backdrop-blur-md space-y-4"
             style={{
               borderColor: theme.tile_settings.borderColor,
               backgroundColor: theme.tile_settings.cardBg,
             }}
           >
-            <p className="text-2xl font-medium" style={{ fontFamily: titleFont }}>
-              No memories posted yet
-            </p>
-            <p className="mt-1 text-sm" style={{ color: theme.typography_settings.subtitleColor }}>
-              {canContribute
-                ? 'Click "Contribute" above to share your first keepsake photograph or story.'
-                : 'Check back soon as family members add photos and stories here.'}
-            </p>
+            <div>
+              <p className="text-2xl font-medium" style={{ fontFamily: titleFont }}>
+                No memories posted yet
+              </p>
+              <p className="mt-1 text-sm" style={{ color: theme.typography_settings.subtitleColor }}>
+                {canContribute
+                  ? 'Upload a keepsake photograph or write your first family story to begin.'
+                  : 'Check back soon as family members add photos and stories here.'}
+              </p>
+            </div>
+            {canContribute && !addOpen && (
+              <button
+                type="button"
+                onClick={() => setAddOpen(true)}
+                className="min-h-[42px] px-5 py-2.5 rounded-xl text-xs font-medium text-white inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+                style={{ backgroundColor: theme.typography_settings.accentColor }}
+              >
+                <ImagePlus className="w-4 h-4" />
+                <span>Contribute &amp; Upload a Picture</span>
+              </button>
+            )}
           </div>
         ) : viewLayout === 'scrapbook' ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 pt-2">
             {sortedEntries.map((entry, idx) => {
               const rot = SCRAPBOOK_ROTATIONS[idx % SCRAPBOOK_ROTATIONS.length];
+              const photos = getEntryPhotos(entry);
+              const coverSrc = photos[0]?.url || '';
               return (
                 <article
                   key={entry.id}
@@ -678,18 +1150,24 @@ export function MemoryWallViewerPage({
                       className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-16 h-5 bg-amber-100/80 border border-amber-200/70 shadow-2xs rotate-1"
                     />
                   )}
-                  {(entry.thumbnail_url || entry.photo_url) && (
+                  {coverSrc && (
                     <button
                       type="button"
                       onClick={() => openLightbox(entry)}
-                      className="w-full aspect-[4/3] overflow-hidden mb-3 block bg-stone-100"
+                      className="relative w-full aspect-[4/3] overflow-hidden mb-3 block bg-stone-100"
                     >
                       <img
-                        src={entry.photo_url || entry.thumbnail_url || ''}
+                        src={coverSrc}
                         alt={entry.title || 'Scrapbook memory'}
+                        loading="lazy"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />
+                      {photos.length > 1 && (
+                        <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
+                          1 / {photos.length} photos
+                        </span>
+                      )}
                     </button>
                   )}
                   <div className="space-y-1.5">
@@ -735,200 +1213,257 @@ export function MemoryWallViewerPage({
             })}
           </div>
         ) : viewLayout === 'timeline' ? (
-          <div className="space-y-6 max-w-3xl mx-auto">
-            {sortedEntries.map((entry) => (
-              <article
-                key={entry.id}
-                className="flex flex-col sm:flex-row gap-5 items-start transition-transform hover:-translate-y-0.5"
-                style={{
-                  ...frameStyles.containerStyle,
-                  boxShadow: getShadowStyle(theme.tile_settings.shadow, isDark),
-                }}
-              >
-                {(entry.thumbnail_url || entry.photo_url) && (
-                  <button
-                    type="button"
-                    onClick={() => openLightbox(entry)}
-                    className="w-full sm:w-56 aspect-[4/3] overflow-hidden shrink-0"
-                    style={{ borderRadius: frameStyles.imageRadius }}
-                  >
-                    <img
-                      src={entry.thumbnail_url || entry.photo_url || ''}
-                      alt={entry.title || 'Memory'}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                )}
-                <div className="space-y-1.5 flex-1 p-1 w-full">
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="text-xs font-medium tabular-nums"
-                      style={{ color: theme.typography_settings.accentColor }}
-                    >
-                      {entry.entry_date}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void handleToggleFavoriteEntry(entry)}
-                      aria-label="Favorite entry"
-                      className="p-1"
-                      style={{ color: favoritedIds[entry.id] || entry.is_favorited ? '#E11D48' : theme.typography_settings.subtitleColor }}
-                    >
-                      <Heart className={`w-4 h-4 ${favoritedIds[entry.id] || entry.is_favorited ? 'fill-current' : ''}`} />
-                    </button>
-                  </div>
-                  <h3
-                    className="text-2xl font-medium"
+          <div className="space-y-10 max-w-3xl mx-auto">
+            {timelineGroups.map((group) => (
+              <section key={group.key} className="space-y-5">
+                <div className="flex items-center gap-3">
+                  <h2
+                    className="text-2xl font-medium whitespace-nowrap"
                     style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
                   >
-                    {entry.title || 'Cherished Moment'}
-                  </h3>
-                  {entry.caption && (
-                    <p className="text-xs font-medium" style={{ color: theme.typography_settings.subtitleColor }}>
-                      {entry.caption}
-                    </p>
-                  )}
-                  {entry.description && (
-                    <p className="text-sm leading-relaxed" style={{ color: theme.typography_settings.subtitleColor }}>
-                      {entry.description}
-                    </p>
-                  )}
-                  {renderEntryMetadata(entry)}
-                  {renderEntryMedia(entry)}
+                    {group.label}
+                  </h2>
+                  <div className="h-px flex-1" style={{ backgroundColor: theme.tile_settings.borderColor }} />
+                  <span className="text-xs tabular-nums" style={{ color: theme.typography_settings.subtitleColor }}>
+                    {group.entries.length} {group.entries.length === 1 ? 'memory' : 'memories'}
+                  </span>
                 </div>
-              </article>
+                <div
+                  className="pl-5 space-y-6 border-l"
+                  style={{ borderColor: theme.tile_settings.borderColor }}
+                >
+                  {group.entries.map((entry) => {
+                    const photos = getEntryPhotos(entry);
+                    const coverSrc = photos[0]?.url || '';
+                    return (
+                      <div key={entry.id} className="relative">
+                        <span
+                          aria-hidden="true"
+                          className="absolute -left-[25px] top-6 w-2.5 h-2.5 rounded-full"
+                          style={{ backgroundColor: theme.typography_settings.accentColor }}
+                        />
+                        <article
+                          className="flex flex-col sm:flex-row gap-5 items-start transition-transform hover:-translate-y-0.5"
+                          style={{
+                            ...frameStyles.containerStyle,
+                            boxShadow: getShadowStyle(theme.tile_settings.shadow, isDark),
+                          }}
+                        >
+                          {coverSrc && (
+                            <button
+                              type="button"
+                              onClick={() => openLightbox(entry)}
+                              className="relative w-full sm:w-56 aspect-[4/3] overflow-hidden shrink-0"
+                              style={{ borderRadius: frameStyles.imageRadius }}
+                            >
+                              <img
+                                src={coverSrc}
+                                alt={entry.title || 'Memory'}
+                                loading="lazy"
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover"
+                              />
+                              {photos.length > 1 && (
+                                <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
+                                  1 / {photos.length}
+                                </span>
+                              )}
+                            </button>
+                          )}
+                          <div className="space-y-1.5 flex-1 p-1 w-full">
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className="text-xs font-medium tabular-nums"
+                                style={{ color: theme.typography_settings.accentColor }}
+                              >
+                                {entry.entry_date}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => void handleToggleFavoriteEntry(entry)}
+                                aria-label="Favorite entry"
+                                className="p-1"
+                                style={{ color: favoritedIds[entry.id] || entry.is_favorited ? '#E11D48' : theme.typography_settings.subtitleColor }}
+                              >
+                                <Heart className={`w-4 h-4 ${favoritedIds[entry.id] || entry.is_favorited ? 'fill-current' : ''}`} />
+                              </button>
+                            </div>
+                            <h3
+                              className="text-2xl font-medium"
+                              style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
+                            >
+                              {entry.title || 'Cherished Moment'}
+                            </h3>
+                            {entry.caption && (
+                              <p className="text-xs font-medium" style={{ color: theme.typography_settings.subtitleColor }}>
+                                {entry.caption}
+                              </p>
+                            )}
+                            {entry.description && (
+                              <p className="text-sm leading-relaxed" style={{ color: theme.typography_settings.subtitleColor }}>
+                                {entry.description}
+                              </p>
+                            )}
+                            {renderEntryMetadata(entry)}
+                            {renderEntryMedia(entry)}
+                          </div>
+                        </article>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
             ))}
           </div>
         ) : viewLayout === 'masonry' ? (
           <div className="columns-1 sm:columns-2 lg:columns-3 gap-5 space-y-5">
-            {sortedEntries.map((entry) => (
-              <article
-                key={entry.id}
-                className="break-inside-avoid transition-transform hover:-translate-y-0.5"
-                style={{
-                  ...frameStyles.containerStyle,
-                  boxShadow: getShadowStyle(theme.tile_settings.shadow, isDark),
-                }}
-              >
-                {(entry.thumbnail_url || entry.photo_url) && (
-                  <button
-                    type="button"
-                    onClick={() => openLightbox(entry)}
-                    className="w-full block overflow-hidden mb-3"
-                    style={{ borderRadius: frameStyles.imageRadius }}
-                  >
-                    <img
-                      src={entry.photo_url || entry.thumbnail_url || ''}
-                      alt={entry.title || 'Memory'}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-auto object-cover"
-                    />
-                  </button>
-                )}
-                <div className="px-1 space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3
-                      className="text-xl font-medium"
-                      style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
+            {sortedEntries.map((entry) => {
+              const photos = getEntryPhotos(entry);
+              const coverSrc = photos[0]?.url || '';
+              return (
+                <article
+                  key={entry.id}
+                  className="break-inside-avoid transition-transform hover:-translate-y-0.5"
+                  style={{
+                    ...frameStyles.containerStyle,
+                    boxShadow: getShadowStyle(theme.tile_settings.shadow, isDark),
+                  }}
+                >
+                  {coverSrc && (
+                    <button
+                      type="button"
+                      onClick={() => openLightbox(entry)}
+                      className="relative w-full block overflow-hidden mb-3"
+                      style={{ borderRadius: frameStyles.imageRadius }}
                     >
-                      {entry.title || 'Memory'}
-                    </h3>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[11px] tabular-nums" style={{ color: theme.typography_settings.accentColor }}>
-                        {entry.entry_date}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => void handleToggleFavoriteEntry(entry)}
-                        aria-label="Favorite entry"
-                        className="p-1"
-                        style={{ color: favoritedIds[entry.id] || entry.is_favorited ? '#E11D48' : theme.typography_settings.subtitleColor }}
+                      <img
+                        src={coverSrc}
+                        alt={entry.title || 'Memory'}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-auto object-cover"
+                      />
+                      {photos.length > 1 && (
+                        <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
+                          +{photos.length - 1} more
+                        </span>
+                      )}
+                    </button>
+                  )}
+                  <div className="px-1 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3
+                        className="text-xl font-medium"
+                        style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
                       >
-                        <Heart className={`w-3.5 h-3.5 ${favoritedIds[entry.id] || entry.is_favorited ? 'fill-current' : ''}`} />
-                      </button>
+                        {entry.title || 'Memory'}
+                      </h3>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[11px] tabular-nums" style={{ color: theme.typography_settings.accentColor }}>
+                          {entry.entry_date}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleFavoriteEntry(entry)}
+                          aria-label="Favorite entry"
+                          className="p-1"
+                          style={{ color: favoritedIds[entry.id] || entry.is_favorited ? '#E11D48' : theme.typography_settings.subtitleColor }}
+                        >
+                          <Heart className={`w-3.5 h-3.5 ${favoritedIds[entry.id] || entry.is_favorited ? 'fill-current' : ''}`} />
+                        </button>
+                      </div>
                     </div>
+                    {entry.caption && (
+                      <p className="text-xs font-medium" style={{ color: theme.typography_settings.accentColor }}>
+                        {entry.caption}
+                      </p>
+                    )}
+                    {entry.description && (
+                      <p className="text-xs leading-relaxed" style={{ color: theme.typography_settings.subtitleColor }}>
+                        {entry.description}
+                      </p>
+                    )}
+                    {renderEntryMetadata(entry)}
+                    {renderEntryMedia(entry)}
                   </div>
-                  {entry.caption && (
-                    <p className="text-xs font-medium" style={{ color: theme.typography_settings.accentColor }}>
-                      {entry.caption}
-                    </p>
-                  )}
-                  {entry.description && (
-                    <p className="text-xs leading-relaxed" style={{ color: theme.typography_settings.subtitleColor }}>
-                      {entry.description}
-                    </p>
-                  )}
-                  {renderEntryMetadata(entry)}
-                  {renderEntryMedia(entry)}
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {sortedEntries.map((entry) => (
-              <article
-                key={entry.id}
-                className="flex flex-col transition-transform hover:-translate-y-0.5"
-                style={{
-                  ...frameStyles.containerStyle,
-                  boxShadow: getShadowStyle(theme.tile_settings.shadow, isDark),
-                }}
-              >
-                {(entry.thumbnail_url || entry.photo_url) && (
-                  <button
-                    type="button"
-                    onClick={() => openLightbox(entry)}
-                    className="w-full aspect-[4/3] overflow-hidden mb-3"
-                    style={{ borderRadius: frameStyles.imageRadius }}
-                  >
-                    <img
-                      src={entry.thumbnail_url || entry.photo_url || ''}
-                      alt={entry.title || 'Memory'}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                )}
-                <div className="px-1 space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3
-                      className="text-xl font-medium truncate"
-                      style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
+            {sortedEntries.map((entry) => {
+              const photos = getEntryPhotos(entry);
+              const coverSrc = photos[0]?.url || '';
+              return (
+                <article
+                  key={entry.id}
+                  className="flex flex-col transition-transform hover:-translate-y-0.5"
+                  style={{
+                    ...frameStyles.containerStyle,
+                    boxShadow: getShadowStyle(theme.tile_settings.shadow, isDark),
+                  }}
+                >
+                  {coverSrc && (
+                    <button
+                      type="button"
+                      onClick={() => openLightbox(entry)}
+                      className="relative w-full aspect-[4/3] overflow-hidden mb-3"
+                      style={{ borderRadius: frameStyles.imageRadius }}
                     >
-                      {entry.title || 'Memory'}
-                    </h3>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[11px] tabular-nums" style={{ color: theme.typography_settings.accentColor }}>
-                        {entry.entry_date}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => void handleToggleFavoriteEntry(entry)}
-                        aria-label="Favorite entry"
-                        className="p-1"
-                        style={{ color: favoritedIds[entry.id] || entry.is_favorited ? '#E11D48' : theme.typography_settings.subtitleColor }}
+                      <img
+                        src={coverSrc}
+                        alt={entry.title || 'Memory'}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                      {photos.length > 1 && (
+                        <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
+                          1 / {photos.length}
+                        </span>
+                      )}
+                    </button>
+                  )}
+                  <div className="px-1 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3
+                        className="text-xl font-medium truncate"
+                        style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
                       >
-                        <Heart className={`w-3.5 h-3.5 ${favoritedIds[entry.id] || entry.is_favorited ? 'fill-current' : ''}`} />
-                      </button>
+                        {entry.title || 'Memory'}
+                      </h3>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[11px] tabular-nums" style={{ color: theme.typography_settings.accentColor }}>
+                          {entry.entry_date}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleFavoriteEntry(entry)}
+                          aria-label="Favorite entry"
+                          className="p-1"
+                          style={{ color: favoritedIds[entry.id] || entry.is_favorited ? '#E11D48' : theme.typography_settings.subtitleColor }}
+                        >
+                          <Heart className={`w-3.5 h-3.5 ${favoritedIds[entry.id] || entry.is_favorited ? 'fill-current' : ''}`} />
+                        </button>
+                      </div>
                     </div>
+                    {entry.caption && (
+                      <p className="text-xs font-medium" style={{ color: theme.typography_settings.accentColor }}>
+                        {entry.caption}
+                      </p>
+                    )}
+                    {entry.description && (
+                      <p className="text-xs leading-relaxed line-clamp-3" style={{ color: theme.typography_settings.subtitleColor }}>
+                        {entry.description}
+                      </p>
+                    )}
+                    {renderEntryMetadata(entry)}
+                    {renderEntryMedia(entry)}
                   </div>
-                  {entry.caption && (
-                    <p className="text-xs font-medium" style={{ color: theme.typography_settings.accentColor }}>
-                      {entry.caption}
-                    </p>
-                  )}
-                  {entry.description && (
-                    <p className="text-xs leading-relaxed line-clamp-3" style={{ color: theme.typography_settings.subtitleColor }}>
-                      {entry.description}
-                    </p>
-                  )}
-                  {renderEntryMetadata(entry)}
-                  {renderEntryMedia(entry)}
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )}
       </main>
@@ -952,14 +1487,56 @@ export function MemoryWallViewerPage({
               <X className="w-5 h-5" />
             </button>
 
-            {(activeLightbox.photo_url || activeLightbox.thumbnail_url) && (
-              <div className="bg-black/95 max-h-[55dvh] flex items-center justify-center">
-                <img
-                  src={activeLightbox.photo_url || activeLightbox.thumbnail_url || ''}
-                  alt={activeLightbox.title || 'Memory'}
-                  referrerPolicy="no-referrer"
-                  className="max-h-[55dvh] w-auto object-contain"
-                />
+            {activeLightboxPhotos.length > 0 && (
+              <div className="bg-black/95 flex flex-col items-center">
+                <div className="relative w-full max-h-[55dvh] flex items-center justify-center">
+                  <img
+                    src={activeLightboxPhotos[Math.min(lightboxPhotoIndex, activeLightboxPhotos.length - 1)]?.url || ''}
+                    alt={activeLightbox.title || 'Memory'}
+                    referrerPolicy="no-referrer"
+                    className="max-h-[55dvh] w-auto object-contain"
+                  />
+                  {activeLightboxPhotos.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLightboxPhotoIndex((i) => (i - 1 + activeLightboxPhotos.length) % activeLightboxPhotos.length)
+                        }
+                        aria-label="Previous photo in entry"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center"
+                      >
+                        <ChevronLeft className="w-5 h-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLightboxPhotoIndex((i) => (i + 1) % activeLightboxPhotos.length)}
+                        aria-label="Next photo in entry"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center"
+                      >
+                        <ChevronRight className="w-5 h-5" />
+                      </button>
+                    </>
+                  )}
+                </div>
+                {activeLightboxPhotos.length > 1 && (
+                  <div className="flex items-center gap-2 p-2.5 overflow-x-auto max-w-full">
+                    {activeLightboxPhotos.map((ph, idx) => (
+                      <button
+                        key={ph.url}
+                        type="button"
+                        onClick={() => setLightboxPhotoIndex(idx)}
+                        className={`w-12 h-12 rounded-lg overflow-hidden border-2 shrink-0 ${
+                          idx === Math.min(lightboxPhotoIndex, activeLightboxPhotos.length - 1)
+                            ? 'border-white'
+                            : 'border-transparent opacity-60 hover:opacity-100'
+                        }`}
+                      >
+                        <img src={ph.url} alt="" className="w-full h-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -993,11 +1570,12 @@ export function MemoryWallViewerPage({
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setLightboxPhotoIndex(0);
                         setLightboxIndex((i) =>
                           i === null ? 0 : (i - 1 + sortedEntries.length) % sortedEntries.length
-                        )
-                      }
+                        );
+                      }}
                       className="min-h-[40px] min-w-[40px] rounded-xl border border-stone-200 flex items-center justify-center text-stone-700"
                       aria-label="Previous memory"
                     >
@@ -1005,9 +1583,10 @@ export function MemoryWallViewerPage({
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        setLightboxIndex((i) => (i === null ? 0 : (i + 1) % sortedEntries.length))
-                      }
+                      onClick={() => {
+                        setLightboxPhotoIndex(0);
+                        setLightboxIndex((i) => (i === null ? 0 : (i + 1) % sortedEntries.length));
+                      }}
                       className="min-h-[40px] min-w-[40px] rounded-xl border border-stone-200 flex items-center justify-center text-stone-700"
                       aria-label="Next memory"
                     >

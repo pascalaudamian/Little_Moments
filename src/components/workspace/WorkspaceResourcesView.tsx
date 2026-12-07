@@ -5,6 +5,7 @@ import {
   CalendarDays,
   CalendarPlus,
   Clock,
+  Copy,
   ExternalLink,
   ImagePlus,
   Images,
@@ -22,6 +23,9 @@ import {
   deleteCalendar,
   deleteExperience,
   deleteMemoryWall,
+  duplicateCalendar,
+  duplicateExperience,
+  duplicateMemoryWall,
   updateCalendarLifecycle,
   updateExperience,
   updateMemoryWall,
@@ -153,6 +157,45 @@ export function WorkspaceResourcesView({
     }
   };
 
+  const handleDuplicateCalendar = async (cal: CalendarSummary) => {
+    setBusyId(cal.id);
+    try {
+      await duplicateCalendar(cal.id, `${cal.calendar_title} (Copy)`);
+      notify(`Duplicated "${cal.calendar_title}" into your workspace.`, 'success');
+      await onRefreshWorkspace();
+    } catch (err) {
+      notify((err as Error).message, 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDuplicateWall = async (wall: MemoryWallSummary) => {
+    setBusyId(wall.id);
+    try {
+      await duplicateMemoryWall(wall.id, `${wall.title} (Copy)`);
+      notify(`Duplicated "${wall.title}" into your workspace.`, 'success');
+      await onRefreshWorkspace();
+    } catch (err) {
+      notify((err as Error).message, 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDuplicateExperience = async (exp: ExperienceSummary) => {
+    setBusyId(exp.id);
+    try {
+      await duplicateExperience(exp.id, `${exp.title} (Copy)`);
+      notify(`Duplicated "${exp.title}" into your workspace.`, 'success');
+      await onRefreshWorkspace();
+    } catch (err) {
+      notify((err as Error).message, 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const renderCalendarCard = (cal: CalendarSummary) => {
     const preset = getThemePreset(cal.theme_id);
     const isBusy = busyId === cal.id;
@@ -173,6 +216,7 @@ export function WorkspaceResourcesView({
               <img
                 src={cal.cover_url}
                 alt={cal.calendar_title}
+                loading="lazy"
                 className="w-full h-full object-cover"
               />
             ) : (
@@ -183,40 +227,27 @@ export function WorkspaceResourcesView({
                 </span>
               </div>
             )}
-            <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-              <span
-                className="text-[11px] font-medium px-2.5 py-0.5 rounded-md border capitalize backdrop-blur-xs"
-                style={{
-                  backgroundColor: 'rgba(255,255,255,0.92)',
-                  borderColor: 'var(--app-border)',
-                  color: cal.is_owner ? 'var(--app-primary)' : 'var(--app-text)',
-                }}
-              >
+            <div
+              className="absolute inset-x-0 top-0 px-3 py-2 flex items-center gap-2 text-[11px] font-medium capitalize"
+              style={{
+                background: 'linear-gradient(to bottom, rgba(255,255,255,0.92), rgba(255,255,255,0.72), transparent)',
+                color: 'var(--app-text)',
+              }}
+            >
+              <span style={{ color: cal.is_owner ? 'var(--app-primary)' : 'var(--app-text)' }}>
                 {cal.resource_role}
               </span>
               {cal.sharing_status && (
-                <span
-                  className="text-[11px] font-medium px-2.5 py-0.5 rounded-md border capitalize backdrop-blur-xs"
-                  style={{
-                    backgroundColor: 'rgba(255,255,255,0.92)',
-                    borderColor: 'var(--app-border)',
-                    color: 'var(--app-muted)',
-                  }}
-                >
-                  {cal.sharing_status}
-                </span>
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span style={{ color: 'var(--app-muted)' }}>{cal.sharing_status}</span>
+                </>
               )}
               {cal.is_archived && (
-                <span
-                  className="text-[11px] font-medium px-2.5 py-0.5 rounded-md border backdrop-blur-xs"
-                  style={{
-                    backgroundColor: 'rgba(255,255,255,0.92)',
-                    borderColor: 'var(--app-warning)',
-                    color: 'var(--app-warning)',
-                  }}
-                >
-                  Archived
-                </span>
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span style={{ color: 'var(--app-warning)' }}>Archived</span>
+                </>
               )}
             </div>
           </div>
@@ -269,13 +300,26 @@ export function WorkspaceResourcesView({
           </button>
 
           {cal.can_edit_content && (
-            <button
-              type="button"
-              onClick={() => onSelectCalendar(cal.id, 'calendar')}
-              className="app-btn-primary min-h-[36px] px-3 py-1.5 text-xs font-medium"
-            >
-              Manage
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => onSelectCalendar(cal.id, 'calendar')}
+                className="app-btn-primary min-h-[36px] px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0"
+              >
+                Manage
+              </button>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => void handleDuplicateCalendar(cal)}
+                title="Duplicate calendar"
+                aria-label={`Duplicate ${cal.calendar_title}`}
+                className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
+              >
+                <Copy className="w-3.5 h-3.5" style={{ color: 'var(--app-muted)' }} />
+                <span>Duplicate</span>
+              </button>
+            </>
           )}
 
           {cal.is_owner && (
@@ -350,6 +394,7 @@ export function WorkspaceResourcesView({
               <img
                 src={wall.cover_url}
                 alt={wall.title}
+                loading="lazy"
                 className="w-full h-full object-cover"
               />
             ) : (
@@ -360,38 +405,23 @@ export function WorkspaceResourcesView({
                 </span>
               </div>
             )}
-            <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-              <span
-                className="text-[11px] font-medium px-2.5 py-0.5 rounded-md border capitalize backdrop-blur-xs"
-                style={{
-                  backgroundColor: 'rgba(255,255,255,0.92)',
-                  borderColor: 'var(--app-border)',
-                  color: wall.is_owner ? 'var(--app-primary)' : 'var(--app-text)',
-                }}
-              >
+            <div
+              className="absolute inset-x-0 top-0 px-3 py-2 flex items-center gap-2 text-[11px] font-medium capitalize"
+              style={{
+                background: 'linear-gradient(to bottom, rgba(255,255,255,0.92), rgba(255,255,255,0.72), transparent)',
+                color: 'var(--app-text)',
+              }}
+            >
+              <span style={{ color: wall.is_owner ? 'var(--app-primary)' : 'var(--app-text)' }}>
                 {wall.resource_role}
               </span>
-              <span
-                className="text-[11px] font-medium px-2.5 py-0.5 rounded-md border capitalize backdrop-blur-xs"
-                style={{
-                  backgroundColor: 'rgba(255,255,255,0.92)',
-                  borderColor: 'var(--app-border)',
-                  color: 'var(--app-muted)',
-                }}
-              >
-                {wall.sharing_status}
-              </span>
+              <span aria-hidden="true">·</span>
+              <span style={{ color: 'var(--app-muted)' }}>{wall.sharing_status}</span>
               {wall.is_archived && (
-                <span
-                  className="text-[11px] font-medium px-2.5 py-0.5 rounded-md border backdrop-blur-xs"
-                  style={{
-                    backgroundColor: 'rgba(255,255,255,0.92)',
-                    borderColor: 'var(--app-warning)',
-                    color: 'var(--app-warning)',
-                  }}
-                >
-                  Archived
-                </span>
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span style={{ color: 'var(--app-warning)' }}>Archived</span>
+                </>
               )}
             </div>
           </div>
@@ -436,9 +466,22 @@ export function WorkspaceResourcesView({
             <button
               type="button"
               onClick={() => onManageMemoryWall(wall.id, 'entries')}
-              className="app-btn-primary min-h-[36px] px-3 py-1.5 text-xs font-medium"
+              className="app-btn-primary min-h-[36px] px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0"
             >
               Manage
+            </button>
+          )}
+          {(wall.is_owner || wall.resource_role === 'editor') && (
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => void handleDuplicateWall(wall)}
+              title="Duplicate Memory Wall"
+              aria-label={`Duplicate ${wall.title}`}
+              className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
+            >
+              <Copy className="w-3.5 h-3.5" style={{ color: 'var(--app-muted)' }} />
+              <span>Duplicate</span>
             </button>
           )}
 
@@ -755,11 +798,24 @@ export function WorkspaceResourcesView({
           <button
             type="button"
             onClick={() => onOpenExperience?.(exp.id)}
-            className="app-btn-primary min-h-[36px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5"
+            className="app-btn-primary min-h-[36px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             {exp.is_capsule_locked && <Lock className="w-3.5 h-3.5" />}
             <span>Open Studio</span>
           </button>
+          {exp.can_edit_content && !exp.is_capsule_locked && (
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => void handleDuplicateExperience(exp)}
+              title="Duplicate experience"
+              aria-label={`Duplicate ${exp.title}`}
+              className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
+            >
+              <Copy className="w-3.5 h-3.5" style={{ color: 'var(--app-muted)' }} />
+              <span>Duplicate</span>
+            </button>
+          )}
           {exp.is_owner && (
             <>
               <button

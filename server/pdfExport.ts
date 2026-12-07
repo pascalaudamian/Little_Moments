@@ -15,7 +15,7 @@ export interface PdfBookPageEntry {
   imageBuffer?: Buffer | null;
 }
 
-function resolveFontFile(filename: string): string | null {
+export function resolveFontFile(filename: string): string | null {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
     path.join(here, 'fonts', filename),
@@ -35,7 +35,7 @@ function hexToRgb(hex: string, fallback: RGB): RGB {
   return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 }
 
-function sanitizePdfText(text: string): string {
+export function sanitizePdfText(text: string): string {
   // Normalize smart punctuation and strip ASCII control chars, variation selectors & non-BMP emojis while preserving UTF-8 diacritics (ăâîșțĂÂÎȘȚ, etc.)
   return (text || '')
     .replace(/[\u2018\u2019]/g, "'")
@@ -238,6 +238,20 @@ export async function generateMemoryBookPdf(input: {
             color: textRgb,
           });
           cursorY -= 19;
+        }
+      }
+
+      if (entry.subtitle) {
+        const subEntryLines = wrapLines(entry.subtitle, 64).slice(0, 2);
+        for (const sl of subEntryLines) {
+          page.drawText(sl, {
+            x: margin,
+            y: cursorY - 9,
+            size: 9.5,
+            font: italicFont,
+            color: mutedRgb,
+          });
+          cursorY -= 13;
         }
       }
 

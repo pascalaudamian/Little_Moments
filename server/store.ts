@@ -178,6 +178,9 @@ export interface LocalDatabase {
   comments?: Array<Record<string, unknown>>;
   reactions?: Array<Record<string, unknown>>;
   familyEvents?: Array<Record<string, unknown>>;
+  weddingShareSettings?: Array<Record<string, unknown>>;
+  weddingGuestContributions?: Array<Record<string, unknown>>;
+  weddingGuestPhotos?: Array<Record<string, unknown>>;
   notifications?: Array<Record<string, unknown>>;
   notificationPreferences?: Record<string, Record<string, unknown>>;
   customTemplates?: Array<Record<string, unknown>>;
@@ -6697,6 +6700,7 @@ export class CalendarRepository {
     scope: 'public' | 'admin'
   ): Promise<MemoryWallEntryRecord> {
     const sb = getSupabaseAdminClient();
+    const rawMediaItems = Array.isArray(entry.media_items) ? entry.media_items : [];
     if (sb) {
       const bucket = getStorageBucketName();
       let photo_url: string | null = null;
@@ -6709,8 +6713,28 @@ export class CalendarRepository {
         const { data } = await sb.storage.from(bucket).createSignedUrl(entry.thumbnail_path, 900);
         thumbnail_url = data?.signedUrl || null;
       }
-      return { ...entry, photo_url, thumbnail_url };
+      const signedMediaItems = await Promise.all(
+        rawMediaItems.map(async (item) => {
+          if (!item.storage_path) return item;
+          const { data } = await sb.storage.from(bucket).createSignedUrl(item.storage_path, 900);
+          return {
+            ...item,
+            signed_url: data?.signedUrl || item.signed_url || null,
+            thumbnail_url: item.media_kind === 'image' ? data?.signedUrl || item.thumbnail_url || null : item.thumbnail_url || null,
+          };
+        })
+      );
+      return { ...entry, photo_url, thumbnail_url, media_items: signedMediaItems };
     }
+    const signedMediaItems = rawMediaItems.map((item) => {
+      if (!item.storage_path) return item;
+      const signed = signMediaAssetUrl(item.id, item.storage_path, scope);
+      return {
+        ...item,
+        signed_url: signed,
+        thumbnail_url: item.media_kind === 'image' ? signed : item.thumbnail_url || null,
+      };
+    });
     return {
       ...entry,
       photo_url: entry.storage_path
@@ -6719,6 +6743,7 @@ export class CalendarRepository {
       thumbnail_url: entry.thumbnail_path
         ? signMemoryWallEntryMediaUrl(entry.memory_wall_id, entry.id, 'thumb', entry.thumbnail_path, scope)
         : null,
+      media_items: signedMediaItems,
     };
   }
 
@@ -7527,6 +7552,55 @@ export class CalendarRepository {
     wall.updated_at = now;
     writeLocalDb(db);
     return this.signMemoryWallRecord(wall, 'admin');
+  }
+
+  async duplicateMemoryWall(
+    wallId: string,
+    newTitle: string,
+    owner: UserProfile
+  ): Promise<MemoryWallRecord> {
+    const source = await this.getInternalMemoryWallRecord(wallId);
+    const created = await this.createMemoryWall(
+      {
+        title: newTitle.trim() || `${source.title} (Copy)`,
+        description: source.description,
+        theme_id: source.theme_id,
+        layout_style: source.layout_style,
+        access_mode: 'invite',
+      },
+      owner
+    );
+
+    const updated = await this.updateMemoryWall(
+      created.id,
+      {
+        theme_id: source.theme_id,
+        layout_style: source.layout_style,
+        scrapbook_settings: source.scrapbook_settings,
+        contribution_settings: source.contribution_settings,
+        background_type: source.background_type === 'image' ? 'theme' : source.background_type,
+        background_preset_id: source.background_preset_id,
+        use_same_background_on_mobile: source.use_same_background_on_mobile,
+        background_color: source.background_color,
+        gradient_settings: source.gradient_settings,
+        background_position: source.background_position,
+        background_overlay: source.background_overlay,
+        background_effects: source.background_effects,
+        typography_settings: source.typography_settings,
+        tile_settings: source.tile_settings,
+        custom_design_settings: source.custom_design_settings,
+      },
+      owner.id
+    );
+
+    await this.logActivity(
+      null,
+      owner.id !== 'env-admin' ? owner.id : null,
+      'memory_wall_duplicated',
+      { sourceWallId: wallId, title: updated.title },
+      updated.id
+    );
+    return updated;
   }
 
   async deleteMemoryWall(wallId: string): Promise<void> {

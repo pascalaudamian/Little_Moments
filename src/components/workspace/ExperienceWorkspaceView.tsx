@@ -11,10 +11,12 @@ import {
   Copy,
   Download,
   Edit3,
+  Film,
   Heart,
   ImagePlus,
   Lock,
   MailPlus,
+  Mic,
   Play,
   QrCode,
   Scale,
@@ -33,8 +35,12 @@ import type {
   ExperienceDetailResponse,
   ExperienceEntryRecord,
   ExperienceEntryType,
+  FontChoice,
+  MediaAssetRecord,
   MediaAttachmentItem,
   ThemeId,
+  TypographySettings,
+  WeddingGuestContributionRecord,
 } from '../../types/calendar';
 import {
   approveExperienceEntry,
@@ -42,8 +48,11 @@ import {
   createFamilyInvitation,
   deleteExperience,
   deleteExperienceEntry,
+  deleteMediaAsset,
   fetchExperienceDetail,
   fetchQrCodeDataUrl,
+  fetchResourceMediaAssets,
+  fetchWeddingGuestContributions,
   openTimeCapsule,
   recordRecentlyOpened,
   removeExperienceMember,
@@ -55,9 +64,10 @@ import {
   updateExperienceChapter,
   updateExperienceEntry,
   updateExperienceMemberPermissions,
+  updateMediaAsset,
   uploadMediaAsset,
 } from '../../lib/api';
-import { getThemePreset } from '../../lib/themes';
+import { FONT_FAMILY_MAP, FONT_LABELS, getThemePreset } from '../../lib/themes';
 import { useToast } from '../ToastContext';
 import { AiMemoryStudioModal } from './AiMemoryStudioModal';
 import { CommentsReactionsPanel } from './CommentsReactionsPanel';
@@ -66,6 +76,21 @@ import { SlideshowPlayerModal, type SlideshowSlideItem } from './SlideshowPlayer
 import { VideoMemoryCard } from './VideoMemoryCard';
 import { VoiceRecorderCard } from './VoiceRecorderCard';
 import { ThemeGalleryGrid } from '../admin/ThemeGalleryGrid';
+import { WeddingShareSettingsPanel } from '../wedding/WeddingShareSettingsPanel';
+import { WeddingGuestbookPanel } from '../wedding/WeddingGuestbookPanel';
+
+const EXPERIENCE_TIMEZONES = [
+  'Europe/Bucharest',
+  'Europe/London',
+  'Europe/Paris',
+  'Europe/Berlin',
+  'America/New_York',
+  'America/Chicago',
+  'America/Los_Angeles',
+  'Asia/Tokyo',
+  'Australia/Sydney',
+  'UTC',
+];
 
 interface ExperienceWorkspaceViewProps {
   experienceId: string;
@@ -73,9 +98,10 @@ interface ExperienceWorkspaceViewProps {
   currentUserId?: string | null;
   onBack: () => void;
   onWorkspaceChanged?: () => Promise<void> | void;
+  onPreviewGuestPage?: (sharePath: string) => void;
 }
 
-type StudioSubTab = 'memories' | 'chapters' | 'sharing' | 'settings';
+type StudioSubTab = 'memories' | 'chapters' | 'guest-sharing' | 'sharing' | 'settings';
 
 function formatCountdown(targetIso?: string | null): string {
   if (!targetIso) return 'Locked until future reveal date';
@@ -107,15 +133,19 @@ export function ExperienceWorkspaceView({
   currentUserId = null,
   onBack,
   onWorkspaceChanged,
+  onPreviewGuestPage,
 }: ExperienceWorkspaceViewProps) {
   const { notify, confirm } = useToast();
   const [detail, setDetail] = useState<ExperienceDetailResponse | null>(null);
+  const [weddingGuestContributions, setWeddingGuestContributions] = useState<
+    WeddingGuestContributionRecord[]
+  >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [subTab, setSubTab] = useState<StudioSubTab>('memories');
 
   // Baby's First Year / Chapters state
-  const [selectedChapterId, setSelectedChapterId] = useState<string>('');
+  const [selectedChapterId, setSelectedChapterId] = useState<string>('all');
   const [editingChapter, setEditingChapter] = useState<ExperienceChapterRecord | null>(null);
   const [chTitle, setChTitle] = useState('');
   const [chSubtitle, setChSubtitle] = useState('');
@@ -145,6 +175,13 @@ export function ExperienceWorkspaceView({
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [savingEntry, setSavingEntry] = useState(false);
 
+  // Saved Media Clips state
+  const [mediaAssets, setMediaAssets] = useState<MediaAssetRecord[]>([]);
+  const [editingAssetId, setEditingAssetId] = useState<string | null>(null);
+  const [assetTitleDraft, setAssetTitleDraft] = useState('');
+  const [assetDescDraft, setAssetDescDraft] = useState('');
+  const [savingAsset, setSavingAsset] = useState(false);
+
   // Entry editing
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
@@ -173,8 +210,12 @@ export function ExperienceWorkspaceView({
   const [setSubtitle, setSetSubtitle] = useState('');
   const [setDesc, setSetDesc] = useState('');
   const [setEventDate, setSetEventDate] = useState('');
+  const [setTimezone, setSetTimezone] = useState('UTC');
   const [setAccessMode, setSetAccessMode] = useState<AccessMode>('invite');
   const [setThemeId, setSetThemeId] = useState<ThemeId>('elegant-christmas');
+  const [setTitleFont, setSetTitleFont] = useState<FontChoice>('cormorant');
+  const [setTitleColor, setSetTitleColor] = useState('#2E2420');
+  const [setAccentColor, setSetAccentColor] = useState('#8F1238');
   const [setContrib, setSetContrib] = useState<ContributionSettings>({
     publishPolicy: 'editors',
     requireViewerApproval: true,
@@ -199,19 +240,46 @@ export function ExperienceWorkspaceView({
       setSetSubtitle(res.experience.subtitle || '');
       setSetDesc(res.experience.description || '');
       setSetEventDate(res.experience.event_date ? res.experience.event_date.slice(0, 10) : '');
+      setSetTimezone(res.experience.timezone || 'UTC');
       setSetAccessMode(res.experience.access_mode);
       setSetThemeId(res.experience.theme_id);
+      const themeDefaults = getThemePreset(res.experience.theme_id).defaults.typography_settings;
+      const customTypo = res.experience.design_config?.typography_settings as
+        | Partial<TypographySettings>
+        | undefined;
+      setSetTitleFont(customTypo?.titleFont || themeDefaults.titleFont);
+      setSetTitleColor(customTypo?.titleColor || themeDefaults.titleColor);
+      setSetAccentColor(customTypo?.accentColor || themeDefaults.accentColor);
       setSetContrib(res.experience.contribution_settings);
       if (res.experience.capsule_open_at) {
         setSealDateInput(res.experience.capsule_open_at.slice(0, 16));
       }
       if (res.chapters.length > 0) {
         setSelectedChapterId((prev) =>
-          prev && res.chapters.some((c) => c.id === prev) ? prev : res.chapters[0].id
+          prev === 'all' || res.chapters.some((c) => c.id === prev) ? prev : 'all'
         );
         setEntryChapterId((prev) =>
           prev && res.chapters.some((c) => c.id === prev) ? prev : res.chapters[0].id
         );
+      } else {
+        setSelectedChapterId('all');
+      }
+      const capsulePreOpen =
+        res.experience.experience_type === 'time_capsule' &&
+        (res.is_capsule_locked || res.experience.capsule_status === 'available');
+      if (!capsulePreOpen) {
+        void fetchResourceMediaAssets('experience', experienceId)
+          .then((mediaRes) => setMediaAssets(mediaRes.assets || []))
+          .catch(() => setMediaAssets([]));
+      } else {
+        setMediaAssets([]);
+      }
+      if (res.experience.experience_type === 'wedding') {
+        void fetchWeddingGuestContributions(experienceId, { status: 'approved', sort: 'oldest' })
+          .then((guestRes) => setWeddingGuestContributions(guestRes.contributions || []))
+          .catch(() => setWeddingGuestContributions([]));
+      } else {
+        setWeddingGuestContributions([]);
       }
       void recordRecentlyOpened({
         resource_type: 'experience',
@@ -226,6 +294,13 @@ export function ExperienceWorkspaceView({
     }
   }, [experienceId]);
 
+  const refreshWeddingGuestContributions = useCallback(() => {
+    if (detail?.experience.experience_type !== 'wedding') return;
+    void fetchWeddingGuestContributions(experienceId, { status: 'approved', sort: 'oldest' })
+      .then((guestRes) => setWeddingGuestContributions(guestRes.contributions || []))
+      .catch(() => {});
+  }, [detail?.experience.experience_type, experienceId]);
+
   useEffect(() => {
     void loadDetail();
   }, [loadDetail]);
@@ -238,7 +313,10 @@ export function ExperienceWorkspaceView({
 
   const activeChapter = useMemo(() => {
     if (!detail) return null;
-    return detail.chapters.find((c) => c.id === selectedChapterId) || detail.chapters[0] || null;
+    if (selectedChapterId && selectedChapterId !== 'all') {
+      return detail.chapters.find((c) => c.id === selectedChapterId) || detail.chapters[0] || null;
+    }
+    return detail.chapters[0] || null;
   }, [detail, selectedChapterId]);
 
   useEffect(() => {
@@ -269,20 +347,49 @@ export function ExperienceWorkspaceView({
 
   const visibleEntries = useMemo(() => {
     if (!detail) return [];
-    if (detail.experience.experience_type === 'baby_first_year' && selectedChapterId) {
-      const chMatches = approvedEntries.filter((e) => e.chapter_id === selectedChapterId);
-      if (chMatches.length > 0) return chMatches;
+    if (
+      (detail.experience.experience_type === 'baby_first_year' || detail.chapters.length > 0) &&
+      selectedChapterId &&
+      selectedChapterId !== 'all'
+    ) {
+      return approvedEntries.filter((e) => e.chapter_id === selectedChapterId);
     }
     return approvedEntries;
   }, [approvedEntries, detail, selectedChapterId]);
 
+  const approvedWeddingGuestContributions = useMemo(() => {
+    if (detail?.experience.experience_type !== 'wedding') return [];
+    return weddingGuestContributions.filter((c) => c.approval_status === 'approved' && !c.is_hidden);
+  }, [detail?.experience.experience_type, weddingGuestContributions]);
+
   const slideshowItems: SlideshowSlideItem[] = useMemo(() => {
-    return approvedEntries.map((entry) => ({
+    const entrySlides: SlideshowSlideItem[] = approvedEntries.map((entry) => ({
       id: entry.id,
       title: entry.title,
       caption: entry.caption || entry.body,
       date: entry.entry_date,
       imageUrl: entry.photo_url || entry.thumbnail_url || null,
+    }));
+    const guestSlides: SlideshowSlideItem[] = approvedWeddingGuestContributions.flatMap((c) =>
+      c.photos
+        .filter((p) => Boolean(p.signed_url))
+        .map((p) => ({
+          id: `guest-photo-${p.id}`,
+          title: p.caption || c.guest_name || 'Wedding Guest Photo',
+          caption: c.message || `Shared by ${c.guest_name || 'Wedding Guest'}`,
+          date: c.created_at.slice(0, 10),
+          imageUrl: p.signed_url || null,
+        }))
+    );
+    return [...entrySlides, ...guestSlides];
+  }, [approvedEntries, approvedWeddingGuestContributions]);
+
+  const aiOrganizeItems = useMemo(() => {
+    return approvedEntries.map((entry) => ({
+      id: entry.id,
+      title: entry.title,
+      description: entry.caption || entry.body || '',
+      date: entry.entry_date,
     }));
   }, [approvedEntries]);
 
@@ -319,6 +426,7 @@ export function ExperienceWorkspaceView({
   const isOwner = resource_role === 'owner';
   const isBabyBook = experience.experience_type === 'baby_first_year';
   const isCapsule = experience.experience_type === 'time_capsule';
+  const isWedding = experience.experience_type === 'wedding';
   const preset = getThemePreset(experience.theme_id);
   const deltaText = getDaysDeltaText(experience.event_date);
 
@@ -404,8 +512,10 @@ export function ExperienceWorkspaceView({
     }
     setSavingEntry(true);
     try {
+      const fallbackChapterId =
+        entryChapterId || (selectedChapterId !== 'all' ? selectedChapterId : '') || null;
       await createExperienceEntry(experience.id, {
-        chapter_id: entryChapterId || selectedChapterId || null,
+        chapter_id: fallbackChapterId,
         entry_type: entryType,
         title: entryTitle.trim(),
         caption: entryCaption.trim(),
@@ -606,13 +716,26 @@ export function ExperienceWorkspaceView({
     e.preventDefault();
     setSavingSettings(true);
     try {
+      const themeDefaults = getThemePreset(setThemeId).defaults.typography_settings;
+      const existingTypo = (experience.design_config?.typography_settings || {}) as Partial<TypographySettings>;
       await updateExperience(experience.id, {
         title: setTitle.trim(),
         subtitle: setSubtitle.trim(),
         description: setDesc.trim(),
         event_date: setEventDate || null,
+        timezone: setTimezone,
         access_mode: setAccessMode,
         theme_id: setThemeId,
+        design_config: {
+          ...(experience.design_config || {}),
+          typography_settings: {
+            ...themeDefaults,
+            ...existingTypo,
+            titleFont: setTitleFont,
+            titleColor: setTitleColor,
+            accentColor: setAccentColor,
+          },
+        },
         contribution_settings: setContrib,
       });
       notify('Experience settings saved.', 'success');
@@ -622,6 +745,40 @@ export function ExperienceWorkspaceView({
       notify((err as Error).message, 'error');
     } finally {
       setSavingSettings(false);
+    }
+  };
+
+  const handleSaveAssetMetadata = async (assetId: string) => {
+    setSavingAsset(true);
+    try {
+      const res = await updateMediaAsset(assetId, {
+        title: assetTitleDraft.trim(),
+        description: assetDescDraft.trim(),
+      });
+      setMediaAssets((prev) => prev.map((a) => (a.id === assetId ? res.asset : a)));
+      setEditingAssetId(null);
+      notify('Media clip updated.', 'success');
+    } catch (err) {
+      notify((err as Error).message, 'error');
+    } finally {
+      setSavingAsset(false);
+    }
+  };
+
+  const handleDeleteAsset = async (asset: MediaAssetRecord) => {
+    const ok = await confirm({
+      title: `Delete "${asset.title || 'Media Clip'}"?`,
+      description: 'This permanently deletes the media clip from private storage.',
+      confirmLabel: 'Delete Clip',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteMediaAsset(asset.id);
+      setMediaAssets((prev) => prev.filter((a) => a.id !== asset.id));
+      notify('Media clip deleted.', 'success');
+    } catch (err) {
+      notify((err as Error).message, 'error');
     }
   };
 
@@ -671,7 +828,14 @@ export function ExperienceWorkspaceView({
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to Workspace</span>
               </button>
-              <div className="flex flex-wrap items-center gap-2 text-xs font-medium capitalize" style={{ color: 'var(--app-primary)' }}>
+              <div
+                className="flex flex-wrap items-center gap-2 text-xs font-medium capitalize"
+                style={{
+                  color:
+                    (experience.design_config?.typography_settings as Partial<TypographySettings> | undefined)
+                      ?.accentColor || 'var(--app-primary)',
+                }}
+              >
                 <span>{experience.experience_type.replace(/_/g, ' ')}</span>
                 <span>·</span>
                 <span>Role: {resource_role}</span>
@@ -682,7 +846,20 @@ export function ExperienceWorkspaceView({
                   </>
                 )}
               </div>
-              <h1 className="font-serif-display text-3xl sm:text-4xl font-medium" style={{ color: 'var(--app-text)' }}>
+              <h1
+                className="font-serif-display text-3xl sm:text-4xl font-medium"
+                style={{
+                  color:
+                    (experience.design_config?.typography_settings as Partial<TypographySettings> | undefined)
+                      ?.titleColor || 'var(--app-text)',
+                  fontFamily: (experience.design_config?.typography_settings as Partial<TypographySettings> | undefined)
+                    ?.titleFont
+                    ? FONT_FAMILY_MAP[
+                        (experience.design_config?.typography_settings as Partial<TypographySettings>).titleFont!
+                      ]
+                    : undefined,
+                }}
+              >
                 {experience.title}
               </h1>
               {(experience.subtitle || experience.description) && (
@@ -747,6 +924,9 @@ export function ExperienceWorkspaceView({
               ...(chapters.length > 0 || isBabyBook
                 ? [{ id: 'chapters', label: isBabyBook ? "Baby's Monthly Log" : 'Chapters' }]
                 : []),
+              ...(isWedding && can_edit_content
+                ? [{ id: 'guest-sharing', label: 'Guest Photo Sharing' }]
+                : []),
               ...(isOwner ? [{ id: 'sharing', label: 'Sharing & Members' }] : []),
               ...(isOwner ? [{ id: 'settings', label: 'Settings' }] : []),
             ] as Array<{ id: StudioSubTab; label: string }>
@@ -792,6 +972,10 @@ export function ExperienceWorkspaceView({
                 <p className="text-sm font-medium tabular-nums" style={{ color: 'var(--app-text)' }}>
                   {formatCountdown(experience.capsule_open_at)}
                 </p>
+                <p className="text-xs tabular-nums" style={{ color: 'var(--app-muted)' }}>
+                  Timezone: {experience.timezone || 'UTC'}
+                  {isOwner ? ` · ${members.length + 1} participant${members.length === 0 ? '' : 's'}` : ''}
+                </p>
                 <p className="text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                   All letters, photos, and voice recordings inside this capsule remain cryptographically hidden on the server until the opening date arrives.
                 </p>
@@ -806,8 +990,9 @@ export function ExperienceWorkspaceView({
                 <h2 className="font-serif-display text-2xl" style={{ color: 'var(--app-text)' }}>
                   Your Time Capsule Is Ready to Open
                 </h2>
-                <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
-                  Click below for the ceremonial opening to unseal every letter and voice wish.
+                <p className="text-xs tabular-nums" style={{ color: 'var(--app-muted)' }}>
+                  Click below for the ceremonial opening to unseal every letter and voice wish ({experience.timezone || 'UTC'}
+                  {isOwner ? ` · ${members.length + 1} participant${members.length === 0 ? '' : 's'}` : ''}).
                 </p>
               </div>
               {can_edit_content && (
@@ -815,7 +1000,7 @@ export function ExperienceWorkspaceView({
                   type="button"
                   disabled={capsuleBusy}
                   onClick={() => void handleOpenCapsule()}
-                  className="app-btn-primary min-h-[46px] px-6 py-2.5 text-sm font-medium flex items-center gap-2 shrink-0"
+                  className="app-btn-primary min-h-[46px] px-6 py-2.5 text-sm font-medium flex items-center gap-2 shrink-0 whitespace-nowrap"
                 >
                   <Unlock className="w-4 h-4" />
                   <span>{capsuleBusy ? 'Opening...' : 'Open Time Capsule'}</span>
@@ -829,7 +1014,8 @@ export function ExperienceWorkspaceView({
                   Ceremonially Opened Keepsake
                 </p>
                 <p className="text-xs mt-0.5 tabular-nums" style={{ color: 'var(--app-muted)' }}>
-                  Unsealed on {experience.capsule_opened_at?.slice(0, 10) || 'today'} · Preserved permanently
+                  Unsealed on {experience.capsule_opened_at?.slice(0, 10) || 'today'} ({experience.timezone || 'UTC'}) · Preserved permanently
+                  {isOwner ? ` · ${members.length + 1} participant${members.length === 0 ? '' : 's'}` : ''}
                 </p>
               </div>
             </div>
@@ -842,19 +1028,28 @@ export function ExperienceWorkspaceView({
                 <p className="text-xs max-w-xl" style={{ color: 'var(--app-muted)' }}>
                   Add your letters, voice notes, and photographs below. When everyone is finished contributing, seal the capsule until your chosen reveal date.
                 </p>
+                <p className="text-xs tabular-nums" style={{ color: 'var(--app-muted)' }}>
+                  Vault Timezone: {experience.timezone || 'UTC'}
+                  {isOwner ? ` · ${members.length + 1} participant${members.length === 0 ? '' : 's'}` : ''}
+                </p>
               </div>
               {isOwner && (
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <input
-                    type="datetime-local"
-                    value={sealDateInput}
-                    onChange={(e) => setSealDateInput(e.target.value)}
-                    className="app-input min-h-[40px] px-3 py-1.5 text-xs"
-                  />
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
+                      Unlock Date &amp; Time ({experience.timezone || 'UTC'})
+                    </span>
+                    <input
+                      type="datetime-local"
+                      value={sealDateInput}
+                      onChange={(e) => setSealDateInput(e.target.value)}
+                      className="app-input min-h-[40px] px-3 py-1.5 text-xs"
+                    />
+                  </div>
                   <button
                     type="submit"
                     disabled={capsuleBusy}
-                    className="app-btn-primary min-h-[40px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                    className="app-btn-primary min-h-[40px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 self-end"
                   >
                     <Lock className="w-3.5 h-3.5" />
                     <span>{capsuleBusy ? 'Sealing...' : 'Seal Time Capsule'}</span>
@@ -862,6 +1057,31 @@ export function ExperienceWorkspaceView({
                 </div>
               )}
             </form>
+          )}
+
+          {Array.isArray(detail.auditLogs) && detail.auditLogs.length > 0 && (
+            <div className="pt-3 border-t space-y-2" style={{ borderColor: 'var(--app-border)' }}>
+              <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: 'var(--app-text)' }}>
+                <Clock className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+                <span>Capsule Vault History</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {detail.auditLogs.slice(0, 6).map((log) => (
+                  <div
+                    key={log.id}
+                    className="rounded-xl border px-3 py-2 text-xs flex items-center justify-between gap-2"
+                    style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-surface)' }}
+                  >
+                    <span className="capitalize truncate" style={{ color: 'var(--app-text)' }}>
+                      {log.action.replace(/_/g, ' ')}
+                    </span>
+                    <span className="tabular-nums shrink-0" style={{ color: 'var(--app-muted)' }}>
+                      {log.created_at.slice(0, 16).replace('T', ' ')}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
         </div>
       )}
@@ -915,27 +1135,98 @@ export function ExperienceWorkspaceView({
             </div>
           )}
 
-          {/* Baby's First Year Chapter Strip */}
-          {isBabyBook && chapters.length > 0 && (
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              {chapters.map((ch) => {
-                const active = ch.id === selectedChapterId;
-                return (
-                  <button
-                    key={ch.id}
-                    type="button"
-                    onClick={() => setSelectedChapterId(ch.id)}
-                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-medium whitespace-nowrap transition-colors"
-                    style={
-                      active
-                        ? { backgroundColor: 'var(--app-primary)', borderColor: 'var(--app-primary)', color: '#FFFFFF' }
-                        : { backgroundColor: 'var(--app-surface)', borderColor: 'var(--app-border)', color: 'var(--app-text)' }
-                    }
-                  >
-                    {ch.title}
-                  </button>
-                );
-              })}
+          {/* Baby's First Year Chapter Filter & 12-Month Milestones Strip */}
+          {chapters.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                <button
+                  type="button"
+                  onClick={() => setSelectedChapterId('all')}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
+                  style={
+                    selectedChapterId === 'all'
+                      ? { backgroundColor: 'var(--app-primary)', borderColor: 'var(--app-primary)', color: '#FFFFFF' }
+                      : { backgroundColor: 'var(--app-surface)', borderColor: 'var(--app-border)', color: 'var(--app-text)' }
+                  }
+                >
+                  {isBabyBook ? 'All Months' : 'All Chapters'}
+                </button>
+                {chapters.map((ch) => {
+                  const active = ch.id === selectedChapterId;
+                  return (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() => setSelectedChapterId(ch.id)}
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
+                      style={
+                        active
+                          ? { backgroundColor: 'var(--app-primary)', borderColor: 'var(--app-primary)', color: '#FFFFFF' }
+                          : { backgroundColor: 'var(--app-surface)', borderColor: 'var(--app-border)', color: 'var(--app-text)' }
+                      }
+                    >
+                      {ch.title}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {isBabyBook && (
+                <div className="app-card p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Baby className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+                      <span className="text-xs font-medium" style={{ color: 'var(--app-text)' }}>
+                        12-Month Milestones &amp; Growth Log
+                      </span>
+                      <span className="text-xs tabular-nums" style={{ color: 'var(--app-muted)' }}>
+                        · {chapters.filter((c) => Boolean(c.measurements?.weight || c.measurements?.height || c.measurements?.firsts || c.subtitle)).length}/{chapters.length} logged
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSubTab('chapters')}
+                      className="text-xs font-medium hover:underline whitespace-nowrap shrink-0"
+                      style={{ color: 'var(--app-primary)' }}
+                    >
+                      Edit Monthly Log
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                    {chapters.map((ch) => {
+                      const m = ch.measurements;
+                      const summaryParts = [m?.weight, m?.height, m?.firsts].filter(Boolean);
+                      const count = approvedEntries.filter((e) => e.chapter_id === ch.id).length;
+                      const isLogged = summaryParts.length > 0 || Boolean(ch.subtitle) || count > 0;
+                      const active = ch.id === selectedChapterId;
+                      return (
+                        <button
+                          key={ch.id}
+                          type="button"
+                          onClick={() => setSelectedChapterId(ch.id)}
+                          className="text-left rounded-xl border p-2.5 transition-colors"
+                          style={{
+                            borderColor: active ? 'var(--app-primary)' : 'var(--app-border)',
+                            backgroundColor: active ? 'var(--app-primary-soft)' : 'var(--app-background)',
+                          }}
+                        >
+                          <p className="text-xs font-medium truncate" style={{ color: 'var(--app-text)' }}>
+                            {ch.title}
+                          </p>
+                          <p className="text-[11px] truncate tabular-nums mt-0.5" style={{ color: 'var(--app-muted)' }}>
+                            {summaryParts.length > 0
+                              ? summaryParts.join(' · ')
+                              : isLogged
+                              ? `${count} memor${count === 1 ? 'y' : 'ies'}`
+                              : 'Not logged'}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1150,20 +1441,42 @@ export function ExperienceWorkspaceView({
             <div className="app-card p-12 text-center space-y-3">
               <Sparkles className="w-9 h-9 mx-auto" style={{ color: 'var(--app-primary)' }} />
               <h2 className="font-serif-display text-2xl" style={{ color: 'var(--app-text)' }}>
-                No memories added here yet
+                {selectedChapterId !== 'all' && activeChapter
+                  ? `No memories in ${activeChapter.title} yet`
+                  : 'No memories added here yet'}
               </h2>
               <p className="text-sm max-w-md mx-auto" style={{ color: 'var(--app-muted)' }}>
-                Start adding photographs, heartfelt letters, voice recordings, and video clips to preserve this experience forever.
+                {selectedChapterId !== 'all' && activeChapter
+                  ? `Preserve photographs, growth highlights, or stories specifically for ${activeChapter.title}.`
+                  : 'Start adding photographs, heartfelt letters, voice recordings, and video clips to preserve this experience forever.'}
               </p>
-              {canSubmitContribution && (
-                <button
-                  type="button"
-                  onClick={() => setComposerOpen(true)}
-                  className="app-btn-primary min-h-[42px] px-5 py-2 text-xs font-medium"
-                >
-                  Add First Keepsake
-                </button>
-              )}
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {selectedChapterId !== 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedChapterId('all')}
+                    className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium whitespace-nowrap"
+                  >
+                    View All {isBabyBook ? 'Months' : 'Chapters'}
+                  </button>
+                )}
+                {canSubmitContribution && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (selectedChapterId !== 'all') {
+                        setEntryChapterId(selectedChapterId);
+                      }
+                      setComposerOpen(true);
+                    }}
+                    className="app-btn-primary min-h-[42px] px-5 py-2 text-xs font-medium whitespace-nowrap"
+                  >
+                    {selectedChapterId !== 'all' && activeChapter
+                      ? `Add Keepsake to ${activeChapter.title}`
+                      : 'Add First Keepsake'}
+                  </button>
+                )}
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -1185,6 +1498,7 @@ export function ExperienceWorkspaceView({
                         <img
                           src={entry.photo_url}
                           alt={entry.title}
+                          loading="lazy"
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
                         />
@@ -1331,22 +1645,180 @@ export function ExperienceWorkspaceView({
             </div>
           )}
 
-          {/* Experience-wide Guestbook / Tribute Thread */}
-          {experience.contribution_settings.commentsEnabled && (
-            <div className="app-card p-5 space-y-2">
-              <h3 className="font-serif-display text-2xl" style={{ color: 'var(--app-text)' }}>
-                Family Wishes &amp; Guestbook
-              </h3>
-              <CommentsReactionsPanel
-                resourceType="experience"
-                resourceId={experience.id}
-                canComment
-                canModerate={isOwner}
-                currentUserId={currentUserId}
-              />
+          {/* Saved Media Clips Manager */}
+          {mediaAssets.length > 0 && (
+            <div className="app-card p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-serif-display text-xl" style={{ color: 'var(--app-text)' }}>
+                  Attached Media Clips ({mediaAssets.length})
+                </h3>
+                <span className="text-xs" style={{ color: 'var(--app-muted)' }}>
+                  Private encrypted clips
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {mediaAssets.map((asset) => {
+                  const canManageAsset =
+                    can_edit_content || (Boolean(currentUserId) && asset.owner_user_id === currentUserId);
+                  const isEditingAsset = editingAssetId === asset.id;
+                  return (
+                    <div
+                      key={asset.id}
+                      className="rounded-xl border p-3.5 space-y-2.5"
+                      style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium capitalize flex items-center gap-1.5" style={{ color: 'var(--app-primary)' }}>
+                            {asset.media_kind === 'audio' ? (
+                              <Mic className="w-3.5 h-3.5" />
+                            ) : asset.media_kind === 'video' ? (
+                              <Film className="w-3.5 h-3.5" />
+                            ) : (
+                              <ImagePlus className="w-3.5 h-3.5" />
+                            )}
+                            <span>{asset.media_kind}</span>
+                            {asset.duration_seconds ? (
+                              <span className="tabular-nums">· {Math.round(asset.duration_seconds)}s</span>
+                            ) : null}
+                          </p>
+                          <p className="text-sm font-medium truncate" style={{ color: 'var(--app-text)' }}>
+                            {asset.title || 'Untitled Clip'}
+                          </p>
+                          {asset.description && (
+                            <p className="text-xs line-clamp-2" style={{ color: 'var(--app-muted)' }}>
+                              {asset.description}
+                            </p>
+                          )}
+                        </div>
+                        {canManageAsset && (
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              aria-label="Edit clip details"
+                              onClick={() => {
+                                setEditingAssetId(asset.id);
+                                setAssetTitleDraft(asset.title || '');
+                                setAssetDescDraft(asset.description || '');
+                              }}
+                              className="p-1.5 rounded-lg"
+                              style={{ color: 'var(--app-muted)' }}
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="Delete clip"
+                              onClick={() => void handleDeleteAsset(asset)}
+                              className="p-1.5 rounded-lg hover:text-rose-600"
+                              style={{ color: 'var(--app-muted)' }}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {asset.signed_url && asset.media_kind === 'audio' && (
+                        <audio controls src={asset.signed_url} className="w-full h-9" />
+                      )}
+                      {asset.signed_url && asset.media_kind === 'video' && (
+                        <video
+                          controls
+                          playsInline
+                          preload="metadata"
+                          src={asset.signed_url}
+                          className="w-full max-h-40 rounded-lg bg-black"
+                        />
+                      )}
+                      {asset.signed_url && asset.media_kind === 'image' && (
+                        <img
+                          src={asset.signed_url}
+                          alt={asset.title || 'Attached photograph'}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-28 object-cover rounded-lg"
+                        />
+                      )}
+
+                      {isEditingAsset && (
+                        <div className="space-y-2 pt-1 border-t" style={{ borderColor: 'var(--app-border)' }}>
+                          <input
+                            type="text"
+                            value={assetTitleDraft}
+                            onChange={(e) => setAssetTitleDraft(e.target.value)}
+                            placeholder="Clip title"
+                            className="app-input w-full min-h-[36px] px-3 py-1 text-xs"
+                          />
+                          <input
+                            type="text"
+                            value={assetDescDraft}
+                            onChange={(e) => setAssetDescDraft(e.target.value)}
+                            placeholder="Clip description (optional)"
+                            className="app-input w-full min-h-[36px] px-3 py-1 text-xs"
+                          />
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              disabled={savingAsset}
+                              onClick={() => void handleSaveAssetMetadata(asset.id)}
+                              className="app-btn-primary min-h-[32px] px-3 py-1 text-xs font-medium"
+                            >
+                              {savingAsset ? 'Saving...' : 'Save'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingAssetId(null)}
+                              className="app-btn-secondary min-h-[32px] px-3 py-1 text-xs font-medium"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
+
+          {/* Experience-wide Guestbook / Tribute Thread */}
+          {isWedding ? (
+            <WeddingGuestbookPanel
+              experienceId={experience.id}
+              canModerate={can_edit_content}
+              commentsEnabled={experience.contribution_settings.commentsEnabled}
+              currentUserId={currentUserId}
+              onContributionsChanged={refreshWeddingGuestContributions}
+            />
+          ) : (
+            experience.contribution_settings.commentsEnabled && (
+              <div className="app-card p-5 space-y-2">
+                <h3 className="font-serif-display text-2xl" style={{ color: 'var(--app-text)' }}>
+                  Family Wishes &amp; Guestbook
+                </h3>
+                <CommentsReactionsPanel
+                  resourceType="experience"
+                  resourceId={experience.id}
+                  canComment
+                  canModerate={isOwner}
+                  currentUserId={currentUserId}
+                />
+              </div>
+            )
+          )}
         </div>
+      )}
+
+      {/* SUB-TAB: WEDDING GUEST PHOTO SHARING (OWNER & EDITOR) */}
+      {subTab === 'guest-sharing' && isWedding && can_edit_content && !is_capsule_locked && (
+        <WeddingShareSettingsPanel
+          experienceId={experience.id}
+          weddingTitle={experience.title}
+          weddingDate={experience.event_date || null}
+          onPreviewGuestPage={onPreviewGuestPage}
+        />
       )}
 
       {/* SUB-TAB: CHAPTERS & BABY'S FIRST YEAR LOG */}
@@ -1757,6 +2229,23 @@ export function ExperienceWorkspaceView({
                 <option value="public">Private Link Enabled</option>
               </select>
             </div>
+            <div>
+              <label className="block text-xs font-medium mb-1">Timezone</label>
+              <select
+                value={setTimezone}
+                onChange={(e) => setSetTimezone(e.target.value)}
+                className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
+              >
+                {!EXPERIENCE_TIMEZONES.includes(setTimezone) && (
+                  <option value={setTimezone}>{setTimezone}</option>
+                )}
+                {EXPERIENCE_TIMEZONES.map((tz) => (
+                  <option key={tz} value={tz}>
+                    {tz}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div>
@@ -1811,15 +2300,56 @@ export function ExperienceWorkspaceView({
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-3">
             <p className="text-xs font-medium" style={{ color: 'var(--app-text)' }}>
               Visual Theme Preset
             </p>
             <ThemeGalleryGrid
               selectedThemeId={setThemeId}
-              onSelectTheme={setSetThemeId}
+              onSelectTheme={(id) => {
+                setSetThemeId(id);
+                const defaults = getThemePreset(id).defaults.typography_settings;
+                setSetTitleFont(defaults.titleFont);
+                setSetTitleColor(defaults.titleColor);
+                setSetAccentColor(defaults.accentColor);
+              }}
               compact
             />
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+              <div>
+                <label className="block text-xs font-medium mb-1">Title Typography</label>
+                <select
+                  value={setTitleFont}
+                  onChange={(e) => setSetTitleFont(e.target.value as FontChoice)}
+                  className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                >
+                  {(Object.keys(FONT_LABELS) as FontChoice[]).map((fontKey) => (
+                    <option key={fontKey} value={fontKey}>
+                      {FONT_LABELS[fontKey]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <label className="text-xs font-medium flex flex-col gap-1">
+                <span>Title Ink Override</span>
+                <input
+                  type="color"
+                  value={setTitleColor}
+                  onChange={(e) => setSetTitleColor(e.target.value)}
+                  className="h-10 w-full rounded border cursor-pointer"
+                />
+              </label>
+              <label className="text-xs font-medium flex flex-col gap-1">
+                <span>Accent Color Override</span>
+                <input
+                  type="color"
+                  value={setAccentColor}
+                  onChange={(e) => setSetAccentColor(e.target.value)}
+                  className="h-10 w-full rounded border cursor-pointer"
+                />
+              </label>
+            </div>
           </div>
 
           <button
@@ -1839,6 +2369,11 @@ export function ExperienceWorkspaceView({
         initialTitle={entryTitle}
         initialNotes={entryBody || entryCaption}
         contextType={experience.experience_type.replace(/_/g, ' ')}
+        items={aiOrganizeItems}
+        onApplyCategories={(cats) => {
+          setEntryCategories(cats.join(', '));
+          setComposerOpen(true);
+        }}
         onApplyText={(text, target) => {
           if (target === 'title') setEntryTitle(text);
           else if (target === 'caption') setEntryCaption(text);
@@ -1854,6 +2389,8 @@ export function ExperienceWorkspaceView({
           resourceId={experience.id}
           defaultTitle={experience.title}
           defaultSubtitle={experience.subtitle || experience.description}
+          isWedding={isWedding}
+          approvedGuestContributions={approvedWeddingGuestContributions}
           onClose={() => setPdfOpen(false)}
         />
       )}

@@ -39,6 +39,9 @@ const CRITICAL_TABLES = [
   'public.seasonal_campaigns',
   'public.print_book_projects',
   'public.print_orders',
+  'public.wedding_guest_share_settings',
+  'public.wedding_guest_contributions',
+  'public.wedding_guest_photos',
   'storage.objects',
 ];
 
@@ -65,6 +68,9 @@ const RLS_REQUIRED_TABLES = [
   'seasonal_campaigns',
   'print_book_projects',
   'print_orders',
+  'wedding_guest_share_settings',
+  'wedding_guest_contributions',
+  'wedding_guest_photos',
 ];
 
 async function collectCounts(connStr: string): Promise<Record<string, number>> {

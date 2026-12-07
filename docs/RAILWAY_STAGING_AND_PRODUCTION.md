@@ -14,6 +14,7 @@
      - `S3_ACCESS_KEY_ID=...`
      - `S3_SECRET_ACCESS_KEY=...`
      - `S3_FORCE_PATH_STYLE=true`
+     - `S3_DIRECT_UPLOAD_ENABLED=true` *(optional; requires bucket CORS allowing `PUT` from `APP_URL`)*
    - **Single-Replica Alternative**: Attach a Railway Persistent Volume mounted at `/data` and set:
      - `RAILWAY_VOLUME_MOUNT_PATH=/data`
 
@@ -42,23 +43,30 @@ Set these variables independently in Railway `staging` and `production` environm
 # 1. Inspect pending migrations cleanly
 npm run db:status
 
-# 2. Bootstrap Railway PG auth/storage compatibility schemas + run 001..015 transactionally
+# 2. Bootstrap Railway PG auth/storage compatibility schemas + run 001..016 transactionally
 npm run db:migrate
 
-# 3. Verify all 21 critical tables, RLS policies, triggers, and S3/Volume storage
+# 3. Verify critical tables, RLS policies, triggers, and S3/Volume storage
 npm run db:verify
+
+# 4. Probe private S3 bucket upload, 120s presigned GET, HTTP 206 Range streaming, and unsigned denial
+npm run storage:verify
+
+# 5. Run live staging HTTP smoke verification
+STAGING_APP_URL=https://staging.yourdomain.com bash scripts/verify-staging.sh
 ```
 
-Expected `/api/health` response (`HTTP 200`):
+Expected `/api/health?probeStorage=true` response (`HTTP 200`):
 ```json
 {
   "ok": true,
   "storage": "s3",
+  "storageReachable": true,
   "dbBackend": "railway-postgres",
   "dbConfigured": true,
   "dbConnected": true,
   "schemaReady": true,
-  "migrationsTracked": 15
+  "migrationsTracked": 16
 }
 ```
 (`"storage"` will be `"volume"` if using a Railway Persistent Volume without S3, or `"supabase"` during transition.)
@@ -84,7 +92,7 @@ CONFIRM_RESTORE=YES TARGET_DATABASE_URL="$TARGET_DATABASE_URL" \
 
 ## 5. Automated CI/CD (`.github/workflows/deploy.yml`)
 
-- **Pull Requests & Pushes**: Runs `npm run lint`, `npm run build`, and all 5 isolated audit suites (`audit-multi-tenant`, `platform-v2-audit`, `privacy-landing-audit`, `legacy-migration`, `migration-runner`).
+- **Pull Requests & Pushes**: Runs `npm run lint`, `npm run build`, and all 6 isolated audit suites (`audit-multi-tenant`, `platform-v2-audit`, `privacy-landing-audit`, `legacy-migration`, `migration-runner`, `railway-security-audit`).
 - **Staging (`staging` branch)** & **Production (`main` branch)**:
   1. Executes `npm run db:migrate` & `npm run db:verify` against target PostgreSQL.
   2. Deploys container to Railway via `@railway/cli`.

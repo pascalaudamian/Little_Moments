@@ -397,7 +397,7 @@ export class PlatformStore {
   // ---------------------------------------------------------------------------
   // Experiences (Baby's First Year, Milestones, Wedding, Pregnancy, Time Capsule, Custom)
   // ---------------------------------------------------------------------------
-  private async getInternalExperience(id: string): Promise<ExperienceRecord> {
+  async getInternalExperience(id: string): Promise<ExperienceRecord> {
     const sb = getSupabaseAdminClient();
     if (sb) {
       const { data, error } = await sb.from('experiences').select('*').eq('id', id).maybeSingle();
@@ -1069,6 +1069,136 @@ export class PlatformStore {
     db.experienceMembers = (db.experienceMembers || []).filter((m) => m.experience_id !== id);
     db.familyInvitations = (db.familyInvitations || []).filter((i) => i.experience_id !== id);
     writeLocalDb(db);
+  }
+
+  async duplicateExperience(
+    experienceId: string,
+    newTitle: string,
+    owner: UserProfile
+  ): Promise<ExperienceDetailResponse> {
+    const ownerUuid = owner.id !== 'env-admin' ? owner.id : null;
+    if (!ownerUuid) {
+      throw new Error('Sign in with a registered user account to duplicate an experience.');
+    }
+    const source = await this.getInternalExperience(experienceId);
+    this.assertExperienceMutableForCapsule(source);
+
+    const now = new Date().toISOString();
+    const id = crypto.randomUUID();
+    const isCapsule = source.experience_type === 'time_capsule';
+    const duplicatedTitle = newTitle.trim() || `${source.title} (Copy)`;
+
+    const sb = getSupabaseAdminClient();
+    let sourceChapters: ExperienceChapterRecord[] = [];
+    if (sb) {
+      const { data: chaps } = await sb
+        .from('experience_chapters')
+        .select('*')
+        .eq('experience_id', experienceId)
+        .order('chapter_index', { ascending: true });
+      sourceChapters = (chaps || []) as ExperienceChapterRecord[];
+
+      const { error } = await sb.from('experiences').insert({
+        id,
+        owner_user_id: ownerUuid,
+        experience_type: source.experience_type,
+        title: duplicatedTitle,
+        subtitle: source.subtitle || '',
+        description: source.description || '',
+        event_date: source.event_date || null,
+        timezone: source.timezone || 'UTC',
+        theme_id: getThemePreset(source.theme_id).id,
+        design_config: source.design_config || {},
+        access_mode: 'invite',
+        contribution_settings: source.contribution_settings || { ...DEFAULT_CONTRIBUTION_SETTINGS },
+        capsule_status: isCapsule ? 'draft' : 'opened',
+        capsule_open_at: isCapsule ? source.capsule_open_at || null : null,
+        is_archived: false,
+      });
+      if (error) throw new Error(error.message);
+
+      if (sourceChapters.length > 0) {
+        await sb.from('experience_chapters').insert(
+          sourceChapters.map((c) => ({
+            id: crypto.randomUUID(),
+            experience_id: id,
+            chapter_index: c.chapter_index,
+            title: c.title,
+            subtitle: c.subtitle,
+            description: c.description,
+            milestone_date: c.milestone_date,
+            measurements: c.measurements || {},
+            is_visible: c.is_visible !== false,
+          }))
+        );
+      }
+      await repository.logActivity(null, ownerUuid, 'experience_duplicated', {
+        experienceId: id,
+        sourceExperienceId: experienceId,
+        title: duplicatedTitle,
+      });
+      return this.getExperienceDetail(id, owner, false);
+    }
+
+    const db = readLocalDb();
+    sourceChapters = ((db.experienceChapters || []) as unknown as ExperienceChapterRecord[])
+      .filter((c) => c.experience_id === experienceId)
+      .sort((a, b) => a.chapter_index - b.chapter_index);
+
+    const clonedExp: ExperienceRecord = {
+      id,
+      owner_user_id: ownerUuid,
+      owner_name: owner.full_name?.trim() || owner.email,
+      experience_type: source.experience_type,
+      title: duplicatedTitle,
+      subtitle: source.subtitle || '',
+      description: source.description || '',
+      event_date: source.event_date || null,
+      timezone: source.timezone || 'UTC',
+      theme_id: getThemePreset(source.theme_id).id,
+      design_config: { ...(source.design_config || {}) },
+      cover_url: source.cover_url || null,
+      access_mode: 'invite',
+      contribution_settings: { ...(source.contribution_settings || DEFAULT_CONTRIBUTION_SETTINGS) },
+      capsule_status: isCapsule ? 'draft' : 'opened',
+      capsule_open_at: isCapsule ? source.capsule_open_at || null : null,
+      capsule_opened_at: null,
+      capsule_opened_by: null,
+      is_capsule_locked: false,
+      is_archived: false,
+      created_at: now,
+      updated_at: now,
+    };
+    const clonedChapters: ExperienceChapterRecord[] = sourceChapters.map((c) => ({
+      ...c,
+      id: crypto.randomUUID(),
+      experience_id: id,
+      measurements: { ...(c.measurements || {}) },
+      created_at: now,
+      updated_at: now,
+    }));
+
+    db.experiences = [clonedExp as unknown as Record<string, unknown>, ...(db.experiences || [])];
+    if (clonedChapters.length > 0) {
+      db.experienceChapters = [
+        ...(clonedChapters as unknown as Array<Record<string, unknown>>),
+        ...(db.experienceChapters || []),
+      ];
+    }
+    db.activityLogs = [
+      {
+        id: crypto.randomUUID(),
+        user_id: ownerUuid,
+        calendar_id: null,
+        memory_wall_id: null,
+        action: 'experience_duplicated',
+        details: { experienceId: id, sourceExperienceId: experienceId, title: duplicatedTitle },
+        created_at: now,
+      },
+      ...(db.activityLogs || []),
+    ].slice(0, 150);
+    writeLocalDb(db);
+    return this.getExperienceDetail(id, owner, false);
   }
 
   async updateExperienceChapter(
@@ -1993,6 +2123,175 @@ export class PlatformStore {
     const absPath = resolveSafeUploadPath(asset.storage_path);
     if (!fs.existsSync(absPath)) throw new Error('NOT_FOUND: File missing on disk.');
     return { absPath, mimeType: asset.mime_type };
+  }
+
+  async listResourceMediaAssets(
+    resourceType: ResourceType,
+    resourceId: string,
+    viewer: UserProfile
+  ): Promise<MediaAssetRecord[]> {
+    const access = await this.canAccessResource(viewer, resourceType, resourceId);
+    if (!access.allowed) {
+      throw new Error('FORBIDDEN: You do not have access to view media assets for this resource.');
+    }
+    if (resourceType === 'experience') {
+      const exp = await this.getInternalExperience(resourceId).catch(() => null);
+      if (exp && exp.experience_type === 'time_capsule') {
+        const { effectiveStatus, isLocked } = getCapsuleLockState(exp);
+        if (isLocked || effectiveStatus === 'available') {
+          throw new Error('FORBIDDEN: Media assets are hidden while this Time Capsule is sealed.');
+        }
+      }
+    }
+
+    const scope: 'admin' | 'public' = access.canEditContent ? 'admin' : 'public';
+    const sb = getSupabaseAdminClient();
+    let rows: Array<MediaAssetRecord & { storage_path: string }> = [];
+
+    if (sb) {
+      const { data, error } = await sb
+        .from('media_assets')
+        .select('*')
+        .eq('resource_type', resourceType)
+        .eq('resource_id', resourceId)
+        .order('created_at', { ascending: false });
+      if (error) {
+        if (isMissingTableOrCol(error)) return [];
+        throw new Error(error.message);
+      }
+      rows = (data || []) as Array<MediaAssetRecord & { storage_path: string }>;
+    } else {
+      const db = readLocalDb();
+      rows = ((db.mediaAssets || []) as unknown as Array<MediaAssetRecord & { storage_path: string }>)
+        .filter((a) => a.resource_type === resourceType && a.resource_id === resourceId)
+        .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+    }
+
+    if (resourceType === 'calendar' && !access.canEditContent) {
+      const settings = await repository.getCalendarSettings(resourceId).catch(() => null);
+      const days = settings ? await repository.getAdminDays(resourceId).catch(() => []) : [];
+      if (settings && days.length > 0) {
+        rows = rows.filter((asset) => {
+          const matchingDays = days.filter(
+            (d) =>
+              (d.audio_url && d.audio_url.includes(asset.id)) ||
+              (d.video_url && d.video_url.includes(asset.id)) ||
+              (d.media_items || []).some((m) => m.id === asset.id) ||
+              (d.content_blocks || []).some((b) => b.media_asset_id === asset.id)
+          );
+          if (matchingDays.length === 0) return false;
+          return matchingDays.some(
+            (d) =>
+              isDateUnlocked(d.scheduled_date, settings.timezone) &&
+              (d.status === 'published' || d.status === 'scheduled')
+          );
+        });
+      }
+    }
+
+    return Promise.all(
+      rows.map(async (row) => {
+        const signedUrl = await this.getSignedUrlForMediaAsset(row, scope);
+        return {
+          ...row,
+          signed_url: signedUrl,
+          thumbnail_url: row.media_kind === 'image' ? signedUrl : row.thumbnail_url || null,
+        };
+      })
+    );
+  }
+
+  async updateMediaAssetMetadata(
+    assetId: string,
+    updates: { title?: string; description?: string },
+    actor: UserProfile
+  ): Promise<MediaAssetRecord> {
+    const existing = await this.getMediaAssetRecordById(assetId);
+    if (!existing) throw new Error('NOT_FOUND: Media asset not found.');
+
+    const access = await this.canAccessResource(actor, existing.resource_type, existing.resource_id);
+    if (access.capsuleLocked) {
+      throw new Error('FORBIDDEN: Cannot modify media inside a sealed Time Capsule.');
+    }
+    if (existing.resource_type === 'experience') {
+      const exp = await this.getInternalExperience(existing.resource_id);
+      this.assertExperienceMutableForCapsule(exp);
+    }
+    const isAssetOwner = existing.owner_user_id && existing.owner_user_id === actor.id;
+    if (!access.canEditContent && !isAssetOwner && actor.role !== 'admin') {
+      throw new Error('FORBIDDEN: You do not have permission to edit this media clip.');
+    }
+
+    const patch: { title?: string; description?: string } = {};
+    if (updates.title !== undefined) patch.title = String(updates.title).trim().slice(0, 140);
+    if (updates.description !== undefined) patch.description = String(updates.description).trim().slice(0, 600);
+
+    const sb = getSupabaseAdminClient();
+    if (sb) {
+      const { data, error } = await sb
+        .from('media_assets')
+        .update(patch)
+        .eq('id', assetId)
+        .select('*')
+        .single();
+      if (error || !data) throw new Error(error?.message || 'Failed to update media asset');
+      const signedUrl = await this.getSignedUrlForMediaAsset(
+        data as MediaAssetRecord & { storage_path: string },
+        access.canEditContent ? 'admin' : 'public'
+      );
+      return { ...(data as MediaAssetRecord), signed_url: signedUrl };
+    }
+
+    const db = readLocalDb();
+    const row = (db.mediaAssets || []).find((a) => a.id === assetId) as
+      | (MediaAssetRecord & { storage_path: string })
+      | undefined;
+    if (!row) throw new Error('NOT_FOUND: Media asset not found.');
+    if (patch.title !== undefined) row.title = patch.title;
+    if (patch.description !== undefined) row.description = patch.description;
+    writeLocalDb(db);
+    const signedUrl = await this.getSignedUrlForMediaAsset(row, access.canEditContent ? 'admin' : 'public');
+    return { ...row, signed_url: signedUrl };
+  }
+
+  async deleteMediaAsset(assetId: string, actor: UserProfile): Promise<void> {
+    const existing = await this.getMediaAssetRecordById(assetId);
+    if (!existing) throw new Error('NOT_FOUND: Media asset not found.');
+
+    const access = await this.canAccessResource(actor, existing.resource_type, existing.resource_id);
+    if (access.capsuleLocked) {
+      throw new Error('FORBIDDEN: Cannot delete media inside a sealed Time Capsule.');
+    }
+    if (existing.resource_type === 'experience') {
+      const exp = await this.getInternalExperience(existing.resource_id);
+      this.assertExperienceMutableForCapsule(exp);
+    }
+    const isAssetOwner = existing.owner_user_id && existing.owner_user_id === actor.id;
+    if (!access.canEditContent && !isAssetOwner && actor.role !== 'admin') {
+      throw new Error('FORBIDDEN: You do not have permission to delete this media clip.');
+    }
+
+    const sb = getSupabaseAdminClient();
+    if (sb) {
+      if (existing.storage_path) {
+        await sb.storage.from(getStorageBucketName()).remove([existing.storage_path]).catch(() => {});
+      }
+      const { error } = await sb.from('media_assets').delete().eq('id', assetId);
+      if (error) throw new Error(error.message);
+      return;
+    }
+
+    if (existing.storage_path) {
+      try {
+        const abs = resolveSafeUploadPath(existing.storage_path);
+        if (fs.existsSync(abs)) fs.unlinkSync(abs);
+      } catch {
+        // ignore safely
+      }
+    }
+    const db = readLocalDb();
+    db.mediaAssets = (db.mediaAssets || []).filter((a) => a.id !== assetId);
+    writeLocalDb(db);
   }
 
   // ---------------------------------------------------------------------------

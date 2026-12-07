@@ -779,6 +779,171 @@ async function main() {
     assert.equal(aiStatus.status, 200);
     assert.equal(aiStatus.data.aiAvailable, false);
 
+    console.log('9. Testing Media Asset CRUD/isolation, Wall & Experience Duplication, PDF chapterOrder & AI smart_organize...');
+    // List media assets for babyExpId
+    const listAssetsOwner = await api<{ assets: Array<{ id: string; title: string }> }>(
+      `/api/media/assets?resourceType=experience&resourceId=${babyExpId}`,
+      { token: tokenA }
+    );
+    assert.equal(listAssetsOwner.status, 200);
+    assert.ok(listAssetsOwner.data.assets.some((a) => a.id === wavRes.data.asset.id));
+
+    const listAssetsOutsider = await api(
+      `/api/media/assets?resourceType=experience&resourceId=${babyExpId}`,
+      { token: tokenD }
+    );
+    assert.equal(listAssetsOutsider.status, 403);
+
+    const listAssetsSealed = await api(
+      `/api/media/assets?resourceType=experience&resourceId=${capsuleId}`,
+      { token: tokenA }
+    );
+    assert.equal(listAssetsSealed.status, 403);
+
+    // Update media asset metadata: viewer & outsider & sealed blocked; editor allowed
+    const patchAssetViewer = await api(`/api/media/asset/${wavRes.data.asset.id}`, {
+      method: 'PATCH',
+      token: tokenB,
+      body: { title: 'Viewer Cannot Rename' },
+    });
+    assert.equal(patchAssetViewer.status, 403);
+
+    const patchAssetSealed = await api(`/api/media/asset/${bmpAssetRes.data.asset.id}`, {
+      method: 'PATCH',
+      token: tokenA,
+      body: { title: 'Sealed Cannot Rename' },
+    });
+    assert.equal(patchAssetSealed.status, 403);
+
+    const patchAssetEditor = await api<{ asset: { title: string; description: string } }>(
+      `/api/media/asset/${wavRes.data.asset.id}`,
+      {
+        method: 'PATCH',
+        token: tokenC,
+        body: { title: 'Bedtime Lullaby v2', description: 'Recorded in nursery' },
+      }
+    );
+    assert.equal(patchAssetEditor.status, 200);
+    assert.equal(patchAssetEditor.data.asset.title, 'Bedtime Lullaby v2');
+    assert.equal(patchAssetEditor.data.asset.description, 'Recorded in nursery');
+
+    // Delete media asset: viewer & sealed blocked; owner succeeds & 404 afterward
+    const delAssetViewer = await api(`/api/media/asset/${mp4Res.data.asset.id}`, {
+      method: 'DELETE',
+      token: tokenB,
+    });
+    assert.equal(delAssetViewer.status, 403);
+
+    const delAssetSealed = await api(`/api/media/asset/${bmpAssetRes.data.asset.id}`, {
+      method: 'DELETE',
+      token: tokenA,
+    });
+    assert.equal(delAssetSealed.status, 403);
+
+    const delAssetOwner = await api<{ ok: boolean }>(`/api/media/asset/${mp4Res.data.asset.id}`, {
+      method: 'DELETE',
+      token: tokenA,
+    });
+    assert.equal(delAssetOwner.status, 200);
+    assert.equal(delAssetOwner.data.ok, true);
+
+    const delAssetAgain = await api(`/api/media/asset/${mp4Res.data.asset.id}`, {
+      method: 'DELETE',
+      token: tokenA,
+    });
+    assert.equal(delAssetAgain.status, 404);
+
+    // Memory Wall duplication & isolation
+    const wallCreate = await api<{ memoryWall: { id: string } }>('/api/memory-walls', {
+      method: 'POST',
+      token: tokenA,
+      body: {
+        title: 'Winter Portraits Wall',
+        description: 'Family snapshots',
+        layout_style: 'scrapbook',
+        access_mode: 'invite',
+      },
+    });
+    assert.equal(wallCreate.status, 201);
+    const wallId = wallCreate.data.memoryWall.id;
+
+    const dupWallDenied = await api(`/api/memory-walls/${wallId}/duplicate`, {
+      method: 'POST',
+      token: tokenD,
+      body: { newTitle: 'Stolen Wall' },
+    });
+    assert.equal(dupWallDenied.status, 403);
+
+    const dupWall = await api<{ memoryWall: { id: string; title: string; access_mode: string } }>(
+      `/api/memory-walls/${wallId}/duplicate`,
+      {
+        method: 'POST',
+        token: tokenA,
+        body: { newTitle: 'Winter Portraits Wall (2027)' },
+      }
+    );
+    assert.equal(dupWall.status, 201);
+    assert.notEqual(dupWall.data.memoryWall.id, wallId);
+    assert.equal(dupWall.data.memoryWall.title, 'Winter Portraits Wall (2027)');
+    assert.equal(dupWall.data.memoryWall.access_mode, 'invite');
+
+    // Experience duplication + sealed capsule duplication block
+    const dupExp = await api<{
+      experience: { id: string; title: string; access_mode: string };
+      chapters: unknown[];
+    }>(`/api/experiences/${babyExpId}/duplicate`, {
+      method: 'POST',
+      token: tokenA,
+      body: { title: 'Aria Year One Backup' },
+    });
+    assert.equal(dupExp.status, 201);
+    assert.notEqual(dupExp.data.experience.id, babyExpId);
+    assert.equal(dupExp.data.experience.title, 'Aria Year One Backup');
+    assert.equal(dupExp.data.experience.access_mode, 'invite');
+    assert.equal(dupExp.data.chapters.length, 12);
+
+    const dupSealedCapsule = await api(`/api/experiences/${capsuleId}/duplicate`, {
+      method: 'POST',
+      token: tokenA,
+      body: { title: 'Bypass Sealed Capsule' },
+    });
+    assert.equal(dupSealedCapsule.status, 403);
+
+    // Reverse chapterOrder PDF export on Baby's First Year (with chapter measurements)
+    const babyPdfRes = await api('/api/exports/pdf', {
+      method: 'POST',
+      token: tokenA,
+      body: {
+        resourceType: 'experience',
+        resourceId: babyExpId,
+        coverTitle: 'Aria Growth Book',
+        chapterOrder: ['reverse'],
+        pageSize: 'a4',
+        orientation: 'portrait',
+        fontChoice: 'cormorant',
+      },
+    });
+    assert.equal(babyPdfRes.status, 200);
+    assert.equal(babyPdfRes.rawBuffer.subarray(0, 5).toString('ascii'), '%PDF-');
+
+    // AI smart_organize unconfigured graceful fallback
+    const aiOrganizeRes = await api<{ aiAvailable: boolean; suggestions: unknown[]; message?: string }>(
+      '/api/ai/assist',
+      {
+        method: 'POST',
+        token: tokenA,
+        body: {
+          task: 'smart_organize',
+          title: 'Aria First Year',
+          items: [{ id: '1', title: 'First Smile', description: 'Sweet morning smile', date: '2026-03-10' }],
+        },
+      }
+    );
+    assert.equal(aiOrganizeRes.status, 200);
+    assert.equal(aiOrganizeRes.data.aiAvailable, false);
+    assert.deepEqual(aiOrganizeRes.data.suggestions, []);
+    assert.ok(aiOrganizeRes.data.message);
+
     console.log('ALL PLATFORM 2.0 AUDIT ASSERTIONS PASSED.');
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));

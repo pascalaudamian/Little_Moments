@@ -44,7 +44,14 @@ import { generateAiMemoryAssist, isAiStudioConfigured } from './ai.ts';
 import { generateMemoryBookPdf, type PdfBookPageEntry } from './pdfExport.ts';
 import { platformStore } from './platformStore.ts';
 import {
+  generateStandardQrPng,
+  generateWeddingQrCardPdf,
+  generateWeddingQrCardPng,
+} from './weddingQrCards.ts';
+import { weddingGuestSharing } from './weddingGuestSharing.ts';
+import {
   checkRateLimit,
+  sha256Hex,
   signToken,
   verifyBackgroundMediaSignature,
   verifyMediaSignature,
@@ -101,6 +108,14 @@ const mediaUpload = multer({
   limits: {
     fileSize: MAX_VIDEO_BYTES, // 50 MB max
     files: 1,
+  },
+});
+
+const guestPhotoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 20 * 1024 * 1024, // 20 MB hard cap per photo
+    files: 12,
   },
 });
 
@@ -1701,6 +1716,27 @@ export async function createApiApp(): Promise<Express> {
       res.json({ memoryWall });
     } catch (err) {
       res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/memory-walls/:id/duplicate', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const wallId = req.params.id;
+      const perms = await repository.getMemoryWallPermissions(wallId, req.authUser!);
+      if (!perms.canEditContent) {
+        res.status(403).json({ error: 'Forbidden: you do not have permission to duplicate this Memory Wall.' });
+        return;
+      }
+      const body = (req.body || {}) as { newTitle?: string; title?: string };
+      const memoryWall = await repository.duplicateMemoryWall(
+        wallId,
+        body.newTitle ?? body.title ?? '',
+        req.authUser!
+      );
+      res.status(201).json({ memoryWall });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg === 'Memory Wall not found.' ? 404 : 400).json({ error: msg });
     }
   });
 
@@ -3489,6 +3525,30 @@ export async function createApiApp(): Promise<Express> {
     }
   });
 
+  app.post('/api/experiences/:id/duplicate', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const perms = await platformStore.getExperiencePermissions(req.params.id, req.authUser!);
+      if (!perms.canEditContent) {
+        res.status(403).json({ error: 'Forbidden: you do not have permission to duplicate this experience.' });
+        return;
+      }
+      const body = (req.body || {}) as { newTitle?: string; title?: string };
+      const duplicated = await platformStore.duplicateExperience(
+        req.params.id,
+        body.newTitle ?? body.title ?? '',
+        req.authUser!
+      );
+      res.status(201).json(duplicated);
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      if (msg.startsWith('FORBIDDEN:')) {
+        res.status(403).json({ error: msg.replace('FORBIDDEN:', '').trim() });
+        return;
+      }
+      res.status(msg === 'Experience not found.' ? 404 : 400).json({ error: msg });
+    }
+  });
+
   app.put('/api/experiences/:id/chapters/reorder', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const perms = await platformStore.getExperiencePermissions(req.params.id, req.authUser!);
@@ -3635,6 +3695,412 @@ export async function createApiApp(): Promise<Express> {
     } catch (err) {
       const msg = (err as Error).message || '';
       res.status(msg.includes('remains sealed') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Wedding QR Guest Photo Sharing, Print Card Designer & Guestbook Moderation
+  // ---------------------------------------------------------------------------
+  app.get('/api/experiences/:id/wedding-share', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const settings = await weddingGuestSharing.getShareSettings(req.params.id, req.authUser!);
+      res.json({ settings });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : msg === 'Experience not found.' ? 404 : 400).json({
+        error: msg.replace('FORBIDDEN:', '').trim(),
+      });
+    }
+  });
+
+  app.patch('/api/experiences/:id/wedding-share', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const settings = await weddingGuestSharing.updateShareSettings(
+        req.params.id,
+        req.body || {},
+        req.authUser!
+      );
+      res.json({ settings });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : msg === 'Experience not found.' ? 404 : 400).json({
+        error: msg.replace('FORBIDDEN:', '').trim(),
+      });
+    }
+  });
+
+  app.post('/api/experiences/:id/wedding-share/token', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const settings = await weddingGuestSharing.generateOrRotateShareToken(req.params.id, req.authUser!);
+      res.json({ settings, rawToken: settings.rawToken });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({
+        error: msg.replace('FORBIDDEN:', '').trim(),
+      });
+    }
+  });
+
+  app.delete('/api/experiences/:id/wedding-share/token', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const settings = await weddingGuestSharing.revokeShareToken(req.params.id, req.authUser!);
+      res.json({ settings });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({
+        error: msg.replace('FORBIDDEN:', '').trim(),
+      });
+    }
+  });
+
+  app.post('/api/experiences/:id/wedding-share/cover', requireAuthenticated, (req: AuthenticatedRequest, res) => {
+    upload.single('file')(req, res, async (uploadErr) => {
+      if (uploadErr) {
+        handleUploadError(uploadErr, res);
+        return;
+      }
+      if (!req.file?.buffer) {
+        res.status(400).json({ error: 'Please select a cover image file to upload.' });
+        return;
+      }
+      try {
+        const settings = await weddingGuestSharing.uploadShareCoverPhoto(
+          req.params.id,
+          req.file.buffer,
+          req.authUser!
+        );
+        res.json({ settings });
+      } catch (err) {
+        const msg = (err as Error).message || '';
+        res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({
+          error: msg.replace('FORBIDDEN:', '').trim(),
+        });
+      }
+    });
+  });
+
+  app.get('/api/experiences/:id/wedding-share/qr-card', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const ctx = await weddingGuestSharing.getActiveShareContextForQrCard(
+        req.params.id,
+        req.authUser!
+      );
+      const rawOrigin = typeof req.query.origin === 'string' ? req.query.origin.trim() : '';
+      let baseOrigin = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+      if (rawOrigin && (rawOrigin.startsWith('https://') || rawOrigin.startsWith('http://'))) {
+        try {
+          baseOrigin = new URL(rawOrigin).origin;
+        } catch {
+          // keep server-resolved origin
+        }
+      }
+      const shareUrl = `${baseOrigin}/wedding-share/${encodeURIComponent(ctx.rawToken)}`;
+      const template =
+        typeof req.query.template === 'string' &&
+        ['minimal-elegant', 'romantic', 'modern-celebration'].includes(req.query.template)
+          ? (req.query.template as 'minimal-elegant' | 'romantic' | 'modern-celebration')
+          : ctx.settings.qr_template;
+      const paperFormat =
+        req.query.format === 'table-card'
+          ? 'table-card'
+          : req.query.format === 'a4'
+          ? 'a4'
+          : ctx.settings.qr_paper_format;
+      const output = typeof req.query.output === 'string' ? req.query.output : 'card-png';
+
+      const safeSlug = (ctx.coupleNames || 'wedding')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'wedding';
+
+      if (output === 'qr-png') {
+        const buf = await generateStandardQrPng(shareUrl);
+        res.setHeader('Content-Type', 'image/png');
+        res.setHeader('Content-Disposition', `attachment; filename="${safeSlug}-qr-code.png"`);
+        res.send(buf);
+        return;
+      }
+      if (output === 'card-pdf') {
+        const pdfBuf = await generateWeddingQrCardPdf({
+          shareUrl,
+          template,
+          paperFormat,
+          coupleNames: ctx.coupleNames,
+          weddingDate: ctx.weddingDate,
+          welcomeMessage: ctx.welcomeMessage,
+        });
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${safeSlug}-qr-${paperFormat}.pdf"`);
+        res.send(pdfBuf);
+        return;
+      }
+      const pngBuf = await generateWeddingQrCardPng({
+        shareUrl,
+        template,
+        paperFormat,
+        coupleNames: ctx.coupleNames,
+        weddingDate: ctx.weddingDate,
+        welcomeMessage: ctx.welcomeMessage,
+      });
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Content-Disposition', `attachment; filename="${safeSlug}-qr-${paperFormat}.png"`);
+      res.send(pngBuf);
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({
+        error: msg.replace('FORBIDDEN:', '').trim(),
+      });
+    }
+  });
+
+  app.get('/api/experiences/:id/wedding-guest/contributions', async (req, res) => {
+    try {
+      const authUser = await resolveAuthenticatedUser(req);
+      let hasInviteSession = false;
+      if (authUser) {
+        hasInviteSession = await platformStore.hasActiveExperienceMemberAccess(req.params.id, authUser.id);
+      }
+      if (!hasInviteSession) {
+        const famCheck = await resolveValidFamilySession(req, res, req.params.id, 'experience');
+        hasInviteSession = famCheck.valid;
+      }
+      const status = typeof req.query.status === 'string'
+        ? (req.query.status as 'all' | 'approved' | 'pending' | 'rejected' | 'hidden' | 'featured')
+        : 'all';
+      const search = typeof req.query.search === 'string' ? req.query.search : '';
+      const sort = req.query.sort === 'oldest' ? 'oldest' : 'newest';
+      const data = await weddingGuestSharing.listContributions(req.params.id, authUser, {
+        hasInviteSession,
+        status,
+        search,
+        sort,
+      });
+      res.json(data);
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : msg === 'Experience not found.' ? 404 : 400).json({
+        error: msg.replace('FORBIDDEN:', '').trim(),
+      });
+    }
+  });
+
+  app.patch('/api/experiences/:id/wedding-guest/contributions/:contribId', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const contribution = await weddingGuestSharing.moderateContribution(
+        req.params.id,
+        req.params.contribId,
+        req.body || {},
+        req.authUser!
+      );
+      res.json({ contribution });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : msg.startsWith('NOT_FOUND:') ? 404 : 400).json({
+        error: msg.replace(/^(FORBIDDEN:|NOT_FOUND:)/, '').trim(),
+      });
+    }
+  });
+
+  app.post('/api/experiences/:id/wedding-guest/contributions/bulk-approve', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { contributionIds } = (req.body || {}) as { contributionIds?: string[] };
+      const result = await weddingGuestSharing.bulkApproveContributions(
+        req.params.id,
+        contributionIds,
+        req.authUser!
+      );
+      res.json(result);
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({
+        error: msg.replace('FORBIDDEN:', '').trim(),
+      });
+    }
+  });
+
+  app.delete('/api/experiences/:id/wedding-guest/contributions/:contribId', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      await weddingGuestSharing.deleteContribution(
+        req.params.id,
+        req.params.contribId,
+        req.authUser!
+      );
+      res.json({ ok: true });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : msg.startsWith('NOT_FOUND:') ? 404 : 400).json({
+        error: msg.replace(/^(FORBIDDEN:|NOT_FOUND:)/, '').trim(),
+      });
+    }
+  });
+
+  app.get('/api/public/wedding-share/:token', async (req, res) => {
+    const limit = checkRateLimit(`wedding-share-info:${getClientIp(req)}`, 90, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many requests. Please wait a moment.' });
+      return;
+    }
+    try {
+      const info = await weddingGuestSharing.getPublicShareInfo(req.params.token || '');
+      res.setHeader('Cache-Control', 'no-store');
+      if (info.status === 'not_found') {
+        res.status(404).json({ info });
+        return;
+      }
+      if (info.status === 'revoked' || info.status === 'disabled' || info.status === 'expired') {
+        res.status(403).json({ info });
+        return;
+      }
+      res.json({ info });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/public/wedding-share/:token/contributions', (req, res) => {
+    const ip = getClientIp(req);
+    const ipLimit = checkRateLimit(`wedding-share-upload-ip:${ip}`, 18, 15 * 60 * 1000);
+    if (!ipLimit.allowed) {
+      res.setHeader('Retry-After', String(ipLimit.retryAfterSeconds));
+      res.status(429).json({ error: 'Upload rate limit reached. Please wait a few minutes and try again.' });
+      return;
+    }
+    const tokenKey = sha256Hex(req.params.token || '').slice(0, 16);
+    const tokenLimit = checkRateLimit(`wedding-share-upload-tok:${tokenKey}:${ip}`, 15, 15 * 60 * 1000);
+    if (!tokenLimit.allowed) {
+      res.setHeader('Retry-After', String(tokenLimit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many submissions in a short time. Please wait a moment.' });
+      return;
+    }
+
+    guestPhotoUpload.array('photos', 12)(req, res, async (uploadErr) => {
+      if (uploadErr) {
+        if (uploadErr instanceof multer.MulterError && uploadErr.code === 'LIMIT_UNEXPECTED_FILE') {
+          res.status(400).json({ error: 'You can upload up to 12 photographs per submission.' });
+          return;
+        }
+        handleUploadError(uploadErr, res);
+        return;
+      }
+      try {
+        const body = (req.body || {}) as {
+          guestName?: string;
+          isAnonymous?: string | boolean;
+          message?: string;
+          captions?: string | string[];
+          consentAccepted?: string | boolean;
+        };
+        let parsedCaptions: string[] = [];
+        if (Array.isArray(body.captions)) {
+          parsedCaptions = body.captions.map((c) => String(c || ''));
+        } else if (typeof body.captions === 'string' && body.captions.trim()) {
+          try {
+            const j = JSON.parse(body.captions);
+            parsedCaptions = Array.isArray(j) ? j.map((x) => String(x || '')) : [body.captions];
+          } catch {
+            parsedCaptions = [body.captions];
+          }
+        }
+        const files = Array.isArray(req.files)
+          ? (req.files as Express.Multer.File[]).map((f) => ({
+              buffer: f.buffer,
+              originalname: f.originalname || 'guest-photo.jpg',
+              mimetype: f.mimetype || 'application/octet-stream',
+              size: f.size,
+            }))
+          : [];
+        const result = await weddingGuestSharing.submitPublicGuestContribution(
+          req.params.token || '',
+          ip,
+          {
+            guestName: typeof body.guestName === 'string' ? body.guestName : '',
+            isAnonymous: body.isAnonymous === true || body.isAnonymous === 'true',
+            message: typeof body.message === 'string' ? body.message : '',
+            captions: parsedCaptions,
+            consentAccepted:
+              body.consentAccepted === true ||
+              body.consentAccepted === 'true' ||
+              body.consentAccepted === '1',
+          },
+          files
+        );
+        res.status(201).json(result);
+      } catch (err) {
+        const msg = (err as Error).message || '';
+        const status = msg.startsWith('FORBIDDEN:')
+          ? 403
+          : msg.startsWith('NOT_FOUND:')
+          ? 404
+          : 400;
+        res.status(status).json({ error: msg.replace(/^(FORBIDDEN:|NOT_FOUND:)/, '').trim() });
+      }
+    });
+  });
+
+  app.get('/api/media/wedding-guest/:photoId', async (req, res) => {
+    try {
+      const scope = typeof req.query.scope === 'string' ? req.query.scope : 'public';
+      const tier = typeof req.query.tier === 'string' ? req.query.tier : 'original';
+      const format = typeof req.query.format === 'string' ? req.query.format : 'original';
+      const exp = typeof req.query.exp === 'string' ? req.query.exp : '';
+      const sig = typeof req.query.sig === 'string' ? req.query.sig : '';
+
+      const resolved = await weddingGuestSharing.resolveGuestPhotoFile(
+        req.params.photoId,
+        scope,
+        tier,
+        format,
+        exp,
+        sig
+      );
+      if (resolved.signedRedirectUrl) {
+        res.redirect(302, resolved.signedRedirectUrl);
+        return;
+      }
+      if (!resolved.absPath || !fs.existsSync(resolved.absPath)) {
+        res.status(404).json({ error: 'Photograph not found.' });
+        return;
+      }
+      res.setHeader('Content-Type', resolved.mimeType);
+      res.setHeader('Cache-Control', 'private, max-age=300');
+      res.sendFile(resolved.absPath);
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 404).json({
+        error: msg.replace(/^(FORBIDDEN:|NOT_FOUND:)/, '').trim(),
+      });
+    }
+  });
+
+  app.get('/api/media/wedding-cover/:experienceId', async (req, res) => {
+    try {
+      const scope = typeof req.query.scope === 'string' ? req.query.scope : 'public';
+      const exp = typeof req.query.exp === 'string' ? req.query.exp : '';
+      const sig = typeof req.query.sig === 'string' ? req.query.sig : '';
+
+      const resolved = await weddingGuestSharing.resolveCoverPhotoFile(
+        req.params.experienceId,
+        scope,
+        exp,
+        sig
+      );
+      if (resolved.signedRedirectUrl) {
+        res.redirect(302, resolved.signedRedirectUrl);
+        return;
+      }
+      if (!resolved.absPath || !fs.existsSync(resolved.absPath)) {
+        res.status(404).json({ error: 'Cover photograph not found.' });
+        return;
+      }
+      res.setHeader('Content-Type', resolved.mimeType);
+      res.setHeader('Cache-Control', 'private, max-age=300');
+      res.sendFile(resolved.absPath);
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 404).json({
+        error: msg.replace(/^(FORBIDDEN:|NOT_FOUND:)/, '').trim(),
+      });
     }
   });
 
@@ -3881,6 +4347,55 @@ export async function createApiApp(): Promise<Express> {
     } catch (err) {
       const msg = (err as Error).message || '';
       res.status(msg.startsWith('NOT_FOUND:') ? 404 : 403).send(msg.startsWith('NOT_FOUND:') ? 'Media not found' : 'Forbidden');
+    }
+  });
+
+  app.get('/api/media/assets', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const resourceType = String(req.query.resourceType || '') as ResourceType;
+      const resourceId = String(req.query.resourceId || '');
+      if (!['calendar', 'memory_wall', 'experience'].includes(resourceType) || !resourceId) {
+        res.status(400).json({ error: 'resourceType and resourceId are required.' });
+        return;
+      }
+      const assets = await platformStore.listResourceMediaAssets(resourceType, resourceId, req.authUser!);
+      res.json({ assets });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({ error: msg.replace('FORBIDDEN:', '').trim() });
+    }
+  });
+
+  app.patch('/api/media/asset/:assetId', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as { title?: string; description?: string };
+      const asset = await platformStore.updateMediaAssetMetadata(
+        req.params.assetId,
+        { title: body.title, description: body.description },
+        req.authUser!
+      );
+      res.json({ asset });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      if (msg.startsWith('NOT_FOUND:')) {
+        res.status(404).json({ error: msg.replace('NOT_FOUND:', '').trim() });
+        return;
+      }
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({ error: msg.replace('FORBIDDEN:', '').trim() });
+    }
+  });
+
+  app.delete('/api/media/asset/:assetId', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      await platformStore.deleteMediaAsset(req.params.assetId, req.authUser!);
+      res.json({ ok: true });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      if (msg.startsWith('NOT_FOUND:')) {
+        res.status(404).json({ error: msg.replace('NOT_FOUND:', '').trim() });
+        return;
+      }
+      res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({ error: msg.replace('FORBIDDEN:', '').trim() });
     }
   });
 
@@ -4289,13 +4804,16 @@ export async function createApiApp(): Promise<Express> {
       let defaultTitle = '24 Little Moments Keepsake Book';
       let defaultSubtitle = '';
       const includeDates = body.includeDates !== false;
+      const chapterOrder = Array.isArray(body.chapterOrder) ? body.chapterOrder : [];
+      const reverseOrder = chapterOrder[0] === 'reverse';
 
       if (body.resourceType === 'calendar') {
         const settings = await repository.getCalendarSettings(body.resourceId);
         defaultTitle = settings.calendar_title;
         defaultSubtitle = settings.hero_subtitle || '';
         const days = await repository.getAdminDays(settings.id);
-        for (const d of days) {
+        const orderedDays = reverseOrder ? [...days].reverse() : days;
+        for (const d of orderedDays) {
           const isUnlocked =
             access.canEditContent ||
             (isDateUnlocked(d.scheduled_date, settings.timezone) &&
@@ -4315,8 +4833,17 @@ export async function createApiApp(): Promise<Express> {
         const detail = await repository.getMemoryWallDetail(body.resourceId, req.authUser!, false);
         defaultTitle = detail.wall.title;
         defaultSubtitle = detail.wall.description;
-        for (const e of detail.entries) {
-          const imgBuf = await platformStore.loadStorageBuffer(e.storage_path);
+        const orderedWallEntries = reverseOrder
+          ? [...detail.entries].sort((a, b) => (b.entry_date || b.created_at).localeCompare(a.entry_date || a.created_at))
+          : [...detail.entries].sort((a, b) => (a.entry_date || a.created_at).localeCompare(b.entry_date || b.created_at));
+        for (const e of orderedWallEntries) {
+          let imgBuf = await platformStore.loadStorageBuffer(e.storage_path);
+          if (!imgBuf && Array.isArray(e.media_items)) {
+            const firstImg = e.media_items.find((m) => m.media_kind === 'image' && m.storage_path);
+            if (firstImg?.storage_path) {
+              imgBuf = await platformStore.loadStorageBuffer(firstImg.storage_path);
+            }
+          }
           entries.push({
             title: e.title || 'Memory',
             dateLabel: includeDates ? e.entry_date : undefined,
@@ -4340,17 +4867,89 @@ export async function createApiApp(): Promise<Express> {
         defaultTitle = detail.experience.title;
         defaultSubtitle = detail.experience.subtitle || detail.experience.description;
         const chapterMap = new Map(detail.chapters.map((c) => [c.id, c]));
-        for (const e of detail.entries) {
-          const imgBuf = await platformStore.loadMediaAssetImageBuffer(e.media_asset_id);
+        const explicitChapterOrder =
+          chapterOrder.length > 0 && chapterOrder[0] !== 'chronological' && chapterOrder[0] !== 'reverse'
+            ? new Map(chapterOrder.map((cid, idx) => [cid, idx]))
+            : null;
+        const orderedExpEntries = [...detail.entries].sort((a, b) => {
+          if (explicitChapterOrder) {
+            const idxA = a.chapter_id ? (explicitChapterOrder.get(a.chapter_id) ?? 999) : 999;
+            const idxB = b.chapter_id ? (explicitChapterOrder.get(b.chapter_id) ?? 999) : 999;
+            if (idxA !== idxB) return idxA - idxB;
+          }
+          const cmp = (a.entry_date || a.created_at).localeCompare(b.entry_date || b.created_at);
+          return reverseOrder ? -cmp : cmp;
+        });
+        for (const e of orderedExpEntries) {
+          let imgBuf = await platformStore.loadMediaAssetImageBuffer(e.media_asset_id);
+          if (!imgBuf && Array.isArray(e.media_items)) {
+            const firstImg = e.media_items.find((m) => m.media_kind === 'image' && m.storage_path);
+            if (firstImg?.storage_path) {
+              imgBuf = await platformStore.loadStorageBuffer(firstImg.storage_path);
+            }
+          }
           const chapter = e.chapter_id ? chapterMap.get(e.chapter_id) : undefined;
+          const m = chapter?.measurements;
+          const measureParts = [
+            m?.weight ? `Weight: ${m.weight}` : '',
+            m?.height ? `Height: ${m.height}` : '',
+            m?.firsts ? `Firsts: ${m.firsts}` : '',
+          ].filter(Boolean);
+          const chapterSubtitle = [chapter?.title || '', measureParts.join(' · ')].filter(Boolean).join(' — ');
           entries.push({
             title: e.title || chapter?.title || 'Keepsake Chapter',
-            subtitle: chapter?.title,
+            subtitle: chapterSubtitle || undefined,
             dateLabel: includeDates ? e.entry_date : undefined,
             caption: e.caption,
             body: e.body,
             imageBuffer: imgBuf,
           });
+        }
+
+        // Approved Wedding QR Guest Contributions & Guestbook Wishes
+        const bodyWithGuest = body as {
+          includeGuestContributions?: boolean;
+          selectedGuestContributionIds?: string[];
+        };
+        if (
+          detail.experience.experience_type === 'wedding' &&
+          bodyWithGuest.includeGuestContributions !== false
+        ) {
+          const guestItems = await weddingGuestSharing.getApprovedContributionsWithBuffersForPdf(
+            body.resourceId,
+            bodyWithGuest.selectedGuestContributionIds
+          );
+          for (const g of guestItems) {
+            const guestLabel = g.contribution.guest_name || 'Wedding Guest';
+            const dateStr = includeDates ? g.contribution.created_at.slice(0, 10) : undefined;
+            if (g.photos.length === 0) {
+              if (g.contribution.message) {
+                entries.push({
+                  title: `Guestbook Wish · ${guestLabel}`,
+                  subtitle: 'Family Wishes & Guestbook · QR Guest Upload',
+                  dateLabel: dateStr,
+                  caption: undefined,
+                  body: g.contribution.message,
+                  imageBuffer: null,
+                });
+              }
+            } else {
+              for (let idx = 0; idx < g.photos.length; idx++) {
+                const p = g.photos[idx];
+                entries.push({
+                  title:
+                    g.photos.length > 1
+                      ? `Shared by ${guestLabel} (${idx + 1}/${g.photos.length})`
+                      : `Shared by ${guestLabel}`,
+                  subtitle: 'Family Wishes & Guestbook · QR Guest Upload',
+                  dateLabel: dateStr,
+                  caption: p.photo.caption || undefined,
+                  body: idx === 0 ? g.contribution.message || undefined : undefined,
+                  imageBuffer: p.buffer,
+                });
+              }
+            }
+          }
         }
       }
 

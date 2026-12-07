@@ -67,6 +67,9 @@ const ALLOWED_TABLES = new Set([
   'print_orders',
   'print_order_events',
   'growth_telemetry_events',
+  'wedding_guest_share_settings',
+  'wedding_guest_contributions',
+  'wedding_guest_photos',
 ]);
 
 const IDENTIFIER_RE = /^[a-z_][a-z0-9_]*$/i;

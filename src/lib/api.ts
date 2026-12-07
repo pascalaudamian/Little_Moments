@@ -49,6 +49,13 @@ import type {
   TemplateCategory,
   ThemeId,
   UserProfile,
+  WeddingAllowedImageFormat,
+  WeddingGuestContributionRecord,
+  WeddingGuestModerationStats,
+  WeddingGuestSharePublicInfo,
+  WeddingGuestShareSettings,
+  WeddingQrPaperFormat,
+  WeddingShareTemplateId,
   WorkspaceOverviewResponse,
 } from '../types/calendar';
 
@@ -304,6 +311,16 @@ export function transferMemoryWallOwnership(
   return apiFetch(`/api/memory-walls/${encodeURIComponent(wallId)}/transfer-ownership`, {
     method: 'POST',
     body: JSON.stringify({ targetIdentifier }),
+  });
+}
+
+export function duplicateMemoryWall(
+  wallId: string,
+  newTitle?: string
+): Promise<{ memoryWall: MemoryWallRecord }> {
+  return apiFetch(`/api/memory-walls/${encodeURIComponent(wallId)}/duplicate`, {
+    method: 'POST',
+    body: JSON.stringify({ title: newTitle }),
   });
 }
 
@@ -1178,6 +1195,16 @@ export function deleteExperience(id: string): Promise<{ ok: boolean }> {
   });
 }
 
+export function duplicateExperience(
+  id: string,
+  newTitle?: string
+): Promise<ExperienceDetailResponse> {
+  return apiFetch(`/api/experiences/${encodeURIComponent(id)}/duplicate`, {
+    method: 'POST',
+    body: JSON.stringify({ title: newTitle }),
+  });
+}
+
 export function reorderExperienceChapters(
   id: string,
   chapterIds: string[]
@@ -1461,6 +1488,30 @@ export async function uploadMediaAsset(
   });
 }
 
+export function fetchResourceMediaAssets(
+  resourceType: ResourceType,
+  resourceId: string
+): Promise<{ assets: MediaAssetRecord[] }> {
+  const qs = new URLSearchParams({ resourceType, resourceId });
+  return apiFetch(`/api/media/assets?${qs.toString()}`);
+}
+
+export function updateMediaAsset(
+  assetId: string,
+  payload: { title?: string; description?: string }
+): Promise<{ asset: MediaAssetRecord }> {
+  return apiFetch(`/api/media/asset/${encodeURIComponent(assetId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteMediaAsset(assetId: string): Promise<{ ok: boolean }> {
+  return apiFetch(`/api/media/asset/${encodeURIComponent(assetId)}`, {
+    method: 'DELETE',
+  });
+}
+
 // -----------------------------------------------------------------------------
 // Templates, Favorites, Permission-Gated Search & Recently Opened
 // -----------------------------------------------------------------------------
@@ -1740,5 +1791,244 @@ export function claimReferralCode(code: string): Promise<{ ok: boolean }> {
     body: JSON.stringify({ code }),
   });
 }
+
+// -----------------------------------------------------------------------------
+// Wedding QR Photo Sharing, Print Card Designer & Guestbook Moderation
+// -----------------------------------------------------------------------------
+export function fetchWeddingShareSettings(
+  experienceId: string
+): Promise<{ settings: WeddingGuestShareSettings }> {
+  return apiFetch(`/api/experiences/${encodeURIComponent(experienceId)}/wedding-share`);
+}
+
+export function updateWeddingShareSettings(
+  experienceId: string,
+  payload: Partial<{
+    enabled: boolean;
+    closes_at: string | null;
+    max_file_size_mb: number;
+    allowed_formats: WeddingAllowedImageFormat[];
+    allow_messages: boolean;
+    allow_anonymous: boolean;
+    require_approval: boolean;
+    show_couple_names: boolean;
+    show_wedding_date: boolean;
+    show_cover_photo: boolean;
+    couple_names_display: string;
+    welcome_message: string;
+    qr_template: WeddingShareTemplateId;
+    qr_paper_format: WeddingQrPaperFormat;
+    remove_cover_photo: boolean;
+  }>
+): Promise<{ settings: WeddingGuestShareSettings }> {
+  return apiFetch(`/api/experiences/${encodeURIComponent(experienceId)}/wedding-share`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function generateWeddingShareToken(
+  experienceId: string
+): Promise<{ settings: WeddingGuestShareSettings; rawToken: string }> {
+  return apiFetch(`/api/experiences/${encodeURIComponent(experienceId)}/wedding-share/token`, {
+    method: 'POST',
+  });
+}
+
+export function revokeWeddingShareToken(
+  experienceId: string
+): Promise<{ settings: WeddingGuestShareSettings }> {
+  return apiFetch(`/api/experiences/${encodeURIComponent(experienceId)}/wedding-share/token`, {
+    method: 'DELETE',
+  });
+}
+
+export async function uploadWeddingShareCover(
+  experienceId: string,
+  file: File
+): Promise<{ settings: WeddingGuestShareSettings }> {
+  const formData = new FormData();
+  formData.append('file', file, file.name || 'wedding-cover.jpg');
+  const headers = new Headers({
+    'X-Requested-With': 'XMLHttpRequest',
+  });
+  if (adminTokenInMemory) {
+    headers.set('Authorization', `Bearer ${adminTokenInMemory}`);
+  }
+  const res = await fetch(
+    `/api/experiences/${encodeURIComponent(experienceId)}/wedding-share/cover`,
+    {
+      method: 'POST',
+      headers,
+      credentials: 'include',
+      body: formData,
+    }
+  );
+  const data = (await res.json().catch(() => ({}))) as {
+    settings?: WeddingGuestShareSettings;
+    error?: string;
+  };
+  if (!res.ok || !data.settings) {
+    throw new Error(data.error || 'Failed to upload cover photograph.');
+  }
+  return { settings: data.settings };
+}
+
+export async function downloadWeddingQrCard(
+  experienceId: string,
+  params: {
+    template: WeddingShareTemplateId;
+    format: WeddingQrPaperFormat;
+    output: 'qr-png' | 'card-png' | 'card-pdf';
+  }
+): Promise<Blob> {
+  const qs = new URLSearchParams({
+    template: params.template,
+    format: params.format,
+    output: params.output,
+    origin: window.location.origin,
+  });
+  const headers = new Headers({
+    'X-Requested-With': 'XMLHttpRequest',
+  });
+  if (adminTokenInMemory) {
+    headers.set('Authorization', `Bearer ${adminTokenInMemory}`);
+  }
+  const res = await fetch(
+    `/api/experiences/${encodeURIComponent(experienceId)}/wedding-share/qr-card?${qs.toString()}`,
+    {
+      method: 'GET',
+      headers,
+      credentials: 'include',
+    }
+  );
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to generate QR download.');
+  }
+  return res.blob();
+}
+
+export function fetchWeddingGuestContributions(
+  experienceId: string,
+  params: {
+    status?: 'all' | 'approved' | 'pending' | 'rejected' | 'hidden' | 'featured';
+    search?: string;
+    sort?: 'newest' | 'oldest';
+  } = {}
+): Promise<{
+  contributions: WeddingGuestContributionRecord[];
+  stats: WeddingGuestModerationStats;
+  canModerate: boolean;
+}> {
+  const qs = new URLSearchParams();
+  if (params.status) qs.set('status', params.status);
+  if (params.search) qs.set('search', params.search);
+  if (params.sort) qs.set('sort', params.sort);
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return apiFetch(
+    `/api/experiences/${encodeURIComponent(experienceId)}/wedding-guest/contributions${suffix}`
+  );
+}
+
+export function moderateWeddingGuestContribution(
+  experienceId: string,
+  contribId: string,
+  payload: {
+    action?: 'approve' | 'reject' | 'hide' | 'unhide' | 'feature' | 'unfeature' | 'edit';
+    guest_name?: string;
+    message?: string;
+    moderation_note?: string;
+  }
+): Promise<{ contribution: WeddingGuestContributionRecord }> {
+  return apiFetch(
+    `/api/experiences/${encodeURIComponent(experienceId)}/wedding-guest/contributions/${encodeURIComponent(contribId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function bulkApproveWeddingGuestContributions(
+  experienceId: string,
+  contributionIds?: string[]
+): Promise<{ approvedCount: number }> {
+  return apiFetch(
+    `/api/experiences/${encodeURIComponent(experienceId)}/wedding-guest/contributions/bulk-approve`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ contributionIds }),
+    }
+  );
+}
+
+export function deleteWeddingGuestContribution(
+  experienceId: string,
+  contribId: string
+): Promise<{ ok: boolean }> {
+  return apiFetch(
+    `/api/experiences/${encodeURIComponent(experienceId)}/wedding-guest/contributions/${encodeURIComponent(contribId)}`,
+    {
+      method: 'DELETE',
+    }
+  );
+}
+
+export async function fetchPublicWeddingShare(
+  token: string
+): Promise<{ info: WeddingGuestSharePublicInfo }> {
+  const res = await fetch(`/api/public/wedding-share/${encodeURIComponent(token)}`, {
+    method: 'GET',
+    cache: 'no-store',
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    info?: WeddingGuestSharePublicInfo;
+    error?: string;
+  };
+  if (data.info) {
+    return { info: data.info };
+  }
+  throw new Error(data.error || 'Unable to load wedding sharing page.');
+}
+
+export function submitPublicWeddingGuestContribution(
+  token: string,
+  formData: FormData,
+  onProgress?: (percent: number) => void
+): Promise<{
+  ok: boolean;
+  contributionId: string;
+  approvalStatus: 'pending' | 'approved' | 'rejected';
+  uploadedPhotoCount: number;
+  message: string;
+}> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `/api/public/wedding-share/${encodeURIComponent(token)}/contributions`);
+    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable && onProgress) {
+        onProgress(Math.min(98, Math.round((evt.loaded / evt.total) * 100)));
+      }
+    };
+    xhr.onload = () => {
+      try {
+        const parsed = JSON.parse(xhr.responseText || '{}');
+        if (xhr.status >= 200 && xhr.status < 300) {
+          onProgress?.(100);
+          resolve(parsed);
+        } else {
+          reject(new Error(parsed.error || 'Upload failed. Please check your photos and try again.'));
+        }
+      } catch {
+        reject(new Error('Unexpected server response during upload.'));
+      }
+    };
+    xhr.onerror = () => reject(new Error('Network connection error during upload.'));
+    xhr.send(formData);
+  });
+}
+
 
 

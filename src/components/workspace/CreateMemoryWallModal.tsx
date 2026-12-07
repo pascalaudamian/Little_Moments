@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Images, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ImagePlus, Images, Trash2, Upload, X } from 'lucide-react';
 import type {
   AccessMode,
   MemoryWallLayout,
@@ -7,7 +7,7 @@ import type {
   PlatformTemplate,
   ThemeId,
 } from '../../types/calendar';
-import { createMemoryWall } from '../../lib/api';
+import { createMemoryWall, uploadMemoryWallEntry } from '../../lib/api';
 import { useToast } from '../ToastContext';
 import { ThemeGalleryGrid } from '../admin/ThemeGalleryGrid';
 import { useOverlayBack } from '../../lib/overlayHistory';
@@ -17,6 +17,15 @@ interface CreateMemoryWallModalProps {
   initialTemplate?: PlatformTemplate | null;
   onClose: () => void;
   onCreated: (wall: MemoryWallRecord) => void;
+}
+
+const IMAGE_ACCEPT =
+  'image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/gif,image/bmp,image/tiff,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.gif,.bmp,.tif,.tiff';
+const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export function CreateMemoryWallModal({
@@ -31,7 +40,14 @@ export function CreateMemoryWallModal({
   const [layoutStyle, setLayoutStyle] = useState<MemoryWallLayout>('masonry');
   const [accessMode, setAccessMode] = useState<AccessMode>('invite');
   const [selectedThemeId, setSelectedThemeId] = useState<ThemeId>('elegant-christmas');
+  const [initialPhotoFile, setInitialPhotoFile] = useState<File | null>(null);
+  const [initialPhotoPreview, setInitialPhotoPreview] = useState<string | null>(null);
+  const [initialPhotoTitle, setInitialPhotoTitle] = useState('');
+  const [initialPhotoCaption, setInitialPhotoCaption] = useState('');
+  const [dragActive, setDragActive] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [uploadPercent, setUploadPercent] = useState<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useOverlayBack('create-memory-wall-modal', open, onClose);
 
@@ -45,6 +61,34 @@ export function CreateMemoryWallModal({
     }
   }, [open, initialTemplate]);
 
+  useEffect(() => {
+    if (!initialPhotoFile) {
+      setInitialPhotoPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(initialPhotoFile);
+    setInitialPhotoPreview(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [initialPhotoFile]);
+
+  const handleSelectPhoto = (file: File | null) => {
+    if (!file) return;
+    if (file.size > MAX_IMAGE_BYTES) {
+      notify('Please choose an image up to 20 MB.', 'error');
+      return;
+    }
+    setInitialPhotoFile(file);
+  };
+
+  const clearSelectedPhoto = () => {
+    setInitialPhotoFile(null);
+    setInitialPhotoTitle('');
+    setInitialPhotoCaption('');
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
   if (!open) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -55,6 +99,7 @@ export function CreateMemoryWallModal({
     }
 
     setCreating(true);
+    setUploadPercent(null);
     try {
       const res = await createMemoryWall({
         title: title.trim(),
@@ -63,17 +108,51 @@ export function CreateMemoryWallModal({
         access_mode: accessMode,
         theme_id: selectedThemeId,
       });
-      notify(`Created "${res.memoryWall.title}".`, 'success');
+
+      let photoUploaded = false;
+      if (initialPhotoFile) {
+        try {
+          setUploadPercent(0);
+          await uploadMemoryWallEntry(
+            res.memoryWall.id,
+            initialPhotoFile,
+            {
+              title: initialPhotoTitle.trim() || res.memoryWall.title,
+              caption: initialPhotoCaption.trim(),
+              entry_date: new Date().toISOString().slice(0, 10),
+            },
+            (pct) => setUploadPercent(pct)
+          );
+          photoUploaded = true;
+        } catch (uploadErr) {
+          notify(
+            `Created "${res.memoryWall.title}", but the picture upload failed: ${(uploadErr as Error).message}`,
+            'error'
+          );
+        }
+      }
+
+      if (!initialPhotoFile || photoUploaded) {
+        notify(
+          photoUploaded
+            ? `Created "${res.memoryWall.title}" with your first picture.`
+            : `Created "${res.memoryWall.title}".`,
+          'success'
+        );
+      }
+
       setTitle('');
       setDescription('');
       setLayoutStyle('masonry');
       setAccessMode('invite');
+      clearSelectedPhoto();
       onCreated(res.memoryWall);
       onClose();
     } catch (err) {
       notify((err as Error).message, 'error');
     } finally {
       setCreating(false);
+      setUploadPercent(null);
     }
   };
 
@@ -150,6 +229,166 @@ export function CreateMemoryWallModal({
               />
             </div>
 
+            <div className="sm:col-span-2 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="mw-initial-photo"
+                  className="block text-xs font-medium"
+                  style={{ color: 'var(--app-text)' }}
+                >
+                  Add First Picture (Optional)
+                </label>
+                <span className="text-xs" style={{ color: 'var(--app-muted)' }}>
+                  Up to 20 MB · JPEG, PNG, WEBP, HEIC, GIF
+                </span>
+              </div>
+
+              <input
+                id="mw-initial-photo"
+                name="photo"
+                ref={fileInputRef}
+                type="file"
+                accept={IMAGE_ACCEPT}
+                onChange={(e) => handleSelectPhoto(e.target.files?.[0] || null)}
+                className="sr-only"
+              />
+
+              {!initialPhotoFile ? (
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragActive(true);
+                  }}
+                  onDragLeave={() => setDragActive(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragActive(false);
+                    handleSelectPhoto(e.dataTransfer.files?.[0] || null);
+                  }}
+                  className="rounded-2xl border border-dashed p-5 flex flex-col sm:flex-row items-center justify-between gap-4 transition-colors"
+                  style={{
+                    borderColor: dragActive ? 'var(--app-primary)' : 'var(--app-border)',
+                    backgroundColor: dragActive ? 'var(--app-surface)' : 'var(--app-background)',
+                  }}
+                >
+                  <div className="flex items-center gap-3.5 text-center sm:text-left">
+                    <div
+                      className="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0"
+                      style={{
+                        borderColor: 'var(--app-border)',
+                        backgroundColor: 'var(--app-surface)',
+                        color: 'var(--app-primary)',
+                      }}
+                    >
+                      <ImagePlus className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium" style={{ color: 'var(--app-text)' }}>
+                        Start your Memory Wall with a favorite photograph
+                      </p>
+                      <p className="text-xs mt-0.5" style={{ color: 'var(--app-muted)' }}>
+                        Sets the first keepsake entry and cover preview on your workspace card.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+                  >
+                    <Upload className="w-4 h-4" />
+                    <span>Upload Picture</span>
+                  </button>
+                </div>
+              ) : (
+                <div
+                  className="rounded-2xl border p-4 space-y-3"
+                  style={{
+                    borderColor: 'var(--app-border)',
+                    backgroundColor: 'var(--app-background)',
+                  }}
+                >
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                    {initialPhotoPreview && (
+                      <img
+                        src={initialPhotoPreview}
+                        alt={initialPhotoFile.name}
+                        className="w-24 h-24 rounded-xl object-cover border shrink-0"
+                        style={{ borderColor: 'var(--app-border)' }}
+                      />
+                    )}
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <p className="text-sm font-medium truncate" style={{ color: 'var(--app-text)' }}>
+                        {initialPhotoFile.name}
+                      </p>
+                      <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
+                        {formatBytes(initialPhotoFile.size)} · Ready to upload with your Memory Wall
+                      </p>
+                      <div className="pt-1 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="app-btn-secondary min-h-[36px] px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>Change Picture</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={clearSelectedPhoto}
+                          className="min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                          style={{
+                            borderColor: 'var(--app-border)',
+                            color: 'var(--app-muted)',
+                          }}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Remove</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <label
+                        htmlFor="mw-photo-title"
+                        className="block text-xs font-medium mb-1"
+                        style={{ color: 'var(--app-text)' }}
+                      >
+                        Picture Title (Optional)
+                      </label>
+                      <input
+                        id="mw-photo-title"
+                        type="text"
+                        value={initialPhotoTitle}
+                        onChange={(e) => setInitialPhotoTitle(e.target.value)}
+                        placeholder={title.trim() || 'e.g. First Family Portrait'}
+                        className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="mw-photo-caption"
+                        className="block text-xs font-medium mb-1"
+                        style={{ color: 'var(--app-text)' }}
+                      >
+                        Picture Caption (Optional)
+                      </label>
+                      <input
+                        id="mw-photo-caption"
+                        type="text"
+                        value={initialPhotoCaption}
+                        onChange={(e) => setInitialPhotoCaption(e.target.value)}
+                        placeholder="Short note for this picture"
+                        className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <div>
               <label
                 htmlFor="mw-layout"
@@ -167,6 +406,7 @@ export function CreateMemoryWallModal({
                 <option value="masonry">Masonry Collage</option>
                 <option value="grid">Balanced Photo Grid</option>
                 <option value="timeline">Chronological Timeline</option>
+                <option value="scrapbook">Scrapbook Collage</option>
               </select>
             </div>
 
@@ -220,10 +460,16 @@ export function CreateMemoryWallModal({
             <button
               type="submit"
               disabled={creating}
-              className="app-btn-primary min-h-[44px] px-6 py-2.5 text-sm font-medium flex items-center gap-2 disabled:opacity-60"
+              className="app-btn-primary min-h-[44px] px-6 py-2.5 text-sm font-medium flex items-center gap-2 disabled:opacity-60 whitespace-nowrap shrink-0"
             >
               <Images className="w-4 h-4" />
-              <span>{creating ? 'Creating Memory Wall...' : 'Create Memory Wall'}</span>
+              <span>
+                {creating
+                  ? uploadPercent !== null
+                    ? `Uploading picture (${uploadPercent}%)...`
+                    : 'Creating Memory Wall...'
+                  : 'Create Memory Wall'}
+              </span>
             </button>
           </div>
         </form>
@@ -231,3 +477,4 @@ export function CreateMemoryWallModal({
     </div>
   );
 }
+
