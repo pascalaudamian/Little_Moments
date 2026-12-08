@@ -1,6 +1,10 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import { Pool } from 'pg';
+import { Pool, types as pgTypes } from 'pg';
+
+// Return DATE columns (OID 1082) as plain 'yyyy-MM-dd' strings instead of JS Date
+// objects, which serialize to ISO timestamps that <input type="date"> rejects.
+pgTypes.setTypeParser(1082, (value: string) => value);
 import {
   resolveJwtSecret,
   resolvePostgresConnectionString,
