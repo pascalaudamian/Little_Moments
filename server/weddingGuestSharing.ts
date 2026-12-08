@@ -5,6 +5,7 @@ import type {
   ExperienceRecord,
   ImageVariantTier,
   SignedImageVariantsMap,
+  StoredImageVariantMetadata,
   StoredImageVariantsMap,
   UserProfile,
   WeddingAllowedImageFormat,
@@ -217,9 +218,9 @@ function collectPhotoStoragePaths(photo: InternalGuestPhotoRow): string[] {
   const variants = photo.image_variants || {};
   for (const spec of Object.values(variants)) {
     if (!spec) continue;
-    if (spec.avif) out.push(spec.avif);
-    if (spec.webp) out.push(spec.webp);
-    if (spec.fallback) out.push(spec.fallback);
+    if (spec.avif_path) out.push(spec.avif_path);
+    if (spec.webp_path) out.push(spec.webp_path);
+    if (spec.fallback_path) out.push(spec.fallback_path);
   }
   return out;
 }
@@ -535,7 +536,6 @@ export class WeddingGuestSharingService {
 
     const patch: Partial<InternalWeddingShareRow> = {
       enabled: false,
-      token_hash: null,
       token_encrypted: null,
       token_revoked_at: now,
       updated_at: now,
@@ -887,27 +887,29 @@ export class WeddingGuestSharingService {
       let thumbStoragePath = originalPath;
 
       for (const v of item.processed.variants) {
-        const entry: StoredImageVariantsMap[ImageVariantTier] = {
+        const fallbackPath = `${baseDir}/${v.tier}.${v.fallbackExt}`;
+        const entry: StoredImageVariantMetadata = {
           width: v.width,
           height: v.height,
-          fallback: `${baseDir}/${v.tier}.${v.fallbackExt}`,
-          fallbackMime: v.fallbackMime,
+          fallback_path: fallbackPath,
         };
-        await storePrivateBytes(entry.fallback, v.fallback, v.fallbackMime);
+        await storePrivateBytes(fallbackPath, v.fallback, v.fallbackMime);
         if (v.webp) {
-          entry.webp = `${baseDir}/${v.tier}.webp`;
-          await storePrivateBytes(entry.webp, v.webp, 'image/webp');
+          const webpPath = `${baseDir}/${v.tier}.webp`;
+          entry.webp_path = webpPath;
+          await storePrivateBytes(webpPath, v.webp, 'image/webp');
         }
         if (v.avif) {
-          entry.avif = `${baseDir}/${v.tier}.avif`;
-          await storePrivateBytes(entry.avif, v.avif, 'image/avif');
+          const avifPath = `${baseDir}/${v.tier}.avif`;
+          entry.avif_path = avifPath;
+          await storePrivateBytes(avifPath, v.avif, 'image/avif');
         }
         imageVariants[v.tier] = entry;
         if (v.tier === 'thumb_320') {
-          thumbStoragePath = entry.webp || entry.fallback;
+          thumbStoragePath = entry.webp_path || entry.fallback_path;
         }
         if (v.tier === 'mobile_1080' || v.tier === 'desktop_1920') {
-          primaryStoragePath = entry.webp || entry.fallback;
+          primaryStoragePath = entry.webp_path || entry.fallback_path;
         }
       }
 
@@ -1025,12 +1027,12 @@ export class WeddingGuestSharingService {
       signedVariants[tier as ImageVariantTier] = {
         width: spec.width,
         height: spec.height,
-        fallback: signWeddingGuestPhotoUrl(photo.id, spec.fallback, scope, tier, 'fallback'),
-        ...(spec.webp
-          ? { webp: signWeddingGuestPhotoUrl(photo.id, spec.webp, scope, tier, 'webp') }
+        fallback_url: signWeddingGuestPhotoUrl(photo.id, spec.fallback_path, scope, tier, 'fallback'),
+        ...(spec.webp_path
+          ? { webp_url: signWeddingGuestPhotoUrl(photo.id, spec.webp_path, scope, tier, 'webp') }
           : {}),
-        ...(spec.avif
-          ? { avif: signWeddingGuestPhotoUrl(photo.id, spec.avif, scope, tier, 'avif') }
+        ...(spec.avif_path
+          ? { avif_url: signWeddingGuestPhotoUrl(photo.id, spec.avif_path, scope, tier, 'avif') }
           : {}),
       };
     }
@@ -1501,9 +1503,9 @@ export class WeddingGuestSharingService {
     } else if (tier !== 'primary' && tier !== 'original' && photo.image_variants) {
       const spec = photo.image_variants[tier as ImageVariantTier];
       if (spec) {
-        if (format === 'avif' && spec.avif) targetPath = spec.avif;
-        else if (format === 'webp' && spec.webp) targetPath = spec.webp;
-        else targetPath = spec.fallback || targetPath;
+        if (format === 'avif' && spec.avif_path) targetPath = spec.avif_path;
+        else if (format === 'webp' && spec.webp_path) targetPath = spec.webp_path;
+        else targetPath = spec.fallback_path || targetPath;
       }
     }
 

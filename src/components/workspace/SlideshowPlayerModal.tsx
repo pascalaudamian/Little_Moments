@@ -339,7 +339,7 @@ export function SlideshowPlayerModal({
 
       if (!cancelExportRef.current && chunks.length > 0) {
         const blob = new Blob(chunks, { type: selectedMime || 'video/webm' });
-        const safeName = (title || 'little-moments-slideshow')
+        const safeName = (title || 'storynora-slideshow')
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-|-$/g, '');

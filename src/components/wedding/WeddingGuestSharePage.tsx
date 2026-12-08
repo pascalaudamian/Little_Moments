@@ -17,6 +17,8 @@ import {
   fetchPublicWeddingShare,
   submitPublicWeddingGuestContribution,
 } from '../../lib/api';
+import { BrandMark } from '../BrandMark';
+import { BRAND } from '../../lib/brand';
 
 interface QueuedGuestPhoto {
   id: string;
@@ -271,12 +273,12 @@ export function WeddingGuestSharePage({ token, onNavigateHome }: WeddingGuestSha
             onClick={onNavigateHome}
             className="min-h-[44px] px-5 py-2 rounded-xl border text-xs font-medium"
             style={{
-              backgroundColor: '#FBF7F1',
-              borderColor: 'rgba(216, 184, 173, 0.7)',
-              color: '#403632',
+              backgroundColor: BRAND.palette.ivory,
+              borderColor: 'rgba(185, 145, 98, 0.55)',
+              color: BRAND.palette.charcoal,
             }}
           >
-            Visit Little Moments
+            Visit STORYNORA
           </button>
         </div>
       </div>
@@ -286,20 +288,18 @@ export function WeddingGuestSharePage({ token, onNavigateHome }: WeddingGuestSha
   return (
     <div
       className="min-h-[100dvh] pb-24 sm:pb-12"
-      style={{ backgroundColor: '#FBF7F1', color: '#403632' }}
+      style={{ backgroundColor: BRAND.palette.ivory, color: BRAND.palette.charcoal }}
     >
       {/* Warm Ivory Header Bar */}
       <header
         className="border-b px-4 py-3 flex items-center justify-between"
         style={{
-          backgroundColor: 'rgba(255, 255, 255, 0.9)',
-          borderColor: 'rgba(216, 184, 173, 0.45)',
+          backgroundColor: 'rgba(255, 255, 255, 0.92)',
+          borderColor: 'rgba(185, 145, 98, 0.35)',
         }}
       >
-        <span className="font-serif-display text-lg font-medium" style={{ color: '#7D243B' }}>
-          Little Moments
-        </span>
-        <span className="text-xs" style={{ color: '#6B5E58' }}>
+        <BrandMark variant="compact" tone="burgundy" size="sm" />
+        <span className="text-xs" style={{ color: BRAND.palette.muted }}>
           Private Wedding Guestbook
         </span>
       </header>

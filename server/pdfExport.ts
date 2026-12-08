@@ -103,7 +103,7 @@ export async function generateMemoryBookPdf(input: {
   const pdfDoc = await PDFDocument.create();
   pdfDoc.registerFontkit(fontkit);
   pdfDoc.setTitle(sanitizePdfText(options.coverTitle || collectionTitle));
-  pdfDoc.setCreator('24 Little Moments Memory Book Studio');
+  pdfDoc.setCreator('STORYNORA Keepsake Book Studio');
 
   const isSerif = ['cormorant', 'playfair', 'fraunces', 'lora'].includes(options.fontChoice);
   const headingPath = resolveFontFile(isSerif ? 'DejaVuSerif-Bold.ttf' : 'DejaVuSans-Bold.ttf');

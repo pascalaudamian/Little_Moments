@@ -1,43 +1,62 @@
 # Security Summary
 
-## Authentication, Request Verification & Tenant Isolation
-- **Exact Origin Check**: Mutating requests under `/api` validate exact origin hostname equality against the expected server host (or require the custom `X-Requested-With: XMLHttpRequest` header), blocking subdomain or host-prefix spoofing such as `host.evil.com`.
-- **Clean Auth vs. Resource Error Separation**: Route guards return `401` strictly for missing or invalid authentication credentials, while missing or malformed resource IDs return `404` instead of leaking `500` database errors or misreporting them as session failures.
-- **Strict Cross-Tenant Scoping & Privilege Separation**: Calendars, Experiences, Memory Walls, invitations, member lists, themes, and custom backgrounds are resolved strictly from authenticated user ownership or active resource membership. Collaborator editors cannot escalate privileges by modifying ownership fields, `access_mode`, `contribution_settings`, or themes without explicit `can_customize_theme` permission (`403`).
-- **Time Capsule Seal & Open-Date Integrity**: Sealed, scheduled, and ready-to-open Time Capsules enforce server-side lock checks preventing chapter/entry creation/modification, open-date backdating, search indexing leaks, and pre-open PDF export until the scheduled timestamp arrives and the ceremonial open completes.
-- **Safe Ownership Transfer & Event Scoping**: Ownership transfers separate UUID lookup from case-insensitive email lookup, cleanly remove stale collaborator records for the incoming owner, and enforce owner-only updates/deletes on shared Family Calendar events.
-- **Per-Resource Family Session Binding**: Invitation and family passphrase sessions are strictly bound to their target resource ID, verified live against revocation/expiration/access-mode state on every request, and immediately invalidated when revoked or switched away from passphrase mode.
+**Reviewed Files**: 42
+**Issues Resolved**: 4 (plus 1 external infrastructure follow-up)
 
-## Private Media Delivery, Direct Upload Hardening & Row-Level Security
-- **Media Attachment Ownership Verification**: Attaching `media_asset_id` or `media_items` references to experience entries, memory wall entries, or calendar day content blocks verifies that every referenced asset or storage path belongs to the target resource (`403` on cross-resource references).
-- **Direct Upload Confinement & Blob Verification**: Signed direct-to-storage upload completion enforces strict regex confinement to `assets/<resourceType>/<resourceId>/<timestamp>-<hex>.<ext>`, verifies non-empty stored object bytes, and aligns the storage bucket cap (50 MB) and allowed audio/video/image MIME types in SQL migration `014_rls_storage_and_infra_hardening.sql`.
-- **Magic-Byte Inspection & Signed Range Delivery**: Uploaded images, audio, and video assets are validated by binary file signature, served through HMAC-signed URLs with HTTP `206 Partial Content` range streaming, and future-dated locked days strip all photo URLs and responsive variants (`null`) on public responses.
-- **Private Media Delivery, Direct Upload Hardening & Row-Level Security** (existing checks maintained)
-- **PostgreSQL RLS & Trigger Protection**: Migration `014` adds idempotent RLS policies for `media_assets`, `resource_comments`, `resource_reactions`, owner-scoped `family_events`, locked chapter/entry write guards, and a column/capsule protection trigger (`protect_experience_columns_and_capsule`).
-- **PDF Unicode Integrity & QR Bounds**: PDF Memory Book exports embed DejaVu UTF-8 TrueType fonts via `@pdf-lib/fontkit` so full diacritics render cleanly, while `/api/qr-code` enforces strict length limits (`<= 1024`) and request rate limiting.
+### Issues Resolved
+| Area | File | Line | What Was Happening | Impact | Status | How It Was Fixed |
+|---|---|---|---|---|---|---|
+| QR Card Origin Validation | `server/app.ts` | 3800 | The wedding QR card endpoint accepted any `http://` or `https://` `?origin=` query parameter when building the guest share URL. | Medium | Fixed | Restricted `?origin=` overrides to hosts matching the incoming `Host` / `X-Forwarded-Host` header or configured `APP_URL` host. |
+| Docker & CI Install / Coverage | `Dockerfile`, `.github/workflows/deploy.yml` | 6, 34 | Docker and GitHub Actions ran `npm ci` and `npm` caching without a `package-lock.json` file (workspace uses `bun.lock`), and CI skipped `tests/wedding-qr-audit.mts`. | Medium | Fixed | Added automatic fallback to `npm install --no-audit --no-fund` when `package-lock.json` is absent, removed the broken cache key, and added `wedding-qr-audit` to CI. |
+| Migration Runner & Verifier Completeness | `scripts/migrate.ts`, `scripts/verify-migration.ts` | 106, 127 | Pre-tracker baseline adoption missed `017_wedding_qr_guest_sharing.sql`, and migration verification stopped at `015`. | Medium | Fixed | Added `017` baseline detection (`wedding_guest_share_settings`) and explicit `016`–`017` tracking assertions in `scripts/verify-migration.ts`. |
+| Post-Rebrand Smoke & Config Warnings | `scripts/verify-staging.sh`, `server/app.ts`, `.env.example` | 35, 630 | Staging smoke checks searched `/manifest.webmanifest` for `"Little Moments"`, and production startup lacked warnings when `DATABASE_URL` or `RESEND_FROM_EMAIL` was missing. | Low | Fixed | Updated manifest smoke assertion to `Storynora`, updated default branding strings/docs, and added production startup warnings for missing DB or sender domain config. |
+| Remote Staging Provisioning | Railway Staging, S3, Resend | — | Live `DATABASE_URL`, `S3_*`, `SESSION_SECRET`, `RESEND_API_KEY` + verified domain, and `railway` CLI are not yet provisioned in this environment. | High | Needs Follow-Up | Configure Railway Staging environment variables, private PostgreSQL, private S3 bucket, and verified Resend domain before releasing Staging or Production (`Production changes: NONE`). |
 
-## Railway Native Authentication, PostgreSQL & Persistent Storage Hardening
-- **Supabase-Compatible Password & Compatibility Schema Alignment**: `verifyPasswordCompat` verifies existing Supabase `$2a$`/`$2b$`/`$2y$` bcrypt hashes and scrypt hashes while enforcing a 512-character maximum length guard and dummy verification for unknown emails. `ensureRailwayCompatibilitySchemas` in `scripts/migrate.ts` now provisions and safely backfills `instance_id`, `aud`, `role`, and `raw_app_meta_data` on `auth.users` for vanilla Railway Managed PostgreSQL.
-- **Persistent Session Secret & Server-Side Revocation**: Fallback session signing keys persist under `resolvePersistentDataDir()` (respecting `RAILWAY_VOLUME_MOUNT_PATH`). Every issued session embeds `jti` and monotonic `iatMs`, backed by `public.user_session_controls` and `public.revoked_tokens` (Migration `015`) so `POST /api/auth/logout`, `POST /api/auth/reset-password`, and `POST /api/auth/recover-password` immediately invalidate prior Bearer and cookie sessions while rotating active credentials cleanly.
-- **Password Recovery Anti-Enumeration & Delivery Validation**: `POST /api/auth/forgot-password` validates email delivery configuration upfront (`503` when `RESEND_API_KEY` is missing on non-Supabase deployments instead of falsely claiming email delivery), maintains identical `200` responses for known vs. unknown emails when configured, verifies upstream email API status, and consumes single-use hashed recovery tokens atomically.
-- **S3/Volume Storage Parity & Error Sanitization**: `resolveAuthorizedMediaAssetFile` routes `cal-bg-*` background audio through the configured storage adapter when active, `/api/media/*` range streaming enforces strict `bytes=\d*-\d*` bounds (`start >= 0`), idle PostgreSQL pool errors and graceful pool shutdown (`SIGTERM`/`SIGINT`) are handled safely, and database/network internals are scrubbed from HTTP responses.
+### Safeguards Verified
+| Area | File | How It's Protected |
+|---|---|---|
+| Secrets & Environment Boundaries | `server/env.ts`, `server/security.ts`, `.env.example` | Database passwords, S3 credentials, `SESSION_SECRET`, `RESEND_API_KEY`, and `GEMINI_API_KEY` stay strictly on the server and are never leaked to the browser or HTTP error responses. |
+| Authentication & Password Compatibility | `server/pgBackend.ts`, `server/store.ts` | Verifies legacy `$2a$`/`$2b$`/`$2y$` bcrypt hashes and scrypt hashes with a 512-character input limit, dummy timing defense for unknown emails, and `family_member` least privilege on public signup. |
+| Session Cookies & Server Revocation | `server/app.ts`, `supabase/migrations/015_railway_pg_auth_and_recovery.sql` | Sets `HttpOnly; Secure; SameSite=None; Partitioned` behind `trust proxy`, embeds `jti` + monotonic `iatMs`, and immediately revokes sessions on logout, password change, or recovery via `revoked_tokens` and `user_session_controls`. |
+| Cross-Tenant Isolation & Collaboration | `server/app.ts`, `server/platformStore.ts`, `server/store.ts` | Enforces per-resource ownership and collaborator roles (`owner`/`editor`/`viewer`), blocking unauthorized theme toggles, privilege escalation, and outsider resource access (`403`). |
+| Time Capsule Lock Enforcement | `server/platformStore.ts`, `supabase/migrations/014_rls_storage_and_infra_hardening.sql` | Prevents content edits, search leakage, viewer previews, and PDF export (`403`) on `sealed`/`scheduled`/`available` capsules until the scheduled date passes and ceremonial opening runs. |
+| Private Media Uploads & Signed Delivery | `server/app.ts`, `server/images.ts`, `server/s3Storage.ts` | Validates binary magic bytes, strips unrevealed day media on public endpoints, verifies `media_asset_id` ownership, enforces direct-upload path prefixes, and serves media via short-lived signed URLs with `206` range bounds. |
+| Wedding QR Sharing & Moderation | `server/weddingGuestSharing.ts`, `server/weddingQrCards.ts`, `supabase/migrations/017_wedding_qr_guest_sharing.sql` | Hashes share tokens with SHA-256 + AES-256-GCM storage, enforces per-IP/per-token upload rate limits, hides pending/rejected/hidden items from public signed media routes, and removes stored objects on deletion. |
+| Password Recovery Anti-Enumeration | `server/app.ts` | Returns `503` when email delivery is unconfigured, returns uniform `200` responses when configured, validates upstream Resend status, and hashes single-use recovery tokens. |
+| CSRF & Origin Protection | `server/app.ts` | Rejects cross-origin `POST`/`PUT`/`PATCH`/`DELETE` requests lacking `X-Requested-With: XMLHttpRequest` or exact `Origin` host equality (`403`). |
+| Dependencies & Shell Scripts | `bun.lock`, `scripts/*.sh` | `bun audit` found 0 vulnerabilities across 386 packages; `bash -n scripts/*.sh` confirmed clean shell syntax across backup, restore, migration, and staging verification scripts. |
 
 ---
 
 ## PoC Verification
 
-1. **Automated Multi-Tenant, Migration & Railway Security Suites (Isolated Temporary Storage)**
-   - Executed all six automated suites (`npm run test:all`) against isolated Express instances in `/tmp` (cleaned up on completion):
-     - `npx tsx tests/audit-multi-tenant.mts`: Verified CSRF origin spoofing (`403`), zero-resource isolation, malformed UUID `404` checks, RBAC (`viewer`/`editor`/theme toggle/re-accept downgrade/revocation/ownership transfer), concurrent `max_uses` invitations, and media magic-byte + locked-day enforcement.
-     - `npx tsx tests/platform-v2-audit.mts`: Verified Baby First Year chapters/reorder, viewer approval queue, editor privilege-escalation rejection (`403`), outsider isolation (`403`), WAV/MP4 uploads + HTTP `206` Range streaming, cross-tenant `media_asset_id` rejection (`403`), direct upload path traversal rejection, sealed/available Time Capsule tampering/search/export blocks (`403`), ceremonial open + UTF-8 PDF export (`%PDF-` with embedded DejaVu TrueType font streams), calendar duplication, QR length validation (`400`), family events RBAC, and referral/entitlement counters.
-     - `npx tsx tests/privacy-landing-audit.mts`: Verified zero private data leakage on public landing and unauthenticated endpoints.
-     - `npx tsx tests/legacy-migration.mts`: Verified backward compatibility and preservation of existing legacy calendar records.
-     - `npx tsx tests/migration-runner.mts`: Verified deterministic numerical SQL migration ordering (001–015), checksum validation, Railway PG/S3/Volume env & SSL resolution, signed `/api/media/volume-object` HTTP `206` range streaming, path traversal rejection, and password recovery delivery configuration (`503` vs `200`) + single-use token checks.
-     - `npx tsx tests/railway-security-audit.mts`: Verified migrated Supabase `$2a$`/`$2b$` bcrypt and scrypt verification, password length limits, `auth.users` compatibility columns & RLS session tables, invalid/expired/logged-out/post-reset session revocation, password recovery anti-enumeration & session invalidation, cross-tenant denial, Viewer/Editor privilege boundaries, and storage path traversal + signed media protections.
+### Unvalidated Origin Override on Wedding QR Card Endpoint
+#### Summary
+| Field | Value |
+|---|---|
+| Issue Type | Untrusted URL Origin Override |
+| Impact | Medium |
+| Affected File | `server/app.ts:3800-3824` |
+| Test Scenario | `GET /api/experiences/<id>/wedding-share/qr-card?output=qr-png&origin=https://phish.example` |
 
-2. **Dependency Audit, Shell Check, Build, TypeScript & Live Local Preview**
-   - `bun audit`: 0 vulnerabilities across 386 audited packages.
-   - `bash -n scripts/*.sh`: All migration, backup, restore, and staging verification scripts pass syntax validation.
-   - `npm run build` (`vite build`) and `npm run lint` (`tsc --noEmit`) succeeded with zero errors.
-   - Live preview server (`http://127.0.0.1:3000/api/health`) verified healthy (`HTTP 200`, local fallback mode in preview without live Railway PG/S3 credentials attached).
+#### How It Was Fixed
+The QR card handler now resolves the default origin from `APP_URL` (or the incoming request host) and ignores `?origin=` unless the parsed URL host matches either the current request host (`Host` / `X-Forwarded-Host`) or `APP_URL`.
 
+#### Step-by-Step Trace
+| Step | What Happens in the Code | Outcome |
+|---|---|---|
+| 1 | Authenticated owner/editor calls `/api/experiences/:id/wedding-share/qr-card?origin=https://phish.example` | Request enters handler at `server/app.ts:3794` |
+| 2 | `parsedOrigin.host.toLowerCase()` (`phish.example`) is compared against `reqHost` and `appUrlHost` at `server/app.ts:3816` | Host mismatch; override rejected |
+| 3 | `shareUrl` uses trusted `baseOrigin` + `/wedding-share/<token>` at `server/app.ts:3824` | **Handled Safely** |
+
+#### Conclusion
+**Fix Verified** - External origins passed via `?origin=` can no longer be embedded into generated wedding guest QR codes.
+
+---
+
+### Automated Security, Multi-Tenant, Migration, Privacy & QR Suites
+Executed locally against isolated Express servers and temporary storage directories (`Production changes: NONE`):
+- `npm run test:all`: Passed all 7 suites (`tests/audit-multi-tenant.mts`, `tests/platform-v2-audit.mts`, `tests/privacy-landing-audit.mts`, `tests/legacy-migration.mts`, `tests/migration-runner.mts`, `tests/railway-security-audit.mts`, `tests/wedding-qr-audit.mts`).
+- `npm run lint` (`tsc --noEmit`) & `npm run build` (`vite build`): Passed with zero errors.
+- `bun audit` & `bash -n scripts/*.sh`: 0 dependency vulnerabilities across 386 packages and valid syntax on all operational scripts.
+- Live local server (`http://127.0.0.1:3000`): Verified landing page, all 6 demo routes, PWA manifest & service worker, `/api/health?probeStorage=true`, private unauthenticated endpoint locks, and invalid wedding QR token rejection (`404`).

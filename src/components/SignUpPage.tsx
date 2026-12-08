@@ -3,6 +3,7 @@ import { ArrowLeft, Eye, EyeOff, Sparkles, CheckCircle2 } from 'lucide-react';
 import { signUpFamilyAccount } from '../lib/api';
 import type { UserProfile } from '../types/calendar';
 import { useToast } from './ToastContext';
+import { BrandMark } from './BrandMark';
 
 interface SignUpPageProps {
   inviteToken?: string;
@@ -94,7 +95,7 @@ export function SignUpPage({
         return;
       }
 
-      notify('Welcome to 24 Little Moments! Your family account is ready.', 'success');
+      notify('Welcome to STORYNORA! Your family account is ready.', 'success');
       await onRegistered({
         user: res.user,
         requiresEmailVerification: false,
@@ -127,7 +128,7 @@ export function SignUpPage({
           style={{ color: 'var(--app-muted)' }}
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to 24 Little Moments</span>
+          <span>Back to STORYNORA</span>
         </button>
 
         <div className="app-surface p-7 sm:p-9">
@@ -142,9 +143,7 @@ export function SignUpPage({
             >
               <Sparkles className="w-5 h-5" />
             </div>
-            <span className="font-serif-display text-lg" style={{ color: 'var(--app-primary)' }}>
-              24 Little Moments
-            </span>
+            <BrandMark variant="compact" tone="burgundy" size="sm" />
           </div>
 
           <h1

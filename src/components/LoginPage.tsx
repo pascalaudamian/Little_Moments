@@ -10,6 +10,7 @@ import {
 import { ensureSupabaseClient } from '../lib/supabase';
 import type { UserProfile } from '../types/calendar';
 import { useToast } from './ToastContext';
+import { BrandMark } from './BrandMark';
 
 export type AuthPageMode = 'login' | 'forgot' | 'reset';
 
@@ -214,7 +215,7 @@ export function LoginPage({
           style={{ color: 'var(--app-muted)' }}
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to 24 Little Moments</span>
+          <span>Back to STORYNORA</span>
         </button>
 
         <div className="app-surface p-7 sm:p-9">
@@ -235,9 +236,7 @@ export function LoginPage({
                 <Lock className="w-5 h-5" />
               )}
             </div>
-            <span className="font-serif-display text-lg" style={{ color: 'var(--app-primary)' }}>
-              24 Little Moments
-            </span>
+            <BrandMark variant="compact" tone="burgundy" size="sm" />
           </div>
 
           <h1

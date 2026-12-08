@@ -95,7 +95,7 @@ export function FamilyAccessGate({
 
         <div className="md:col-span-7 p-7 sm:p-10 flex flex-col justify-center">
           <p className="text-xs font-medium tracking-wide" style={{ color: typo.accentColor }}>
-            24 Little Moments · Private Keepsake
+            STORYNORA · Private Keepsake
           </p>
           <h1
             className="mt-2 text-3xl sm:text-4xl font-medium"

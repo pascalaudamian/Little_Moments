@@ -114,7 +114,13 @@ async function verifySchemaSecurityAndMigration014(connStr: string, bucket: stri
   });
   await client.connect();
   try {
-    const migRes = await client.query<{ c: string; has_014: boolean; has_015: boolean }>(`
+    const migRes = await client.query<{
+      c: string;
+      has_014: boolean;
+      has_015: boolean;
+      has_016: boolean;
+      has_017: boolean;
+    }>(`
       SELECT
         CASE WHEN to_regclass('public.schema_migrations') IS NULL THEN '0'
              ELSE (SELECT COUNT(*)::text FROM public.schema_migrations)
@@ -124,7 +130,13 @@ async function verifySchemaSecurityAndMigration014(connStr: string, bucket: stri
         END AS has_014,
         CASE WHEN to_regclass('public.schema_migrations') IS NULL THEN FALSE
              ELSE EXISTS (SELECT 1 FROM public.schema_migrations WHERE filename = '015_railway_pg_auth_and_recovery.sql')
-        END AS has_015
+        END AS has_015,
+        CASE WHEN to_regclass('public.schema_migrations') IS NULL THEN FALSE
+             ELSE EXISTS (SELECT 1 FROM public.schema_migrations WHERE filename = '016_phase6_growth_marketplace_referrals_print_i18n.sql')
+        END AS has_016,
+        CASE WHEN to_regclass('public.schema_migrations') IS NULL THEN FALSE
+             ELSE EXISTS (SELECT 1 FROM public.schema_migrations WHERE filename = '017_wedding_qr_guest_sharing.sql')
+        END AS has_017
     `);
     const migRow = migRes.rows[0];
     if (!migRow?.has_014) {
@@ -133,7 +145,13 @@ async function verifySchemaSecurityAndMigration014(connStr: string, bucket: stri
     if (!migRow?.has_015) {
       throw new Error('Migration 015 (015_railway_pg_auth_and_recovery.sql) is not recorded in public.schema_migrations.');
     }
-    console.log(`Tracked migrations in public.schema_migrations: ${migRow.c} (includes 014 & 015).`);
+    if (!migRow?.has_016) {
+      throw new Error('Migration 016 (016_phase6_growth_marketplace_referrals_print_i18n.sql) is not recorded in public.schema_migrations.');
+    }
+    if (!migRow?.has_017) {
+      throw new Error('Migration 017 (017_wedding_qr_guest_sharing.sql) is not recorded in public.schema_migrations.');
+    }
+    console.log(`Tracked migrations in public.schema_migrations: ${migRow.c} (includes 014..017).`);
 
     // Verify required trigger & security helper functions
     const secCheck = await client.query<{

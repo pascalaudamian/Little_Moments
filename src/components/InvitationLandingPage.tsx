@@ -52,7 +52,7 @@ export function InvitationLandingPage({
             valid: false,
             reason: 'invalid',
             invited_name: '',
-            calendar_title: '24 Little Moments',
+            calendar_title: 'STORYNORA',
             baby_name: '',
             calendar_year: 2026,
             expires_at: null,
@@ -141,7 +141,7 @@ export function InvitationLandingPage({
 
         <div className="md:col-span-7 p-7 sm:p-10 flex flex-col justify-center">
           <p className="text-xs font-medium tracking-wide" style={{ color: 'var(--app-primary)' }}>
-            24 Little Moments · Private Family Invitation
+            STORYNORA · Private Family Invitation
           </p>
 
           {isBusyLoading ? (

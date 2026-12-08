@@ -90,12 +90,14 @@ import { TimeCapsuleDemo } from './components/demo/TimeCapsuleDemo';
 import { WeddingsPregnancyDemo } from './components/demo/WeddingsPregnancyDemo';
 import { BirthdaysAnniversariesDemo } from './components/demo/BirthdaysAnniversariesDemo';
 import { WeddingGuestSharePage } from './components/wedding/WeddingGuestSharePage';
+import { OfflineIndicator } from './components/PWAInstallButton';
+import { BRAND, formatBrandedTitle } from './lib/brand';
 
 const OPENED_STORAGE_KEY = 'lm_opened_doors_v1';
 const CALENDAR_STORAGE_KEY = 'lm_selected_calendar_id';
 const LAST_USER_STORAGE_KEY = 'lm_last_auth_user_id';
 const PENDING_INVITE_STORAGE_KEY = 'lm_pending_invite_token';
-const DEFAULT_DOCUMENT_TITLE = 'Little Moments – Digital Family Memories Platform';
+const DEFAULT_DOCUMENT_TITLE = BRAND.seo.defaultTitle;
 
 function getStoredPendingInviteToken(): string | null {
   try {
@@ -1039,18 +1041,29 @@ function AppContent() {
     }
   }, [loadPublic, route, selectedCalendarId]);
 
-  // Keep HTML document title & description strictly private unless an authorized calendar is open
+  // Keep HTML document title & OpenGraph metadata strictly private unless an authorized calendar is open
   useEffect(() => {
     const demoMeta = DEMO_EXPERIENCE_LIST.find((item) => item.route === route);
     const metaDesc = document.querySelector('meta[name="description"]');
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    const twitterTitle = document.querySelector('meta[name="twitter:title"]');
+    const twitterDesc = document.querySelector('meta[name="twitter:description"]');
+
+    const syncSeoMeta = (nextTitle: string, nextDesc: string) => {
+      document.title = nextTitle;
+      metaDesc?.setAttribute('content', nextDesc);
+      ogTitle?.setAttribute('content', nextTitle);
+      ogDesc?.setAttribute('content', nextDesc);
+      twitterTitle?.setAttribute('content', nextTitle);
+      twitterDesc?.setAttribute('content', nextDesc);
+    };
+
     if (demoMeta) {
-      document.title = `${demoMeta.title} · Interactive Demo · Little Moments`;
-      if (metaDesc) {
-        metaDesc.setAttribute(
-          'content',
-          `Explore the interactive Little Moments ${demoMeta.title} demo: ${demoMeta.description}`
-        );
-      }
+      syncSeoMeta(
+        formatBrandedTitle(`${demoMeta.title} · Interactive Demo`),
+        `Explore the interactive ${BRAND.name} ${demoMeta.title} demo: ${demoMeta.description}`
+      );
       return;
     }
 
@@ -1058,14 +1071,12 @@ function AppContent() {
       (route === 'calendar' || route === 'memories') &&
       Boolean(publicData && !publicData.requires_access && publicData.calendar?.calendar_title);
     if (isAuthorizedCal && publicData?.calendar?.calendar_title) {
-      document.title = `${publicData.calendar.calendar_title} · Little Moments`;
+      document.title = formatBrandedTitle(publicData.calendar.calendar_title);
     } else if (route !== 'memory-wall' && route !== 'experience') {
-      document.title = DEFAULT_DOCUMENT_TITLE;
-      if (metaDesc && route === 'home') {
-        metaDesc.setAttribute(
-          'content',
-          'A home for your family’s most beautiful memories. Create Advent Calendars, Memory Walls, Baby’s First Year, Time Capsules, and milestone keepsakes.'
-        );
+      if (route === 'home') {
+        syncSeoMeta(DEFAULT_DOCUMENT_TITLE, BRAND.seo.defaultDescription);
+      } else {
+        document.title = DEFAULT_DOCUMENT_TITLE;
       }
     }
   }, [publicData, route]);
@@ -1917,7 +1928,7 @@ function AppContent() {
         <ShareCalendarModal
           open={shareModalOpen}
           calendarId={activeStudioCalendarId}
-          calendarTitle={adminSettings?.calendar_title || '24 Little Moments'}
+          calendarTitle={adminSettings?.calendar_title || `${BRAND.name} Keepsake`}
           babyName={adminSettings?.baby_name || ''}
           onClose={() => setShareModalOpen(false)}
           onInvitationCreated={() => void loadAdminOverview(activeStudioCalendarId)}
@@ -2091,8 +2102,8 @@ function AppContent() {
         <Header
           title={
             isAuthorizedCalendarView
-              ? calendarMeta?.calendar_title || '24 Little Moments'
-              : 'Little Moments'
+              ? calendarMeta?.calendar_title || BRAND.name
+              : BRAND.name
           }
           activeRoute={route}
           onNavigate={(next) => void navigate(next)}
@@ -2267,8 +2278,8 @@ function AppContent() {
           >
             <p>
               {isAuthorizedCalendarView
-                ? `${calendarMeta?.calendar_title || '24 Little Moments'} · ${calendarMeta?.calendar_year || 2026}`
-                : '24 Little Moments · Private Family Advent Calendars & Memory Walls'}
+                ? `${calendarMeta?.calendar_title || BRAND.name} · ${calendarMeta?.calendar_year || 2026}`
+                : `${BRAND.name} · ${BRAND.tagline}`}
             </p>
             <div className="flex items-center gap-4">
               {isAuthorizedCalendarView ? (
@@ -2329,6 +2340,7 @@ function AppContent() {
           }}
         />
       )}
+      <OfflineIndicator isOnline={isOnline} />
       </div>
     </MotionConfig>
   );

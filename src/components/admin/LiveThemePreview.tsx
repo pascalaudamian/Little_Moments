@@ -186,7 +186,7 @@ export function LiveThemePreview({
                 className="text-sm font-medium truncate"
                 style={{ fontFamily: titleFont, color: typo.titleColor }}
               >
-                {calendarTitle || '24 Little Moments'}
+                {calendarTitle || 'STORYNORA Keepsake'}
               </span>
               <span
                 className="text-[10px] font-medium px-2 py-0.5"

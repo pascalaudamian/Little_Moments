@@ -2,49 +2,59 @@
 
 @layer base {
   :root {
-    /* Legacy aliases preserved for backward compatibility */
-    --bg-ivory: #FAF8F3;
-    --bg-cream: #F4EFE6;
-    --border-champagne: #E8DED0;
-    --gold-primary: #C4A477;
-    --gold-accent: #A98B68;
-    --text-umber: #51483F;
-    --text-muted: #7B7065;
+    /* STORYNORA Official Palette Tokens */
+    --sn-ivory: #FBF5EE;
+    --sn-blush: #E9D5C5;
+    --sn-gold: #B99162;
+    --sn-burgundy: #7D243B;
+    --sn-charcoal: #40312F;
+    --sn-white: #FFFFFF;
+    --sn-muted: #6E5D59;
+    --sn-border: rgba(185, 145, 98, 0.28);
 
-    /* Global Application Branding Tokens (default: Ruby Christmas) */
+    /* Legacy aliases preserved for calendar/experience backward compatibility */
+    --bg-ivory: #FBF5EE;
+    --bg-cream: #E9D5C5;
+    --border-champagne: #DFCBB9;
+    --gold-primary: #B99162;
+    --gold-accent: #9E784B;
+    --text-umber: #40312F;
+    --text-muted: #6E5D59;
+
+    /* Global Application Branding Tokens (default: STORYNORA Heritage) */
     --app-theme-id: ruby-christmas;
-    --app-primary: #8F1238;
+    --app-primary: #7D243B;
     --app-primary-fg: #FFFFFF;
-    --app-primary-soft: rgba(143, 18, 56, 0.1);
-    --app-secondary: #D72650;
+    --app-primary-soft: rgba(125, 36, 59, 0.09);
+    --app-secondary: #99314B;
     --app-secondary-fg: #FFFFFF;
-    --app-secondary-soft: rgba(215, 38, 80, 0.12);
-    --app-accent: #F04E68;
-    --app-accent-soft: rgba(240, 78, 104, 0.16);
-    --app-highlight: #F7B844;
-    --app-highlight-soft: rgba(247, 184, 68, 0.2);
+    --app-secondary-soft: rgba(153, 49, 75, 0.12);
+    --app-accent: #B99162;
+    --app-accent-soft: rgba(185, 145, 98, 0.16);
+    --app-highlight: #B99162;
+    --app-highlight-soft: rgba(185, 145, 98, 0.2);
     --app-christmas-green: #176B50;
-    --app-background: #FFF8F3;
+    --app-background: #FBF5EE;
     --app-surface: #FFFFFF;
-    --app-surface-tint: rgba(255, 248, 243, 0.72);
-    --app-text: #54202D;
-    --app-muted: #806C72;
-    --app-border: #EBD9DD;
+    --app-surface-tint: rgba(233, 213, 197, 0.34);
+    --app-text: #40312F;
+    --app-muted: #6E5D59;
+    --app-border: #E5D4C6;
     --app-border-width: 1px;
     --app-success: #176B50;
     --app-success-soft: rgba(23, 107, 80, 0.12);
-    --app-warning: #C87D12;
-    --app-warning-soft: rgba(200, 125, 18, 0.14);
-    --app-error: #B91C3B;
-    --app-error-soft: rgba(185, 28, 59, 0.12);
+    --app-warning: #B37117;
+    --app-warning-soft: rgba(179, 113, 23, 0.14);
+    --app-error: #A61C3C;
+    --app-error-soft: rgba(166, 28, 60, 0.1);
     --app-heading-font: "Cormorant Garamond", Georgia, serif;
     --app-body-font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     --app-btn-radius: 12px;
-    --app-card-radius: 22px;
-    --app-shadow: 0 14px 34px -20px rgba(84, 32, 45, 0.16), 0 2px 6px -2px rgba(84, 32, 45, 0.05);
-    --app-btn-bg: #8F1238;
+    --app-card-radius: 20px;
+    --app-shadow: 0 14px 32px -22px rgba(64, 49, 47, 0.18), 0 2px 6px -2px rgba(64, 49, 47, 0.05);
+    --app-btn-bg: #7D243B;
     --app-btn-text: #FFFFFF;
-    --app-btn-border: #8F1238;
+    --app-btn-border: #7D243B;
     --app-density-pad: 1.25rem;
 
     /* Semantic aliases */
@@ -83,6 +93,11 @@
 
   h1, h2, h3, .font-serif-display {
     font-family: var(--app-heading-font);
+  }
+
+  .font-serif-italic {
+    font-family: var(--app-heading-font);
+    font-style: italic;
   }
 
   /* Individual Calendar Scope stays strictly isolated from Global Typography */
@@ -124,7 +139,7 @@
   color: var(--app-btn-text);
   border: 1px solid var(--app-btn-border);
   border-radius: var(--app-btn-radius);
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease, transform 150ms ease;
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms cubic-bezier(0.16, 1, 0.3, 1), color 160ms cubic-bezier(0.16, 1, 0.3, 1), opacity 160ms ease, transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .app-btn-primary:hover:not(:disabled) {
@@ -138,7 +153,7 @@
   color: var(--app-text);
   border: 1px solid var(--app-border);
   border-radius: var(--app-btn-radius);
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms cubic-bezier(0.16, 1, 0.3, 1), color 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .app-btn-secondary:hover:not(:disabled) {
@@ -160,6 +175,11 @@
   box-shadow: 0 0 0 3px var(--app-primary-soft);
 }
 
+.sn-hairline {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(185, 145, 98, 0.55), transparent);
+}
+
 .pb-safe {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
@@ -167,10 +187,10 @@
 /* Subtle golden glow for today's unlocked door */
 @keyframes champagneGlow {
   0%, 100% {
-    box-shadow: 0 8px 28px -6px rgba(196, 164, 119, 0.35), 0 0 0 1px rgba(196, 164, 119, 0.45);
+    box-shadow: 0 8px 28px -6px rgba(185, 145, 98, 0.35), 0 0 0 1px rgba(185, 145, 98, 0.45);
   }
   50% {
-    box-shadow: 0 12px 34px -4px rgba(196, 164, 119, 0.55), 0 0 0 2px rgba(196, 164, 119, 0.7);
+    box-shadow: 0 12px 34px -4px rgba(185, 145, 98, 0.55), 0 0 0 2px rgba(185, 145, 98, 0.7);
   }
 }
 
@@ -189,9 +209,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .today-door-glow {
     animation: none;
-    box-shadow: 0 8px 24px -6px rgba(196, 164, 119, 0.4), 0 0 0 1.5px rgba(196, 164, 119, 0.6);
+    box-shadow: 0 8px 24px -6px rgba(185, 145, 98, 0.4), 0 0 0 1.5px rgba(185, 145, 98, 0.6);
   }
   .ambient-twinkle,
   .bokeh-drift {
@@ -222,4 +245,3 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--app-primary);
 }
-

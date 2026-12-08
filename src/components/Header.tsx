@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { Menu, Play, Volume2, VolumeX, X } from 'lucide-react';
 import type { CalendarThemeConfig, UserRole } from '../types/calendar';
 import { FONT_FAMILY_MAP, getButtonRadiusPx } from '../lib/themes';
+import { BrandMark } from './BrandMark';
+import { BRAND } from '../lib/brand';
+import { useI18n } from '../lib/i18n';
 
 export type AppRoute =
   | 'home'
@@ -48,6 +51,7 @@ export function Header({
   onLogout,
   theme,
 }: HeaderProps) {
+  const { t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -63,8 +67,22 @@ export function Header({
     onNavigate(route);
   };
 
+  const handleExploreLifeExperiences = () => {
+    setMobileMenuOpen(false);
+    if (activeRoute === 'home') {
+      document.getElementById('experiences')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      onNavigate('demo-baby');
+    }
+  };
+
   const isWorkspaceActive = activeRoute === 'admin' || activeRoute === 'workspace';
   const isDemoRoute = activeRoute.startsWith('demo-');
+  const isLifeDemoActive =
+    activeRoute === 'demo-baby' ||
+    activeRoute === 'demo-time-capsule' ||
+    activeRoute === 'demo-weddings' ||
+    activeRoute === 'demo-birthdays';
   const hasCustomTheme = Boolean(theme);
   const isDark = Boolean(theme?.custom_design_settings?.isDark);
   const headerStyle = theme?.custom_design_settings?.headerStyle || 'frosted';
@@ -74,18 +92,21 @@ export function Header({
     : '"Cormorant Garamond", Georgia, serif';
   const titleColor = hasCustomTheme
     ? theme?.typography_settings?.titleColor || '#51483F'
-    : '#403632';
+    : BRAND.palette.charcoal;
   const subtitleColor = hasCustomTheme
     ? theme?.typography_settings?.subtitleColor || '#7B7065'
-    : '#6B5E58';
+    : BRAND.palette.muted;
   const accentColor = hasCustomTheme
-    ? theme?.typography_settings?.accentColor || '#C4A477'
-    : '#7D243B';
+    ? theme?.typography_settings?.accentColor || '#B99162'
+    : BRAND.palette.burgundy;
+  const underlineColor = hasCustomTheme
+    ? accentColor
+    : BRAND.palette.burgundy;
   const borderColor = hasCustomTheme
     ? theme?.tile_settings?.borderColor || '#E8DED0'
     : scrolled
-    ? 'rgba(216, 184, 173, 0.55)'
-    : 'rgba(216, 184, 173, 0.35)';
+    ? 'rgba(185, 145, 98, 0.34)'
+    : 'rgba(185, 145, 98, 0.18)';
   const cardBg = hasCustomTheme
     ? theme?.tile_settings?.cardBg || '#FFFFFF'
     : '#FFFFFF';
@@ -98,8 +119,8 @@ export function Header({
       ? 'transparent'
       : !hasCustomTheme
       ? scrolled
-        ? 'rgba(251, 247, 241, 0.94)'
-        : 'rgba(251, 247, 241, 0.78)'
+        ? 'rgba(251, 245, 238, 0.94)'
+        : 'rgba(251, 245, 238, 0.80)'
       : headerStyle === 'solid'
       ? isDark
         ? '#0E1F1A'
@@ -121,27 +142,34 @@ export function Header({
       style={{
         backgroundColor: headerBg,
         borderColor: headerStyle === 'minimal' && hasCustomTheme ? 'transparent' : borderColor,
-        boxShadow: !hasCustomTheme && scrolled ? '0 8px 24px -18px rgba(64, 54, 50, 0.22)' : 'none',
+        boxShadow: !hasCustomTheme && scrolled ? '0 10px 26px -20px rgba(64, 49, 47, 0.25)' : 'none',
       }}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-        {/* Zone 1: Single-line Brand Wordmark */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
+        {/* Zone 1: Clean single-line STORYNORA Brand Wordmark or custom calendar title */}
         <button
           type="button"
           onClick={() => handleNav('home')}
-          className="text-xl sm:text-2xl font-medium tracking-tight transition-colors whitespace-nowrap shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 rounded"
+          aria-label={hasCustomTheme ? title || BRAND.name : `${BRAND.name} Home`}
+          className="transition-opacity hover:opacity-90 whitespace-nowrap shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 rounded py-1"
           style={{
             fontFamily: titleFont,
             color: titleColor,
           }}
         >
-          {hasCustomTheme ? title || '24 Little Moments' : 'Little Moments'}
+          {hasCustomTheme ? (
+            <span className="text-xl sm:text-2xl font-medium tracking-tight">
+              {title || BRAND.name}
+            </span>
+          ) : (
+            <BrandMark variant="wordmark" tone="dark" size="md" />
+          )}
         </button>
 
-        {/* Zone 2: Clean single-line navigation links */}
+        {/* Zone 2: Concise single-line navigation links */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-7 text-sm font-medium"
+          className="hidden lg:flex items-center gap-6 text-[13px] font-medium"
         >
           <button
             type="button"
@@ -149,10 +177,10 @@ export function Header({
             className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
             style={{
               color: activeRoute === 'home' ? titleColor : subtitleColor,
-              borderColor: activeRoute === 'home' ? accentColor : 'transparent',
+              borderColor: activeRoute === 'home' ? underlineColor : 'transparent',
             }}
           >
-            Home
+            {t('nav.home')}
           </button>
           <button
             type="button"
@@ -160,10 +188,10 @@ export function Header({
             className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
             style={{
               color: isAdventActive ? titleColor : subtitleColor,
-              borderColor: isAdventActive ? accentColor : 'transparent',
+              borderColor: isAdventActive ? underlineColor : 'transparent',
             }}
           >
-            Advent Calendars
+            {t('nav.publicAdvent')}
           </button>
           <button
             type="button"
@@ -171,11 +199,24 @@ export function Header({
             className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
             style={{
               color: isWallActive ? titleColor : subtitleColor,
-              borderColor: isWallActive ? accentColor : 'transparent',
+              borderColor: isWallActive ? underlineColor : 'transparent',
             }}
           >
-            Memory Walls
+            {t('nav.publicWalls')}
           </button>
+          {!hasCustomTheme && (
+            <button
+              type="button"
+              onClick={handleExploreLifeExperiences}
+              className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
+              style={{
+                color: isLifeDemoActive ? titleColor : subtitleColor,
+                borderColor: isLifeDemoActive ? underlineColor : 'transparent',
+              }}
+            >
+              {t('nav.lifeExperiences')}
+            </button>
+          )}
           {isAuthenticated ? (
             <button
               type="button"
@@ -183,10 +224,10 @@ export function Header({
               className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
               style={{
                 color: isWorkspaceActive ? titleColor : subtitleColor,
-                borderColor: isWorkspaceActive ? accentColor : 'transparent',
+                borderColor: isWorkspaceActive ? underlineColor : 'transparent',
               }}
             >
-              My Workspace
+              {t('nav.myWorkspace')}
             </button>
           ) : (
             <button
@@ -195,7 +236,7 @@ export function Header({
               className="py-1 whitespace-nowrap shrink-0 transition-colors border-b border-transparent hover:opacity-80"
               style={{ color: subtitleColor }}
             >
-              Sign In
+              {t('nav.signIn')}
             </button>
           )}
         </nav>
@@ -239,7 +280,13 @@ export function Header({
               }}
             >
               <Play className="w-3.5 h-3.5 shrink-0" />
-              <span>{isDemoRoute ? (isAuthenticated ? 'Open Workspace' : 'Create Account') : 'Play Demo'}</span>
+              <span>
+                {isDemoRoute
+                  ? isAuthenticated
+                    ? t('cta.openWorkspace')
+                    : t('cta.createAccount')
+                  : t('nav.playDemo')}
+              </span>
             </button>
           )}
 
@@ -247,7 +294,7 @@ export function Header({
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="md:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl transition-colors"
+            className="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl transition-colors"
             style={{ color: titleColor }}
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -258,10 +305,10 @@ export function Header({
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div
-          className="md:hidden border-t px-4 py-3 flex flex-col gap-1"
+          className="lg:hidden border-t px-4 py-3 flex flex-col gap-1"
           style={{
             backgroundColor: !hasCustomTheme
-              ? '#FBF7F1'
+              ? BRAND.palette.ivory
               : isDark
               ? '#0E1F1A'
               : theme?.background_color || '#FAF8F3',
@@ -279,7 +326,7 @@ export function Header({
                 activeRoute === 'home' ? `1px solid ${borderColor}` : '1px solid transparent',
             }}
           >
-            Home
+            {t('nav.home')}
           </button>
           <button
             type="button"
@@ -291,7 +338,7 @@ export function Header({
               border: isAdventActive ? `1px solid ${borderColor}` : '1px solid transparent',
             }}
           >
-            Advent Calendars
+            {t('nav.publicAdvent')}
           </button>
           <button
             type="button"
@@ -303,25 +350,19 @@ export function Header({
               border: isWallActive ? `1px solid ${borderColor}` : '1px solid transparent',
             }}
           >
-            Memory Walls
+            {t('nav.publicWalls')}
           </button>
           {!hasCustomTheme && (
             <button
               type="button"
-              onClick={() => handleNav('demo-baby')}
+              onClick={handleExploreLifeExperiences}
               className="min-h-[44px] px-3 rounded-xl text-left text-sm font-medium transition-colors"
               style={{
-                backgroundColor:
-                  activeRoute === 'demo-baby' ||
-                  activeRoute === 'demo-time-capsule' ||
-                  activeRoute === 'demo-weddings' ||
-                  activeRoute === 'demo-birthdays'
-                    ? cardBg
-                    : 'transparent',
-                color: subtitleColor,
+                backgroundColor: isLifeDemoActive ? cardBg : 'transparent',
+                color: isLifeDemoActive ? titleColor : subtitleColor,
               }}
             >
-              All Interactive Demos
+              {t('nav.lifeExperiences')}
             </button>
           )}
           {isAuthenticated ? (
@@ -338,7 +379,7 @@ export function Header({
                     : '1px solid transparent',
                 }}
               >
-                My Workspace
+                {t('nav.myWorkspace')}
               </button>
               <button
                 type="button"
@@ -359,7 +400,7 @@ export function Header({
               className="min-h-[44px] px-3 rounded-xl text-left text-sm font-medium"
               style={{ color: subtitleColor }}
             >
-              Sign In
+              {t('nav.signIn')}
             </button>
           )}
         </div>
@@ -367,4 +408,3 @@ export function Header({
     </header>
   );
 }
-

@@ -1,7 +1,7 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { cleanEnv } from './env.ts';
 
-const PRIVACY_SYSTEM_INSTRUCTION = `You are an editorial family memory assistant for "24 Little Moments".
+const PRIVACY_SYSTEM_INSTRUCTION = `You are an editorial family memory assistant for "STORYNORA".
 Strict privacy & safety rules:
 - Never attempt to identify people, children, or faces, and never guess names, ages, genders, ethnicities, or medical details.
 - Focus exclusively on warm, poetic, emotionally resonant descriptions of moments, seasons, celebrations, lighting, and keepsakes.

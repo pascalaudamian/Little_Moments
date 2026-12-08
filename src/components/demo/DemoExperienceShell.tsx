@@ -33,16 +33,16 @@ export function DemoExperienceShell({
     <div
       className="min-h-screen"
       style={{
-        backgroundColor: '#FBF7F1',
-        color: '#403632',
+        backgroundColor: '#FBF5EE',
+        color: '#40312F',
       }}
     >
       {/* Top Demo Strip + Back Navigation */}
       <div
         className="border-b"
         style={{
-          backgroundColor: '#F5EEE5',
-          borderColor: 'rgba(216, 184, 173, 0.45)',
+          backgroundColor: 'rgba(233, 213, 197, 0.42)',
+          borderColor: 'rgba(185, 145, 98, 0.35)',
         }}
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -96,8 +96,8 @@ export function DemoExperienceShell({
       <div
         className="border-b"
         style={{
-          backgroundColor: '#FBF7F1',
-          borderColor: 'rgba(216, 184, 173, 0.35)',
+          backgroundColor: '#FBF5EE',
+          borderColor: 'rgba(185, 145, 98, 0.28)',
         }}
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-1.5 overflow-x-auto">
@@ -135,12 +135,12 @@ export function DemoExperienceShell({
           style={{ borderColor: 'rgba(216, 184, 173, 0.45)' }}
         >
           <div className="max-w-2xl">
-            <p className="text-xs font-medium tracking-wider uppercase" style={{ color: '#C6A36B' }}>
+            <p className="text-xs font-medium tracking-wider uppercase" style={{ color: '#B99162' }}>
               {meta.indexLabel} · {meta.category} · Interactive Demo
             </p>
             <h1
               className="mt-1.5 font-serif-display text-4xl sm:text-5xl font-medium tracking-tight"
-              style={{ color: '#403632', textWrap: 'balance' }}
+              style={{ color: '#40312F', textWrap: 'balance' }}
             >
               {meta.title}
             </h1>
@@ -169,8 +169,8 @@ export function DemoExperienceShell({
       <section
         className="border-t"
         style={{
-          backgroundColor: '#F5EEE5',
-          borderColor: 'rgba(216, 184, 173, 0.45)',
+          backgroundColor: 'rgba(233, 213, 197, 0.42)',
+          borderColor: 'rgba(185, 145, 98, 0.35)',
         }}
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-8">
@@ -181,14 +181,14 @@ export function DemoExperienceShell({
               className="rounded-xl border p-5 text-left transition-all duration-150 hover:-translate-y-0.5 flex items-center justify-between gap-4"
               style={{
                 backgroundColor: '#FFFFFF',
-                borderColor: 'rgba(216, 184, 173, 0.5)',
+                borderColor: 'rgba(185, 145, 98, 0.38)',
               }}
             >
               <div className="min-w-0">
-                <p className="text-xs font-medium" style={{ color: '#C6A36B' }}>
+                <p className="text-xs font-medium" style={{ color: '#B99162' }}>
                   Previous Experience
                 </p>
-                <p className="mt-1 font-serif-display text-2xl truncate" style={{ color: '#403632' }}>
+                <p className="mt-1 font-serif-display text-2xl truncate" style={{ color: '#40312F' }}>
                   {prevMeta.title}
                 </p>
               </div>
@@ -201,15 +201,15 @@ export function DemoExperienceShell({
               className="rounded-xl border p-5 text-right transition-all duration-150 hover:-translate-y-0.5 flex items-center justify-between gap-4"
               style={{
                 backgroundColor: '#FFFFFF',
-                borderColor: 'rgba(216, 184, 173, 0.5)',
+                borderColor: 'rgba(185, 145, 98, 0.38)',
               }}
             >
               <ArrowRight className="w-5 h-5 shrink-0" style={{ color: '#7D243B' }} />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium" style={{ color: '#C6A36B' }}>
+                <p className="text-xs font-medium" style={{ color: '#B99162' }}>
                   Next Experience
                 </p>
-                <p className="mt-1 font-serif-display text-2xl truncate" style={{ color: '#403632' }}>
+                <p className="mt-1 font-serif-display text-2xl truncate" style={{ color: '#40312F' }}>
                   {nextMeta.title}
                 </p>
               </div>
@@ -220,17 +220,17 @@ export function DemoExperienceShell({
             className="rounded-2xl border p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-5"
             style={{
               backgroundColor: '#FFFFFF',
-              borderColor: 'rgba(216, 184, 173, 0.55)',
+              borderColor: 'rgba(185, 145, 98, 0.45)',
             }}
           >
             <div>
               <p className="text-xs font-medium uppercase tracking-wider" style={{ color: '#7D243B' }}>
                 Ready to preserve your family’s own story?
               </p>
-              <h2 className="mt-1 font-serif-display text-2xl sm:text-3xl font-medium" style={{ color: '#403632' }}>
-                Create your private Little Moments workspace in seconds
+              <h2 className="mt-1 font-serif-display text-2xl sm:text-3xl font-medium" style={{ color: '#40312F' }}>
+                Create your private STORYNORA workspace in seconds
               </h2>
-              <p className="mt-1 text-sm" style={{ color: '#6B5E58' }}>
+              <p className="mt-1 text-sm" style={{ color: '#6E5D59' }}>
                 Invite relatives privately, customize every theme, and export printable PDF keepsake books anytime.
               </p>
             </div>

@@ -239,7 +239,7 @@ export function FamilyInvitationsManager({
 
   const selectedWall = ownedMemoryWalls.find((w) => w.id === activeWallArg);
   const selectedCal = ownedCalendars.find((c) => c.id === activeCalArg);
-  const resolvedCalTitle = selectedCal?.calendar_title || calendarTitle || '24 Little Moments';
+  const resolvedCalTitle = selectedCal?.calendar_title || calendarTitle || 'STORYNORA';
   const resolvedBabyName = selectedCal?.baby_name ?? babyName ?? '';
 
   const titleDisplay =

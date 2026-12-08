@@ -185,7 +185,7 @@ export function HeroSection({
                   />
                 </svg>
                 <p className="text-2xl" style={{ fontFamily: titleFont, color: titleColor }}>
-                  24 Little Moments
+                  STORYNORA Keepsake
                 </p>
                 <p className="mt-1 text-sm" style={{ color: subtitleColor }}>
                   A keepsake advent calendar for December {calendarYear}

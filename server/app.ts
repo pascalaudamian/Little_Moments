@@ -70,6 +70,7 @@ import { buildDefaultThemeConfig } from '../src/lib/themes.ts';
 import {
   cleanEnv,
   isSupabaseApiConfigured,
+  resolvePostgresConnectionString,
   resolveRuntimeStorageMode,
   resolveSupabaseAnonKey,
   resolveSupabaseUrl,
@@ -627,10 +628,22 @@ function runMigrationOnce(): Promise<void> {
 }
 
 export async function createApiApp(): Promise<Express> {
-  if (process.env.NODE_ENV === 'production' && resolveRuntimeStorageMode() === 'local') {
-    console.warn(
-      '[storage] Running in production with ephemeral local storage. Configure S3-compatible object storage (S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY) or attach a Railway Persistent Volume (RAILWAY_VOLUME_MOUNT_PATH).'
-    );
+  if (process.env.NODE_ENV === 'production') {
+    if (!resolvePostgresConnectionString() && !isSupabaseApiConfigured()) {
+      console.warn(
+        '[database] Running in production without DATABASE_URL / PGHOST / SUPABASE_URL configured.'
+      );
+    }
+    if (resolveRuntimeStorageMode() === 'local') {
+      console.warn(
+        '[storage] Running in production with ephemeral local storage. Configure S3-compatible object storage (S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY) or attach a Railway Persistent Volume (RAILWAY_VOLUME_MOUNT_PATH).'
+      );
+    }
+    if (cleanEnv(process.env.RESEND_API_KEY) && !cleanEnv(process.env.RESEND_FROM_EMAIL)) {
+      console.warn(
+        '[email] RESEND_API_KEY is configured without RESEND_FROM_EMAIL; password recovery emails may fail domain verification.'
+      );
+    }
   }
   if (cleanEnv(process.env.AUTO_MIGRATE_ON_BOOT) === 'true') {
     void runMigrationOnce().catch((err) => {
@@ -1083,7 +1096,7 @@ export async function createApiApp(): Promise<Express> {
           cleanEnv(process.env.APP_URL).replace(/\/+$/, '') ||
           `${req.protocol}://${req.get('host')}`;
         const resetUrl = `${appOrigin}/reset-password?recoveryToken=${encodeURIComponent(issued.rawToken)}`;
-        const fromEmail = cleanEnv(process.env.RESEND_FROM_EMAIL) || 'Little Moments <noreply@littlemoments.app>';
+        const fromEmail = cleanEnv(process.env.RESEND_FROM_EMAIL) || 'STORYNORA <noreply@storynora.app>';
 
         const emailResp = await fetch('https://api.resend.com/emails', {
           method: 'POST',
@@ -1094,7 +1107,7 @@ export async function createApiApp(): Promise<Express> {
           body: JSON.stringify({
             from: fromEmail,
             to: [email.trim().toLowerCase()],
-            subject: 'Reset your 24 Little Moments password',
+            subject: 'Reset your STORYNORA password',
             html: `<p>Hello${
               issued.fullName
                 ? ` ${issued.fullName.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c))}`
@@ -1168,7 +1181,7 @@ export async function createApiApp(): Promise<Express> {
       res.json({
         user: req.authUser,
         hasCalendarAccess: hasMemberAccess,
-        calendarTitle: settings ? settings.calendar_title : '24 Little Moments',
+        calendarTitle: settings ? settings.calendar_title : 'STORYNORA',
         sessionInfo: {
           cookieProtected: true,
           csrfProtected: true,
@@ -2168,7 +2181,7 @@ export async function createApiApp(): Promise<Express> {
       calendar: {
         id: opts.calendarId || '',
         baby_name: '',
-        calendar_title: '24 Little Moments',
+        calendar_title: 'STORYNORA',
         calendar_year: new Date().getFullYear(),
         start_date: '',
         end_date: '',
@@ -2405,7 +2418,7 @@ export async function createApiApp(): Promise<Express> {
   app.get('/api/media/:dayId/:variant', async (req, res, next) => {
     try {
       const { dayId, variant } = req.params;
-      if (dayId === 'asset') {
+      if (dayId === 'asset' || dayId === 'wedding-guest' || dayId === 'wedding-cover') {
         next();
         return;
       }
@@ -3786,10 +3799,30 @@ export async function createApiApp(): Promise<Express> {
         req.authUser!
       );
       const rawOrigin = typeof req.query.origin === 'string' ? req.query.origin.trim() : '';
-      let baseOrigin = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+      const configuredAppUrl = cleanEnv(process.env.APP_URL);
+      let appUrlOrigin = '';
+      let appUrlHost = '';
+      if (configuredAppUrl && (configuredAppUrl.startsWith('https://') || configuredAppUrl.startsWith('http://'))) {
+        try {
+          const parsedAppUrl = new URL(configuredAppUrl);
+          appUrlOrigin = parsedAppUrl.origin;
+          appUrlHost = parsedAppUrl.host.toLowerCase();
+        } catch {
+          // ignore malformed APP_URL
+        }
+      }
+      let baseOrigin = appUrlOrigin || `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
       if (rawOrigin && (rawOrigin.startsWith('https://') || rawOrigin.startsWith('http://'))) {
         try {
-          baseOrigin = new URL(rawOrigin).origin;
+          const parsedOrigin = new URL(rawOrigin);
+          const reqHost = ((req.headers['x-forwarded-host'] || req.headers.host || '') as string)
+            .split(',')[0]
+            .trim()
+            .toLowerCase();
+          const candidateHost = parsedOrigin.host.toLowerCase();
+          if ((reqHost && candidateHost === reqHost) || (appUrlHost && candidateHost === appUrlHost)) {
+            baseOrigin = parsedOrigin.origin;
+          }
         } catch {
           // keep server-resolved origin
         }
@@ -4801,7 +4834,7 @@ export async function createApiApp(): Promise<Express> {
       }
 
       const entries: PdfBookPageEntry[] = [];
-      let defaultTitle = '24 Little Moments Keepsake Book';
+      let defaultTitle = 'STORYNORA Keepsake Book';
       let defaultSubtitle = '';
       const includeDates = body.includeDates !== false;
       const chapterOrder = Array.isArray(body.chapterOrder) ? body.chapterOrder : [];

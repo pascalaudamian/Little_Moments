@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # =============================================================================
-# 24 Little Moments — Remote Staging Verification Smoke Suite (Step 6)
+# STORYNORA — Remote Staging Verification Smoke Suite
 # Usage:
 #   STAGING_APP_URL=https://staging.yourdomain.com bash scripts/verify-staging.sh
 # Runs non-destructive end-to-end checks using isolated temporary test accounts.
@@ -32,7 +32,7 @@ fi
 curl -fsS "${BASE_URL}/api/config/public" | grep -q '"supabaseUrl"'
 
 echo "[2/8] Checking PWA manifest, Service Worker, and icon headers..."
-curl -fsS "${BASE_URL}/manifest.webmanifest" | grep -q '"Little Moments"'
+curl -fsS "${BASE_URL}/manifest.webmanifest" | grep -qi '"Storynora"'
 curl -fsS "${BASE_URL}/sw.js" | grep -q 'CACHE_NAME'
 ICON_STATUS="$(curl -s -o /dev/null -w "%{http_code}" "${BASE_URL}/pwa-192x192.png")"
 test "${ICON_STATUS}" = "200"

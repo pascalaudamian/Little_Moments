@@ -1,14 +1,14 @@
 {
   "id": "/",
-  "name": "24 Little Moments — Digital Family Memories",
-  "short_name": "Little Moments",
-  "description": "Every Little Moment Matters. Create, preserve, and share private Advent Calendars, Memory Walls, Milestones, and Time Capsules.",
+  "name": "STORYNORA — Digital Family Memories",
+  "short_name": "Storynora",
+  "description": "YOUR FAMILY. YOUR STORIES. FOREVER. Every family has a story worth keeping. Create private Advent Calendars, Memory Walls, Baby Milestones, Wedding Guestbooks, and Time Capsules.",
   "start_url": "/workspace",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#FFF8F3",
-  "theme_color": "#8F1238",
+  "background_color": "#FBF5EE",
+  "theme_color": "#7D243B",
   "categories": ["lifestyle", "photo", "family"],
   "icons": [
     {

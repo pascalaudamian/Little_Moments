@@ -71,7 +71,7 @@ export function PdfBookExportModal({
       const blob = await exportMemoryBookPdf({
         resourceType,
         resourceId,
-        coverTitle: coverTitle.trim() || defaultTitle || 'Little Moments Keepsake',
+        coverTitle: coverTitle.trim() || defaultTitle || 'STORYNORA Keepsake',
         coverSubtitle: coverSubtitle.trim() || undefined,
         pageSize,
         orientation,
@@ -95,7 +95,7 @@ export function PdfBookExportModal({
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = `${safeName || 'little-moments-book'}.pdf`;
+      anchor.download = `${safeName || 'storynora-book'}.pdf`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -184,7 +184,7 @@ export function PdfBookExportModal({
                   }}
                 >
                   <div className="text-[10px] uppercase tracking-widest" style={{ color: accentColor }}>
-                    Little Moments Keepsake
+                    STORYNORA Keepsake
                   </div>
                   <div className="space-y-2 text-center my-auto">
                     <p className="text-2xl leading-snug break-words">

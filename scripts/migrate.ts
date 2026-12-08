@@ -67,6 +67,7 @@ async function detectPreTrackerBaselineApplied(client: Client): Promise<Set<stri
     has_protect_trigger: boolean;
     has_password_reset_tokens: boolean;
     has_phase6_marketplace: boolean;
+    has_wedding_qr_sharing: boolean;
   }>(`
     SELECT
       (to_regclass('public.calendars') IS NOT NULL) AS has_calendars,
@@ -103,7 +104,8 @@ async function detectPreTrackerBaselineApplied(client: Client): Promise<Set<stri
         SELECT 1 FROM pg_trigger WHERE tgname = 'trg_protect_experience_columns_and_capsule'
       ) AS has_protect_trigger,
       (to_regclass('public.password_reset_tokens') IS NOT NULL) AS has_password_reset_tokens,
-      (to_regclass('public.marketplace_templates') IS NOT NULL) AS has_phase6_marketplace
+      (to_regclass('public.marketplace_templates') IS NOT NULL) AS has_phase6_marketplace,
+      (to_regclass('public.wedding_guest_share_settings') IS NOT NULL) AS has_wedding_qr_sharing
   `);
 
   const r = res.rows[0];
@@ -132,6 +134,9 @@ async function detectPreTrackerBaselineApplied(client: Client): Promise<Set<stri
   }
   if (r.has_phase6_marketplace) {
     satisfied.add('016_phase6_growth_marketplace_referrals_print_i18n.sql');
+  }
+  if (r.has_wedding_qr_sharing) {
+    satisfied.add('017_wedding_qr_guest_sharing.sql');
   }
   return satisfied;
 }

@@ -1,17 +1,42 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#8F1238"/>
-      <stop offset="100%" stop-color="#54202D"/>
+    <linearGradient id="sn-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7D243B" />
+      <stop offset="100%" stop-color="#531727" />
     </linearGradient>
-    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#F6D88C"/>
-      <stop offset="100%" stop-color="#D4AF37"/>
+    <linearGradient id="sn-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E9D5C5" />
+      <stop offset="55%" stop-color="#C8A06E" />
+      <stop offset="100%" stop-color="#B99162" />
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
-  <rect x="28" y="28" width="456" height="456" rx="86" fill="none" stroke="url(#gold)" stroke-width="4" opacity="0.55"/>
-  <path d="M256 126 C210 72, 118 92, 118 176 C118 248, 256 336, 256 336 C256 336, 394 248, 394 176 C394 92, 302 72, 256 126 Z" fill="none" stroke="url(#gold)" stroke-width="14" stroke-linejoin="round"/>
-  <path d="M256 154 L270 194 L312 194 L278 218 L291 258 L256 234 L221 258 L234 218 L200 194 L242 194 Z" fill="url(#gold)"/>
-  <text x="256" y="422" text-anchor="middle" font-family="Georgia, serif" font-size="68" font-weight="bold" fill="#FFF8F3" letter-spacing="4">24 LM</text>
+  <rect width="512" height="512" rx="112" fill="url(#sn-bg)" />
+  <rect x="28" y="28" width="456" height="456" rx="88" fill="none" stroke="url(#sn-gold)" stroke-width="3" opacity="0.45" />
+  <!-- Two connected story arcs forming an open keepsake volume & intertwined memory motif -->
+  <path
+    d="M256 360 C176 314, 114 258, 114 190 C114 142, 152 114, 196 122 C226 128, 246 150, 256 176"
+    fill="none"
+    stroke="#FBF5EE"
+    stroke-width="20"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M256 360 C336 314, 398 258, 398 190 C398 142, 360 114, 316 122 C286 128, 266 150, 256 176"
+    fill="none"
+    stroke="url(#sn-gold)"
+    stroke-width="20"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Intersecting story page arc + center binding -->
+  <path
+    d="M174 202 C198 172, 232 174, 256 208 C280 174, 314 172, 338 202"
+    fill="none"
+    stroke="#FBF5EE"
+    stroke-width="12"
+    stroke-linecap="round"
+    opacity="0.82"
+  />
+  <line x1="256" y1="208" x2="256" y2="352" stroke="url(#sn-gold)" stroke-width="8" stroke-linecap="round" opacity="0.7" />
 </svg>

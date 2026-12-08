@@ -1,7 +1,8 @@
-const CACHE_NAME = 'little-moments-static-v1';
+const CACHE_NAME = 'storynora-static-v1';
 const APP_SHELL_ASSETS = [
   '/manifest.webmanifest',
   '/icon.svg',
+  '/favicon.svg',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
   '/apple-touch-icon.png',
@@ -30,7 +31,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // NEVER cache API requests, signed media streams, or Supabase endpoints
+  // NEVER cache API requests, signed media streams, or auth endpoints
   if (
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/rest/') ||
@@ -46,7 +47,7 @@ self.addEventListener('fetch', (event) => {
       fetch(request).catch(
         () =>
           new Response(
-            '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline — 24 Little Moments</title><style>body{font-family:system-ui,sans-serif;background:#FFF8F3;color:#54202D;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;margin:0;text-align:center}.card{max-width:420px;background:#fff;border:1px solid #ead8dc;border-radius:18px;padding:28px}</style></head><body><div class="card"><h1>You are offline</h1><p>Reconnect to the internet to load your private family memories.</p><button onclick="location.reload()">Try Again</button></div></body></html>',
+            '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline — STORYNORA</title><style>body{font-family:system-ui,sans-serif;background:#FBF5EE;color:#40312F;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;margin:0;text-align:center}.card{max-width:420px;background:#fff;border:1px solid #E5D4C6;border-radius:18px;padding:28px}</style></head><body><div class="card"><h1>You are offline</h1><p>Reconnect to the internet to load your private STORYNORA family memories.</p><button onclick="location.reload()">Try Again</button></div></body></html>',
             { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
           )
       )

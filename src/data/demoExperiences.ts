@@ -1,3 +1,4 @@
+import storynoraHeroImg from '../assets/images/storynora_family_hero_1796720872756.jpg';
 import heroKeepsakeImg from '../assets/images/hero_christmas_keepsake_1796115383770.jpg';
 import ornamentDetailImg from '../assets/images/ornament_ribbon_detail_1796115385220.jpg';
 import memoryWallImg from '../assets/images/exp_memory_wall_1796465956584.jpg';
@@ -28,6 +29,7 @@ export interface DemoExperienceMeta {
   imageAlt: string;
 }
 
+export const STORYNORA_HERO_IMAGE = storynoraHeroImg;
 export const DEMO_HERO_IMAGE = heroKeepsakeImg;
 export const DEMO_STORY_IMAGE = ornamentDetailImg;
 
@@ -730,7 +732,7 @@ export const DEMO_WEDDING_DATA: DemoWeddingData = {
   coupleNames: 'Clara & Lucas',
   weddingDate: 'September 21, 2024',
   location: 'Villa Aurelia Courtyard',
-  demoShareUrl: 'https://littlemoments.demo/wedding-share/clara-lucas-demo',
+  demoShareUrl: 'https://storynora.demo/wedding-share/clara-lucas-demo',
   ceremonyTimeline: [
     { time: '14:30', moment: 'Handwritten Vows & Morning Letters', detail: 'Exchanged ivory stationery letters before stepping into the courtyard.' },
     { time: '16:00', moment: 'Garden Ceremony Under the Olives', detail: 'String quartet, golden sunbeams, and forty closest relatives.' },
@@ -837,7 +839,7 @@ export const DEMO_CELEBRATION_DATA = {
   timeline: [
     { time: '16:00', title: 'Welcome Tea & Vintage Album Table', detail: 'Printed snapshots from 1956 to today arranged by decade.' },
     { time: '17:30', title: 'Video Toasts from Family Abroad', detail: 'Short 30-second video wishes collected privately in advance.' },
-    { time: '19:00', title: 'Candlelight Dinner & Keepsake Book Reveal', detail: 'Presenting the 48-page linen-bound Little Moments memory book.' },
+    { time: '19:00', title: 'Candlelight Dinner & Keepsake Book Reveal', detail: 'Presenting the 48-page linen-bound STORYNORA keepsake book.' },
   ],
   memories: [
     { id: 'cel-1', title: 'Courtyard Celebration Spread', caption: 'Three generations smiling around cake', image: celebrationImg },

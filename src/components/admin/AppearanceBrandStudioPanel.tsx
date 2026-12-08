@@ -1005,7 +1005,7 @@ export function AppearanceBrandStudioPanel() {
                 color: 'var(--app-text)',
               }}
             >
-              24 Little Moments – Luxury Keepsake Studio
+              STORYNORA – Heirloom Keepsake Studio
             </h3>
             <p
               className="text-sm leading-relaxed max-w-2xl"

@@ -456,7 +456,7 @@ export function TimeCapsuleDemo() {
               <span>Real Account Protection</span>
             </div>
             <p className="text-xs leading-relaxed" style={{ color: '#6B5E58' }}>
-              In real Little Moments workspaces, sealed Time Capsules are withheld by server authorization until the exact reveal timestamp passes—never exposed to search, exports, or early viewers.
+              In real STORYNORA workspaces, sealed Time Capsules are withheld by server authorization until the exact reveal timestamp passes—never exposed to search, exports, or early viewers.
             </p>
           </div>
         </aside>

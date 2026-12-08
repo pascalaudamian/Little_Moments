@@ -34,10 +34,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "npm"
 
       - name: Install dependencies
-        run: npm ci
+        run: if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
 
       - name: TypeScript typecheck
         run: npm run lint
@@ -63,6 +62,9 @@ jobs:
       - name: Run Railway Auth, Session, RBAC & Storage Security Audit
         run: npx tsx tests/railway-security-audit.mts
 
+      - name: Run Wedding QR Photo Sharing & Guestbook Audit
+        run: npx tsx tests/wedding-qr-audit.mts
+
   deploy_staging:
     name: Deploy to Railway (Staging)
     needs: verify
@@ -74,8 +76,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "npm"
-      - run: npm ci
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
 
       - name: Verify Staging DB connectivity & apply controlled migrations
         env:
@@ -118,8 +119,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "npm"
-      - run: npm ci
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
 
       - name: Check Production Migration Status
         env:

@@ -51,7 +51,7 @@ async function startServer(): Promise<void> {
     httpServer.once('error', reject);
     httpServer.listen(PORT, HOST, () => {
       httpServer.removeListener('error', reject);
-      console.log(`24 Little Moments server running on http://${HOST}:${PORT}`);
+      console.log(`STORYNORA server running on http://${HOST}:${PORT}`);
       resolve();
     });
   });

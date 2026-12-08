@@ -4,7 +4,6 @@ import {
   CalendarHeart,
   CalendarPlus,
   Clock,
-  Download,
   ExternalLink,
   ImagePlus,
   Images,
@@ -28,6 +27,8 @@ import type {
 } from '../../types/calendar';
 import type { AdminTab } from '../admin/AdminSidebar';
 import { getThemePreset } from '../../lib/themes';
+import { useI18n } from '../../lib/i18n';
+import { PWAInstallButton } from '../PWAInstallButton';
 
 interface WorkspaceOverviewProps {
   user: UserProfile;
@@ -110,6 +111,7 @@ export function WorkspaceOverview({
   canInstallApp = false,
   onInstallApp,
 }: WorkspaceOverviewProps) {
+  const { t } = useI18n();
   const milestonesCount = ownedExperiences.filter((e) => e.experience_type !== 'time_capsule').length;
   const capsulesCount = ownedExperiences.filter((e) => e.experience_type === 'time_capsule').length;
   const totalShared = sharedCalendars.length + sharedMemoryWalls.length + sharedExperiences.length;
@@ -133,24 +135,15 @@ export function WorkspaceOverview({
             className="mt-1 font-serif-display text-3xl sm:text-4xl font-medium"
             style={{ color: 'var(--app-text)' }}
           >
-            Welcome to Your Studio
+            {t('workspace.welcome')}
           </h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--app-muted)' }}>
-            Every Little Moment Matters. Create. Celebrate. Remember. Forever.
+            {t('workspace.subtitle')}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
-          {canInstallApp && onInstallApp && (
-            <button
-              type="button"
-              onClick={() => void onInstallApp()}
-              className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2"
-            >
-              <Download className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
-              <span>Install App</span>
-            </button>
-          )}
+          <PWAInstallButton canInstallApp={canInstallApp} onInstallApp={onInstallApp} />
           {user.role === 'admin' && (
             <button
               type="button"

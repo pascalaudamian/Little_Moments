@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import type { CalendarSummary, UserProfile } from '../../types/calendar';
 import { useOverlayBack } from '../../lib/overlayHistory';
+import { BrandMark } from '../BrandMark';
 
 export type AdminTab =
   | 'overview'
@@ -224,13 +225,8 @@ export function AdminSidebar({
         style={{ borderColor: 'var(--app-border)' }}
       >
         <div className="min-w-0">
-          <p
-            className="font-serif-display text-xl font-medium leading-tight truncate"
-            style={{ color: 'var(--app-text)' }}
-          >
-            24 Little Moments
-          </p>
-          <p className="mt-0.5 text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
+          <BrandMark variant="compact" tone="dark" size="md" />
+          <p className="mt-1 text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
             Personal Studio
           </p>
         </div>

@@ -1,8 +1,8 @@
-# 24 Little Moments — Railway Staging & Production Provisioning Guide
+# STORYNORA — Railway Staging & Production Provisioning Guide
 
 ## 1. Required Railway Services (Per Environment: `staging` & `production`)
 
-1. **Application Service (`little-moments`)**
+1. **Application Service (`storynora-staging` / `storynora-production`)**
    - Built automatically from repository `Dockerfile` and `railway.toml` (`preDeployCommand = "npm run db:migrate"`, `healthcheckPath = "/api/health"`).
 2. **Railway Managed PostgreSQL (`Postgres`)**
    - Connect privately inside Railway via `DATABASE_URL=${{Postgres.DATABASE_URL}}` (private `*.railway.internal` URLs automatically select `sslmode=disable`).
@@ -31,7 +31,7 @@ Set these variables independently in Railway `staging` and `production` environm
 - `DATABASE_URL=${{Postgres.DATABASE_URL}}`
 - `SESSION_SECRET=<64 random hex chars>` (`openssl rand -hex 32`)
 - `RESEND_API_KEY=<optional email API key for forgot-password delivery>`
-- `RESEND_FROM_EMAIL="24 Little Moments <noreply@yourdomain.com>"`
+- `RESEND_FROM_EMAIL="STORYNORA <noreply@yourdomain.com>"`
 - `GEMINI_API_KEY=<optional server-side key for Writing Studio>`
 - Plus **either** `S3_*` credentials **or** `RAILWAY_VOLUME_MOUNT_PATH=/data`.
 
@@ -43,7 +43,7 @@ Set these variables independently in Railway `staging` and `production` environm
 # 1. Inspect pending migrations cleanly
 npm run db:status
 
-# 2. Bootstrap Railway PG auth/storage compatibility schemas + run 001..016 transactionally
+# 2. Bootstrap Railway PG auth/storage compatibility schemas + run 001..017 (18 SQL files) transactionally
 npm run db:migrate
 
 # 3. Verify critical tables, RLS policies, triggers, and S3/Volume storage
@@ -66,7 +66,7 @@ Expected `/api/health?probeStorage=true` response (`HTTP 200`):
   "dbConfigured": true,
   "dbConnected": true,
   "schemaReady": true,
-  "migrationsTracked": 16
+  "migrationsTracked": 18
 }
 ```
 (`"storage"` will be `"volume"` if using a Railway Persistent Volume without S3, or `"supabase"` during transition.)
@@ -92,7 +92,7 @@ CONFIRM_RESTORE=YES TARGET_DATABASE_URL="$TARGET_DATABASE_URL" \
 
 ## 5. Automated CI/CD (`.github/workflows/deploy.yml`)
 
-- **Pull Requests & Pushes**: Runs `npm run lint`, `npm run build`, and all 6 isolated audit suites (`audit-multi-tenant`, `platform-v2-audit`, `privacy-landing-audit`, `legacy-migration`, `migration-runner`, `railway-security-audit`).
+- **Pull Requests & Pushes**: Runs `npm run lint`, `npm run build`, and all 7 isolated audit suites (`audit-multi-tenant`, `platform-v2-audit`, `privacy-landing-audit`, `legacy-migration`, `migration-runner`, `railway-security-audit`, `wedding-qr-audit`).
 - **Staging (`staging` branch)** & **Production (`main` branch)**:
   1. Executes `npm run db:migrate` & `npm run db:verify` against target PostgreSQL.
   2. Deploys container to Railway via `@railway/cli`.

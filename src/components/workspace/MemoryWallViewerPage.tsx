@@ -168,9 +168,9 @@ export function MemoryWallViewerPage({
   }, [loadWall]);
 
   useEffect(() => {
-    const defaultTitle = '24 Little Moments – Family Advent Calendars & Memory Walls';
+    const defaultTitle = 'STORYNORA – Your Family. Your Stories. Forever.';
     if (detail && !detail.requires_access && detail.wall?.title) {
-      document.title = `${detail.wall.title} · 24 Little Moments`;
+      document.title = `${detail.wall.title} · STORYNORA`;
     } else {
       document.title = defaultTitle;
     }

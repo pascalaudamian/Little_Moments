@@ -18,6 +18,7 @@ import {
   getGlobalThemeDefinition,
 } from '../../lib/globalThemes';
 import { FONT_FAMILY_MAP } from '../../lib/themes';
+import { BrandMark } from '../BrandMark';
 
 interface GlobalThemeInteractivePreviewProps {
   config: GlobalAppearanceConfig;
@@ -127,23 +128,8 @@ export function GlobalThemeInteractivePreview({
               borderColor: 'var(--app-border)',
             }}
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span
-                className="w-7 h-7 flex items-center justify-center text-xs font-semibold shrink-0"
-                style={{
-                  backgroundColor: c.primary,
-                  color: 'var(--app-primary-fg)',
-                  borderRadius: 'var(--app-btn-radius)',
-                }}
-              >
-                24
-              </span>
-              <span
-                className="text-base font-medium truncate"
-                style={{ fontFamily: headingFont, color: c.text }}
-              >
-                24 Little Moments
-              </span>
+            <div className="flex items-center gap-2 min-w-0">
+              <BrandMark variant="compact" size="sm" />
             </div>
 
             {viewport !== 'mobile' && (

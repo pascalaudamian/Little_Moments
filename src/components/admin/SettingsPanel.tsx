@@ -48,7 +48,7 @@ const TIMEZONE_OPTIONS = [
 function buildFormState(settings: CalendarSettings) {
   return {
     baby_name: settings.baby_name || '',
-    calendar_title: settings.calendar_title || '24 Little Moments',
+    calendar_title: settings.calendar_title || 'STORYNORA Calendar',
     calendar_year: settings.calendar_year || 2026,
     start_date: settings.start_date || '2026-12-01',
     end_date: settings.end_date || '2026-12-24',

@@ -217,7 +217,7 @@ export async function generateWeddingQrCardPng(input: {
       .join('')}
 
     <line x1="${cx - (isA4 ? 110 : 75)}" y1="${height - padInner - (isA4 ? 95 : 62)}" x2="${cx + (isA4 ? 110 : 75)}" y2="${height - padInner - (isA4 ? 95 : 62)}" stroke="${palette.accentColor}" stroke-width="2" opacity="0.65" />
-    <text x="${cx}" y="${height - padInner - (isA4 ? 48 : 30)}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="${isA4 ? 21 : 14}" letter-spacing="3" fill="${palette.accentColor}">LITTLE MOMENTS · WEDDING KEEPSAKE</text>
+    <text x="${cx}" y="${height - padInner - (isA4 ? 48 : 30)}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="${isA4 ? 21 : 14}" letter-spacing="3" fill="${palette.accentColor}">STORYNORA · WEDDING KEEPSAKE</text>
   </svg>`;
 
   return sharp(Buffer.from(svg))
@@ -249,7 +249,7 @@ export async function generateWeddingQrCardPdf(input: {
   const pdfDoc = await PDFDocument.create();
   pdfDoc.registerFontkit(fontkit);
   pdfDoc.setTitle(sanitizePdfText(`${input.coupleNames || 'Wedding'} QR Photo Sharing`));
-  pdfDoc.setCreator('Little Moments Wedding Studio');
+  pdfDoc.setCreator('STORYNORA Wedding Studio');
 
   const serifBoldPath = resolveFontFile('DejaVuSerif-Bold.ttf');
   const serifPath = resolveFontFile('DejaVuSerif.ttf');
@@ -394,7 +394,7 @@ export async function generateWeddingQrCardPdf(input: {
   }
 
   drawCentered(
-    'LITTLE MOMENTS · WEDDING KEEPSAKE',
+    'STORYNORA · WEDDING KEEPSAKE',
     mInner + (isA4 ? 18 : 12),
     isA4 ? 8 : 5.5,
     bodyFont,
