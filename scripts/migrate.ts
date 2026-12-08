@@ -233,6 +233,19 @@ export async function ensureRailwayCompatibilitySchemas(client: Client): Promise
 
     ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 
+    CREATE OR REPLACE FUNCTION storage.foldername(name TEXT)
+    RETURNS TEXT[]
+    LANGUAGE plpgsql
+    IMMUTABLE
+    AS $fn$
+    DECLARE
+      _parts TEXT[];
+    BEGIN
+      _parts := string_to_array(name, '/');
+      RETURN _parts[1:array_length(_parts, 1) - 1];
+    END;
+    $fn$;
+
     GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
     GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
     GRANT USAGE ON SCHEMA storage TO anon, authenticated, service_role;
