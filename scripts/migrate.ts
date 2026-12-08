@@ -280,17 +280,19 @@ export async function runControlledMigrations(options: {
       has_auth_users: boolean;
       has_storage_buckets: boolean;
       has_auth_instance_id: boolean;
+      has_foldername: boolean;
     }>(`
       SELECT
         (to_regclass('auth.users') IS NOT NULL) AS has_auth_users,
         (to_regclass('storage.buckets') IS NOT NULL) AS has_storage_buckets,
+        (to_regprocedure('storage.foldername(text)') IS NOT NULL) AS has_foldername,
         EXISTS (
           SELECT 1 FROM information_schema.columns
           WHERE table_schema = 'auth' AND table_name = 'users' AND column_name = 'instance_id'
         ) AS has_auth_instance_id
     `);
     const pfBefore = preflightBefore.rows[0];
-    if (!pfBefore?.has_auth_users || !pfBefore?.has_storage_buckets || !pfBefore?.has_auth_instance_id) {
+    if (!pfBefore?.has_auth_users || !pfBefore?.has_storage_buckets || !pfBefore?.has_auth_instance_id || !pfBefore?.has_foldername) {
       if (!options.statusOnly) {
         console.log('Bootstrapping Railway PostgreSQL compatibility schemas (auth, storage, roles)...');
         await ensureRailwayCompatibilitySchemas(client);
