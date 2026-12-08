@@ -308,8 +308,14 @@ async function main() {
   assert.ok(fs.existsSync(path.resolve(process.cwd(), 'docs', 'RAILWAY_ARCHITECTURE_MIGRATION.md')));
   assert.ok(fs.existsSync(path.resolve(process.cwd(), 'docs', 'RAILWAY_STAGING_AND_PRODUCTION.md')));
 
+  const migrateScript = fs.readFileSync(path.resolve(process.cwd(), 'scripts', 'migrate.ts'), 'utf8');
+  assert.ok(migrateScript.includes("to_regprocedure('storage.foldername(text)')"));
+  assert.ok(migrateScript.includes('CREATE FUNCTION storage.foldername(name text)'));
+  assert.ok(migrateScript.includes('017_wedding_qr_guest_sharing.sql'));
+
   const verifyScript = fs.readFileSync(path.resolve(process.cwd(), 'scripts', 'verify-migration.ts'), 'utf8');
   assert.ok(verifyScript.includes('015_railway_pg_auth_and_recovery.sql'));
+  assert.ok(verifyScript.includes('017_wedding_qr_guest_sharing.sql'));
   assert.ok(verifyScript.includes('trg_protect_experience_columns_and_capsule'));
   assert.ok(verifyScript.includes('relrowsecurity'));
 

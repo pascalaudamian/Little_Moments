@@ -193,21 +193,34 @@ export async function ensureRailwayCompatibilitySchemas(client: Client): Promise
     END;
     $$;
 
-    CREATE OR REPLACE FUNCTION auth.uid()
-    RETURNS UUID
-    LANGUAGE sql
-    STABLE
-    AS $$
-      SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid;
-    $$;
-
-    CREATE OR REPLACE FUNCTION auth.role()
-    RETURNS TEXT
-    LANGUAGE sql
-    STABLE
-    AS $$
-      SELECT NULLIF(current_setting('request.jwt.claim.role', true), '');
-    $$;
+    DO $authfn$
+    BEGIN
+      IF to_regprocedure('auth.uid()') IS NULL THEN
+        EXECUTE $fn$
+          CREATE FUNCTION auth.uid()
+          RETURNS UUID
+          LANGUAGE sql
+          STABLE
+          AS $body$
+            SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid;
+          $body$;
+        $fn$;
+      END IF;
+      IF to_regprocedure('auth.role()') IS NULL THEN
+        EXECUTE $fn$
+          CREATE FUNCTION auth.role()
+          RETURNS TEXT
+          LANGUAGE sql
+          STABLE
+          AS $body$
+            SELECT NULLIF(current_setting('request.jwt.claim.role', true), '');
+          $body$;
+        $fn$;
+      END IF;
+    EXCEPTION WHEN insufficient_privilege THEN
+      NULL;
+    END;
+    $authfn$;
 
     CREATE SCHEMA IF NOT EXISTS storage;
     CREATE TABLE IF NOT EXISTS storage.buckets (
@@ -233,18 +246,58 @@ export async function ensureRailwayCompatibilitySchemas(client: Client): Promise
 
     ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 
-    CREATE OR REPLACE FUNCTION storage.foldername(name TEXT)
-    RETURNS TEXT[]
-    LANGUAGE plpgsql
-    IMMUTABLE
-    AS $fn$
-    DECLARE
-      _parts TEXT[];
+    DO $storagefn$
     BEGIN
-      _parts := string_to_array(name, '/');
-      RETURN _parts[1:array_length(_parts, 1) - 1];
+      IF to_regprocedure('storage.foldername(text)') IS NULL THEN
+        EXECUTE $fn$
+          CREATE FUNCTION storage.foldername(name text)
+          RETURNS text[]
+          LANGUAGE sql
+          IMMUTABLE
+          AS $body$
+            SELECT CASE
+              WHEN name IS NULL THEN NULL
+              ELSE (string_to_array(name, '/'))[1:GREATEST(0, COALESCE(array_length(string_to_array(name, '/'), 1), 0) - 1)]
+            END;
+          $body$;
+        $fn$;
+      END IF;
+      IF to_regprocedure('storage.filename(text)') IS NULL THEN
+        EXECUTE $fn$
+          CREATE FUNCTION storage.filename(name text)
+          RETURNS text
+          LANGUAGE sql
+          IMMUTABLE
+          AS $body$
+            SELECT CASE
+              WHEN name IS NULL THEN NULL
+              ELSE (string_to_array(name, '/'))[array_length(string_to_array(name, '/'), 1)]
+            END;
+          $body$;
+        $fn$;
+      END IF;
+      IF to_regprocedure('storage.extension(text)') IS NULL THEN
+        EXECUTE $fn$
+          CREATE FUNCTION storage.extension(name text)
+          RETURNS text
+          LANGUAGE sql
+          IMMUTABLE
+          AS $body$
+            SELECT CASE
+              WHEN name IS NULL OR position('.' in COALESCE((string_to_array(name, '/'))[array_length(string_to_array(name, '/'), 1)], '')) = 0 THEN ''
+              ELSE lower(split_part(
+                (string_to_array(name, '/'))[array_length(string_to_array(name, '/'), 1)],
+                '.',
+                array_length(string_to_array((string_to_array(name, '/'))[array_length(string_to_array(name, '/'), 1)], '.'), 1)
+              ))
+            END;
+          $body$;
+        $fn$;
+      END IF;
+    EXCEPTION WHEN insufficient_privilege THEN
+      NULL;
     END;
-    $fn$;
+    $storagefn$;
 
     GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
     GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
@@ -280,7 +333,7 @@ export async function runControlledMigrations(options: {
       has_auth_users: boolean;
       has_storage_buckets: boolean;
       has_auth_instance_id: boolean;
-      has_foldername: boolean;
+      has_storage_foldername: boolean;
     }>(`
       SELECT
         (to_regclass('auth.users') IS NOT NULL) AS has_auth_users,
@@ -289,10 +342,16 @@ export async function runControlledMigrations(options: {
         EXISTS (
           SELECT 1 FROM information_schema.columns
           WHERE table_schema = 'auth' AND table_name = 'users' AND column_name = 'instance_id'
-        ) AS has_auth_instance_id
+        ) AS has_auth_instance_id,
+        (to_regprocedure('storage.foldername(text)') IS NOT NULL) AS has_storage_foldername
     `);
     const pfBefore = preflightBefore.rows[0];
-    if (!pfBefore?.has_auth_users || !pfBefore?.has_storage_buckets || !pfBefore?.has_auth_instance_id || !pfBefore?.has_foldername) {
+    if (
+      !pfBefore?.has_auth_users ||
+      !pfBefore?.has_storage_buckets ||
+      !pfBefore?.has_auth_instance_id ||
+      !pfBefore?.has_storage_foldername
+    ) {
       if (!options.statusOnly) {
         console.log('Bootstrapping Railway PostgreSQL compatibility schemas (auth, storage, roles)...');
         await ensureRailwayCompatibilitySchemas(client);
