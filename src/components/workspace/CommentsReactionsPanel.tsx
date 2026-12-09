@@ -241,6 +241,9 @@ export function CommentsReactionsPanel({
               <span>Post</span>
             </button>
           </form>
+          <p className="text-[11px] text-right tabular-nums" aria-live="polite">
+            {draft.length}/500
+          </p>
         </div>
       )}
     </div>
