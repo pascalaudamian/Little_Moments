@@ -23,6 +23,7 @@ interface CommentsReactionsPanelProps {
   currentGuestMemberId?: string | null;
   guestDisplayName?: string | null;
   compact?: boolean;
+  mode?: 'all' | 'reactions' | 'notes';
 }
 
 const REACTION_OPTIONS = [
@@ -43,6 +44,7 @@ export function CommentsReactionsPanel({
   currentGuestMemberId = null,
   guestDisplayName = null,
   compact = false,
+  mode = 'all',
 }: CommentsReactionsPanelProps) {
   const { notify } = useToast();
   const [comments, setComments] = useState<ResourceCommentRecord[]>([]);
@@ -118,6 +120,7 @@ export function CommentsReactionsPanel({
       style={{ borderColor: 'var(--app-border)' }}
     >
       {/* Reaction Bar */}
+      {mode !== 'notes' && (
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {REACTION_OPTIONS.map((opt) => {
@@ -158,8 +161,11 @@ export function CommentsReactionsPanel({
           <span>{comments.length} notes</span>
         </span>
       </div>
+      )}
 
       {/* Comments Feed */}
+      {mode !== 'reactions' && (
+      <>
       {loading ? (
         <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
           Loading family notes...
@@ -223,28 +229,32 @@ export function CommentsReactionsPanel({
               </span>
             </p>
           )}
-          <form onSubmit={(e) => void handleAddComment(e)} className="flex items-center gap-2">
-            <input
-              type="text"
+          <form onSubmit={(e) => void handleAddComment(e)} className="flex flex-col gap-2">
+            <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Write a loving note or reaction..."
+              placeholder="Write something special about this memory..."
               maxLength={500}
-              className="app-input flex-1 min-h-[40px] px-3 py-1.5 text-sm"
+              rows={3}
+              className="app-input w-full min-h-[88px] px-3 py-2 text-sm resize-y"
             />
-            <button
-              type="submit"
-              disabled={submitting || !draft.trim()}
-              className="app-btn-primary min-h-[40px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>Post</span>
-            </button>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] tabular-nums" aria-live="polite">
+                {draft.length}/500
+              </p>
+              <button
+                type="submit"
+                disabled={submitting || !draft.trim()}
+                className="app-btn-primary min-h-[44px] px-4 py-2 text-sm font-medium flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{mode === 'notes' ? 'Save Note' : 'Post'}</span>
+              </button>
+            </div>
           </form>
-          <p className="text-[11px] text-right tabular-nums" aria-live="polite">
-            {draft.length}/500
-          </p>
         </div>
+      )}
+      </>
       )}
     </div>
   );
