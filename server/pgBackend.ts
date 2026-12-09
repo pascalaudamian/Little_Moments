@@ -173,6 +173,11 @@ function normalizePgError(err: unknown): { message: string; code?: string } {
     lower.includes('postgresql://') ||
     lower.includes('postgres://')
   ) {
+    // Log only error codes, never the message: it can contain the connection string.
+    const inner = Array.isArray((e as { errors?: unknown[] })?.errors)
+      ? ((e as { errors: { code?: string }[] }).errors.map((x) => x?.code).join(','))
+      : '';
+    console.error('[db] connection error code=%s syscall=%s inner=%s', e?.code ?? 'none', (e as { syscall?: string })?.syscall ?? 'none', inner || 'none');
     return {
       message: 'Database service temporarily unavailable.',
       code: e?.code,
