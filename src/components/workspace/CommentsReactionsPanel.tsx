@@ -27,9 +27,10 @@ interface CommentsReactionsPanelProps {
 
 const REACTION_OPTIONS = [
   { id: 'heart', emoji: '❤️', label: 'Love' },
-  { id: 'touched', emoji: '🥹', label: 'Touched' },
-  { id: 'celebrate', emoji: '🎉', label: 'Celebrate' },
-  { id: 'sparkle', emoji: '✨', label: 'Special' },
+  { id: 'adorable', emoji: '😍', label: 'Adorable' },
+  { id: 'funny', emoji: '😂', label: 'Funny' },
+  { id: 'sweet', emoji: '🥰', label: 'Sweet' },
+  { id: 'celebrate', emoji: '👏', label: 'Celebrate' },
 ];
 
 export function CommentsReactionsPanel({
@@ -240,6 +241,9 @@ export function CommentsReactionsPanel({
               <span>Post</span>
             </button>
           </form>
+          <p className="text-[11px] text-right tabular-nums" aria-live="polite">
+            {draft.length}/500
+          </p>
         </div>
       )}
     </div>
