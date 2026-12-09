@@ -409,7 +409,7 @@ export function PhotoModal({
                 }}
               >
                 <div
-                  className="relative aspect-[4/3] w-full overflow-hidden"
+                  className="relative w-full h-[min(58dvh,520px)] sm:h-[min(64vh,600px)] overflow-hidden"
                   style={{
                     borderRadius: frameStyles.imageRadius,
                     backgroundColor: tile.lockedBg,
@@ -421,7 +421,7 @@ export function PhotoModal({
                       alt={activeExtraImg.title || `Day ${day.day_number}`}
                       referrerPolicy="no-referrer"
                       onClick={() => setFullscreen(true)}
-                      className="w-full h-full object-cover cursor-zoom-in"
+                      className="w-full h-full object-contain cursor-zoom-in"
                     />
                   ) : (day.photo_url || day.thumbnail_url || day.variants) && !imgError ? (
                     <>
@@ -438,7 +438,7 @@ export function PhotoModal({
                         context="modal"
                         alt={day.photo_title || `Day ${day.day_number} photograph`}
                         className="block w-full h-full"
-                        imgClassName={`w-full h-full object-cover cursor-zoom-in transition-opacity duration-300 ${
+                        imgClassName={`w-full h-full object-contain cursor-zoom-in transition-opacity duration-300 ${
                           imgLoaded ? 'opacity-100' : 'opacity-0'
                         }`}
                         onLoad={() => setImgLoaded(true)}
