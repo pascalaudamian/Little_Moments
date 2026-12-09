@@ -78,6 +78,19 @@ const CONFETTI_SPECS = Array.from({ length: 18 }, (_, i) => ({
   rotate: (i * 47) % 360,
 }));
 
+function useIsMobileViewport(): boolean {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const onChange = () => setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return isMobile;
+}
+
 export function PhotoModal({
   calendarId,
   day,
@@ -99,6 +112,8 @@ export function PhotoModal({
   const { effectiveReducedMotion } = useAccessibility();
   const skipMotion = Boolean(prefersReducedMotion || effectiveReducedMotion);
   const [fullscreen, setFullscreen] = useState(false);
+  const isMobile = useIsMobileViewport();
+  const [notesOpen, setNotesOpen] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
@@ -286,6 +301,151 @@ export function PhotoModal({
               </p>
             )}
           </div>
+        ) : isMobile ? (
+          <motion.div
+            key="mobile-viewer"
+            initial={skipMotion ? { opacity: 0 } : { opacity: 0, y: 24 }}
+            animate={skipMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            exit={skipMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+            transition={skipMotion ? { duration: 0.14 } : { duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            onClick={(e) => e.stopPropagation()}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            className="fixed inset-0 z-50 flex flex-col bg-[#0d0c0b] text-white h-[100dvh] pb-safe"
+            style={{ paddingTop: 'env(safe-area-inset-top)' }}
+          >
+            {/* Compact immersive header */}
+            <div className="flex items-center justify-between px-3 py-2 shrink-0">
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close memory"
+                className="min-h-[44px] min-w-[44px] rounded-full bg-white/10 flex items-center justify-center"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <div className="flex items-center gap-2 text-xs text-white/80">
+                <span className="font-medium tabular-nums">Day {String(day.day_number).padStart(2, '0')}</span>
+                <span aria-hidden="true">·</span>
+                <span>{formatLongDate(day.scheduled_date)}</span>
+              </div>
+              <span className="min-w-[44px]" aria-hidden="true" />
+            </div>
+
+            {/* Photo: full image, never cropped */}
+            <div className="flex-1 min-h-0 flex items-center justify-center px-3" onClick={() => setFullscreen(false)}>
+              {(day.photo_url || day.thumbnail_url || day.variants || activeExtraImg) && !imgError ? (
+                activeExtraImg ? (
+                  <img
+                    src={activeExtraImg.url}
+                    alt={activeExtraImg.title || `Day ${day.day_number} memory`}
+                    referrerPolicy="no-referrer"
+                    className="max-h-full max-w-full object-contain rounded-lg"
+                  />
+                ) : (
+                  <ResponsivePicture
+                    variants={day.variants}
+                    photoUrl={day.photo_url}
+                    thumbnailUrl={day.thumbnail_url}
+                    context="fullscreen"
+                    alt={day.photo_title || `Day ${day.day_number} baby memory`}
+                    className="flex items-center justify-center h-full w-full"
+                    imgClassName="max-h-full max-w-full object-contain rounded-lg"
+                  />
+                )
+              ) : (
+                <p className="text-sm text-white/70">This memory has no photo.</p>
+              )}
+            </div>
+
+            {/* Reactions directly below the photo */}
+            {calendarId && commentsEnabled && (
+              <div className="px-3 shrink-0">
+                <CommentsReactionsPanel
+                  resourceType="calendar"
+                  resourceId={calendarId}
+                  entryId={`day-${day.day_number}`}
+                  canComment={canComment}
+                  currentUserId={currentUserId}
+                  currentGuestMemberId={currentGuestMemberId}
+                  guestDisplayName={guestDisplayName}
+                  compact
+                  mode="reactions"
+                />
+              </div>
+            )}
+
+            {/* Family Notes entry */}
+            {calendarId && commentsEnabled && (
+              <div className="px-3 pt-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setNotesOpen(true)}
+                  className="w-full min-h-[48px] rounded-2xl bg-white/10 text-sm font-medium"
+                >
+                  ✍️ Family Notes
+                </button>
+              </div>
+            )}
+
+            {/* Footer prev/next */}
+            <div className="flex items-center justify-between gap-3 px-3 py-2 shrink-0">
+              <button
+                type="button"
+                disabled={!prevDay}
+                onClick={() => prevDay && onNavigateDay(prevDay)}
+                className="min-h-[44px] px-4 text-sm flex items-center gap-1 disabled:opacity-40"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>{prevDay ? `Day ${prevDay.day_number}` : 'Prev'}</span>
+              </button>
+              <span className="text-xs tabular-nums text-white/70">
+                {currentIdx >= 0 ? `${currentIdx + 1} / ${availableDays.length}` : ''}
+              </span>
+              <button
+                type="button"
+                disabled={!nextDay}
+                onClick={() => nextDay && onNavigateDay(nextDay)}
+                className="min-h-[44px] px-4 text-sm flex items-center gap-1 disabled:opacity-40"
+              >
+                <span>{nextDay ? `Day ${nextDay.day_number}` : 'Next'}</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Family Notes bottom sheet */}
+            {notesOpen && calendarId && commentsEnabled && (
+              <div className="fixed inset-0 z-[60] flex flex-col justify-end" onClick={() => setNotesOpen(false)}>
+                <div className="absolute inset-0 bg-black/50" aria-hidden="true" />
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Family Notes"
+                  onClick={(e) => e.stopPropagation()}
+                  className="relative max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-[#1a1816] p-4 pb-safe"
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="text-base font-medium">Family Notes</h2>
+                    <button type="button" onClick={() => setNotesOpen(false)} aria-label="Close Family Notes" className="min-h-[44px] min-w-[44px] flex items-center justify-center">
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+                  <CommentsReactionsPanel
+                    resourceType="calendar"
+                    resourceId={calendarId}
+                    entryId={`day-${day.day_number}`}
+                    canComment={canComment}
+                    canModerate={false}
+                    currentUserId={currentUserId}
+                    currentGuestMemberId={currentGuestMemberId}
+                    guestDisplayName={guestDisplayName}
+                    compact
+                    mode="notes"
+                  />
+                </div>
+              </div>
+            )}
+          </motion.div>
         ) : (
           <motion.div
             initial={
