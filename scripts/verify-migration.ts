@@ -42,6 +42,7 @@ const CRITICAL_TABLES = [
   'public.wedding_guest_share_settings',
   'public.wedding_guest_contributions',
   'public.wedding_guest_photos',
+  'public.rate_limit_buckets',
   'storage.objects',
 ];
 
@@ -71,6 +72,7 @@ const RLS_REQUIRED_TABLES = [
   'wedding_guest_share_settings',
   'wedding_guest_contributions',
   'wedding_guest_photos',
+  'rate_limit_buckets',
 ];
 
 async function collectCounts(connStr: string): Promise<Record<string, number>> {
@@ -120,6 +122,8 @@ async function verifySchemaSecurityAndMigration014(connStr: string, bucket: stri
       has_015: boolean;
       has_016: boolean;
       has_017: boolean;
+      has_018: boolean;
+      has_019: boolean;
     }>(`
       SELECT
         CASE WHEN to_regclass('public.schema_migrations') IS NULL THEN '0'
@@ -136,7 +140,13 @@ async function verifySchemaSecurityAndMigration014(connStr: string, bucket: stri
         END AS has_016,
         CASE WHEN to_regclass('public.schema_migrations') IS NULL THEN FALSE
              ELSE EXISTS (SELECT 1 FROM public.schema_migrations WHERE filename = '017_wedding_qr_guest_sharing.sql')
-        END AS has_017
+        END AS has_017,
+        CASE WHEN to_regclass('public.schema_migrations') IS NULL THEN FALSE
+             ELSE EXISTS (SELECT 1 FROM public.schema_migrations WHERE filename = '018_shared_rate_limits_and_security.sql')
+        END AS has_018,
+        CASE WHEN to_regclass('public.schema_migrations') IS NULL THEN FALSE
+             ELSE EXISTS (SELECT 1 FROM public.schema_migrations WHERE filename = '019_guest_invite_reactions_and_notes.sql')
+        END AS has_019
     `);
     const migRow = migRes.rows[0];
     if (!migRow?.has_014) {
@@ -151,7 +161,13 @@ async function verifySchemaSecurityAndMigration014(connStr: string, bucket: stri
     if (!migRow?.has_017) {
       throw new Error('Migration 017 (017_wedding_qr_guest_sharing.sql) is not recorded in public.schema_migrations.');
     }
-    console.log(`Tracked migrations in public.schema_migrations: ${migRow.c} (includes 014..017).`);
+    if (!migRow?.has_018) {
+      throw new Error('Migration 018 (018_shared_rate_limits_and_security.sql) is not recorded in public.schema_migrations.');
+    }
+    if (!migRow?.has_019) {
+      throw new Error('Migration 019 (019_guest_invite_reactions_and_notes.sql) is not recorded in public.schema_migrations.');
+    }
+    console.log(`Tracked migrations in public.schema_migrations: ${migRow.c} (includes 014..019).`);
 
     // Verify required trigger & security helper functions
     const secCheck = await client.query<{

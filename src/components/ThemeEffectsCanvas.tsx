@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { BackgroundEffectsSettings } from '../types/calendar';
+import { useAccessibility } from '../lib/accessibility';
 
 interface Particle {
   x: number;
@@ -26,18 +27,16 @@ export function ThemeEffectsCanvas({
   contained = false,
 }: ThemeEffectsCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const { effectiveReducedMotion } = useAccessibility();
 
   const enabled = Boolean(
-    effects?.enabled &&
+    !effectiveReducedMotion &&
+      effects?.enabled &&
       (effects.snow || effects.stars || effects.bokeh || effects.particles)
   );
 
   useEffect(() => {
     if (!enabled) return;
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
 
     const canvas = canvasRef.current;
     if (!canvas) return;

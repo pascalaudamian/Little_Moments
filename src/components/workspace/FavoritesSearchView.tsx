@@ -7,6 +7,7 @@ import {
   searchMemories,
   toggleFavorite,
 } from '../../lib/api';
+import { toDateInputValue } from '../../lib/date';
 import { useToast } from '../ToastContext';
 
 interface FavoritesSearchViewProps {
@@ -137,7 +138,7 @@ export function FavoritesSearchView({ onOpenResource }: FavoritesSearchViewProps
             <input
               type="date"
               aria-label="From date"
-              value={fromDate}
+              value={toDateInputValue(fromDate)}
               onChange={(e) => setFromDate(e.target.value)}
               className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
             />

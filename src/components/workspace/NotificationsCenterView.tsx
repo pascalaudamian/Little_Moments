@@ -176,7 +176,7 @@ export function NotificationsCenterView({
                         {n.body}
                       </p>
                       <p className="text-[11px] tabular-nums mt-1" style={{ color: 'var(--app-muted)' }}>
-                        {n.created_at.slice(0, 16).replace('T', ' ')}
+                        {String(n.created_at || '').slice(0, 16).replace('T', ' ')}
                       </p>
                     </div>
                   </div>

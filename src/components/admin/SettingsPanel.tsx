@@ -19,6 +19,7 @@ import {
   updateCalendarLifecycle,
   uploadCalendarBackgroundAudio,
 } from '../../lib/api';
+import { toDateInputValue } from '../../lib/date';
 import { useToast } from '../ToastContext';
 
 interface SettingsPanelProps {
@@ -50,8 +51,8 @@ function buildFormState(settings: CalendarSettings) {
     baby_name: settings.baby_name || '',
     calendar_title: settings.calendar_title || 'STORYNORA Calendar',
     calendar_year: settings.calendar_year || 2026,
-    start_date: settings.start_date || '2026-12-01',
-    end_date: settings.end_date || '2026-12-24',
+    start_date: toDateInputValue(settings.start_date, '2026-12-01'),
+    end_date: toDateInputValue(settings.end_date, '2026-12-24'),
     timezone: settings.timezone || 'Europe/Bucharest',
     total_days: settings.total_days || 24,
     hero_title: settings.hero_title || 'A Little Surprise Every Day',
@@ -370,7 +371,7 @@ export function SettingsPanel({
               </label>
               <input
                 type="date"
-                value={form.start_date}
+                value={toDateInputValue(form.start_date)}
                 onChange={(e) => setForm({ ...form, start_date: e.target.value })}
                 className="app-input w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm"
               />
@@ -382,7 +383,7 @@ export function SettingsPanel({
               </label>
               <input
                 type="date"
-                value={form.end_date}
+                value={toDateInputValue(form.end_date)}
                 onChange={(e) => setForm({ ...form, end_date: e.target.value })}
                 className="app-input w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm"
               />

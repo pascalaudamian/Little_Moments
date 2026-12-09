@@ -5,6 +5,7 @@ import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { createApiApp } from './server/app.ts';
 import { closeRailwayPgPool } from './server/pgBackend.ts';
+import { injectRobotsMetaIntoHtml, resolveRobotsPolicy } from './server/seoPolicy.ts';
 
 function resolveCliArg(flag: string): string | undefined {
   const idx = process.argv.indexOf(flag);
@@ -75,8 +76,11 @@ async function startServer(): Promise<void> {
       rootApp.use(vite.middlewares);
     } else {
       const distDir = path.resolve(process.cwd(), 'dist');
+      const indexFile = path.join(distDir, 'index.html');
+      let cachedIndexHtml: string | null = null;
       rootApp.use(
         express.static(distDir, {
+          index: false,
           setHeaders: (res, filePath) => {
             if (filePath.endsWith(`${path.sep}sw.js`) || filePath.endsWith('.webmanifest')) {
               res.setHeader('Cache-Control', 'no-cache, max-age=0');
@@ -84,15 +88,19 @@ async function startServer(): Promise<void> {
           },
         })
       );
-      rootApp.get('*', (_req, res) => {
-        const indexFile = path.join(distDir, 'index.html');
+      rootApp.get('*', (req, res) => {
         if (!fs.existsSync(indexFile)) {
           res.status(500).send('Application bundle missing. Run npm run build first.');
           return;
         }
+        if (cachedIndexHtml === null) {
+          cachedIndexHtml = fs.readFileSync(indexFile, 'utf8');
+        }
+        const rawHost = (req.headers['x-forwarded-host'] || req.headers.host || '') as string;
+        const robotsPolicy = resolveRobotsPolicy(req.path, rawHost);
         res.setHeader('Cache-Control', 'private, no-store, max-age=0');
-        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-        res.sendFile(indexFile);
+        res.setHeader('X-Robots-Tag', robotsPolicy);
+        res.type('html').send(injectRobotsMetaIntoHtml(cachedIndexHtml, robotsPolicy));
       });
     }
 

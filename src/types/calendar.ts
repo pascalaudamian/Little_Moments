@@ -433,10 +433,18 @@ export interface ActivityLogRecord {
   created_at: string;
 }
 
+export interface GuestCalendarViewer {
+  memberId: string;
+  calendarId: string;
+  memberName: string;
+  invitedRole: 'viewer';
+}
+
 export interface AuthStatusResponse {
   authenticated: boolean;
   hasAuthCookie?: boolean;
   hasFamilyAccess: boolean;
+  guestViewer?: GuestCalendarViewer | null;
   needsSetup: boolean;
   supabaseConfigured: boolean;
   user: UserProfile | null;
@@ -901,6 +909,7 @@ export interface ResourceCommentRecord {
   resource_id: string;
   entry_id?: string | null;
   author_user_id: string | null;
+  author_member_id?: string | null;
   author_name: string;
   body: string;
   created_at: string;

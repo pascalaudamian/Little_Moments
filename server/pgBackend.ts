@@ -1,10 +1,6 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { Pool, types as pgTypes } from 'pg';
-
-// Return DATE columns (OID 1082) as plain 'yyyy-MM-dd' strings instead of JS Date
-// objects, which serialize to ISO timestamps that <input type="date"> rejects.
-pgTypes.setTypeParser(1082, (value: string) => value);
 import {
   resolveJwtSecret,
   resolvePostgresConnectionString,
@@ -12,6 +8,62 @@ import {
 } from './env.ts';
 import { hashSecret, verifySecret, verifyToken } from './security.ts';
 import { createRailwayObjectStorageAdapter } from './s3Storage.ts';
+
+export function normalizeDateOnlyString(value: unknown): string {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? '' : value.toISOString().slice(0, 10);
+  }
+  const str = String(value ?? '').trim();
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(str);
+  return match ? match[1] : str;
+}
+
+function parsePgTimestampToIso(value: string, assumeUtcIfNoOffset: boolean): string {
+  const trimmed = String(value ?? '').trim();
+  if (!trimmed) return trimmed;
+  let candidate = trimmed;
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(candidate)) {
+    candidate = candidate.replace(' ', 'T');
+  }
+  if (assumeUtcIfNoOffset && !/(Z|[+-]\d{2}(:?\d{2})?)$/i.test(candidate)) {
+    candidate = `${candidate}Z`;
+  }
+  const parsed = new Date(candidate);
+  return Number.isNaN(parsed.getTime()) ? trimmed : parsed.toISOString();
+}
+
+export function registerPgStringDateParsers(): void {
+  // OID 1082 = DATE -> always keep as 'yyyy-MM-dd' string (never JS Date)
+  pgTypes.setTypeParser(1082, (value: string) => normalizeDateOnlyString(value));
+  // OID 1114 = TIMESTAMP WITHOUT TIME ZONE -> ISO-8601 UTC string
+  pgTypes.setTypeParser(1114, (value: string) => parsePgTimestampToIso(value, true));
+  // OID 1184 = TIMESTAMPTZ -> ISO-8601 UTC string
+  pgTypes.setTypeParser(1184, (value: string) => parsePgTimestampToIso(value, false));
+}
+
+registerPgStringDateParsers();
+
+export function normalizePgRow<T>(row: T): T {
+  if (row === null || row === undefined) return row;
+  if (row instanceof Date) {
+    return (Number.isNaN(row.getTime()) ? '' : row.toISOString()) as unknown as T;
+  }
+  if (Array.isArray(row)) {
+    return row.map((item) => normalizePgRow(item)) as unknown as T;
+  }
+  if (typeof row === 'object' && !Buffer.isBuffer(row)) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(row as Record<string, unknown>)) {
+      if (v instanceof Date) {
+        out[k] = Number.isNaN(v.getTime()) ? '' : v.toISOString();
+      } else {
+        out[k] = v;
+      }
+    }
+    return out as T;
+  }
+  return row;
+}
 
 const ALLOWED_TABLES = new Set([
   'profiles',
@@ -74,6 +126,7 @@ const ALLOWED_TABLES = new Set([
   'wedding_guest_share_settings',
   'wedding_guest_contributions',
   'wedding_guest_photos',
+  'rate_limit_buckets',
 ]);
 
 const IDENTIFIER_RE = /^[a-z_][a-z0-9_]*$/i;
@@ -503,12 +556,12 @@ class RailwayQueryBuilder implements PromiseLike<QueryResult<unknown>> {
           if (res.rows.length === 0) {
             return { data: null, error: { message: 'JSON object requested, multiple (or no) rows returned', code: 'PGRST116' } };
           }
-          return { data: res.rows[0], count: totalCount, error: null };
+          return { data: normalizePgRow(res.rows[0]), count: totalCount, error: null };
         }
         if (this.singleMode === 'maybeSingle') {
-          return { data: res.rows[0] ?? null, count: totalCount, error: null };
+          return { data: res.rows[0] ? normalizePgRow(res.rows[0]) : null, count: totalCount, error: null };
         }
-        return { data: res.rows, count: totalCount, error: null };
+        return { data: res.rows.map((r) => normalizePgRow(r)), count: totalCount, error: null };
       }
 
       if (this.op === 'insert' || this.op === 'upsert') {
@@ -566,12 +619,12 @@ class RailwayQueryBuilder implements PromiseLike<QueryResult<unknown>> {
           if (res.rows.length === 0) {
             return { data: null, error: { message: 'No row returned', code: 'PGRST116' } };
           }
-          return { data: res.rows[0], error: null };
+          return { data: normalizePgRow(res.rows[0]), error: null };
         }
         if (this.singleMode === 'maybeSingle') {
-          return { data: res.rows[0] ?? null, error: null };
+          return { data: res.rows[0] ? normalizePgRow(res.rows[0]) : null, error: null };
         }
-        return { data: res.rows, error: null };
+        return { data: res.rows.map((r) => normalizePgRow(r)), error: null };
       }
 
       if (this.op === 'update') {
@@ -595,12 +648,12 @@ class RailwayQueryBuilder implements PromiseLike<QueryResult<unknown>> {
           if (res.rows.length === 0) {
             return { data: null, error: { message: 'No matching row found', code: 'PGRST116' } };
           }
-          return { data: res.rows[0], error: null };
+          return { data: normalizePgRow(res.rows[0]), error: null };
         }
         if (this.singleMode === 'maybeSingle') {
-          return { data: res.rows[0] ?? null, error: null };
+          return { data: res.rows[0] ? normalizePgRow(res.rows[0]) : null, error: null };
         }
-        return { data: res.rows, error: null };
+        return { data: res.rows.map((r) => normalizePgRow(r)), error: null };
       }
 
       if (this.op === 'delete') {
@@ -611,7 +664,7 @@ class RailwayQueryBuilder implements PromiseLike<QueryResult<unknown>> {
         }
         const res = await this.pool.query(sql, values);
         if (!this.returning) return { data: null, error: null };
-        return { data: res.rows, error: null };
+        return { data: res.rows.map((r) => normalizePgRow(r)), error: null };
       }
 
       return { data: null, error: null };
@@ -655,6 +708,68 @@ export async function closeRailwayPgPool(): Promise<void> {
   const toClose = cachedPool.pool;
   cachedPool = null;
   await toClose.end().catch(() => {});
+}
+
+export interface PostgresRateLimitPool {
+  query<T extends Record<string, unknown> = Record<string, unknown>>(
+    text: string,
+    values?: unknown[]
+  ): Promise<{ rows: T[] }>;
+}
+
+export async function consumePostgresRateLimitBucket(
+  pool: PostgresRateLimitPool,
+  bucketKey: string,
+  maxRequests: number,
+  windowMs: number
+): Promise<{ allowed: boolean; retryAfterSeconds: number; requestCount: number }> {
+  const safeWindowMs = Math.max(1000, Math.floor(windowMs));
+  const safeMax = Math.max(1, Math.floor(maxRequests));
+  const sql = `
+    INSERT INTO public.rate_limit_buckets (bucket_key, window_start, request_count, expires_at)
+    VALUES ($1, clock_timestamp(), 1, clock_timestamp() + ($2::bigint * interval '1 millisecond'))
+    ON CONFLICT (bucket_key) DO UPDATE SET
+      window_start = CASE
+        WHEN public.rate_limit_buckets.expires_at <= clock_timestamp() THEN clock_timestamp()
+        ELSE public.rate_limit_buckets.window_start
+      END,
+      request_count = CASE
+        WHEN public.rate_limit_buckets.expires_at <= clock_timestamp() THEN 1
+        ELSE public.rate_limit_buckets.request_count + 1
+      END,
+      expires_at = CASE
+        WHEN public.rate_limit_buckets.expires_at <= clock_timestamp() THEN clock_timestamp() + ($2::bigint * interval '1 millisecond')
+        ELSE public.rate_limit_buckets.expires_at
+      END
+    RETURNING
+      request_count,
+      GREATEST(1, CEIL(EXTRACT(EPOCH FROM (expires_at - clock_timestamp()))))::integer AS retry_after_seconds
+  `;
+  const res = await pool.query<{ request_count: number; retry_after_seconds: number }>(sql, [
+    bucketKey,
+    safeWindowMs,
+  ]);
+  const row = res.rows[0];
+  const requestCount = Number(row?.request_count ?? 1);
+  const retryAfterSeconds = Math.max(
+    1,
+    Number(row?.retry_after_seconds ?? Math.ceil(safeWindowMs / 1000))
+  );
+  const allowed = requestCount <= safeMax;
+
+  if (Math.random() < 0.02) {
+    void pool
+      .query(
+        `DELETE FROM public.rate_limit_buckets WHERE expires_at < clock_timestamp() - interval '5 minutes'`
+      )
+      .catch(() => {});
+  }
+
+  return {
+    allowed,
+    retryAfterSeconds: allowed ? 0 : retryAfterSeconds,
+    requestCount,
+  };
 }
 
 const MAX_PASSWORD_LENGTH = 512;

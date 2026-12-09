@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Server } from 'node:http';
 import bcrypt from 'bcryptjs';
+import { types as pgTypes } from 'pg';
 import { sortAndLoadMigrationFiles } from '../scripts/migrate.ts';
 import {
   hasPersistentVolumeConfigured,
@@ -21,6 +22,7 @@ import {
 import { checkPostgresHealthStatus } from '../server/migrate.ts';
 import {
   compileWhereClause,
+  normalizePgRow,
   parsePostgrestOrExpression,
   serializeParamValue,
   verifyPasswordCompat,
@@ -41,13 +43,26 @@ async function main() {
   const idxResp = ordered.findIndex((m) => m.filename === '006_responsive_images_and_variants.sql');
   const idx014 = ordered.findIndex((m) => m.filename === '014_rls_storage_and_infra_hardening.sql');
   const idx015 = ordered.findIndex((m) => m.filename === '015_railway_pg_auth_and_recovery.sql');
+  const idx017 = ordered.findIndex((m) => m.filename === '017_wedding_qr_guest_sharing.sql');
+  const idx018 = ordered.findIndex((m) => m.filename === '018_shared_rate_limits_and_security.sql');
+  const idx019 = ordered.findIndex((m) => m.filename === '019_guest_invite_reactions_and_notes.sql');
   assert.ok(idxThemes !== -1 && idxResp !== -1 && idxThemes < idxResp, '006 themes must sort before 006 responsive');
   assert.ok(idx014 !== -1 && idx015 > idx014, '015_railway_pg_auth_and_recovery.sql must run after 014');
+  assert.ok(idx017 !== -1 && idx018 > idx017, '018_shared_rate_limits_and_security.sql must run after 017');
+  assert.ok(idx018 !== -1 && idx019 > idx018, '019_guest_invite_reactions_and_notes.sql must run after 018');
 
   const sql015 = fs.readFileSync(ordered[idx015].fullPath, 'utf8');
   assert.ok(sql015.includes('CREATE TABLE IF NOT EXISTS public.password_reset_tokens'));
   assert.ok(sql015.includes('CREATE TABLE IF NOT EXISTS public.pdf_exports'));
   assert.ok(sql015.includes('ENABLE ROW LEVEL SECURITY'));
+
+  const sql018 = fs.readFileSync(ordered[idx018].fullPath, 'utf8');
+  assert.ok(sql018.includes('CREATE TABLE IF NOT EXISTS public.rate_limit_buckets'));
+  assert.ok(sql018.includes('ENABLE ROW LEVEL SECURITY'));
+
+  const sql019 = fs.readFileSync(ordered[idx019].fullPath, 'utf8');
+  assert.ok(sql019.includes('author_member_id'));
+  assert.ok(sql019.includes('uq_resource_reactions_member_entry'));
 
   console.log('2. Verifying Railway PG private network SSL, Volume & S3 env resolution...');
   const origEnv = { ...process.env };
@@ -133,6 +148,21 @@ async function main() {
   assert.equal(whereSql, ' WHERE "id" = $1 AND "status" IN ($2, $3)');
   assert.equal(serializeParamValue({ theme: 'warm' }), '{"theme":"warm"}');
   assert.equal(serializeParamValue(['a', 'b']), '["a","b"]');
+
+  const parsedDate = pgTypes.getTypeParser(1082)('2026-12-08');
+  assert.equal(parsedDate, '2026-12-08');
+  const parsedDateIso = pgTypes.getTypeParser(1082)('2026-12-01T00:00:00.000Z');
+  assert.equal(parsedDateIso, '2026-12-01');
+  const parsedTsTz = pgTypes.getTypeParser(1184)('2026-12-08 11:52:00+00') as string;
+  assert.equal(typeof parsedTsTz, 'string');
+  assert.equal(parsedTsTz.slice(0, 10), '2026-12-08');
+  const normalizedPg = normalizePgRow<Record<string, unknown>>({
+    id: 'cal-1',
+    updated_at: new Date('2026-12-08T11:52:00.000Z'),
+    created_at: new Date('2026-12-01T00:00:00.000Z'),
+  });
+  assert.equal(typeof normalizedPg.updated_at, 'string');
+  assert.equal((normalizedPg.updated_at as string).slice(0, 10), '2026-12-08');
 
   const bcryptHash = bcrypt.hashSync('MyFamilySecret!2026', 8);
   assert.equal(verifyPasswordCompat('MyFamilySecret!2026', bcryptHash), true);
@@ -312,10 +342,14 @@ async function main() {
   assert.ok(migrateScript.includes("to_regprocedure('storage.foldername(text)')"));
   assert.ok(migrateScript.includes('CREATE FUNCTION storage.foldername(name text)'));
   assert.ok(migrateScript.includes('017_wedding_qr_guest_sharing.sql'));
+  assert.ok(migrateScript.includes('018_shared_rate_limits_and_security.sql'));
+  assert.ok(migrateScript.includes('019_guest_invite_reactions_and_notes.sql'));
 
   const verifyScript = fs.readFileSync(path.resolve(process.cwd(), 'scripts', 'verify-migration.ts'), 'utf8');
   assert.ok(verifyScript.includes('015_railway_pg_auth_and_recovery.sql'));
   assert.ok(verifyScript.includes('017_wedding_qr_guest_sharing.sql'));
+  assert.ok(verifyScript.includes('018_shared_rate_limits_and_security.sql'));
+  assert.ok(verifyScript.includes('019_guest_invite_reactions_and_notes.sql'));
   assert.ok(verifyScript.includes('trg_protect_experience_columns_and_capsule'));
   assert.ok(verifyScript.includes('relrowsecurity'));
 

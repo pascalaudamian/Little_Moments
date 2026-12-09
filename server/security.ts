@@ -499,7 +499,7 @@ export function verifyWeddingShareCoverSignature(
   }
 }
 
-// Sliding-window in-memory rate limiter for auth & invitation verification endpoints
+// Sliding-window in-memory rate limiter fallback for local/single-process runs
 const rateBuckets = new Map<string, number[]>();
 
 export function checkRateLimit(
@@ -531,4 +531,70 @@ export function checkRateLimit(
   }
 
   return { allowed: true, retryAfterSeconds: 0 };
+}
+
+export interface SharedRateLimitPool {
+  query<T extends Record<string, unknown> = Record<string, unknown>>(
+    text: string,
+    values?: unknown[]
+  ): Promise<{ rows: T[] }>;
+}
+
+export interface SharedRateLimitResult {
+  allowed: boolean;
+  retryAfterSeconds: number;
+  backend: 'postgres' | 'memory' | 'fail-closed';
+}
+
+let sharedRateLimitPoolOverride: SharedRateLimitPool | null | undefined = undefined;
+
+export function setSharedRateLimitPoolForTests(pool: SharedRateLimitPool | null | undefined): void {
+  sharedRateLimitPoolOverride = pool;
+}
+
+export async function checkRateLimitShared(
+  key: string,
+  maxRequests: number,
+  windowMs: number,
+  options: {
+    pool?: SharedRateLimitPool | null;
+    failClosed?: boolean;
+  } = {}
+): Promise<SharedRateLimitResult> {
+  let pool: SharedRateLimitPool | null = null;
+  if (options.pool !== undefined) {
+    pool = options.pool;
+  } else if (sharedRateLimitPoolOverride !== undefined) {
+    pool = sharedRateLimitPoolOverride;
+  } else {
+    const { getRailwayPgPool } = await import('./pgBackend.ts');
+    pool = getRailwayPgPool();
+  }
+
+  if (!pool) {
+    const mem = checkRateLimit(key, maxRequests, windowMs);
+    return { ...mem, backend: 'memory' };
+  }
+
+  try {
+    const { consumePostgresRateLimitBucket } = await import('./pgBackend.ts');
+    const res = await consumePostgresRateLimitBucket(pool, key, maxRequests, windowMs);
+    return {
+      allowed: res.allowed,
+      retryAfterSeconds: res.retryAfterSeconds,
+      backend: 'postgres',
+    };
+  } catch (err) {
+    console.error('[security] Shared PostgreSQL rate limiter error:', (err as Error).message);
+    if (options.failClosed !== false) {
+      return {
+        allowed: false,
+        retryAfterSeconds: 30,
+        backend: 'fail-closed',
+      };
+    }
+    const strictFallbackMax = Math.max(1, Math.ceil(maxRequests / 2));
+    const mem = checkRateLimit(`fallback:${key}`, strictFallbackMax, windowMs);
+    return { ...mem, backend: 'memory' };
+  }
 }

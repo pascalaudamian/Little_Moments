@@ -65,6 +65,9 @@ jobs:
       - name: Run Wedding QR Photo Sharing & Guestbook Audit
         run: npx tsx tests/wedding-qr-audit.mts
 
+      - name: Run Shared Rate Limit & Environment SEO Audit
+        run: npx tsx tests/staging-readiness-audit.mts
+
   deploy_staging:
     name: Deploy to Railway (Staging)
     needs: verify
@@ -89,7 +92,7 @@ jobs:
       - name: Deploy Staging Service to Railway
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_STAGING_TOKEN }}
-          RAILWAY_SERVICE_NAME: ${{ vars.RAILWAY_STAGING_SERVICE || 'little-moments-staging' }}
+          RAILWAY_SERVICE_NAME: ${{ vars.RAILWAY_STAGING_SERVICE || 'storynora-staging' }}
         run: npx --yes @railway/cli up --detach --environment staging --service "${RAILWAY_SERVICE_NAME}"
 
       - name: Verify Staging /api/health

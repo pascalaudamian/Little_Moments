@@ -370,6 +370,35 @@ export async function ensureSupabaseSchemaMigrated(): Promise<void> {
         console.log('Supabase platform experiences & studio migration (013) applied.');
       }
     }
+
+    const guestColCheck = await client.query<{
+      has_author_member: boolean;
+      has_reaction_member: boolean;
+    }>(`
+      SELECT
+        EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name = 'resource_comments' AND column_name = 'author_member_id'
+        ) AS has_author_member,
+        EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name = 'resource_reactions' AND column_name = 'member_id'
+        ) AS has_reaction_member
+    `);
+    if (!guestColCheck.rows[0]?.has_author_member || !guestColCheck.rows[0]?.has_reaction_member) {
+      const m019 = path.resolve(
+        process.cwd(),
+        'supabase',
+        'migrations',
+        '019_guest_invite_reactions_and_notes.sql'
+      );
+      if (fs.existsSync(m019)) {
+        const sql = fs.readFileSync(m019, 'utf8');
+        await client.query(sql);
+        await client.query(`NOTIFY pgrst, 'reload schema';`);
+        console.log('Guest reactions & notes migration (019) applied.');
+      }
+    }
   } catch (err) {
     console.warn('Postgres auto-migration skipped or failed:', (err as Error).message);
   } finally {

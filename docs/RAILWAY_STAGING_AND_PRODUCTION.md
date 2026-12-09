@@ -27,6 +27,7 @@ Set these variables independently in Railway `staging` and `production` environm
 - `NODE_ENV=production`
 - `PORT=3000`
 - `APP_URL=https://staging.yourdomain.com` (or `https://app.yourdomain.com`)
+- `SEO_ALLOW_INDEXING=false` *(in Staging; omit or set `true` in Production on your custom domain so public landing/demo pages can be indexed while `/workspace/*`, `/admin/*`, `/invite/*`, `/wedding-share/*`, and `/api/*` remain `noindex, nofollow, noarchive`)*
 - `AUTO_MIGRATE_ON_BOOT=false` (migrations run deterministically via `railway.toml` `preDeployCommand` and CI/CD)
 - `DATABASE_URL=${{Postgres.DATABASE_URL}}`
 - `SESSION_SECRET=<64 random hex chars>` (`openssl rand -hex 32`)
@@ -43,7 +44,7 @@ Set these variables independently in Railway `staging` and `production` environm
 # 1. Inspect pending migrations cleanly
 npm run db:status
 
-# 2. Bootstrap Railway PG auth/storage compatibility schemas + run 001..017 (18 SQL files) transactionally
+# 2. Bootstrap Railway PG auth/storage compatibility schemas + run 001..018 (19 SQL files) transactionally
 npm run db:migrate
 
 # 3. Verify critical tables, RLS policies, triggers, and S3/Volume storage
@@ -66,7 +67,7 @@ Expected `/api/health?probeStorage=true` response (`HTTP 200`):
   "dbConfigured": true,
   "dbConnected": true,
   "schemaReady": true,
-  "migrationsTracked": 18
+  "migrationsTracked": 19
 }
 ```
 (`"storage"` will be `"volume"` if using a Railway Persistent Volume without S3, or `"supabase"` during transition.)

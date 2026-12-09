@@ -291,14 +291,40 @@ export class PlatformStore {
   }> {
     if (resourceType === 'calendar') {
       if (!user) {
+        if (!hasInviteSession) {
+          return {
+            allowed: false,
+            role: null,
+            canEditContent: false,
+            canContribute: false,
+            commentsEnabled: false,
+            reactionsEnabled: false,
+            requireViewerApproval: false,
+            capsuleLocked: false,
+          };
+        }
+        const cal = await repository.getCalendarSettings(resourceId).catch(() => null);
+        if (!cal) {
+          return {
+            allowed: false,
+            role: null,
+            canEditContent: false,
+            canContribute: false,
+            commentsEnabled: false,
+            reactionsEnabled: false,
+            requireViewerApproval: false,
+            capsuleLocked: false,
+          };
+        }
+        const contrib = cal.contribution_settings || DEFAULT_CONTRIBUTION_SETTINGS;
         return {
-          allowed: hasInviteSession,
-          role: hasInviteSession ? 'viewer' : null,
+          allowed: true,
+          role: 'viewer',
           canEditContent: false,
           canContribute: false,
-          commentsEnabled: true,
-          reactionsEnabled: true,
-          requireViewerApproval: false,
+          commentsEnabled: contrib.commentsEnabled !== false,
+          reactionsEnabled: contrib.reactionsEnabled !== false,
+          requireViewerApproval: Boolean(contrib.requireViewerApproval),
           capsuleLocked: false,
         };
       }
@@ -2507,7 +2533,7 @@ export class PlatformStore {
             resource_id: cal.id,
             title: cal.calendar_title,
             description: cal.description || `Advent Calendar ${cal.calendar_year}`,
-            date: cal.updated_at.slice(0, 10),
+            date: String(cal.updated_at || '').slice(0, 10),
             preview_url: cal.cover_url || null,
             resource_title: cal.calendar_title,
             experience_type: 'calendar',
@@ -2557,7 +2583,7 @@ export class PlatformStore {
             resource_id: wall.id,
             title: wall.title,
             description: wall.description || 'Collaborative Memory Wall',
-            date: wall.updated_at.slice(0, 10),
+            date: String(wall.updated_at || '').slice(0, 10),
             preview_url: wall.cover_url || null,
             resource_title: wall.title,
             experience_type: 'memory_wall',
@@ -2598,7 +2624,7 @@ export class PlatformStore {
             resource_id: exp.id,
             title: exp.title,
             description: exp.subtitle || exp.description,
-            date: exp.event_date || exp.updated_at.slice(0, 10),
+            date: String(exp.event_date || exp.updated_at || '').slice(0, 10),
             preview_url: exp.cover_url || null,
             resource_title: exp.title,
             experience_type: exp.experience_type,
@@ -2651,21 +2677,53 @@ export class PlatformStore {
   // ---------------------------------------------------------------------------
   // Comments, Reactions & Approval Queue
   // ---------------------------------------------------------------------------
+  async getCommentTarget(
+    commentId: string
+  ): Promise<{ resource_type: ResourceType; resource_id: string } | null> {
+    if (!commentId) return null;
+    const sb = getSupabaseAdminClient();
+    if (sb) {
+      const { data } = await sb
+        .from('resource_comments')
+        .select('resource_type, resource_id')
+        .eq('id', commentId)
+        .maybeSingle();
+      if (!data) return null;
+      return {
+        resource_type: data.resource_type as ResourceType,
+        resource_id: data.resource_id,
+      };
+    }
+    const db = readLocalDb();
+    const existing = ((db.comments || []) as unknown as ResourceCommentRecord[]).find(
+      (c) => c.id === commentId
+    );
+    if (!existing) return null;
+    return {
+      resource_type: existing.resource_type,
+      resource_id: existing.resource_id,
+    };
+  }
+
   async listComments(
     user: UserProfile | null,
     resourceType: ResourceType,
     resourceId: string,
     entryId?: string | null,
-    hasInviteSession = false
+    hasInviteSession = false,
+    guestActor: { memberId: string; memberName: string; calendarId: string } | null = null
   ): Promise<{ comments: ResourceCommentRecord[]; reactions: ResourceReactionSummary[] }> {
-    const access = await this.canAccessResource(user, resourceType, resourceId, hasInviteSession);
+    const scopedInvite =
+      hasInviteSession ||
+      Boolean(!user && guestActor && resourceType === 'calendar' && guestActor.calendarId === resourceId);
+    const access = await this.canAccessResource(user, resourceType, resourceId, scopedInvite);
     if (!access.allowed || access.capsuleLocked) {
       throw new Error('Forbidden: access denied or capsule sealed.');
     }
 
     const sb = getSupabaseAdminClient();
     let comments: ResourceCommentRecord[] = [];
-    let rawReactions: Array<{ user_id: string | null; reaction_type: string }> = [];
+    let rawReactions: Array<{ user_id: string | null; member_id?: string | null; reaction_type: string }> = [];
 
     if (sb) {
       let cQuery = sb
@@ -2676,7 +2734,7 @@ export class PlatformStore {
         .order('created_at', { ascending: true });
       let rQuery = sb
         .from('resource_reactions')
-        .select('user_id, reaction_type')
+        .select('user_id, member_id, reaction_type')
         .eq('resource_type', resourceType)
         .eq('resource_id', resourceId);
       if (entryId) {
@@ -2688,7 +2746,11 @@ export class PlatformStore {
       }
       const [cRes, rRes] = await Promise.all([cQuery, rQuery]);
       comments = (cRes.data || []) as ResourceCommentRecord[];
-      rawReactions = (rRes.data || []) as Array<{ user_id: string | null; reaction_type: string }>;
+      rawReactions = (rRes.data || []) as Array<{
+        user_id: string | null;
+        member_id?: string | null;
+        reaction_type: string;
+      }>;
     } else {
       const db = readLocalDb();
       comments = ((db.comments || []) as unknown as ResourceCommentRecord[]).filter(
@@ -2703,6 +2765,7 @@ export class PlatformStore {
           resource_id: string;
           entry_id?: string | null;
           user_id: string | null;
+          member_id?: string | null;
           reaction_type: string;
         }>
       ).filter(
@@ -2716,9 +2779,19 @@ export class PlatformStore {
     const reactionMap = new Map<string, { count: number; userReacted: boolean }>();
     for (const r of rawReactions) {
       const prev = reactionMap.get(r.reaction_type) || { count: 0, userReacted: false };
+      const matchesActor =
+        Boolean(user && r.user_id === user.id) ||
+        Boolean(
+          !user &&
+            guestActor &&
+            resourceType === 'calendar' &&
+            guestActor.calendarId === resourceId &&
+            r.member_id &&
+            r.member_id === guestActor.memberId
+        );
       reactionMap.set(r.reaction_type, {
         count: prev.count + 1,
-        userReacted: prev.userReacted || Boolean(user && r.user_id === user.id),
+        userReacted: prev.userReacted || matchesActor,
       });
     }
 
@@ -2734,15 +2807,28 @@ export class PlatformStore {
   }
 
   async addComment(
-    user: UserProfile,
+    user: UserProfile | null,
     input: {
       resource_type: ResourceType;
       resource_id: string;
       entry_id?: string | null;
       body: string;
-    }
+    },
+    guestActor: { memberId: string; memberName: string; calendarId: string } | null = null
   ): Promise<ResourceCommentRecord> {
-    const access = await this.canAccessResource(user, input.resource_type, input.resource_id);
+    const isGuestCalendar = Boolean(
+      !user && guestActor && input.resource_type === 'calendar' && guestActor.calendarId === input.resource_id
+    );
+    if (!user && !isGuestCalendar) {
+      throw new Error('Forbidden: you do not have access to comment on this memory.');
+    }
+
+    const access = await this.canAccessResource(
+      user,
+      input.resource_type,
+      input.resource_id,
+      isGuestCalendar
+    );
     if (!access.allowed || access.capsuleLocked) {
       throw new Error('Forbidden: you do not have access to comment on this memory.');
     }
@@ -2752,13 +2838,17 @@ export class PlatformStore {
     const cleanBody = input.body.trim();
     if (!cleanBody) throw new Error('Comment cannot be empty.');
     const now = new Date().toISOString();
+    const authorName = user
+      ? user.full_name?.trim() || user.email
+      : guestActor!.memberName.trim() || 'Family Member';
     const record: ResourceCommentRecord = {
       id: crypto.randomUUID(),
       resource_type: input.resource_type,
       resource_id: input.resource_id,
       entry_id: input.entry_id || null,
-      author_user_id: user.id !== 'env-admin' ? user.id : null,
-      author_name: user.full_name?.trim() || user.email,
+      author_user_id: user ? (user.id !== 'env-admin' ? user.id : null) : null,
+      author_member_id: isGuestCalendar ? guestActor!.memberId : null,
+      author_name: authorName,
       body: cleanBody,
       created_at: now,
       updated_at: now,
@@ -2774,25 +2864,39 @@ export class PlatformStore {
           resource_id: record.resource_id,
           entry_id: record.entry_id,
           author_user_id: record.author_user_id,
+          author_member_id: record.author_member_id,
           author_name: record.author_name,
           body: record.body,
         })
         .select('*')
         .single();
       if (error || !data) throw new Error(error?.message || 'Failed to save comment');
-      await this.notifyResourceOwnerOfComment(user, input.resource_type, input.resource_id, cleanBody);
+      await this.notifyResourceOwnerOfComment(
+        user,
+        authorName,
+        input.resource_type,
+        input.resource_id,
+        cleanBody
+      );
       return data as ResourceCommentRecord;
     }
 
     const db = readLocalDb();
     db.comments = [...(db.comments || []), record as unknown as Record<string, unknown>];
     writeLocalDb(db);
-    await this.notifyResourceOwnerOfComment(user, input.resource_type, input.resource_id, cleanBody);
+    await this.notifyResourceOwnerOfComment(
+      user,
+      authorName,
+      input.resource_type,
+      input.resource_id,
+      cleanBody
+    );
     return record;
   }
 
   private async notifyResourceOwnerOfComment(
-    actor: UserProfile,
+    actor: UserProfile | null,
+    actorName: string,
     resourceType: ResourceType,
     resourceId: string,
     preview: string
@@ -2804,7 +2908,7 @@ export class PlatformStore {
         const cal = await repository.getCalendarSettings(resourceId);
         ownerId = cal.owner_user_id || cal.owner_id || null;
         title = cal.calendar_title;
-      } else if (resourceType === 'memory_wall') {
+      } else if (resourceType === 'memory_wall' && actor) {
         const detail = await repository.getMemoryWallDetail(resourceId, actor, false);
         ownerId = detail.wall.owner_user_id || null;
         title = detail.wall.title;
@@ -2813,11 +2917,11 @@ export class PlatformStore {
         ownerId = exp.owner_user_id || null;
         title = exp.title;
       }
-      if (ownerId && ownerId !== actor.id) {
+      if (ownerId && ownerId !== actor?.id) {
         await this.emitNotification(ownerId, {
           event_type: 'comment',
           title: `New comment in ${title}`,
-          body: `${actor.full_name || actor.email}: "${preview.slice(0, 90)}"`,
+          body: `${actorName}: "${preview.slice(0, 90)}"`,
           resource_type: resourceType,
           resource_id: resourceId,
         });
@@ -2827,7 +2931,11 @@ export class PlatformStore {
     }
   }
 
-  async deleteComment(user: UserProfile, commentId: string): Promise<void> {
+  async deleteComment(
+    user: UserProfile | null,
+    commentId: string,
+    guestActor: { memberId: string; memberName: string; calendarId: string } | null = null
+  ): Promise<void> {
     const sb = getSupabaseAdminClient();
     if (sb) {
       const { data: existing } = await sb
@@ -2836,13 +2944,30 @@ export class PlatformStore {
         .eq('id', commentId)
         .maybeSingle();
       if (!existing) throw new Error('Comment not found.');
+      const isGuestCalendar = Boolean(
+        !user &&
+          guestActor &&
+          existing.resource_type === 'calendar' &&
+          existing.resource_id === guestActor.calendarId
+      );
       const access = await this.canAccessResource(
         user,
         existing.resource_type as ResourceType,
-        existing.resource_id
+        existing.resource_id,
+        isGuestCalendar
       );
-      const isAuthor = existing.author_user_id === user.id;
-      if (!isAuthor && access.role !== 'owner' && user.role !== 'admin') {
+      if (!access.allowed) {
+        throw new Error('Forbidden: access denied.');
+      }
+      const isUserAuthor = Boolean(user && existing.author_user_id && existing.author_user_id === user.id);
+      const isGuestAuthor = Boolean(
+        isGuestCalendar &&
+          guestActor &&
+          existing.author_member_id &&
+          existing.author_member_id === guestActor.memberId
+      );
+      const isModerator = Boolean(user && (access.role === 'owner' || user.role === 'admin'));
+      if (!isUserAuthor && !isGuestAuthor && !isModerator) {
         throw new Error('Forbidden: only the comment author or resource owner can delete comments.');
       }
       await sb.from('resource_comments').delete().eq('id', commentId);
@@ -2854,8 +2979,30 @@ export class PlatformStore {
       (c) => c.id === commentId
     );
     if (!existing) throw new Error('Comment not found.');
-    const access = await this.canAccessResource(user, existing.resource_type, existing.resource_id);
-    if (existing.author_user_id !== user.id && access.role !== 'owner' && user.role !== 'admin') {
+    const isGuestCalendar = Boolean(
+      !user &&
+        guestActor &&
+        existing.resource_type === 'calendar' &&
+        existing.resource_id === guestActor.calendarId
+    );
+    const access = await this.canAccessResource(
+      user,
+      existing.resource_type,
+      existing.resource_id,
+      isGuestCalendar
+    );
+    if (!access.allowed) {
+      throw new Error('Forbidden: access denied.');
+    }
+    const isUserAuthor = Boolean(user && existing.author_user_id && existing.author_user_id === user.id);
+    const isGuestAuthor = Boolean(
+      isGuestCalendar &&
+        guestActor &&
+        existing.author_member_id &&
+        existing.author_member_id === guestActor.memberId
+    );
+    const isModerator = Boolean(user && (access.role === 'owner' || user.role === 'admin'));
+    if (!isUserAuthor && !isGuestAuthor && !isModerator) {
       throw new Error('Forbidden: only the comment author or resource owner can delete comments.');
     }
     db.comments = (db.comments || []).filter((c) => c.id !== commentId);
@@ -2863,15 +3010,27 @@ export class PlatformStore {
   }
 
   async toggleReaction(
-    user: UserProfile,
+    user: UserProfile | null,
     input: {
       resource_type: ResourceType;
       resource_id: string;
       entry_id?: string | null;
       reaction_type: string;
-    }
+    },
+    guestActor: { memberId: string; memberName: string; calendarId: string } | null = null
   ): Promise<ResourceReactionSummary[]> {
-    const access = await this.canAccessResource(user, input.resource_type, input.resource_id);
+    const isGuestCalendar = Boolean(
+      !user && guestActor && input.resource_type === 'calendar' && guestActor.calendarId === input.resource_id
+    );
+    if (!user && !isGuestCalendar) {
+      throw new Error('Forbidden: access denied.');
+    }
+    const access = await this.canAccessResource(
+      user,
+      input.resource_type,
+      input.resource_id,
+      isGuestCalendar
+    );
     if (!access.allowed || access.capsuleLocked) {
       throw new Error('Forbidden: access denied.');
     }
@@ -2880,6 +3039,9 @@ export class PlatformStore {
     }
 
     const cleanType = input.reaction_type.trim().slice(0, 24) || 'heart';
+    const reactorName = user
+      ? user.full_name?.trim() || user.email
+      : guestActor!.memberName.trim() || 'Family Member';
     const sb = getSupabaseAdminClient();
     if (sb) {
       let query = sb
@@ -2887,24 +3049,38 @@ export class PlatformStore {
         .select('id')
         .eq('resource_type', input.resource_type)
         .eq('resource_id', input.resource_id)
-        .eq('user_id', user.id)
         .eq('reaction_type', cleanType);
+      if (user) {
+        query = query.eq('user_id', user.id);
+      } else {
+        query = query.eq('member_id', guestActor!.memberId);
+      }
       if (input.entry_id) query = query.eq('entry_id', input.entry_id);
       else query = query.is('entry_id', null);
       const { data: existing } = await query.maybeSingle();
       if (existing) {
         await sb.from('resource_reactions').delete().eq('id', existing.id);
       } else {
-        await sb.from('resource_reactions').insert({
+        const { error: insertErr } = await sb.from('resource_reactions').insert({
           id: crypto.randomUUID(),
           resource_type: input.resource_type,
           resource_id: input.resource_id,
           entry_id: input.entry_id || null,
-          user_id: user.id !== 'env-admin' ? user.id : null,
+          user_id: user ? (user.id !== 'env-admin' ? user.id : null) : null,
+          member_id: isGuestCalendar ? guestActor!.memberId : null,
+          reactor_name: reactorName,
           reaction_type: cleanType,
         });
+        if (insertErr) throw new Error(insertErr.message || 'Failed to save reaction');
       }
-      const res = await this.listComments(user, input.resource_type, input.resource_id, input.entry_id);
+      const res = await this.listComments(
+        user,
+        input.resource_type,
+        input.resource_id,
+        input.entry_id,
+        isGuestCalendar,
+        guestActor
+      );
       return res.reactions;
     }
 
@@ -2915,8 +3091,8 @@ export class PlatformStore {
         r.resource_type === input.resource_type &&
         r.resource_id === input.resource_id &&
         (r.entry_id || null) === (input.entry_id || null) &&
-        r.user_id === user.id &&
-        r.reaction_type === cleanType
+        r.reaction_type === cleanType &&
+        (user ? r.user_id === user.id : r.member_id === guestActor!.memberId)
     );
     if (idx >= 0) {
       list.splice(idx, 1);
@@ -2926,14 +3102,23 @@ export class PlatformStore {
         resource_type: input.resource_type,
         resource_id: input.resource_id,
         entry_id: input.entry_id || null,
-        user_id: user.id,
+        user_id: user ? user.id : null,
+        member_id: isGuestCalendar ? guestActor!.memberId : null,
+        reactor_name: reactorName,
         reaction_type: cleanType,
         created_at: new Date().toISOString(),
       });
     }
     db.reactions = list;
     writeLocalDb(db);
-    const res = await this.listComments(user, input.resource_type, input.resource_id, input.entry_id);
+    const res = await this.listComments(
+      user,
+      input.resource_type,
+      input.resource_id,
+      input.entry_id,
+      isGuestCalendar,
+      guestActor
+    );
     return res.reactions;
   }
 

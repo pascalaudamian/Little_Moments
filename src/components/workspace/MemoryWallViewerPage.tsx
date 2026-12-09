@@ -39,12 +39,15 @@ import {
 import { ThemeBackgroundLayer } from '../ThemeBackgroundLayer';
 import { ThemeEffectsCanvas } from '../ThemeEffectsCanvas';
 import { useToast } from '../ToastContext';
+import { toDateInputValue } from '../../lib/date';
 import { useOverlayBack } from '../../lib/overlayHistory';
 import { CommentsReactionsPanel } from './CommentsReactionsPanel';
 import { PdfBookExportModal } from './PdfBookExportModal';
 import { SlideshowPlayerModal } from './SlideshowPlayerModal';
 import { VoiceRecorderCard } from './VoiceRecorderCard';
 import { VideoMemoryCard } from './VideoMemoryCard';
+import { LanguageDropdown } from '../LanguageDropdown';
+import { AccessibilityTrigger } from '../AccessibilityMenu';
 
 interface MemoryWallViewerPageProps {
   wallId: string;
@@ -593,6 +596,8 @@ export function MemoryWallViewerPage({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <LanguageDropdown id="memory-wall-language-select" theme={theme} compactOnMobile />
+            <AccessibilityTrigger theme={theme} compact />
             {sortedEntries.length > 0 && (
               <>
                 <button
@@ -657,7 +662,7 @@ export function MemoryWallViewerPage({
         </div>
       </header>
 
-      <main className="flex-1 relative z-20 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
+      <main id="main-content" tabIndex={-1} className="flex-1 relative z-20 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8 focus:outline-none">
         {/* Hero Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
@@ -987,7 +992,7 @@ export function MemoryWallViewerPage({
               />
               <input
                 type="date"
-                value={addDate}
+                value={toDateInputValue(addDate)}
                 onChange={(e) => setAddDate(e.target.value)}
                 className="app-input min-h-[42px] px-3 py-2 text-sm"
               />

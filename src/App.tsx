@@ -33,6 +33,7 @@ import {
 import { ensureSupabaseClient, getSupabaseClient } from './lib/supabase';
 import { musicBox } from './lib/audio';
 import { I18nProvider } from './lib/i18n';
+import { AccessibilityProvider, useAccessibility } from './lib/accessibility';
 import {
   FONT_FAMILY_MAP,
   buildDefaultThemeConfig,
@@ -44,6 +45,12 @@ import { GlobalAppearanceProvider } from './components/GlobalAppearanceContext';
 import { ThemeBackgroundLayer } from './components/ThemeBackgroundLayer';
 import { ThemeEffectsCanvas } from './components/ThemeEffectsCanvas';
 import { Header, type AppRoute } from './components/Header';
+import {
+  AccessibilityDialog,
+  AccessibilityTrigger,
+  SkipLinksBar,
+} from './components/AccessibilityMenu';
+import { LanguageDropdown } from './components/LanguageDropdown';
 import { HeroSection } from './components/HeroSection';
 import { AdventCalendar } from './components/AdventCalendar';
 import { PhotoModal } from './components/PhotoModal';
@@ -353,6 +360,7 @@ function buildPathForRoute(
 
 function AppContent() {
   const { notify, confirm } = useToast();
+  const { effectiveReducedMotion } = useAccessibility();
   const { pushRouteHistory, setRoutePopStateHandler } = useOverlayHistoryNavigation();
 
   const initialLoc = useMemo(() => parseRoute(window.location.pathname), []);
@@ -865,21 +873,35 @@ function AppContent() {
             setPublicLoading(false);
           }
         } else {
-          // Clear stale selected calendar and cached opened doors when unauthenticated
-          setPublicData(null);
-          setSelectedDay(null);
-          setOpenedDoors([]);
-          try {
-            localStorage.removeItem(LAST_USER_STORAGE_KEY);
-            localStorage.removeItem(OPENED_STORAGE_KEY);
-          } catch {
-            // ignore
-          }
-          if (!urlCal) {
+          const effectiveGuestCal =
+            calendarIdOverride !== undefined
+              ? calendarIdOverride
+              : urlCal ||
+                status.guestViewer?.calendarId ||
+                (status.hasFamilyAccess ? selectedCalendarId : '');
+          if (!effectiveGuestCal && !status.hasFamilyAccess) {
+            setPublicData(null);
+            setSelectedDay(null);
+            setOpenedDoors([]);
+            try {
+              localStorage.removeItem(LAST_USER_STORAGE_KEY);
+              localStorage.removeItem(OPENED_STORAGE_KEY);
+            } catch {
+              // ignore
+            }
             persistSelectedCalendarId('');
+          } else {
+            try {
+              localStorage.removeItem(LAST_USER_STORAGE_KEY);
+            } catch {
+              // ignore
+            }
+            if (effectiveGuestCal) {
+              persistSelectedCalendarId(effectiveGuestCal);
+            }
           }
           if (route === 'calendar' || route === 'memories') {
-            await loadPublic(urlCal || undefined);
+            await loadPublic(effectiveGuestCal || undefined);
           } else {
             setPublicLoading(false);
           }
@@ -1180,6 +1202,7 @@ function AppContent() {
     }
   };
 
+  const renderView = () => {
   // ---------------------------------------------------------------------------
   // Public Wedding Guest Photo Sharing (/wedding-share/:token)
   // ---------------------------------------------------------------------------
@@ -1223,26 +1246,32 @@ function AppContent() {
         className="min-h-screen p-4 sm:p-8"
         style={{ backgroundColor: 'var(--app-background)', color: 'var(--app-text)' }}
       >
-        <div className="max-w-6xl mx-auto">
-          <ExperienceWorkspaceView
-            experienceId={selectedExperienceId}
-            isAuthenticated={Boolean(authStatus?.authenticated && authStatus?.user)}
-            currentUserId={authStatus?.user?.id || null}
-            onBack={() => {
-              if (authStatus?.authenticated && authStatus?.user) {
-                void navigate('workspace', 'my-milestones');
-              } else {
-                void navigate('home');
-              }
-            }}
-            onWorkspaceChanged={loadWorkspaceOnly}
-            onPreviewGuestPage={(sharePath) => {
-              const tokenPart = sharePath.replace(/^\/wedding-share\//, '').split('/')[0] || '';
-              if (tokenPart) {
-                void navigate('wedding-share', 'overview', undefined, null, null, null, decodeURIComponent(tokenPart));
-              }
-            }}
-          />
+        <div className="max-w-6xl mx-auto space-y-4">
+          <div className="flex items-center justify-end gap-2">
+            <LanguageDropdown id="experience-language-select" compactOnMobile />
+            <AccessibilityTrigger compact />
+          </div>
+          <main id="main-content" tabIndex={-1} className="focus:outline-none">
+            <ExperienceWorkspaceView
+              experienceId={selectedExperienceId}
+              isAuthenticated={Boolean(authStatus?.authenticated && authStatus?.user)}
+              currentUserId={authStatus?.user?.id || null}
+              onBack={() => {
+                if (authStatus?.authenticated && authStatus?.user) {
+                  void navigate('workspace', 'my-milestones');
+                } else {
+                  void navigate('home');
+                }
+              }}
+              onWorkspaceChanged={loadWorkspaceOnly}
+              onPreviewGuestPage={(sharePath) => {
+                const tokenPart = sharePath.replace(/^\/wedding-share\//, '').split('/')[0] || '';
+                if (tokenPart) {
+                  void navigate('wedding-share', 'overview', undefined, null, null, null, decodeURIComponent(tokenPart));
+                }
+              }}
+            />
+          </main>
         </div>
       </div>
     );
@@ -1574,6 +1603,8 @@ function AppContent() {
               {adminSettings?.calendar_title || 'My Workspace'}
             </span>
             <div className="flex items-center gap-1.5 shrink-0">
+              <LanguageDropdown id="workspace-mobile-language-select" compactOnMobile />
+              <AccessibilityTrigger compact />
               {deferredInstallPrompt && (
                 <button
                   type="button"
@@ -1612,7 +1643,7 @@ function AppContent() {
             </div>
           </div>
 
-          <main className="flex-1 p-5 sm:p-8 lg:p-10 max-w-7xl w-full mx-auto">
+          <main id="main-content" tabIndex={-1} className="flex-1 p-5 sm:p-8 lg:p-10 max-w-7xl w-full mx-auto focus:outline-none">
             {!isOnline && (
               <div
                 className="mb-4 px-4 py-2.5 rounded-xl border text-xs font-medium"
@@ -2077,46 +2108,45 @@ function AppContent() {
   };
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div
-        className={`${isAuthorizedCalendarView ? 'calendar-scope ' : ''}min-h-screen flex flex-col relative overflow-x-hidden`}
-        style={
-          {
-            fontFamily: bodyFontFamily,
-            backgroundColor: activePublicTheme?.background_color || 'var(--app-background)',
-            color: activePublicTheme?.typography_settings?.titleColor || 'var(--app-text)',
-            '--calendar-heading-font': titleFontFamily,
-            '--calendar-body-font': bodyFontFamily,
-          } as CSSProperties
-        }
-      >
-        {isAuthorizedCalendarView && <ThemeBackgroundLayer theme={activePublicTheme} />}
-        {isAuthorizedCalendarView && (
-          <ThemeEffectsCanvas
-            effects={effectiveEffects}
-            accentColor={activePublicTheme?.typography_settings?.accentColor || '#C4A477'}
-            isDark={isDarkTheme}
-          />
-        )}
-
-        <Header
-          title={
-            isAuthorizedCalendarView
-              ? calendarMeta?.calendar_title || BRAND.name
-              : BRAND.name
-          }
-          activeRoute={route}
-          onNavigate={(next) => void navigate(next)}
-          musicEnabled={isAuthorizedCalendarView ? Boolean(calendarMeta?.music_enabled ?? true) : true}
-          isMusicPlaying={isMusicPlaying}
-          onToggleMusic={handleToggleMusic}
-          isAuthenticated={Boolean(authStatus?.authenticated)}
-          userRole={authStatus?.user?.role || null}
-          onLogout={handleLogout}
-          theme={activePublicTheme}
+    <div
+      className={`${isAuthorizedCalendarView ? 'calendar-scope ' : ''}min-h-screen flex flex-col relative overflow-x-hidden`}
+      style={
+        {
+          fontFamily: bodyFontFamily,
+          backgroundColor: activePublicTheme?.background_color || 'var(--app-background)',
+          color: activePublicTheme?.typography_settings?.titleColor || 'var(--app-text)',
+          '--calendar-heading-font': titleFontFamily,
+          '--calendar-body-font': bodyFontFamily,
+        } as CSSProperties
+      }
+    >
+      {isAuthorizedCalendarView && <ThemeBackgroundLayer theme={activePublicTheme} />}
+      {isAuthorizedCalendarView && (
+        <ThemeEffectsCanvas
+          effects={effectiveEffects}
+          accentColor={activePublicTheme?.typography_settings?.accentColor || '#C4A477'}
+          isDark={isDarkTheme}
         />
+      )}
 
-        <main className="flex-1 relative z-20">
+      <Header
+        title={
+          isAuthorizedCalendarView
+            ? calendarMeta?.calendar_title || BRAND.name
+            : BRAND.name
+        }
+        activeRoute={route}
+        onNavigate={(next) => void navigate(next)}
+        musicEnabled={isAuthorizedCalendarView ? Boolean(calendarMeta?.music_enabled ?? true) : true}
+        isMusicPlaying={isMusicPlaying}
+        onToggleMusic={handleToggleMusic}
+        isAuthenticated={Boolean(authStatus?.authenticated)}
+        userRole={authStatus?.user?.role || null}
+        onLogout={handleLogout}
+        theme={activePublicTheme}
+      />
+
+      <main id="main-content" tabIndex={-1} className="flex-1 relative z-20 focus:outline-none">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={route}
@@ -2331,7 +2361,12 @@ function AppContent() {
           soundEffectsEnabled={calendarMeta?.sound_effects_enabled ?? true}
           confettiEnabled={calendarMeta?.confetti_enabled ?? true}
           commentsEnabled
-          canComment={Boolean(authStatus?.authenticated)}
+          canComment={Boolean(authStatus?.authenticated || authStatus?.guestViewer)}
+          currentUserId={authStatus?.user?.id || null}
+          currentGuestMemberId={authStatus?.guestViewer?.memberId || null}
+          guestDisplayName={
+            !authStatus?.authenticated ? authStatus?.guestViewer?.memberName || null : null
+          }
           theme={activePublicTheme}
           onClose={() => setSelectedDay(null)}
           onNavigateDay={(d) => {
@@ -2341,8 +2376,22 @@ function AppContent() {
         />
       )}
       <OfflineIndicator isOnline={isOnline} />
-      </div>
-    </MotionConfig>
+    </div>
+  );
+  };
+
+  return (
+    <>
+      <SkipLinksBar />
+      <MotionConfig reducedMotion={effectiveReducedMotion ? 'always' : 'user'}>
+        {renderView()}
+      </MotionConfig>
+      <AccessibilityDialog
+        activeRoute={route}
+        onNavigate={(next) => void navigate(next)}
+        isAuthenticated={Boolean(authStatus?.authenticated && authStatus?.user)}
+      />
+    </>
   );
 }
 
@@ -2350,11 +2399,13 @@ export default function App() {
   return (
     <ToastProvider>
       <I18nProvider>
-        <OverlayHistoryProvider>
-          <GlobalAppearanceProvider>
-            <AppContent />
-          </GlobalAppearanceProvider>
-        </OverlayHistoryProvider>
+        <AccessibilityProvider>
+          <OverlayHistoryProvider>
+            <GlobalAppearanceProvider>
+              <AppContent />
+            </GlobalAppearanceProvider>
+          </OverlayHistoryProvider>
+        </AccessibilityProvider>
       </I18nProvider>
     </ToastProvider>
   );

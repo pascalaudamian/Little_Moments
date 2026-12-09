@@ -90,6 +90,38 @@ const DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     'common.slideshow': 'Play Slideshow',
     'common.aiStudio': 'AI Writing Assistant',
     'common.share': 'Share',
+    'a11y.languageLabel': 'Select Language',
+    'a11y.skipToMain': 'Skip to main content',
+    'a11y.skipToNav': 'Open Accessibility & Navigation',
+    'a11y.menuButton': 'Accessibility',
+    'a11y.menuAria': 'Accessibility settings and assistive navigation',
+    'a11y.panelTitle': 'Accessibility & Easy Navigation',
+    'a11y.panelSubtitle':
+      'Adjust visual comfort, reduce motion, or jump directly to any section using keyboard or touch.',
+    'a11y.quickNavHeading': 'Direct Section Navigation',
+    'a11y.comfortHeading': 'Visual & Comfort Controls',
+    'a11y.reduceMotionTitle': 'Reduce Motion & Pause Effects',
+    'a11y.reduceMotionDesc':
+      'Stops 3D card flips, confetti bursts, falling snow, and floating animations.',
+    'a11y.highContrastTitle': 'High Contrast Mode',
+    'a11y.highContrastDesc':
+      'Increases text contrast, solidifies borders, and underlines links for clearer reading.',
+    'a11y.largeTextTitle': 'Larger Readable Text',
+    'a11y.largeTextDesc': 'Increases base text size across cards, buttons, and story notes.',
+    'a11y.readableFontTitle': 'Dyslexia-Friendly Font & Spacing',
+    'a11y.readableFontDesc':
+      'Uses clean sans-serif lettering with wider character and line spacing instead of cursive.',
+    'a11y.strongFocusTitle': 'Enhanced Keyboard Focus',
+    'a11y.strongFocusDesc':
+      'Highlights active buttons and links with a bold outline for switch and keyboard navigation.',
+    'a11y.jumpMain': 'Main Content',
+    'a11y.jumpExperiences': 'Interactive Experiences',
+    'a11y.jumpHow': 'How STORYNORA Works',
+    'a11y.jumpStory': 'Family Storytelling',
+    'a11y.jumpPrivacy': 'Privacy & Security',
+    'a11y.jumpDoors': 'All 24 Calendar Doors',
+    'a11y.resetAll': 'Reset Comfort Settings',
+    'a11y.closePanel': 'Close Accessibility Panel',
   },
   ro: {
     'brand.name': 'STORYNORA',
@@ -169,6 +201,38 @@ const DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     'common.slideshow': 'Pornește slideshow',
     'common.aiStudio': 'Asistent AI de scriere',
     'common.share': 'Împărtășește',
+    'a11y.languageLabel': 'Selectează limba',
+    'a11y.skipToMain': 'Sari la conținutul principal',
+    'a11y.skipToNav': 'Deschide Accesibilitate și Navigare',
+    'a11y.menuButton': 'Accesibilitate',
+    'a11y.menuAria': 'Setări de accesibilitate și navigare asistată',
+    'a11y.panelTitle': 'Accesibilitate și Navigare Ușoară',
+    'a11y.panelSubtitle':
+      'Ajustează confortul vizual, redu animațiile sau sari direct la orice secțiune.',
+    'a11y.quickNavHeading': 'Navigare Directă pe Secțiuni',
+    'a11y.comfortHeading': 'Confort Vizual și Motor',
+    'a11y.reduceMotionTitle': 'Redu Mișcarea și Efectele',
+    'a11y.reduceMotionDesc':
+      'Oprește rotația 3D, confetti, ninsoarea și animațiile de fundal.',
+    'a11y.highContrastTitle': 'Mod Contrast Ridicat',
+    'a11y.highContrastDesc':
+      'Crește contrastul textului, întărește contururile și subliniază linkurile.',
+    'a11y.largeTextTitle': 'Text Mai Mare și Lizibil',
+    'a11y.largeTextDesc': 'Mărește dimensiunea textului în carduri, butoane și notițe.',
+    'a11y.readableFontTitle': 'Font Clar și Spațiere Largă',
+    'a11y.readableFontDesc':
+      'Folosește caractere sans-serif clare cu spațiere generoasă în locul fontului cursiv.',
+    'a11y.strongFocusTitle': 'Contur Puternic pentru Tastatură',
+    'a11y.strongFocusDesc':
+      'Evidențiază clar elementul activ pentru navigare prin tastatură sau dispozitive asistive.',
+    'a11y.jumpMain': 'Conținut Principal',
+    'a11y.jumpExperiences': 'Experiențe Interactive',
+    'a11y.jumpHow': 'Cum Funcționează STORYNORA',
+    'a11y.jumpStory': 'Povești de Familie',
+    'a11y.jumpPrivacy': 'Confidențialitate și Securitate',
+    'a11y.jumpDoors': 'Toate cele 24 de Ferestre',
+    'a11y.resetAll': 'Resetează Setările de Confort',
+    'a11y.closePanel': 'Închide Panoul de Accesibilitate',
   },
   es: {
     'brand.name': 'STORYNORA',
@@ -248,6 +312,38 @@ const DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     'common.slideshow': 'Reproducir presentación',
     'common.aiStudio': 'Asistente de escritura AI',
     'common.share': 'Compartir',
+    'a11y.languageLabel': 'Seleccionar idioma',
+    'a11y.skipToMain': 'Ir al contenido principal',
+    'a11y.skipToNav': 'Abrir Accesibilidad y Navegación',
+    'a11y.menuButton': 'Accesibilidad',
+    'a11y.menuAria': 'Ajustes de accesibilidad y navegación asistida',
+    'a11y.panelTitle': 'Accesibilidad y Navegación Fácil',
+    'a11y.panelSubtitle':
+      'Ajusta la comodidad visual, reduce el movimiento o salta directamente a cualquier sección.',
+    'a11y.quickNavHeading': 'Navegación Directa por Secciones',
+    'a11y.comfortHeading': 'Controles Visuales y de Confort',
+    'a11y.reduceMotionTitle': 'Reducir Movimiento y Efectos',
+    'a11y.reduceMotionDesc':
+      'Detiene giros 3D, confeti, nieve y animaciones flotantes.',
+    'a11y.highContrastTitle': 'Modo Alto Contraste',
+    'a11y.highContrastDesc':
+      'Aumenta el contraste de texto, refuerza bordes y subraya los enlaces.',
+    'a11y.largeTextTitle': 'Texto Más Grande y Legible',
+    'a11y.largeTextDesc': 'Amplía el tamaño de texto en tarjetas, botones y recuerdos.',
+    'a11y.readableFontTitle': 'Tipografía Clara y Espaciado Amplio',
+    'a11y.readableFontDesc':
+      'Usa fuente sans-serif limpia con mayor espaciado en lugar de letra cursiva.',
+    'a11y.strongFocusTitle': 'Foco de Teclado Reforzado',
+    'a11y.strongFocusDesc':
+      'Resalta el botón o enlace activo con un contorno visible para navegación asistida.',
+    'a11y.jumpMain': 'Contenido Principal',
+    'a11y.jumpExperiences': 'Experiencias Interactivas',
+    'a11y.jumpHow': 'Cómo Funciona STORYNORA',
+    'a11y.jumpStory': 'Historias Familiares',
+    'a11y.jumpPrivacy': 'Privacidad y Seguridad',
+    'a11y.jumpDoors': 'Las 24 Puertas del Calendario',
+    'a11y.resetAll': 'Restablecer Ajustes',
+    'a11y.closePanel': 'Cerrar Panel de Accesibilidad',
   },
   fr: {
     'brand.name': 'STORYNORA',
@@ -327,6 +423,38 @@ const DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     'common.slideshow': 'Lancer le diaporama',
     'common.aiStudio': 'Assistant d’écriture IA',
     'common.share': 'Partager',
+    'a11y.languageLabel': 'Choisir la langue',
+    'a11y.skipToMain': 'Aller au contenu principal',
+    'a11y.skipToNav': 'Ouvrir Accessibilité et Navigation',
+    'a11y.menuButton': 'Accessibilité',
+    'a11y.menuAria': 'Paramètres d’accessibilité et navigation assistée',
+    'a11y.panelTitle': 'Accessibilité et Navigation Simplifiée',
+    'a11y.panelSubtitle':
+      'Adaptez le confort visuel, réduisez les animations ou accédez directement à chaque section.',
+    'a11y.quickNavHeading': 'Accès Direct aux Sections',
+    'a11y.comfortHeading': 'Confort Visuel et Moteur',
+    'a11y.reduceMotionTitle': 'Réduire les Animations et Effets',
+    'a11y.reduceMotionDesc':
+      'Désactive les rotations 3D, confettis, neige et effets visuels animés.',
+    'a11y.highContrastTitle': 'Mode Contraste Élevé',
+    'a11y.highContrastDesc':
+      'Renforce le contraste, solidifie les bordures et souligne les liens.',
+    'a11y.largeTextTitle': 'Texte Agrandi et Lisible',
+    'a11y.largeTextDesc': 'Augmente la taille du texte sur les cartes, boutons et notes.',
+    'a11y.readableFontTitle': 'Police Lisible et Espacement Large',
+    'a11y.readableFontDesc':
+      'Remplace les polices cursives par une écriture sans-serif claire et aérée.',
+    'a11y.strongFocusTitle': 'Indicateur de Focus Renforcé',
+    'a11y.strongFocusDesc':
+      'Affiche un contour net sur chaque élément sélectionné au clavier ou contacteur.',
+    'a11y.jumpMain': 'Contenu Principal',
+    'a11y.jumpExperiences': 'Expériences Interactives',
+    'a11y.jumpHow': 'Comment Fonctionne STORYNORA',
+    'a11y.jumpStory': 'Récits Familiaux',
+    'a11y.jumpPrivacy': 'Confidentialité et Sécurité',
+    'a11y.jumpDoors': 'Les 24 Fenêtres du Calendrier',
+    'a11y.resetAll': 'Réinitialiser le Confort',
+    'a11y.closePanel': 'Fermer le Panneau d’Accessibilité',
   },
 };
 
@@ -346,7 +474,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<SupportedLanguage>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY) as SupportedLanguage | null;
-      if (saved && saved in DICTIONARY) return saved;
+      if (saved && saved in DICTIONARY) {
+        if (typeof document !== 'undefined') {
+          document.documentElement.lang = saved;
+        }
+        return saved;
+      }
     } catch {
       // ignore
     }

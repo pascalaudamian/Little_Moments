@@ -222,6 +222,113 @@
   }
 }
 
+/* Skip to main content & accessibility quick-links */
+.skip-links-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  pointer-events: none;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  padding: 0.65rem 1rem;
+  border-radius: 0.75rem;
+  background-color: #40312F;
+  color: #FFFFFF;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 2px solid #B99162;
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.45);
+  outline: 3px solid #FFFFFF;
+  outline-offset: 2px;
+}
+
+/* Explicit User Accessibility Preferences (persisted globally) */
+html.a11y-reduced-motion {
+  scroll-behavior: auto;
+}
+
+html.a11y-reduced-motion *,
+html.a11y-reduced-motion *::before,
+html.a11y-reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+html.a11y-large-text {
+  font-size: 112.5%;
+}
+
+html.a11y-readable-font,
+html.a11y-readable-font body,
+html.a11y-readable-font h1,
+html.a11y-readable-font h2,
+html.a11y-readable-font h3,
+html.a11y-readable-font .font-serif-display,
+html.a11y-readable-font .font-serif-italic,
+html.a11y-readable-font .font-handwritten,
+html.a11y-readable-font .calendar-scope,
+html.a11y-readable-font .calendar-scope h1,
+html.a11y-readable-font .calendar-scope h2,
+html.a11y-readable-font .calendar-scope h3 {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-style: normal !important;
+  letter-spacing: 0.02em;
+  line-height: 1.65;
+}
+
+html.a11y-high-contrast {
+  --app-background: #FFFFFF;
+  --app-surface: #FFFFFF;
+  --app-text: #0D0B0A;
+  --app-muted: #2B2321;
+  --app-border: #2B2321;
+  --app-border-width: 2px;
+  --app-primary: #5E1428;
+  --app-primary-soft: rgba(94, 20, 40, 0.14);
+  --app-btn-bg: #5E1428;
+  --app-btn-border: #0D0B0A;
+}
+
+html.a11y-high-contrast body {
+  background-color: #FFFFFF !important;
+  color: #0D0B0A !important;
+}
+
+html.a11y-high-contrast a,
+html.a11y-high-contrast nav button {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+html.a11y-strong-focus *:focus,
+html.a11y-strong-focus *:focus-visible {
+  outline: 3px solid #7D243B !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 5px rgba(185, 145, 98, 0.45) !important;
+}
+
 /* Tabular numerals helper */
 .tabular-nums {
   font-variant-numeric: tabular-nums;

@@ -11,6 +11,8 @@ import { ensureSupabaseClient } from '../lib/supabase';
 import type { UserProfile } from '../types/calendar';
 import { useToast } from './ToastContext';
 import { BrandMark } from './BrandMark';
+import { LanguageDropdown } from './LanguageDropdown';
+import { AccessibilityTrigger } from './AccessibilityMenu';
 
 export type AuthPageMode = 'login' | 'forgot' | 'reset';
 
@@ -207,16 +209,22 @@ export function LoginPage({
         }}
       />
 
-      <div className="w-full max-w-md relative z-10">
-        <button
-          type="button"
-          onClick={onBackHome}
-          className="mb-6 inline-flex items-center gap-2 text-sm transition-colors min-h-[44px]"
-          style={{ color: 'var(--app-muted)' }}
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to STORYNORA</span>
-        </button>
+      <main id="main-content" tabIndex={-1} className="w-full max-w-md relative z-10 focus:outline-none">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={onBackHome}
+            className="inline-flex items-center gap-2 text-sm transition-colors min-h-[44px]"
+            style={{ color: 'var(--app-muted)' }}
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to STORYNORA</span>
+          </button>
+          <div className="flex items-center gap-2">
+            <LanguageDropdown id="login-language-select" compactOnMobile />
+            <AccessibilityTrigger compact />
+          </div>
+        </div>
 
         <div className="app-surface p-7 sm:p-9">
           <div className="flex items-center justify-between gap-4 mb-5">
@@ -488,7 +496,7 @@ export function LoginPage({
             </div>
           )}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

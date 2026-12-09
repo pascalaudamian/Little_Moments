@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   CheckCircle2,
   ChevronLeft,
@@ -32,6 +32,7 @@ const MOTIF_ACCENTS: Record<
 };
 
 export function AdventCalendarDemo() {
+  const prefersReducedMotion = useReducedMotion();
   const [openedDays, setOpenedDays] = useState<number[]>([1, 4]);
   const [activeDoor, setActiveDoor] = useState<DemoAdventDoor | null>(null);
   const [openingDay, setOpeningDay] = useState<number | null>(null);
@@ -42,11 +43,13 @@ export function AdventCalendarDemo() {
   const [voicePlaying, setVoicePlaying] = useState(false);
   const [voiceProgress, setVoiceProgress] = useState(0);
   const voiceTimerRef = useRef<number | null>(null);
+  const flipTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       musicBox.stop();
       if (voiceTimerRef.current) window.clearInterval(voiceTimerRef.current);
+      if (flipTimerRef.current !== null) window.clearTimeout(flipTimerRef.current);
     };
   }, []);
 
@@ -67,10 +70,10 @@ export function AdventCalendarDemo() {
         setActiveDoor(null);
       } else if (e.key === 'ArrowLeft') {
         const prev = DEMO_ADVENT_DOORS.find((d) => d.day === activeDoor.day - 1);
-        if (prev) handleSelectDoor(prev);
+        if (prev) handleSelectDoor(prev, true);
       } else if (e.key === 'ArrowRight') {
         const next = DEMO_ADVENT_DOORS.find((d) => d.day === activeDoor.day + 1);
-        if (next) handleSelectDoor(next);
+        if (next) handleSelectDoor(next, true);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -82,16 +85,29 @@ export function AdventCalendarDemo() {
     setLullabyPlaying(playing);
   };
 
-  const handleSelectDoor = (door: DemoAdventDoor) => {
+  const handleSelectDoor = (door: DemoAdventDoor, skipFlip = false) => {
     if (soundEnabled) {
       musicBox.playDoorChime(true);
     }
-    setOpeningDay(door.day);
     setOpenedDays((prev) => (prev.includes(door.day) ? prev : [...prev, door.day]));
-    window.setTimeout(() => {
+
+    if (flipTimerRef.current !== null) {
+      window.clearTimeout(flipTimerRef.current);
+      flipTimerRef.current = null;
+    }
+
+    if (skipFlip || prefersReducedMotion) {
       setOpeningDay(null);
       setActiveDoor(door);
-    }, 180);
+      return;
+    }
+
+    setOpeningDay(door.day);
+    flipTimerRef.current = window.setTimeout(() => {
+      flipTimerRef.current = null;
+      setOpeningDay(null);
+      setActiveDoor(door);
+    }, 460);
   };
 
   const handleToggleVoiceDemo = () => {
@@ -232,73 +248,138 @@ export function AdventCalendarDemo() {
           const isWaxSeal = door.motif === 'seal';
 
           return (
-            <motion.button
+            <button
               key={door.day}
               type="button"
               onClick={() => handleSelectDoor(door)}
-              whileHover={{ y: -3 }}
-              whileTap={{ scale: 0.98 }}
-              animate={isAnimating ? { rotateY: -28, scale: 0.96 } : { rotateY: 0, scale: 1 }}
-              transition={{ duration: 0.18 }}
-              className="group relative text-left rounded-2xl border p-4 min-h-[144px] sm:min-h-[164px] flex flex-col justify-between overflow-hidden transition-shadow duration-200 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2"
-              style={{
-                borderColor: isOpened ? '#C6A36B' : motif.border,
-                backgroundColor: isOpened ? '#FFFFFF' : isWaxSeal ? '#7D243B' : '#F5EEE5',
-                color: !isOpened && isWaxSeal ? '#FFFFFF' : '#403632',
-              }}
+              className="group relative block w-full text-left rounded-2xl min-h-[144px] sm:min-h-[164px] [perspective:1100px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D243B] focus-visible:ring-offset-2"
             >
-              {isOpened && (
-                <img
-                  src={door.image}
-                  alt={door.title}
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-cover opacity-20 group-hover:scale-105 transition-transform duration-300"
-                />
-              )}
+              <motion.div
+                initial={false}
+                animate={
+                  prefersReducedMotion
+                    ? { rotateY: 0, scale: 1 }
+                    : isAnimating
+                    ? { rotateY: 180, scale: 1.03, y: -4 }
+                    : { rotateY: 0, scale: 1, y: 0 }
+                }
+                whileHover={
+                  !prefersReducedMotion && !isAnimating
+                    ? { y: -4, rotateY: -6 }
+                    : undefined
+                }
+                whileTap={
+                  !prefersReducedMotion && !isAnimating
+                    ? { scale: 0.97 }
+                    : undefined
+                }
+                transition={{
+                  duration: prefersReducedMotion ? 0 : isAnimating ? 0.52 : 0.22,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="relative w-full h-full min-h-[144px] sm:min-h-[164px]"
+                style={{
+                  transformStyle: 'preserve-3d',
+                  willChange: 'transform',
+                }}
+              >
+                {/* Front Face: Numbered Door Cover */}
+                <div
+                  className="relative w-full h-full min-h-[144px] sm:min-h-[164px] rounded-2xl border p-4 flex flex-col justify-between overflow-hidden transition-shadow duration-200 group-hover:shadow-lg"
+                  style={{
+                    borderColor: isOpened ? '#C6A36B' : motif.border,
+                    backgroundColor: isOpened ? '#FFFFFF' : isWaxSeal ? '#7D243B' : '#F5EEE5',
+                    color: !isOpened && isWaxSeal ? '#FFFFFF' : '#403632',
+                    backfaceVisibility: 'hidden',
+                    WebkitBackfaceVisibility: 'hidden',
+                    transform: 'rotateY(0deg) translateZ(1px)',
+                  }}
+                >
+                  {isOpened && (
+                    <img
+                      src={door.image}
+                      alt={door.title}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 w-full h-full object-cover opacity-20 group-hover:scale-105 transition-transform duration-300"
+                    />
+                  )}
 
-              <div className="relative z-10 flex items-start justify-between gap-2">
-                <span
-                  className="font-serif-display text-3xl sm:text-4xl font-medium tabular-nums leading-none"
-                  style={{
-                    color: !isOpened && isWaxSeal ? '#FBF7F1' : '#403632',
-                  }}
-                >
-                  {door.day}
-                </span>
-                <span
-                  className="text-[11px] font-medium"
-                  style={{
-                    color: !isOpened && isWaxSeal ? '#D8B8AD' : motif.accent,
-                  }}
-                >
-                  {isOpened ? 'Opened' : motif.label}
-                </span>
-              </div>
+                  <div className="relative z-10 flex items-start justify-between gap-2">
+                    <span
+                      className="font-serif-display text-3xl sm:text-4xl font-medium tabular-nums leading-none"
+                      style={{
+                        color: !isOpened && isWaxSeal ? '#FBF7F1' : '#403632',
+                      }}
+                    >
+                      {door.day}
+                    </span>
+                    <span
+                      className="text-[11px] font-medium"
+                      style={{
+                        color: !isOpened && isWaxSeal ? '#D8B8AD' : motif.accent,
+                      }}
+                    >
+                      {isOpened ? 'Opened' : motif.label}
+                    </span>
+                  </div>
 
-              <div className="relative z-10 space-y-1">
-                <p
-                  className="text-xs font-medium line-clamp-2"
+                  <div className="relative z-10 space-y-1">
+                    <p
+                      className="text-xs font-medium line-clamp-2"
+                      style={{
+                        color: !isOpened && isWaxSeal ? '#FBF7F1' : '#403632',
+                      }}
+                    >
+                      {isOpened ? door.title : 'Tap to unwrap memory'}
+                    </p>
+                    <p
+                      className="text-[11px]"
+                      style={{
+                        color: !isOpened && isWaxSeal ? 'rgba(251,247,241,0.78)' : '#6B5E58',
+                      }}
+                    >
+                      {door.quiz
+                        ? 'Includes Quiz'
+                        : door.hasVoiceWish
+                        ? 'Includes Voice Wish'
+                        : door.dateLabel}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Back Face: Interior Memory Keepsake Reveal */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-2xl border p-4 flex flex-col justify-between overflow-hidden shadow-xl"
                   style={{
-                    color: !isOpened && isWaxSeal ? '#FBF7F1' : '#403632',
+                    borderColor: '#C6A36B',
+                    backgroundColor: '#2B1F1B',
+                    backfaceVisibility: 'hidden',
+                    WebkitBackfaceVisibility: 'hidden',
+                    transform: 'rotateY(180deg) translateZ(1px)',
                   }}
                 >
-                  {isOpened ? door.title : 'Tap to unwrap memory'}
-                </p>
-                <p
-                  className="text-[11px]"
-                  style={{
-                    color: !isOpened && isWaxSeal ? 'rgba(251,247,241,0.78)' : '#6B5E58',
-                  }}
-                >
-                  {door.quiz
-                    ? 'Includes Quiz'
-                    : door.hasVoiceWish
-                    ? 'Includes Voice Wish'
-                    : door.dateLabel}
-                </p>
-              </div>
-            </motion.button>
+                  <img
+                    src={door.image}
+                    alt=""
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/15" />
+                  <div className="relative z-10 flex items-center justify-between text-[11px] font-medium text-white/90">
+                    <span className="tabular-nums">Day {String(door.day).padStart(2, '0')}</span>
+                    <span>{door.dateLabel}</span>
+                  </div>
+                  <div className="relative z-10">
+                    <p className="font-serif-display text-lg font-medium leading-snug text-white line-clamp-2">
+                      {door.title}
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+            </button>
           );
         })}
       </div>
@@ -311,17 +392,33 @@ export function AdventCalendarDemo() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto [perspective:1200px]"
             onClick={() => setActiveDoor(null)}
             role="dialog"
             aria-modal="true"
             aria-labelledby="demo-door-modal-title"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 10 }}
-              transition={{ duration: 0.2 }}
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, scale: 0.93, rotateY: -14, y: 16 }
+              }
+              animate={
+                prefersReducedMotion
+                  ? { opacity: 1 }
+                  : { opacity: 1, scale: 1, rotateY: 0, y: 0 }
+              }
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, scale: 0.96, y: 10 }
+              }
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0.14 }
+                  : { duration: 0.34, ease: [0.22, 1, 0.36, 1] }
+              }
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-3xl rounded-2xl border overflow-hidden shadow-2xl my-6"
               style={{
@@ -521,7 +618,7 @@ export function AdventCalendarDemo() {
                   disabled={activeDoor.day <= 1}
                   onClick={() => {
                     const prev = DEMO_ADVENT_DOORS.find((d) => d.day === activeDoor.day - 1);
-                    if (prev) handleSelectDoor(prev);
+                    if (prev) handleSelectDoor(prev, true);
                   }}
                   className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0"
                   style={{
@@ -552,7 +649,7 @@ export function AdventCalendarDemo() {
                   disabled={activeDoor.day >= 24}
                   onClick={() => {
                     const next = DEMO_ADVENT_DOORS.find((d) => d.day === activeDoor.day + 1);
-                    if (next) handleSelectDoor(next);
+                    if (next) handleSelectDoor(next, true);
                   }}
                   className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0"
                   style={{ backgroundColor: '#7D243B' }}

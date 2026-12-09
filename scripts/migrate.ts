@@ -68,6 +68,8 @@ async function detectPreTrackerBaselineApplied(client: Client): Promise<Set<stri
     has_password_reset_tokens: boolean;
     has_phase6_marketplace: boolean;
     has_wedding_qr_sharing: boolean;
+    has_rate_limit_buckets: boolean;
+    has_guest_reactions_and_notes: boolean;
   }>(`
     SELECT
       (to_regclass('public.calendars') IS NOT NULL) AS has_calendars,
@@ -105,7 +107,18 @@ async function detectPreTrackerBaselineApplied(client: Client): Promise<Set<stri
       ) AS has_protect_trigger,
       (to_regclass('public.password_reset_tokens') IS NOT NULL) AS has_password_reset_tokens,
       (to_regclass('public.marketplace_templates') IS NOT NULL) AS has_phase6_marketplace,
-      (to_regclass('public.wedding_guest_share_settings') IS NOT NULL) AS has_wedding_qr_sharing
+      (to_regclass('public.wedding_guest_share_settings') IS NOT NULL) AS has_wedding_qr_sharing,
+      (to_regclass('public.rate_limit_buckets') IS NOT NULL) AS has_rate_limit_buckets,
+      (
+        EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name = 'resource_comments' AND column_name = 'author_member_id'
+        )
+        AND EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name = 'resource_reactions' AND column_name = 'member_id'
+        )
+      ) AS has_guest_reactions_and_notes
   `);
 
   const r = res.rows[0];
@@ -137,6 +150,12 @@ async function detectPreTrackerBaselineApplied(client: Client): Promise<Set<stri
   }
   if (r.has_wedding_qr_sharing) {
     satisfied.add('017_wedding_qr_guest_sharing.sql');
+  }
+  if (r.has_rate_limit_buckets) {
+    satisfied.add('018_shared_rate_limits_and_security.sql');
+  }
+  if (r.has_guest_reactions_and_notes) {
+    satisfied.add('019_guest_invite_reactions_and_notes.sql');
   }
   return satisfied;
 }

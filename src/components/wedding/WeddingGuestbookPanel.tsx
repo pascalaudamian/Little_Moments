@@ -424,7 +424,7 @@ export function WeddingGuestbookPanel({
                             <span>QR Guest Upload</span>
                             <span aria-hidden="true">·</span>
                             <span className="tabular-nums" style={{ color: 'var(--app-muted)' }}>
-                              {item.created_at.slice(0, 10)}
+                              {String(item.created_at || '').slice(0, 10)}
                             </span>
                             {canModerate && (
                               <>

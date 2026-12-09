@@ -50,7 +50,7 @@ import {
 } from './weddingQrCards.ts';
 import { weddingGuestSharing } from './weddingGuestSharing.ts';
 import {
-  checkRateLimit,
+  checkRateLimitShared,
   sha256Hex,
   signToken,
   verifyBackgroundMediaSignature,
@@ -63,6 +63,7 @@ import {
   type BackgroundMediaVariant,
   type TokenPayload,
 } from './security.ts';
+import { resolveRobotsPolicy } from './seoPolicy.ts';
 import { isSupabaseBackendConfigured, repository, resolveSafeUploadPath } from './store.ts';
 import { resolveSafeVolumeStoragePath } from './s3Storage.ts';
 import { getTodayInTimezone, isDateUnlocked, isTodayInTimezone } from './timezone.ts';
@@ -654,8 +655,9 @@ export async function createApiApp(): Promise<Express> {
   const app = express();
   app.set('trust proxy', 1);
 
-  app.use((_req, res, next) => {
-    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  app.use((req, res, next) => {
+    const rawHost = (req.headers['x-forwarded-host'] || req.headers.host || '') as string;
+    res.setHeader('X-Robots-Tag', resolveRobotsPolicy(req.path, rawHost));
     res.setHeader('X-Content-Type-Options', 'nosniff');
     next();
   });
@@ -741,11 +743,11 @@ export async function createApiApp(): Promise<Express> {
 
   // Enforce strict no-cache privacy headers and wait for migration check if still in progress
   app.use('/api', (req, res, next) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
     if (req.path !== '/health' && req.path !== '/config/public') {
       res.setHeader('Cache-Control', 'private, no-store, max-age=0');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Vary', 'Cookie, Authorization');
-      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     }
     runMigrationOnce()
       .then(() => next())
@@ -787,14 +789,40 @@ export async function createApiApp(): Promise<Express> {
           hasFamilyAccess = userCals.length > 0;
         }
       }
-      if (!hasFamilyAccess) {
-        const rawFamToken = extractFamilyToken(req);
-        const parsedFam = rawFamToken ? verifyToken(rawFamToken) : null;
-        const scopedCalId = requestedCalId || parsedFam?.calendarId;
-        if (scopedCalId) {
-          const fam = await resolveValidFamilySession(req, res, scopedCalId);
-          hasFamilyAccess = fam.valid;
+      let guestViewer: {
+        memberId: string;
+        calendarId: string;
+        memberName: string;
+        invitedRole: 'viewer';
+      } | null = null;
+      const rawFamToken = extractFamilyToken(req);
+      const parsedFam = rawFamToken ? verifyToken(rawFamToken) : null;
+      const scopedCalId = requestedCalId || parsedFam?.calendarId;
+      if (!user && scopedCalId) {
+        const fam = await resolveValidFamilySession(req, res, scopedCalId, 'calendar');
+        hasFamilyAccess = fam.valid;
+        if (
+          fam.valid &&
+          fam.payload?.role === 'family_member' &&
+          fam.payload.memberId &&
+          fam.payload.calendarId
+        ) {
+          const activeMember = await repository.getActiveCalendarInviteMember(
+            fam.payload.calendarId,
+            fam.payload.memberId
+          );
+          if (activeMember) {
+            guestViewer = {
+              memberId: activeMember.id,
+              calendarId: fam.payload.calendarId,
+              memberName: activeMember.memberName,
+              invitedRole: 'viewer',
+            };
+          }
         }
+      } else if (!hasFamilyAccess && scopedCalId) {
+        const fam = await resolveValidFamilySession(req, res, scopedCalId);
+        hasFamilyAccess = fam.valid;
       }
 
       res.setHeader('Cache-Control', 'private, no-store, max-age=0');
@@ -802,6 +830,7 @@ export async function createApiApp(): Promise<Express> {
         authenticated: Boolean(user),
         hasAuthCookie,
         hasFamilyAccess,
+        guestViewer,
         needsSetup: state.needsSetup,
         supabaseConfigured: state.supabaseConfigured,
         user,
@@ -869,7 +898,9 @@ export async function createApiApp(): Promise<Express> {
   });
 
   app.post('/api/auth/setup', async (req, res) => {
-    const limit = checkRateLimit(`setup:${getClientIp(req)}`, 10, 15 * 60 * 1000);
+    const limit = await checkRateLimitShared(`setup:${getClientIp(req)}`, 10, 15 * 60 * 1000, {
+      failClosed: true,
+    });
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({ error: 'Too many setup attempts. Please wait a few minutes.' });
@@ -905,7 +936,9 @@ export async function createApiApp(): Promise<Express> {
 
   // Public Registration: strictly creates 'family_member' role, never 'admin'
   app.post('/api/auth/signup', async (req, res) => {
-    const limit = checkRateLimit(`signup:${getClientIp(req)}`, 15, 15 * 60 * 1000);
+    const limit = await checkRateLimitShared(`signup:${getClientIp(req)}`, 15, 15 * 60 * 1000, {
+      failClosed: true,
+    });
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({ error: 'Too many sign-up attempts. Please try again later.' });
@@ -977,7 +1010,9 @@ export async function createApiApp(): Promise<Express> {
   });
 
   app.post('/api/auth/login', async (req, res) => {
-    const limit = checkRateLimit(`login:${getClientIp(req)}`, 20, 15 * 60 * 1000);
+    const limit = await checkRateLimitShared(`login:${getClientIp(req)}`, 20, 15 * 60 * 1000, {
+      failClosed: true,
+    });
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({ error: 'Too many sign-in attempts. Please wait a few minutes.' });
@@ -1067,7 +1102,9 @@ export async function createApiApp(): Promise<Express> {
   });
 
   app.post('/api/auth/forgot-password', async (req, res) => {
-    const limit = checkRateLimit(`forgot:${getClientIp(req)}`, 8, 15 * 60 * 1000);
+    const limit = await checkRateLimitShared(`forgot:${getClientIp(req)}`, 8, 15 * 60 * 1000, {
+      failClosed: true,
+    });
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({ error: 'Too many recovery attempts. Please wait a few minutes.' });
@@ -1134,7 +1171,9 @@ export async function createApiApp(): Promise<Express> {
   });
 
   app.post('/api/auth/recover-password', async (req, res) => {
-    const limit = checkRateLimit(`recover:${getClientIp(req)}`, 10, 15 * 60 * 1000);
+    const limit = await checkRateLimitShared(`recover:${getClientIp(req)}`, 10, 15 * 60 * 1000, {
+      failClosed: true,
+    });
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({ error: 'Too many recovery attempts. Please wait a few minutes.' });
@@ -1226,7 +1265,12 @@ export async function createApiApp(): Promise<Express> {
   // Private Family Invitation & Access Gate Routes (Rate-limited)
   // ---------------------------------------------------------------------------
   app.get('/api/invite/:token', async (req, res) => {
-    const limit = checkRateLimit(`invite-preview:${getClientIp(req)}`, 30, 15 * 60 * 1000);
+    const limit = await checkRateLimitShared(
+      `invite-preview:${getClientIp(req)}`,
+      30,
+      15 * 60 * 1000,
+      { failClosed: true }
+    );
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({ error: 'Too many invitation checks. Please wait a moment.' });
@@ -1243,7 +1287,12 @@ export async function createApiApp(): Promise<Express> {
   });
 
   app.post('/api/invite/:token/accept', async (req, res) => {
-    const limit = checkRateLimit(`invite-accept:${getClientIp(req)}`, 15, 15 * 60 * 1000);
+    const limit = await checkRateLimitShared(
+      `invite-accept:${getClientIp(req)}`,
+      15,
+      15 * 60 * 1000,
+      { failClosed: true }
+    );
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({ error: 'Too many invitation attempts. Please wait a moment.' });
@@ -1251,13 +1300,39 @@ export async function createApiApp(): Promise<Express> {
     }
 
     try {
+      const rawToken = (req.params.token || '').trim();
       const authUser = await resolveAuthenticatedUser(req);
       if (!authUser) {
-        res.status(401).json({
-          error: 'Please sign in or create a family account to accept this invitation.',
-          code: 'AUTH_REQUIRED',
-        });
-        return;
+        const preview = await repository.previewInvitation(rawToken);
+        if (!preview.valid) {
+          const status =
+            preview.reason === 'revoked'
+              ? 403
+              : preview.reason === 'expired'
+              ? 410
+              : preview.reason === 'exhausted'
+              ? 409
+              : 404;
+          const errMsg =
+            preview.reason === 'revoked'
+              ? 'This invitation link has been revoked.'
+              : preview.reason === 'expired'
+              ? 'This invitation link has expired.'
+              : preview.reason === 'exhausted'
+              ? 'This invitation link has reached its maximum number of uses.'
+              : 'This invitation link is invalid.';
+          res.status(status).json({ error: errMsg });
+          return;
+        }
+        const allowAccountlessAccept =
+          preview.resource_type === 'calendar' && preview.invited_role !== 'editor';
+        if (!allowAccountlessAccept) {
+          res.status(401).json({
+            error: 'Please sign in or create a family account to accept this invitation.',
+            code: 'AUTH_REQUIRED',
+          });
+          return;
+        }
       }
 
       const body = (req.body || {}) as { displayName?: unknown };
@@ -1265,7 +1340,7 @@ export async function createApiApp(): Promise<Express> {
         typeof body.displayName === 'string' ? body.displayName : '';
 
       const accepted = await repository.acceptInvitation(
-        req.params.token || '',
+        rawToken,
         authUser,
         displayName
       );
@@ -1292,6 +1367,7 @@ export async function createApiApp(): Promise<Express> {
         experienceId: accepted.experienceId ?? null,
         invitedName: accepted.invitedName,
         invitedRole: accepted.invitedRole,
+        guestAccess: !authUser,
       });
     } catch (err) {
       const msg = (err as Error).message || 'Unable to accept invitation.';
@@ -1310,7 +1386,12 @@ export async function createApiApp(): Promise<Express> {
   });
 
   app.post('/api/family/verify-invite', async (req, res) => {
-    const limit = checkRateLimit(`invite-accept:${getClientIp(req)}`, 15, 15 * 60 * 1000);
+    const limit = await checkRateLimitShared(
+      `invite-accept:${getClientIp(req)}`,
+      15,
+      15 * 60 * 1000,
+      { failClosed: true }
+    );
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({ error: 'Too many invitation attempts. Please wait a moment.' });
@@ -1326,17 +1407,43 @@ export async function createApiApp(): Promise<Express> {
         res.status(400).json({ error: 'Invitation token is missing.' });
         return;
       }
+      const rawToken = inviteToken.trim();
       const authUser = await resolveAuthenticatedUser(req);
       if (!authUser) {
-        res.status(401).json({
-          error: 'Please sign in or create a family account to accept this invitation.',
-          code: 'AUTH_REQUIRED',
-        });
-        return;
+        const preview = await repository.previewInvitation(rawToken);
+        if (!preview.valid) {
+          const status =
+            preview.reason === 'revoked'
+              ? 403
+              : preview.reason === 'expired'
+              ? 410
+              : preview.reason === 'exhausted'
+              ? 409
+              : 404;
+          const errMsg =
+            preview.reason === 'revoked'
+              ? 'This invitation link has been revoked.'
+              : preview.reason === 'expired'
+              ? 'This invitation link has expired.'
+              : preview.reason === 'exhausted'
+              ? 'This invitation link has reached its maximum number of uses.'
+              : 'This invitation link is invalid.';
+          res.status(status).json({ error: errMsg });
+          return;
+        }
+        const allowAccountlessAccept =
+          preview.resource_type === 'calendar' && preview.invited_role !== 'editor';
+        if (!allowAccountlessAccept) {
+          res.status(401).json({
+            error: 'Please sign in or create a family account to accept this invitation.',
+            code: 'AUTH_REQUIRED',
+          });
+          return;
+        }
       }
       const cleanDisplayName = typeof displayName === 'string' ? displayName : '';
       const accepted = await repository.acceptInvitation(
-        inviteToken,
+        rawToken,
         authUser,
         cleanDisplayName
       );
@@ -1362,6 +1469,7 @@ export async function createApiApp(): Promise<Express> {
         experienceId: accepted.experienceId ?? null,
         invitedName: accepted.invitedName,
         invitedRole: accepted.invitedRole,
+        guestAccess: !authUser,
       });
     } catch (err) {
       const msg = (err as Error).message || 'Unable to accept invitation.';
@@ -1380,7 +1488,12 @@ export async function createApiApp(): Promise<Express> {
   });
 
   app.post('/api/family/unlock', async (req, res) => {
-    const limit = checkRateLimit(`family-unlock:${getClientIp(req)}`, 20, 15 * 60 * 1000);
+    const limit = await checkRateLimitShared(
+      `family-unlock:${getClientIp(req)}`,
+      20,
+      15 * 60 * 1000,
+      { failClosed: true }
+    );
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({ error: 'Too many passphrase attempts. Please wait a moment.' });
@@ -3968,7 +4081,12 @@ export async function createApiApp(): Promise<Express> {
   });
 
   app.get('/api/public/wedding-share/:token', async (req, res) => {
-    const limit = checkRateLimit(`wedding-share-info:${getClientIp(req)}`, 90, 15 * 60 * 1000);
+    const limit = await checkRateLimitShared(
+      `wedding-share-info:${getClientIp(req)}`,
+      90,
+      15 * 60 * 1000,
+      { failClosed: true }
+    );
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({ error: 'Too many requests. Please wait a moment.' });
@@ -3991,19 +4109,35 @@ export async function createApiApp(): Promise<Express> {
     }
   });
 
-  app.post('/api/public/wedding-share/:token/contributions', (req, res) => {
+  app.post('/api/public/wedding-share/:token/contributions', async (req, res) => {
     const ip = getClientIp(req);
-    const ipLimit = checkRateLimit(`wedding-share-upload-ip:${ip}`, 18, 15 * 60 * 1000);
-    if (!ipLimit.allowed) {
-      res.setHeader('Retry-After', String(ipLimit.retryAfterSeconds));
-      res.status(429).json({ error: 'Upload rate limit reached. Please wait a few minutes and try again.' });
-      return;
-    }
-    const tokenKey = sha256Hex(req.params.token || '').slice(0, 16);
-    const tokenLimit = checkRateLimit(`wedding-share-upload-tok:${tokenKey}:${ip}`, 15, 15 * 60 * 1000);
-    if (!tokenLimit.allowed) {
-      res.setHeader('Retry-After', String(tokenLimit.retryAfterSeconds));
-      res.status(429).json({ error: 'Too many submissions in a short time. Please wait a moment.' });
+    try {
+      const ipLimit = await checkRateLimitShared(
+        `wedding-share-upload-ip:${ip}`,
+        18,
+        15 * 60 * 1000,
+        { failClosed: true }
+      );
+      if (!ipLimit.allowed) {
+        res.setHeader('Retry-After', String(ipLimit.retryAfterSeconds));
+        res.status(429).json({ error: 'Upload rate limit reached. Please wait a few minutes and try again.' });
+        return;
+      }
+      const tokenKey = sha256Hex(req.params.token || '').slice(0, 16);
+      const tokenLimit = await checkRateLimitShared(
+        `wedding-share-upload-tok:${tokenKey}:${ip}`,
+        15,
+        15 * 60 * 1000,
+        { failClosed: true }
+      );
+      if (!tokenLimit.allowed) {
+        res.setHeader('Retry-After', String(tokenLimit.retryAfterSeconds));
+        res.status(429).json({ error: 'Too many submissions in a short time. Please wait a moment.' });
+        return;
+      }
+    } catch {
+      res.setHeader('Retry-After', '30');
+      res.status(429).json({ error: 'Rate limit verification unavailable. Please wait a moment.' });
       return;
     }
 
@@ -4557,6 +4691,46 @@ export async function createApiApp(): Promise<Express> {
   // ---------------------------------------------------------------------------
   // Collaboration: Comments, Reactions & Approval Queue
   // ---------------------------------------------------------------------------
+  const resolveCollaborationContext = async (
+    req: Request,
+    res: Response,
+    resourceType: ResourceType,
+    resourceId: string
+  ): Promise<{
+    authUser: UserProfile | null;
+    hasInviteSession: boolean;
+    guestActor: { memberId: string; memberName: string; calendarId: string } | null;
+  }> => {
+    const authUser = await resolveAuthenticatedUser(req);
+    if (authUser) {
+      return { authUser, hasInviteSession: false, guestActor: null };
+    }
+    const fam = await resolveValidFamilySession(req, res, resourceId, resourceType);
+    if (!fam.valid) {
+      return { authUser: null, hasInviteSession: false, guestActor: null };
+    }
+    let guestActor: { memberId: string; memberName: string; calendarId: string } | null = null;
+    if (
+      resourceType === 'calendar' &&
+      fam.payload?.role === 'family_member' &&
+      fam.payload.memberId &&
+      fam.payload.calendarId === resourceId
+    ) {
+      const activeMember = await repository.getActiveCalendarInviteMember(
+        resourceId,
+        fam.payload.memberId
+      );
+      if (activeMember) {
+        guestActor = {
+          memberId: activeMember.id,
+          memberName: activeMember.memberName,
+          calendarId: resourceId,
+        };
+      }
+    }
+    return { authUser: null, hasInviteSession: fam.valid, guestActor };
+  };
+
   app.get('/api/collaboration/comments', async (req, res) => {
     try {
       const resourceType = String(req.query.resourceType || '') as ResourceType;
@@ -4566,18 +4740,14 @@ export async function createApiApp(): Promise<Express> {
         res.status(400).json({ error: 'resourceType and resourceId are required.' });
         return;
       }
-      const authUser = await resolveAuthenticatedUser(req);
-      let hasInviteSession = false;
-      if (!authUser) {
-        const fam = await resolveValidFamilySession(req, res, resourceId, resourceType);
-        hasInviteSession = fam.valid;
-      }
+      const ctx = await resolveCollaborationContext(req, res, resourceType, resourceId);
       const result = await platformStore.listComments(
-        authUser,
+        ctx.authUser,
         resourceType,
         resourceId,
         entryId,
-        hasInviteSession
+        ctx.hasInviteSession,
+        ctx.guestActor
       );
       res.json(result);
     } catch (err) {
@@ -4586,7 +4756,7 @@ export async function createApiApp(): Promise<Express> {
     }
   });
 
-  app.post('/api/collaboration/comments', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+  app.post('/api/collaboration/comments', async (req, res) => {
     try {
       const body = (req.body || {}) as {
         resource_type?: ResourceType;
@@ -4598,12 +4768,21 @@ export async function createApiApp(): Promise<Express> {
         res.status(400).json({ error: 'resource_type, resource_id, and body are required.' });
         return;
       }
-      const comment = await platformStore.addComment(req.authUser!, {
-        resource_type: body.resource_type,
-        resource_id: body.resource_id,
-        entry_id: body.entry_id,
-        body: body.body,
-      });
+      const ctx = await resolveCollaborationContext(req, res, body.resource_type, body.resource_id);
+      if (!ctx.authUser && !ctx.guestActor) {
+        res.status(401).json({ error: 'Authentication required. Please sign in.' });
+        return;
+      }
+      const comment = await platformStore.addComment(
+        ctx.authUser,
+        {
+          resource_type: body.resource_type,
+          resource_id: body.resource_id,
+          entry_id: body.entry_id,
+          body: body.body,
+        },
+        ctx.guestActor
+      );
       res.status(201).json({ comment });
     } catch (err) {
       const msg = (err as Error).message || '';
@@ -4611,9 +4790,51 @@ export async function createApiApp(): Promise<Express> {
     }
   });
 
-  app.delete('/api/collaboration/comments/:id', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+  app.delete('/api/collaboration/comments/:id', async (req, res) => {
     try {
-      await platformStore.deleteComment(req.authUser!, req.params.id);
+      const authUser = await resolveAuthenticatedUser(req);
+      if (!authUser && !extractFamilyToken(req)) {
+        res.status(401).json({ error: 'Authentication required. Please sign in.' });
+        return;
+      }
+      const target = await platformStore.getCommentTarget(req.params.id);
+      if (!target) {
+        res.status(404).json({ error: 'Comment not found.' });
+        return;
+      }
+      let guestActor: { memberId: string; memberName: string; calendarId: string } | null = null;
+      if (!authUser) {
+        const fam = await resolveValidFamilySession(
+          req,
+          res,
+          target.resource_id,
+          target.resource_type
+        );
+        if (
+          fam.valid &&
+          target.resource_type === 'calendar' &&
+          fam.payload?.role === 'family_member' &&
+          fam.payload.memberId &&
+          fam.payload.calendarId === target.resource_id
+        ) {
+          const activeMember = await repository.getActiveCalendarInviteMember(
+            target.resource_id,
+            fam.payload.memberId
+          );
+          if (activeMember) {
+            guestActor = {
+              memberId: activeMember.id,
+              memberName: activeMember.memberName,
+              calendarId: target.resource_id,
+            };
+          }
+        }
+        if (!guestActor) {
+          res.status(401).json({ error: 'Authentication required. Please sign in.' });
+          return;
+        }
+      }
+      await platformStore.deleteComment(authUser, req.params.id, guestActor);
       res.json({ ok: true });
     } catch (err) {
       const msg = (err as Error).message || '';
@@ -4621,7 +4842,7 @@ export async function createApiApp(): Promise<Express> {
     }
   });
 
-  app.post('/api/collaboration/reactions', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+  app.post('/api/collaboration/reactions', async (req, res) => {
     try {
       const body = (req.body || {}) as {
         resource_type?: ResourceType;
@@ -4633,12 +4854,21 @@ export async function createApiApp(): Promise<Express> {
         res.status(400).json({ error: 'resource_type, resource_id, and reaction_type are required.' });
         return;
       }
-      const reactions = await platformStore.toggleReaction(req.authUser!, {
-        resource_type: body.resource_type,
-        resource_id: body.resource_id,
-        entry_id: body.entry_id,
-        reaction_type: body.reaction_type,
-      });
+      const ctx = await resolveCollaborationContext(req, res, body.resource_type, body.resource_id);
+      if (!ctx.authUser && !ctx.guestActor) {
+        res.status(401).json({ error: 'Authentication required. Please sign in.' });
+        return;
+      }
+      const reactions = await platformStore.toggleReaction(
+        ctx.authUser,
+        {
+          resource_type: body.resource_type,
+          resource_id: body.resource_id,
+          entry_id: body.entry_id,
+          reaction_type: body.reaction_type,
+        },
+        ctx.guestActor
+      );
       res.json({ reactions });
     } catch (err) {
       const msg = (err as Error).message || '';
@@ -4766,7 +4996,12 @@ export async function createApiApp(): Promise<Express> {
   });
 
   app.post('/api/ai/assist', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
-    const limit = checkRateLimit(`ai-assist:${req.authUser!.id}`, 30, 15 * 60 * 1000);
+    const limit = await checkRateLimitShared(
+      `ai-assist:${req.authUser!.id}`,
+      30,
+      15 * 60 * 1000,
+      { failClosed: false }
+    );
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({ error: 'Too many writing assistant requests. Please wait a moment.' });
@@ -4954,7 +5189,7 @@ export async function createApiApp(): Promise<Express> {
           );
           for (const g of guestItems) {
             const guestLabel = g.contribution.guest_name || 'Wedding Guest';
-            const dateStr = includeDates ? g.contribution.created_at.slice(0, 10) : undefined;
+            const dateStr = includeDates ? String(g.contribution.created_at || '').slice(0, 10) : undefined;
             if (g.photos.length === 0) {
               if (g.contribution.message) {
                 entries.push({
@@ -5023,7 +5258,9 @@ export async function createApiApp(): Promise<Express> {
   });
 
   app.get('/api/qr-code', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
-    const limit = checkRateLimit(`qr:${req.authUser!.id}`, 60, 60 * 1000);
+    const limit = await checkRateLimitShared(`qr:${req.authUser!.id}`, 60, 60 * 1000, {
+      failClosed: false,
+    });
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({ error: 'Too many QR code requests. Please wait a moment.' });

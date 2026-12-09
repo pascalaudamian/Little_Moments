@@ -19,6 +19,8 @@ import {
 } from '../../lib/api';
 import { BrandMark } from '../BrandMark';
 import { BRAND } from '../../lib/brand';
+import { LanguageDropdown } from '../LanguageDropdown';
+import { AccessibilityTrigger } from '../AccessibilityMenu';
 
 interface QueuedGuestPhoto {
   id: string;
@@ -292,19 +294,25 @@ export function WeddingGuestSharePage({ token, onNavigateHome }: WeddingGuestSha
     >
       {/* Warm Ivory Header Bar */}
       <header
-        className="border-b px-4 py-3 flex items-center justify-between"
+        className="border-b px-4 py-3 flex items-center justify-between gap-3"
         style={{
           backgroundColor: 'rgba(255, 255, 255, 0.92)',
           borderColor: 'rgba(185, 145, 98, 0.35)',
         }}
       >
-        <BrandMark variant="compact" tone="burgundy" size="sm" />
-        <span className="text-xs" style={{ color: BRAND.palette.muted }}>
-          Private Wedding Guestbook
-        </span>
+        <div className="flex items-center gap-3 min-w-0">
+          <BrandMark variant="compact" tone="burgundy" size="sm" />
+          <span className="hidden sm:inline text-xs truncate" style={{ color: BRAND.palette.muted }}>
+            Private Wedding Guestbook
+          </span>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <LanguageDropdown id="wedding-share-language-select" compactOnMobile />
+          <AccessibilityTrigger compact />
+        </div>
       </header>
 
-      <main className="max-w-xl mx-auto px-4 pt-6 space-y-6">
+      <main id="main-content" tabIndex={-1} className="max-w-xl mx-auto px-4 pt-6 space-y-6 focus:outline-none">
         {/* Wedding Welcome Card */}
         <section
           className="rounded-2xl border overflow-hidden shadow-sm"

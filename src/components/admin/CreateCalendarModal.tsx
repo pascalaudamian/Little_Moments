@@ -7,6 +7,7 @@ import type {
   ThemeId,
 } from '../../types/calendar';
 import { createCalendar } from '../../lib/api';
+import { toDateInputValue } from '../../lib/date';
 import { useToast } from '../ToastContext';
 import { ThemeGalleryGrid } from './ThemeGalleryGrid';
 import { useOverlayBack } from '../../lib/overlayHistory';
@@ -175,7 +176,7 @@ export function CreateCalendarModal({
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="date"
-                  value={startDate}
+                  value={toDateInputValue(startDate, '2026-12-01')}
                   onChange={(e) => setStartDate(e.target.value)}
                   className="app-input min-h-[44px] px-3 py-2 text-xs"
                 />

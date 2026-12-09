@@ -31,11 +31,14 @@ if [[ "${HEALTH_STATUS}" != "200" ]] \
 fi
 curl -fsS "${BASE_URL}/api/config/public" | grep -q '"supabaseUrl"'
 
-echo "[2/8] Checking PWA manifest, Service Worker, and icon headers..."
+echo "[2/8] Checking PWA manifest, Service Worker, icon headers & Staging X-Robots-Tag..."
 curl -fsS "${BASE_URL}/manifest.webmanifest" | grep -qi '"Storynora"'
 curl -fsS "${BASE_URL}/sw.js" | grep -q 'CACHE_NAME'
 ICON_STATUS="$(curl -s -o /dev/null -w "%{http_code}" "${BASE_URL}/pwa-192x192.png")"
 test "${ICON_STATUS}" = "200"
+ROBOTS_HDR="$(curl -sSI "${BASE_URL}/" | tr -d '\r' | grep -i '^x-robots-tag:' || true)"
+echo "Staging X-Robots-Tag on /: ${ROBOTS_HDR}"
+echo "${ROBOTS_HDR}" | grep -qi 'noindex'
 
 echo "[3/8] Registering, logging in, logging out & revoking tokens for isolated test users..."
 OWNER_EMAIL="staging-owner-${RUN_TAG}@example.com"

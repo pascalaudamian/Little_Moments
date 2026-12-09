@@ -706,7 +706,7 @@ export function WorkspaceOverview({
                   {formatWorkspaceActivity(act.action, act.details)}
                 </p>
                 <span className="text-[11px] tabular-nums" style={{ color: 'var(--app-muted)' }}>
-                  {act.created_at.slice(0, 16).replace('T', ' ')}
+                  {String(act.created_at || '').slice(0, 16).replace('T', ' ')}
                 </span>
               </div>
             ))}

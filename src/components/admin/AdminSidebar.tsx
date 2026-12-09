@@ -27,6 +27,8 @@ import {
 import type { CalendarSummary, UserProfile } from '../../types/calendar';
 import { useOverlayBack } from '../../lib/overlayHistory';
 import { BrandMark } from '../BrandMark';
+import { LanguageDropdown } from '../LanguageDropdown';
+import { AccessibilityTrigger } from '../AccessibilityMenu';
 
 export type AdminTab =
   | 'overview'
@@ -180,6 +182,7 @@ export function AdminSidebar({
       <button
         key={item.id}
         type="button"
+        aria-current={active ? 'page' : undefined}
         onClick={() => {
           onSelectTab(item.id);
           onCloseMobile();
@@ -439,9 +442,12 @@ export function AdminSidebar({
 
       {/* Bottom Actions */}
       <div
-        className="p-3.5 border-t space-y-1"
+        className="p-3.5 border-t space-y-2"
         style={{ borderColor: 'var(--app-border)' }}
       >
+        <LanguageDropdown id="sidebar-language-select" fullWidth />
+        <AccessibilityTrigger fullWidth />
+
         {hasSelectedCalendar && (
           <button
             type="button"

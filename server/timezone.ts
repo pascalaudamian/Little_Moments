@@ -21,20 +21,27 @@ export function getTodayInTimezone(tz?: string | null): string {
   }).format(new Date());
 }
 
+function extractDatePrefix(value: string): string {
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(String(value ?? '').trim());
+  return match ? match[1] : '';
+}
+
 export function isDateUnlocked(scheduledDate: string, tz?: string | null): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(scheduledDate)) {
+  const clean = extractDatePrefix(scheduledDate);
+  if (!clean) {
     return false;
   }
   const today = getTodayInTimezone(tz);
-  return scheduledDate <= today;
+  return clean <= today;
 }
 
 export function isTodayInTimezone(scheduledDate: string, tz?: string | null): boolean {
-  return scheduledDate === getTodayInTimezone(tz);
+  const clean = extractDatePrefix(scheduledDate);
+  return clean ? clean === getTodayInTimezone(tz) : false;
 }
 
 export function computeScheduledDate(startDate: string, dayNumber: number): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate);
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(startDate ?? '').trim());
   const base = match
     ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
     : new Date(Date.UTC(2026, 11, 1));

@@ -3,6 +3,9 @@ import { Gift, Sparkles, AlertCircle, ArrowRight, UserPlus, LogIn, CalendarHeart
 import { acceptInvitationToken, fetchInvitationPreview } from '../lib/api';
 import type { InvitationPreviewResponse, ResourceType, UserProfile } from '../types/calendar';
 import { useToast } from './ToastContext';
+import { BrandMark } from './BrandMark';
+import { LanguageDropdown } from './LanguageDropdown';
+import { AccessibilityTrigger } from './AccessibilityMenu';
 
 const ORNAMENT_IMAGE = '/src/assets/images/ornament_ribbon_detail_1796115385220.jpg';
 
@@ -67,9 +70,15 @@ export function InvitationLandingPage({
     };
   }, [token]);
 
+  const canAcceptWithoutAccount = Boolean(
+    preview?.valid &&
+      preview.resource_type === 'calendar' &&
+      preview.invited_role !== 'editor'
+  );
+
   const handleAccept = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !canAcceptWithoutAccount) {
       onNavigateLogin();
       return;
     }
@@ -116,10 +125,17 @@ export function InvitationLandingPage({
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center px-4 py-12"
+      className="min-h-screen flex flex-col items-center justify-center px-4 py-8 sm:py-12 gap-4"
       style={{ backgroundColor: 'var(--app-background)' }}
     >
-      <div className="app-surface max-w-3xl w-full overflow-hidden grid grid-cols-1 md:grid-cols-12">
+      <header className="max-w-3xl w-full flex items-center justify-between gap-3">
+        <BrandMark variant="wordmark" tone="dark" size="sm" />
+        <div className="flex items-center gap-2">
+          <LanguageDropdown id="invite-language-select" compactOnMobile />
+          <AccessibilityTrigger compact />
+        </div>
+      </header>
+      <main id="main-content" tabIndex={-1} className="app-surface max-w-3xl w-full overflow-hidden grid grid-cols-1 md:grid-cols-12 focus:outline-none">
         <div
           className="md:col-span-5 relative min-h-[220px]"
           style={{ backgroundColor: 'var(--app-primary-soft)' }}
@@ -220,11 +236,13 @@ export function InvitationLandingPage({
                     : 'Shared Family Advent Calendar'}
                 </p>
                 <p className="text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
-                  Details and photographs remain private until you sign in and accept this invitation.
+                  {canAcceptWithoutAccount && !isAuthenticated
+                    ? 'Details and photographs remain private until you accept this invitation.'
+                    : 'Details and photographs remain private until you sign in and accept this invitation.'}
                 </p>
               </div>
 
-              {isAuthenticated ? (
+              {isAuthenticated || canAcceptWithoutAccount ? (
                 <form onSubmit={handleAccept} className="mt-5 space-y-4">
                   <div>
                     <label
@@ -245,15 +263,27 @@ export function InvitationLandingPage({
                       className="app-input w-full min-h-[44px] px-4 py-2.5 text-base sm:text-sm"
                     />
                     <p className="mt-1.5 text-xs" style={{ color: 'var(--app-muted)' }}>
-                      You can leave this field empty and continue.
-                      {!displayName.trim() && (
+                      {!isAuthenticated && canAcceptWithoutAccount ? (
                         <>
-                          {' '}
-                          You will appear as{' '}
+                          No account required. Your name will appear on your reactions and family notes, or leave blank to continue as{' '}
                           <span className="font-medium" style={{ color: 'var(--app-text)' }}>
-                            {fallbackNamePreview}
+                            Family Member
                           </span>
                           .
+                        </>
+                      ) : (
+                        <>
+                          You can leave this field empty and continue.
+                          {!displayName.trim() && (
+                            <>
+                              {' '}
+                              You will appear as{' '}
+                              <span className="font-medium" style={{ color: 'var(--app-text)' }}>
+                                {fallbackNamePreview}
+                              </span>
+                              .
+                            </>
+                          )}
                         </>
                       )}
                     </p>
@@ -360,7 +390,7 @@ export function InvitationLandingPage({
             )}
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

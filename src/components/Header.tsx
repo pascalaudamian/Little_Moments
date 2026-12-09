@@ -5,6 +5,8 @@ import { FONT_FAMILY_MAP, getButtonRadiusPx } from '../lib/themes';
 import { BrandMark } from './BrandMark';
 import { BRAND } from '../lib/brand';
 import { useI18n } from '../lib/i18n';
+import { LanguageDropdown } from './LanguageDropdown';
+import { AccessibilityTrigger } from './AccessibilityMenu';
 
 export type AppRoute =
   | 'home'
@@ -145,7 +147,7 @@ export function Header({
         boxShadow: !hasCustomTheme && scrolled ? '0 10px 26px -20px rgba(64, 49, 47, 0.25)' : 'none',
       }}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Zone 1: Clean single-line STORYNORA Brand Wordmark or custom calendar title */}
         <button
           type="button"
@@ -169,11 +171,12 @@ export function Header({
         {/* Zone 2: Concise single-line navigation links */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-6 text-[13px] font-medium"
+          className="hidden lg:flex items-center gap-4 xl:gap-5 text-[13px] font-medium"
         >
           <button
             type="button"
             onClick={() => handleNav('home')}
+            aria-current={activeRoute === 'home' ? 'page' : undefined}
             className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
             style={{
               color: activeRoute === 'home' ? titleColor : subtitleColor,
@@ -185,6 +188,7 @@ export function Header({
           <button
             type="button"
             onClick={() => handleNav(adventNavTarget)}
+            aria-current={isAdventActive ? 'page' : undefined}
             className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
             style={{
               color: isAdventActive ? titleColor : subtitleColor,
@@ -196,6 +200,7 @@ export function Header({
           <button
             type="button"
             onClick={() => handleNav(wallNavTarget)}
+            aria-current={isWallActive ? 'page' : undefined}
             className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
             style={{
               color: isWallActive ? titleColor : subtitleColor,
@@ -208,6 +213,7 @@ export function Header({
             <button
               type="button"
               onClick={handleExploreLifeExperiences}
+              aria-current={isLifeDemoActive ? 'page' : undefined}
               className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
               style={{
                 color: isLifeDemoActive ? titleColor : subtitleColor,
@@ -221,6 +227,7 @@ export function Header({
             <button
               type="button"
               onClick={() => handleNav('workspace')}
+              aria-current={isWorkspaceActive ? 'page' : undefined}
               className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
               style={{
                 color: isWorkspaceActive ? titleColor : subtitleColor,
@@ -233,6 +240,7 @@ export function Header({
             <button
               type="button"
               onClick={() => handleNav('login')}
+              aria-current={activeRoute === 'login' ? 'page' : undefined}
               className="py-1 whitespace-nowrap shrink-0 transition-colors border-b border-transparent hover:opacity-80"
               style={{ color: subtitleColor }}
             >
@@ -241,15 +249,25 @@ export function Header({
           )}
         </nav>
 
-        {/* Zone 3: Single Primary Action + Mobile Drawer Toggle */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Zone 3: Top Language Dropdown, Accessibility Navigation, Primary Action + Mobile Drawer Toggle */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="hidden sm:flex items-center gap-2">
+            <LanguageDropdown id="header-language-select" theme={theme} />
+            <AccessibilityTrigger theme={theme} compact />
+          </div>
+
+          <div className="flex sm:hidden items-center gap-1.5">
+            <LanguageDropdown id="header-language-select-mobile-bar" theme={theme} compactOnMobile />
+            <AccessibilityTrigger theme={theme} compact />
+          </div>
+
           {hasCustomTheme ? (
             musicEnabled && (
               <button
                 type="button"
                 onClick={onToggleMusic}
                 aria-label={isMusicPlaying ? 'Pause holiday music' : 'Play holiday music'}
-                className="min-h-[40px] px-3.5 py-2 text-xs font-medium border transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
+                className="min-h-[40px] px-3 py-2 text-xs font-medium border transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
                 style={{
                   borderRadius: buttonRadius,
                   backgroundColor: isMusicPlaying ? accentColor : cardBg,
@@ -262,7 +280,7 @@ export function Header({
                 ) : (
                   <VolumeX className="w-4 h-4 shrink-0" style={{ color: accentColor }} />
                 )}
-                <span className="hidden sm:inline">
+                <span className="hidden md:inline">
                   {isMusicPlaying ? 'Pause Lullaby' : 'Play Lullaby'}
                 </span>
               </button>
@@ -273,7 +291,7 @@ export function Header({
               onClick={() =>
                 handleNav(isDemoRoute ? (isAuthenticated ? 'workspace' : 'signup') : 'demo-advent')
               }
-              className="min-h-[40px] px-4 py-2 text-xs font-medium text-white transition-all duration-150 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 hover:opacity-95 active:scale-[0.98]"
+              className="hidden sm:inline-flex min-h-[40px] px-3.5 py-2 text-xs font-medium text-white transition-all duration-150 items-center gap-1.5 whitespace-nowrap shrink-0 hover:opacity-95 active:scale-[0.98]"
               style={{
                 borderRadius: buttonRadius,
                 backgroundColor: accentColor,
@@ -294,6 +312,7 @@ export function Header({
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
             className="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl transition-colors"
             style={{ color: titleColor }}
           >
@@ -305,7 +324,7 @@ export function Header({
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div
-          className="lg:hidden border-t px-4 py-3 flex flex-col gap-1"
+          className="lg:hidden border-t px-4 py-3 flex flex-col gap-1.5"
           style={{
             backgroundColor: !hasCustomTheme
               ? BRAND.palette.ivory
@@ -403,6 +422,34 @@ export function Header({
               {t('nav.signIn')}
             </button>
           )}
+
+          {!hasCustomTheme && (
+            <button
+              type="button"
+              onClick={() =>
+                handleNav(isDemoRoute ? (isAuthenticated ? 'workspace' : 'signup') : 'demo-advent')
+              }
+              className="sm:hidden min-h-[44px] px-3.5 py-2 text-sm font-medium text-white inline-flex items-center justify-center gap-2 mt-1"
+              style={{
+                borderRadius: buttonRadius,
+                backgroundColor: accentColor,
+              }}
+            >
+              <Play className="w-4 h-4 shrink-0" />
+              <span>
+                {isDemoRoute
+                  ? isAuthenticated
+                    ? t('cta.openWorkspace')
+                    : t('cta.createAccount')
+                  : t('nav.playDemo')}
+              </span>
+            </button>
+          )}
+
+          <div className="pt-2 mt-1 border-t flex flex-col gap-2" style={{ borderColor }}>
+            <LanguageDropdown id="drawer-language-select" theme={theme} fullWidth />
+            <AccessibilityTrigger theme={theme} fullWidth />
+          </div>
         </div>
       )}
     </header>

@@ -13,6 +13,7 @@ import {
   fetchFamilyEvents,
   updateFamilyEvent,
 } from '../../lib/api';
+import { toDateInputValue } from '../../lib/date';
 import { useToast } from '../ToastContext';
 
 interface FamilyMomentsCalendarViewProps {
@@ -156,7 +157,7 @@ export function FamilyMomentsCalendarView({
           <input
             type="date"
             required
-            value={eventDate}
+            value={toDateInputValue(eventDate)}
             onChange={(e) => setEventDate(e.target.value)}
             className="app-input min-h-[42px] px-3 py-2 text-sm"
           />

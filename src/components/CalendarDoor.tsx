@@ -1,4 +1,5 @@
 import { Lock, Check } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import type {
   CalendarThemeConfig,
   DecorativeAccentStyle,
@@ -10,6 +11,7 @@ import { ResponsivePicture } from './ResponsivePicture';
 interface CalendarDoorProps {
   day: PublicCalendarDay;
   isOpenedLocally: boolean;
+  isFlipping?: boolean;
   onSelect: (day: PublicCalendarDay) => void;
   theme?: CalendarThemeConfig;
 }
@@ -114,9 +116,11 @@ function formatShortDate(dateStr: string): string {
 export function CalendarDoor({
   day,
   isOpenedLocally,
+  isFlipping = false,
   onSelect,
   theme,
 }: CalendarDoorProps) {
+  const prefersReducedMotion = useReducedMotion();
   const isLockedFuture = !day.is_unlocked;
   const isToday = day.is_today;
   const isAvailable = day.is_available;
@@ -128,6 +132,7 @@ export function CalendarDoor({
 
   const accentColor = typography?.accentColor || '#C4A477';
   const subtitleColor = typography?.subtitleColor || '#7B7065';
+  const titleFont = FONT_FAMILY_MAP[typography?.titleFont || 'cormorant'];
   const numberFont = FONT_FAMILY_MAP[typography?.numberFont || 'cormorant'];
   const radius = getRadiusPx(tile?.radius || 'lg');
   const borderWidth = tile?.borderWidth ?? 1;
@@ -140,6 +145,7 @@ export function CalendarDoor({
 
   const hasVerticalRibbon = day.day_number % 2 === 1;
   const showHairline = design?.decorativeAccents !== 'minimal';
+  const hasPreviewImage = Boolean(day.thumbnail_url || day.photo_url || day.variants);
 
   return (
     <button
@@ -153,100 +159,220 @@ export function CalendarDoor({
           ? `Open Day ${day.day_number} memory`
           : `Day ${day.day_number}, waiting for today's surprise`
       }
-      className={`group relative flex flex-col justify-between p-3 sm:p-4 min-h-[108px] sm:min-h-[148px] text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 ${
+      className={`group relative block w-full min-h-[108px] sm:min-h-[148px] text-left [perspective:1100px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
         isLockedFuture
           ? 'cursor-not-allowed opacity-85'
-          : isToday && isAvailable
-          ? 'today-door-glow hover:-translate-y-1 active:scale-[0.97] cursor-pointer'
-          : 'hover:-translate-y-1 active:scale-[0.97] cursor-pointer'
+          : 'cursor-pointer'
       }`}
       style={{
         borderRadius: radius,
-        backgroundColor: isLockedFuture ? lockedBg : cardBg,
-        borderWidth: `${borderWidth}px`,
-        borderStyle: !isLockedFuture && !isAvailable ? 'dashed' : 'solid',
-        borderColor: isToday && isAvailable ? accentColor : borderColor,
-        boxShadow: isLockedFuture ? 'none' : shadow,
+        ['--tw-ring-color' as string]: accentColor,
       }}
     >
-      {/* Delicate theme ribbon hairline */}
-      {!isLockedFuture && showHairline && (
-        <span
-          aria-hidden="true"
-          className={`pointer-events-none absolute opacity-25 ${
-            hasVerticalRibbon ? 'inset-y-0 left-1/2 w-px' : 'inset-x-0 top-1/2 h-px'
+      <motion.div
+        initial={false}
+        animate={
+          prefersReducedMotion
+            ? { rotateY: 0, scale: 1 }
+            : isFlipping
+            ? { rotateY: 180, scale: 1.03, y: -4 }
+            : { rotateY: 0, scale: 1, y: 0 }
+        }
+        whileHover={
+          !prefersReducedMotion && !isLockedFuture && !isFlipping
+            ? { y: -4, rotateY: -6 }
+            : undefined
+        }
+        whileTap={
+          !prefersReducedMotion && !isLockedFuture && !isFlipping
+            ? { scale: 0.97 }
+            : undefined
+        }
+        transition={{
+          duration: prefersReducedMotion ? 0 : isFlipping ? 0.52 : 0.22,
+          ease: [0.22, 1, 0.36, 1],
+        }}
+        className="relative w-full h-full min-h-[108px] sm:min-h-[148px]"
+        style={{
+          transformStyle: 'preserve-3d',
+          willChange: 'transform',
+        }}
+      >
+        {/* Front Face: Numbered Advent Door Cover */}
+        <div
+          className={`relative w-full h-full min-h-[108px] sm:min-h-[148px] flex flex-col justify-between p-3 sm:p-4 overflow-hidden transition-shadow duration-200 ${
+            !isLockedFuture && isToday && isAvailable ? 'today-door-glow' : ''
           }`}
           style={{
-            background: hasVerticalRibbon
-              ? `linear-gradient(to bottom, transparent, ${accentColor}, transparent)`
-              : `linear-gradient(to right, transparent, ${accentColor}, transparent)`,
+            borderRadius: radius,
+            backgroundColor: isLockedFuture ? lockedBg : cardBg,
+            borderWidth: `${borderWidth}px`,
+            borderStyle: !isLockedFuture && !isAvailable ? 'dashed' : 'solid',
+            borderColor: isToday && isAvailable ? accentColor : borderColor,
+            boxShadow: isLockedFuture ? 'none' : shadow,
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
+            transform: 'rotateY(0deg) translateZ(1px)',
           }}
-        />
-      )}
+        >
+          {/* Delicate theme ribbon hairline */}
+          {!isLockedFuture && showHairline && (
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute opacity-25 ${
+                hasVerticalRibbon ? 'inset-y-0 left-1/2 w-px' : 'inset-x-0 top-1/2 h-px'
+              }`}
+              style={{
+                background: hasVerticalRibbon
+                  ? `linear-gradient(to bottom, transparent, ${accentColor}, transparent)`
+                  : `linear-gradient(to right, transparent, ${accentColor}, transparent)`,
+              }}
+            />
+          )}
 
-      {/* Top row: Motif + Lock/Opened status */}
-      <div className="relative z-10 flex items-center justify-between w-full">
-        <DoorMotif
-          dayNumber={day.day_number}
-          active={!isLockedFuture}
-          accentStyle={design?.decorativeAccents || 'classic'}
-          accentColor={accentColor}
-          mutedColor={lockedNumberColor}
-        />
+          {/* Top row: Motif + Lock/Opened status */}
+          <div className="relative z-10 flex items-center justify-between w-full">
+            <DoorMotif
+              dayNumber={day.day_number}
+              active={!isLockedFuture}
+              accentStyle={design?.decorativeAccents || 'classic'}
+              accentColor={accentColor}
+              mutedColor={lockedNumberColor}
+            />
 
-        {isLockedFuture ? (
-          <Lock className="w-3.5 h-3.5 shrink-0" style={{ color: lockedNumberColor }} />
-        ) : isOpenedLocally && isAvailable ? (
-          <span
-            className="inline-flex items-center gap-1 text-[11px] font-medium"
-            style={{ color: accentColor }}
-          >
-            <Check className="w-3 h-3" />
-            <span className="hidden sm:inline">Opened</span>
-          </span>
-        ) : isToday ? (
-          <span className="text-[11px] font-medium" style={{ color: accentColor }}>
-            Today
-          </span>
-        ) : null}
-      </div>
+            {isLockedFuture ? (
+              <Lock className="w-3.5 h-3.5 shrink-0" style={{ color: lockedNumberColor }} />
+            ) : isOpenedLocally && isAvailable ? (
+              <span
+                className="inline-flex items-center gap-1 text-[11px] font-medium"
+                style={{ color: accentColor }}
+              >
+                <Check className="w-3 h-3" />
+                <span className="hidden sm:inline">Opened</span>
+              </span>
+            ) : isToday ? (
+              <span className="text-[11px] font-medium" style={{ color: accentColor }}>
+                Today
+              </span>
+            ) : null}
+          </div>
 
-      {/* Center / Bottom: Oversized Editorial Number & Date */}
-      <div className="relative z-10 mt-2.5 sm:mt-3 flex items-end justify-between gap-1.5 sm:gap-2">
-        <div>
-          <span
-            className="text-[1.75rem] sm:text-4xl font-medium leading-none tabular-nums transition-colors"
-            style={{
-              fontFamily: numberFont,
-              color: isLockedFuture ? lockedNumberColor : numberColor,
-            }}
-          >
-            {String(day.day_number).padStart(2, '0')}
-          </span>
-          <p className="mt-1 text-[11px] whitespace-nowrap" style={{ color: subtitleColor }}>
-            {formatShortDate(day.scheduled_date)}
-          </p>
+          {/* Center / Bottom: Oversized Editorial Number & Date */}
+          <div className="relative z-10 mt-2.5 sm:mt-3 flex items-end justify-between gap-1.5 sm:gap-2">
+            <div>
+              <span
+                className="text-[1.75rem] sm:text-4xl font-medium leading-none tabular-nums transition-colors"
+                style={{
+                  fontFamily: numberFont,
+                  color: isLockedFuture ? lockedNumberColor : numberColor,
+                }}
+              >
+                {String(day.day_number).padStart(2, '0')}
+              </span>
+              <p className="mt-1 text-[11px] whitespace-nowrap" style={{ color: subtitleColor }}>
+                {formatShortDate(day.scheduled_date)}
+              </p>
+            </div>
+
+            {/* Tiny thumbnail peek if opened previously and thumbnail exists */}
+            {!isLockedFuture && isAvailable && isOpenedLocally && hasPreviewImage && (
+              <div
+                className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg overflow-hidden border shrink-0"
+                style={{ borderColor, backgroundColor: lockedBg }}
+              >
+                <ResponsivePicture
+                  variants={day.variants}
+                  photoUrl={day.photo_url}
+                  thumbnailUrl={day.thumbnail_url}
+                  context="door"
+                  loading="lazy"
+                  alt=""
+                  className="block w-full h-full"
+                  imgClassName="w-full h-full object-cover"
+                />
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Tiny thumbnail peek if opened previously and thumbnail exists */}
-        {!isLockedFuture && isAvailable && isOpenedLocally && (day.thumbnail_url || day.variants) && (
-          <div
-            className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg overflow-hidden border shrink-0"
-            style={{ borderColor, backgroundColor: lockedBg }}
-          >
-            <ResponsivePicture
-              variants={day.variants}
-              photoUrl={day.photo_url}
-              thumbnailUrl={day.thumbnail_url}
-              context="door"
-              loading="lazy"
-              alt=""
-              className="block w-full h-full"
-              imgClassName="w-full h-full object-cover"
-            />
-          </div>
-        )}
-      </div>
+        {/* Back Face: Interior Memory Keepsake Reveal (shown during 180deg 3D flip) */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 flex flex-col justify-between p-3 sm:p-4 overflow-hidden"
+          style={{
+            borderRadius: radius,
+            backgroundColor: cardBg,
+            borderWidth: `${Math.max(1, borderWidth)}px`,
+            borderStyle: 'solid',
+            borderColor: accentColor,
+            boxShadow: isDark
+              ? '0 18px 36px -14px rgba(0, 0, 0, 0.55)'
+              : '0 18px 34px -14px rgba(125, 36, 59, 0.25)',
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
+            transform: 'rotateY(180deg) translateZ(1px)',
+          }}
+        >
+          {hasPreviewImage ? (
+            <>
+              <ResponsivePicture
+                variants={day.variants}
+                photoUrl={day.photo_url}
+                thumbnailUrl={day.thumbnail_url}
+                context="door"
+                loading="lazy"
+                alt=""
+                className="absolute inset-0 w-full h-full"
+                imgClassName="w-full h-full object-cover"
+              />
+              <div
+                className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10"
+              />
+              <div className="relative z-10 flex items-center justify-between text-[11px] font-medium text-white/90">
+                <span className="tabular-nums">Day {String(day.day_number).padStart(2, '0')}</span>
+                <span>{formatShortDate(day.scheduled_date)}</span>
+              </div>
+              <div className="relative z-10">
+                <p
+                  className="text-sm sm:text-base font-medium leading-snug text-white line-clamp-2"
+                  style={{ fontFamily: titleFont }}
+                >
+                  {day.photo_title || 'Unwrapping memory'}
+                </p>
+              </div>
+            </>
+          ) : (
+            <div
+              className="relative w-full h-full flex flex-col justify-between p-2 rounded-lg border"
+              style={{ borderColor: `${accentColor}55` }}
+            >
+              <div className="flex items-center justify-between">
+                <DoorMotif
+                  dayNumber={day.day_number}
+                  active
+                  accentStyle={design?.decorativeAccents || 'classic'}
+                  accentColor={accentColor}
+                  mutedColor={lockedNumberColor}
+                />
+                <span className="text-[11px] font-medium tabular-nums" style={{ color: accentColor }}>
+                  Day {String(day.day_number).padStart(2, '0')}
+                </span>
+              </div>
+              <div>
+                <p
+                  className="text-sm sm:text-base font-medium leading-snug line-clamp-2"
+                  style={{ fontFamily: titleFont, color: numberColor }}
+                >
+                  {day.photo_title || 'Opening memory'}
+                </p>
+                <p className="mt-0.5 text-[11px]" style={{ color: subtitleColor }}>
+                  {formatShortDate(day.scheduled_date)}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      </motion.div>
     </button>
   );
 }

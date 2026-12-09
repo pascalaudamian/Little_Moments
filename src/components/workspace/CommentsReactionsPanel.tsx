@@ -20,6 +20,8 @@ interface CommentsReactionsPanelProps {
   canComment?: boolean;
   canModerate?: boolean;
   currentUserId?: string | null;
+  currentGuestMemberId?: string | null;
+  guestDisplayName?: string | null;
   compact?: boolean;
 }
 
@@ -37,6 +39,8 @@ export function CommentsReactionsPanel({
   canComment = true,
   canModerate = false,
   currentUserId = null,
+  currentGuestMemberId = null,
+  guestDisplayName = null,
   compact = false,
 }: CommentsReactionsPanelProps) {
   const { notify } = useToast();
@@ -123,9 +127,10 @@ export function CommentsReactionsPanel({
               <button
                 key={opt.id}
                 type="button"
+                disabled={!canComment}
                 onClick={() => void handleToggleReaction(opt.id)}
-                title={opt.label}
-                className="min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors"
+                title={canComment ? opt.label : 'Open your family invitation or sign in to react'}
+                className="min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors disabled:opacity-60 disabled:cursor-default"
                 style={
                   active
                     ? {
@@ -162,7 +167,9 @@ export function CommentsReactionsPanel({
         <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
           {comments.map((comment) => {
             const canDelete =
-              canModerate || (Boolean(currentUserId) && comment.author_user_id === currentUserId);
+              canModerate ||
+              (Boolean(currentUserId) && comment.author_user_id === currentUserId) ||
+              (Boolean(currentGuestMemberId) && comment.author_member_id === currentGuestMemberId);
             return (
               <div
                 key={comment.id}
@@ -176,7 +183,7 @@ export function CommentsReactionsPanel({
                   <p className="text-xs font-medium" style={{ color: 'var(--app-text)' }}>
                     {comment.author_name || 'Family Member'}{' '}
                     <span className="font-normal tabular-nums" style={{ color: 'var(--app-muted)' }}>
-                      · {comment.created_at.slice(0, 10)}
+                      · {String(comment.created_at || '').slice(0, 10)}
                     </span>
                   </p>
                   <p className="mt-0.5 text-xs leading-relaxed break-words" style={{ color: 'var(--app-text)' }}>
@@ -206,24 +213,34 @@ export function CommentsReactionsPanel({
 
       {/* Composer */}
       {canComment && (
-        <form onSubmit={(e) => void handleAddComment(e)} className="flex items-center gap-2">
-          <input
-            type="text"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="Write a loving note or reaction..."
-            maxLength={500}
-            className="app-input flex-1 min-h-[40px] px-3 py-1.5 text-sm"
-          />
-          <button
-            type="submit"
-            disabled={submitting || !draft.trim()}
-            className="app-btn-primary min-h-[40px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <Send className="w-3.5 h-3.5" />
-            <span>Post</span>
-          </button>
-        </form>
+        <div className="space-y-1.5">
+          {!currentUserId && guestDisplayName && (
+            <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
+              Posting as{' '}
+              <span className="font-medium" style={{ color: 'var(--app-text)' }}>
+                {guestDisplayName}
+              </span>
+            </p>
+          )}
+          <form onSubmit={(e) => void handleAddComment(e)} className="flex items-center gap-2">
+            <input
+              type="text"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="Write a loving note or reaction..."
+              maxLength={500}
+              className="app-input flex-1 min-h-[40px] px-3 py-1.5 text-sm"
+            />
+            <button
+              type="submit"
+              disabled={submitting || !draft.trim()}
+              className="app-btn-primary min-h-[40px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>Post</span>
+            </button>
+          </form>
+        </div>
       )}
     </div>
   );

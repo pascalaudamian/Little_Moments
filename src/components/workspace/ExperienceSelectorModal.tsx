@@ -20,6 +20,7 @@ import type {
   ThemeId,
 } from '../../types/calendar';
 import { createExperience, fetchTemplates } from '../../lib/api';
+import { toDateInputValue, toDateTimeLocalValue } from '../../lib/date';
 import { THEME_PRESETS } from '../../lib/themes';
 import { useOverlayBack } from '../../lib/overlayHistory';
 import { useToast } from '../ToastContext';
@@ -454,7 +455,7 @@ export function ExperienceSelectorModal({
                   </label>
                   <input
                     type="date"
-                    value={eventDate}
+                    value={toDateInputValue(eventDate)}
                     onChange={(e) => setEventDate(e.target.value)}
                     className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
                   />
@@ -472,7 +473,7 @@ export function ExperienceSelectorModal({
                   </div>
                   <input
                     type="datetime-local"
-                    value={capsuleOpenAt}
+                    value={toDateTimeLocalValue(capsuleOpenAt)}
                     onChange={(e) => setCapsuleOpenAt(e.target.value)}
                     className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
                   />

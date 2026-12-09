@@ -490,7 +490,7 @@ export function AppearanceBrandStudioPanel() {
                         )}
                       </div>
                       <span className="tabular-nums" style={{ color: 'var(--app-muted)' }}>
-                        {entry.changed_at.slice(0, 16).replace('T', ' ')}
+                        {String(entry.changed_at || '').slice(0, 16).replace('T', ' ')}
                       </span>
                     </div>
                   );
@@ -1391,7 +1391,7 @@ export function AppearanceBrandStudioPanel() {
                         </div>
                       </div>
                       <span className="tabular-nums" style={{ color: 'var(--app-muted)' }}>
-                        {entry.changed_at.slice(0, 19).replace('T', ' ')}
+                        {String(entry.changed_at || '').slice(0, 19).replace('T', ' ')}
                       </span>
                     </div>
                   );

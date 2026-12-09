@@ -62,6 +62,7 @@ import {
   uploadMemoryWallEntry,
 } from '../../lib/api';
 import { buildDefaultThemeConfig, FONT_LABELS, mergeThemeConfig } from '../../lib/themes';
+import { toDateInputValue } from '../../lib/date';
 import { useToast } from '../ToastContext';
 import { ThemeGalleryGrid } from '../admin/ThemeGalleryGrid';
 import { ThemeBackgroundLayer } from '../ThemeBackgroundLayer';
@@ -904,7 +905,7 @@ export function MemoryWallStudio({
                   </label>
                   <input
                     type="date"
-                    value={entryDate}
+                    value={toDateInputValue(entryDate)}
                     onChange={(e) => setEntryDate(e.target.value)}
                     className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
                   />
@@ -1206,7 +1207,7 @@ export function MemoryWallStudio({
                 />
                 <input
                   type="date"
-                  value={editingEntry.entry_date}
+                  value={toDateInputValue(editingEntry.entry_date)}
                   onChange={(e) => setEditingEntry({ ...editingEntry, entry_date: e.target.value })}
                   className="app-input min-h-[42px] px-3 py-2 text-sm"
                 />
@@ -1954,7 +1955,7 @@ export function MemoryWallStudio({
                         </span>
                       </p>
                       <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
-                        {m.member_email || 'Guest session'} · Joined {m.created_at.slice(0, 10)}
+                        {m.member_email || 'Guest session'} · Joined {String(m.created_at || '').slice(0, 10)}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">

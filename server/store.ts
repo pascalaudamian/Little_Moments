@@ -1983,6 +1983,15 @@ export class CalendarRepository {
   }
 
   async getCalendarSettings(calendarId?: string): Promise<CalendarSettings> {
+    const normalizeDate = (val: unknown, fallback: string): string => {
+      if (val instanceof Date) return val.toISOString().slice(0, 10);
+      const s = String(val ?? '').trim();
+      const m = /^(\d{4}-\d{2}-\d{2})/.exec(s);
+      return m ? m[1] : fallback;
+    };
+    const normalizeTs = (val: unknown): string =>
+      val instanceof Date ? val.toISOString() : String(val ?? '');
+
     const sb = getSupabaseAdminClient();
     if (sb) {
       const cal = await this.ensureSupabaseCalendarSeeded(sb, calendarId);
@@ -1994,8 +2003,13 @@ export class CalendarRepository {
           .createSignedUrl(background_audio_path, 900);
         background_audio_url = data?.signedUrl || null;
       }
+      const startDate = normalizeDate(rest.start_date, `${rest.calendar_year || 2026}-12-01`);
       return {
         ...rest,
+        start_date: startDate,
+        end_date: normalizeDate(rest.end_date, computeScheduledDate(startDate, rest.total_days || 24)),
+        created_at: normalizeTs(rest.created_at),
+        updated_at: normalizeTs(rest.updated_at || rest.created_at),
         background_audio_url,
         has_family_password: Boolean(family_password_hash),
       };
@@ -2003,8 +2017,13 @@ export class CalendarRepository {
     const db = readLocalDb();
     const cal = this.resolveLocalCalendar(db, calendarId);
     const { family_password_hash, background_audio_path, ...rest } = cal;
+    const startDate = normalizeDate(rest.start_date, `${rest.calendar_year || 2026}-12-01`);
     return {
       ...rest,
+      start_date: startDate,
+      end_date: normalizeDate(rest.end_date, computeScheduledDate(startDate, rest.total_days || 24)),
+      created_at: normalizeTs(rest.created_at),
+      updated_at: normalizeTs(rest.updated_at || rest.created_at),
       background_audio_url: background_audio_path
         ? signMediaAssetUrl(`cal-bg-${cal.id}`, background_audio_path, 'public')
         : null,
@@ -2321,8 +2340,14 @@ export class CalendarRepository {
           days_count: daysCountByCal.get(cal.id) || cal.total_days,
           photos_count: photosCountByCal.get(cal.id) || 0,
           is_archived: Boolean(cal.is_archived),
-          created_at: cal.created_at,
-          updated_at: cal.updated_at,
+          created_at:
+            (cal.created_at as unknown) instanceof Date
+              ? (cal.created_at as unknown as Date).toISOString()
+              : String(cal.created_at || ''),
+          updated_at:
+            (cal.updated_at as unknown) instanceof Date
+              ? (cal.updated_at as unknown as Date).toISOString()
+              : String(cal.updated_at || cal.created_at || ''),
         });
       }
       return summaries;
@@ -2515,8 +2540,21 @@ export class CalendarRepository {
       });
 
       const { family_password_hash, ...rest } = createdCal;
+      const cleanStart =
+        typeof rest.start_date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(rest.start_date)
+          ? rest.start_date.slice(0, 10)
+          : generated.calendar.start_date;
+      const cleanEnd =
+        typeof rest.end_date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(rest.end_date)
+          ? rest.end_date.slice(0, 10)
+          : generated.calendar.end_date;
       return {
-        calendar: { ...rest, has_family_password: Boolean(family_password_hash) },
+        calendar: {
+          ...rest,
+          start_date: cleanStart,
+          end_date: cleanEnd,
+          has_family_password: Boolean(family_password_hash),
+        },
         theme,
       };
     }
@@ -4452,6 +4490,42 @@ export class CalendarRepository {
     return Boolean(invitationId || memberId);
   }
 
+  /**
+   * Returns the authoritative active member record for an invited calendar viewer/member.
+   */
+  async getActiveCalendarInviteMember(
+    calendarId: string,
+    memberId: string
+  ): Promise<{ id: string; memberName: string; role: 'viewer' | 'editor' } | null> {
+    if (!calendarId || !memberId) return null;
+    const sb = getSupabaseAdminClient();
+    if (sb) {
+      const { data } = await sb
+        .from('calendar_members')
+        .select('id, member_name, resource_role, access_status, revoked_at')
+        .eq('id', memberId)
+        .eq('calendar_id', calendarId)
+        .maybeSingle();
+      if (!data || data.revoked_at || data.access_status !== 'active') return null;
+      return {
+        id: data.id,
+        memberName: (data.member_name || '').trim() || 'Family Member',
+        role: data.resource_role === 'editor' ? 'editor' : 'viewer',
+      };
+    }
+
+    const db = readLocalDb();
+    const mem = (db.members || []).find(
+      (m) => m.id === memberId && m.calendar_id === calendarId
+    );
+    if (!mem || mem.revoked_at || mem.access_status !== 'active') return null;
+    return {
+      id: mem.id,
+      memberName: (mem.member_name || '').trim() || 'Family Member',
+      role: mem.resource_role === 'editor' ? 'editor' : 'viewer',
+    };
+  }
+
   // ---------------------------------------------------------------------------
   // Signed Media URLs & Admin Day Operations
   // ---------------------------------------------------------------------------
@@ -4543,6 +4617,10 @@ export class CalendarRepository {
   async getAdminDays(calendarId?: string): Promise<CalendarDayAdmin[]> {
     const normalizeDay = (row: CalendarDayAdmin): CalendarDayAdmin => ({
       ...row,
+      scheduled_date:
+        (row.scheduled_date as unknown) instanceof Date
+          ? (row.scheduled_date as unknown as Date).toISOString().slice(0, 10)
+          : String(row.scheduled_date || '').slice(0, 10),
       sort_order: typeof row.sort_order === 'number' ? row.sort_order : row.day_number,
       content_blocks: Array.isArray(row.content_blocks) ? row.content_blocks : [],
       media_items: Array.isArray(row.media_items) ? row.media_items : [],
@@ -4749,7 +4827,12 @@ export class CalendarRepository {
         status: nextStatus,
       });
       const urls = await this.getSignedUrlForDay(updRes.data as CalendarDayAdmin, 'admin');
-      return { ...(updRes.data as CalendarDayAdmin), ...urls };
+      const dayRow = updRes.data as CalendarDayAdmin;
+      return {
+        ...dayRow,
+        scheduled_date: String(dayRow.scheduled_date || '').slice(0, 10),
+        ...urls,
+      };
     }
 
     const db = readLocalDb();
@@ -5449,7 +5532,12 @@ export class CalendarRepository {
       });
 
       const { family_password_hash, ...rest } = updated as InternalCalendarRecord;
-      return { ...rest, has_family_password: Boolean(family_password_hash) };
+      return {
+        ...rest,
+        start_date: String(rest.start_date || '').slice(0, 10),
+        end_date: String(rest.end_date || '').slice(0, 10),
+        has_family_password: Boolean(family_password_hash),
+      };
     }
 
     const db = readLocalDb();

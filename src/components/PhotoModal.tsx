@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -24,6 +24,7 @@ import { musicBox } from '../lib/audio';
 import { toggleFavorite } from '../lib/api';
 import { ResponsivePicture } from './ResponsivePicture';
 import { useOverlayBack } from '../lib/overlayHistory';
+import { useAccessibility } from '../lib/accessibility';
 import { useToast } from './ToastContext';
 import { CommentsReactionsPanel } from './workspace/CommentsReactionsPanel';
 
@@ -36,6 +37,9 @@ interface PhotoModalProps {
   confettiEnabled?: boolean;
   commentsEnabled?: boolean;
   canComment?: boolean;
+  currentUserId?: string | null;
+  currentGuestMemberId?: string | null;
+  guestDisplayName?: string | null;
   onClose: () => void;
   onNavigateDay: (day: PublicCalendarDay) => void;
   theme?: CalendarThemeConfig;
@@ -83,12 +87,17 @@ export function PhotoModal({
   confettiEnabled = true,
   commentsEnabled = true,
   canComment = true,
+  currentUserId = null,
+  currentGuestMemberId = null,
+  guestDisplayName = null,
   onClose,
   onNavigateDay,
   theme,
 }: PhotoModalProps) {
   const { notify } = useToast();
-  const [isUnwrapping, setIsUnwrapping] = useState(true);
+  const prefersReducedMotion = useReducedMotion();
+  const { effectiveReducedMotion } = useAccessibility();
+  const skipMotion = Boolean(prefersReducedMotion || effectiveReducedMotion);
   const [fullscreen, setFullscreen] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgError, setImgError] = useState(false);
@@ -102,10 +111,6 @@ export function PhotoModal({
   useOverlayBack('photo-modal', Boolean(day), onClose);
   useOverlayBack('photo-fullscreen', Boolean(day && fullscreen), () => setFullscreen(false));
 
-  const reducedMotion =
-    typeof window !== 'undefined' &&
-    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-
   useEffect(() => {
     if (!day) return;
     setImgLoaded(false);
@@ -116,26 +121,15 @@ export function PhotoModal({
     setSurpriseRevealed(false);
     musicBox.playDoorChime(soundEffectsEnabled);
 
-    if (reducedMotion) {
+    if (skipMotion || !confettiEnabled) {
       setShowConfetti(false);
-      setIsUnwrapping(false);
       return;
     }
 
-    setIsUnwrapping(true);
-    if (confettiEnabled) {
-      setShowConfetti(true);
-      const ct = window.setTimeout(() => setShowConfetti(false), 1800);
-      const ut = window.setTimeout(() => setIsUnwrapping(false), 620);
-      return () => {
-        window.clearTimeout(ct);
-        window.clearTimeout(ut);
-      };
-    }
-
-    const t = window.setTimeout(() => setIsUnwrapping(false), 620);
-    return () => window.clearTimeout(t);
-  }, [day?.day_number, soundEffectsEnabled, confettiEnabled, reducedMotion]);
+    setShowConfetti(true);
+    const ct = window.setTimeout(() => setShowConfetti(false), 1800);
+    return () => window.clearTimeout(ct);
+  }, [day?.day_number, soundEffectsEnabled, confettiEnabled, skipMotion]);
 
   useEffect(() => {
     if (!day) return;
@@ -187,7 +181,6 @@ export function PhotoModal({
   const typo = resolvedTheme.typography_settings;
   const tile = resolvedTheme.tile_settings;
   const titleFont = FONT_FAMILY_MAP[typo.titleFont];
-  const numberFont = FONT_FAMILY_MAP[typo.numberFont];
   const surfaceBg = isDark ? '#10231C' : resolvedTheme.background_color || '#FAF8F3';
   const frameStyles = getPhotoFrameStyles(tile.photoFrameStyle, tile, typo.accentColor, isDark);
   const buttonRadius = getButtonRadiusPx(tile.buttonStyle);
@@ -242,7 +235,7 @@ export function PhotoModal({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2 }}
-        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-6"
+        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-6 [perspective:1200px]"
         onClick={onClose}
         role="dialog"
         aria-modal="true"
@@ -295,10 +288,26 @@ export function PhotoModal({
           </div>
         ) : (
           <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.98 }}
-            transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+            initial={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: 18, scale: 0.93, rotateY: -14 }
+            }
+            animate={
+              prefersReducedMotion
+                ? { opacity: 1 }
+                : { opacity: 1, y: 0, scale: 1, rotateY: 0 }
+            }
+            exit={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: 12, scale: 0.96 }
+            }
+            transition={
+              prefersReducedMotion
+                ? { duration: 0.14 }
+                : { duration: 0.36, ease: [0.22, 1, 0.36, 1] }
+            }
             onClick={(e) => e.stopPropagation()}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
@@ -340,40 +349,6 @@ export function PhotoModal({
                 aria-hidden="true"
               />
             </div>
-
-            {/* Door Unwrapping Animation Overlay */}
-            <AnimatePresence>
-              {!reducedMotion && isUnwrapping && (
-                <motion.div
-                  initial={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.35 }}
-                  className="absolute inset-0 z-30 flex flex-col items-center justify-center"
-                  style={{ backgroundColor: surfaceBg }}
-                >
-                  <motion.div
-                    initial={{ scale: 0.85, rotateY: 0 }}
-                    animate={{ scale: 1.05, rotateY: -75, opacity: 0 }}
-                    transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                    className="w-36 h-48 sm:w-40 sm:h-52 rounded-2xl border shadow-lg flex flex-col items-center justify-center"
-                    style={{ backgroundColor: tile.cardBg, borderColor: typo.accentColor }}
-                  >
-                    <span
-                      className="text-5xl"
-                      style={{ fontFamily: numberFont, color: typo.accentColor }}
-                    >
-                      {String(day.day_number).padStart(2, '0')}
-                    </span>
-                    <span
-                      className="mt-2 font-handwritten text-xl"
-                      style={{ color: typo.accentColor }}
-                    >
-                      Opening...
-                    </span>
-                  </motion.div>
-                </motion.div>
-              )}
-            </AnimatePresence>
 
             {/* Sticky Modal Header */}
             <div
@@ -733,6 +708,9 @@ export function PhotoModal({
                   resourceId={calendarId}
                   entryId={`day-${day.day_number}`}
                   canComment={canComment}
+                  currentUserId={currentUserId}
+                  currentGuestMemberId={currentGuestMemberId}
+                  guestDisplayName={guestDisplayName}
                   compact
                 />
               )}

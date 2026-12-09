@@ -281,7 +281,7 @@ export function WorkspaceResourcesView({
                 </>
               )}
               <span>·</span>
-              <span>Updated {cal.updated_at.slice(0, 10)}</span>
+              <span>Updated {String(cal.updated_at || '').slice(0, 10)}</span>
             </div>
           </div>
         </div>
@@ -444,7 +444,7 @@ export function WorkspaceResourcesView({
                 </>
               )}
               <span>·</span>
-              <span>Updated {wall.updated_at.slice(0, 10)}</span>
+              <span>Updated {String(wall.updated_at || '').slice(0, 10)}</span>
             </div>
           </div>
         </div>

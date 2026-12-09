@@ -68,6 +68,7 @@ import {
   uploadMediaAsset,
 } from '../../lib/api';
 import { FONT_FAMILY_MAP, FONT_LABELS, getThemePreset } from '../../lib/themes';
+import { toDateInputValue } from '../../lib/date';
 import { useToast } from '../ToastContext';
 import { AiMemoryStudioModal } from './AiMemoryStudioModal';
 import { CommentsReactionsPanel } from './CommentsReactionsPanel';
@@ -239,7 +240,7 @@ export function ExperienceWorkspaceView({
       setSetTitle(res.experience.title);
       setSetSubtitle(res.experience.subtitle || '');
       setSetDesc(res.experience.description || '');
-      setSetEventDate(res.experience.event_date ? res.experience.event_date.slice(0, 10) : '');
+      setSetEventDate(toDateInputValue(res.experience.event_date));
       setSetTimezone(res.experience.timezone || 'UTC');
       setSetAccessMode(res.experience.access_mode);
       setSetThemeId(res.experience.theme_id);
@@ -252,7 +253,7 @@ export function ExperienceWorkspaceView({
       setSetAccentColor(customTypo?.accentColor || themeDefaults.accentColor);
       setSetContrib(res.experience.contribution_settings);
       if (res.experience.capsule_open_at) {
-        setSealDateInput(res.experience.capsule_open_at.slice(0, 16));
+        setSealDateInput(String(res.experience.capsule_open_at).slice(0, 16));
       }
       if (res.chapters.length > 0) {
         setSelectedChapterId((prev) =>
@@ -328,7 +329,7 @@ export function ExperienceWorkspaceView({
     setChTitle(activeChapter.title);
     setChSubtitle(activeChapter.subtitle || '');
     setChDesc(activeChapter.description || '');
-    setChDate(activeChapter.milestone_date ? activeChapter.milestone_date.slice(0, 10) : '');
+    setChDate(toDateInputValue(activeChapter.milestone_date));
     setChWeight(activeChapter.measurements?.weight || '');
     setChHeight(activeChapter.measurements?.height || '');
     setChFirsts(activeChapter.measurements?.firsts || '');
@@ -377,7 +378,7 @@ export function ExperienceWorkspaceView({
           id: `guest-photo-${p.id}`,
           title: p.caption || c.guest_name || 'Wedding Guest Photo',
           caption: c.message || `Shared by ${c.guest_name || 'Wedding Guest'}`,
-          date: c.created_at.slice(0, 10),
+          date: String(c.created_at || '').slice(0, 10),
           imageUrl: p.signed_url || null,
         }))
     );
@@ -1076,7 +1077,7 @@ export function ExperienceWorkspaceView({
                       {log.action.replace(/_/g, ' ')}
                     </span>
                     <span className="tabular-nums shrink-0" style={{ color: 'var(--app-muted)' }}>
-                      {log.created_at.slice(0, 16).replace('T', ' ')}
+                      {String(log.created_at || '').slice(0, 16).replace('T', ' ')}
                     </span>
                   </div>
                 ))}
@@ -1278,7 +1279,7 @@ export function ExperienceWorkspaceView({
                   <label className="block text-xs font-medium mb-1">Date</label>
                   <input
                     type="date"
-                    value={entryDate}
+                    value={toDateInputValue(entryDate)}
                     onChange={(e) => setEntryDate(e.target.value)}
                     className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
                   />
@@ -1910,7 +1911,7 @@ export function ExperienceWorkspaceView({
                     <input
                       type="date"
                       disabled={!can_edit_content}
-                      value={chDate}
+                      value={toDateInputValue(chDate)}
                       onChange={(e) => setChDate(e.target.value)}
                       className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
                     />
@@ -2204,7 +2205,7 @@ export function ExperienceWorkspaceView({
               <label className="block text-xs font-medium mb-1">Special Date</label>
               <input
                 type="date"
-                value={setEventDate}
+                value={toDateInputValue(setEventDate)}
                 onChange={(e) => setSetEventDate(e.target.value)}
                 className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
               />

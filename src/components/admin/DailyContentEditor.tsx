@@ -29,6 +29,7 @@ import {
   uploadAdminDayPhoto,
   uploadMediaAsset,
 } from '../../lib/api';
+import { toDateInputValue } from '../../lib/date';
 import { useToast } from '../ToastContext';
 import { VoiceRecorderCard } from '../workspace/VoiceRecorderCard';
 import { VideoMemoryCard } from '../workspace/VideoMemoryCard';
@@ -81,7 +82,7 @@ export function DailyContentEditor({
   const extraPhotoRef = useRef<HTMLInputElement | null>(null);
 
   const [currentDay, setCurrentDay] = useState<CalendarDayAdmin>(day);
-  const [scheduledDate, setScheduledDate] = useState(day.scheduled_date);
+  const [scheduledDate, setScheduledDate] = useState(() => toDateInputValue(day.scheduled_date));
   const [photoTitle, setPhotoTitle] = useState(day.photo_title || '');
   const [message, setMessage] = useState(day.message || '');
   const [caption, setCaption] = useState(day.caption || '');
@@ -691,7 +692,7 @@ export function DailyContentEditor({
               <input
                 id="editor-scheduled-date"
                 type="date"
-                value={scheduledDate}
+                value={toDateInputValue(scheduledDate)}
                 onChange={(e) => setScheduledDate(e.target.value)}
                 className="app-input w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm"
               />

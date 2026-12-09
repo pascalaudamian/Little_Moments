@@ -611,6 +611,7 @@ export async function logoutAdmin(): Promise<void> {
     await apiFetch<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
   } finally {
     setAdminToken(null);
+    setFamilyToken(null);
   }
 }
 

@@ -1,5 +1,8 @@
+import { useEffect, useRef, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
 import type { CalendarThemeConfig, PublicCalendarDay } from '../types/calendar';
 import { FONT_FAMILY_MAP, getRadiusPx } from '../lib/themes';
+import { useAccessibility } from '../lib/accessibility';
 import { CalendarDoor } from './CalendarDoor';
 
 interface AdventCalendarProps {
@@ -10,6 +13,8 @@ interface AdventCalendarProps {
   theme?: CalendarThemeConfig;
 }
 
+const DOOR_FLIP_DELAY_MS = 460;
+
 export function AdventCalendar({
   days,
   openedDayNumbers,
@@ -17,6 +22,40 @@ export function AdventCalendar({
   onSelectDay,
   theme,
 }: AdventCalendarProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const { effectiveReducedMotion } = useAccessibility();
+  const skipMotion = Boolean(prefersReducedMotion || effectiveReducedMotion);
+  const [flippingDay, setFlippingDay] = useState<number | null>(null);
+  const flipTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (flipTimerRef.current !== null) {
+        window.clearTimeout(flipTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleDoorSelect = (day: PublicCalendarDay) => {
+    if (flipTimerRef.current !== null) {
+      window.clearTimeout(flipTimerRef.current);
+      flipTimerRef.current = null;
+    }
+
+    if (!day.is_unlocked || !day.is_available || skipMotion) {
+      setFlippingDay(null);
+      onSelectDay(day);
+      return;
+    }
+
+    setFlippingDay(day.day_number);
+    flipTimerRef.current = window.setTimeout(() => {
+      flipTimerRef.current = null;
+      setFlippingDay(null);
+      onSelectDay(day);
+    }, DOOR_FLIP_DELAY_MS);
+  };
+
   const titleFont = FONT_FAMILY_MAP[theme?.typography_settings?.titleFont || 'cormorant'];
   const titleColor = theme?.typography_settings?.titleColor || '#51483F';
   const subtitleColor = theme?.typography_settings?.subtitleColor || '#7B7065';
@@ -65,7 +104,8 @@ export function AdventCalendar({
               key={day.day_number}
               day={day}
               isOpenedLocally={openedDayNumbers.includes(day.day_number)}
-              onSelect={onSelectDay}
+              isFlipping={flippingDay === day.day_number}
+              onSelect={handleDoorSelect}
               theme={theme}
             />
           ))}

@@ -307,9 +307,9 @@ export function FamilyMembersManager({
                       ? `Account: ${member.account_name} · `
                       : ''}
                     {member.member_email ? `${member.member_email} · ` : 'Invitation Guest · '}
-                    Joined {member.created_at.slice(0, 10)}
+                    Joined {String(member.created_at || '').slice(0, 10)}
                     {member.last_access_at
-                      ? ` · Last access ${member.last_access_at.slice(0, 16).replace('T', ' ')}`
+                      ? ` · Last access ${String(member.last_access_at || '').slice(0, 16).replace('T', ' ')}`
                       : ''}
                     {member.invitation_prefix ? ` · Invite ${member.invitation_prefix}…` : ''}
                   </p>

@@ -469,7 +469,7 @@ export function AdminDashboard({
                     className="mt-0.5 text-[11px] tabular-nums"
                     style={{ color: 'var(--app-muted)' }}
                   >
-                    {act.created_at.slice(0, 16).replace('T', ' ')}
+                    {String(act.created_at || '').slice(0, 16).replace('T', ' ')}
                   </p>
                 </div>
               ))}
