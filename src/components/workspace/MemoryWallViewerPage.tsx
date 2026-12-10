@@ -37,6 +37,9 @@ import {
   getShadowStyle,
   mergeThemeConfig,
 } from '../../lib/themes';
+import { motion } from 'motion/react';
+import { useAccessibility } from '../../lib/accessibility';
+import { cappedStaggerDelay, revealVariants, useCanHover } from '../../lib/motion';
 import { ThemeBackgroundLayer } from '../ThemeBackgroundLayer';
 import { ThemeEffectsCanvas } from '../ThemeEffectsCanvas';
 import { useToast } from '../ToastContext';
@@ -89,6 +92,8 @@ export function MemoryWallViewerPage({
   const [monthFilter, setMonthFilter] = useState('all');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [lightboxPhotoIndex, setLightboxPhotoIndex] = useState(0);
+  const canHover = useCanHover();
+  const { effectiveReducedMotion } = useAccessibility();
   const [favoritedIds, setFavoritedIds] = useState<Record<string, boolean>>({});
   const [pdfOpen, setPdfOpen] = useState(false);
   const [slideshowOpen, setSlideshowOpen] = useState(false);
@@ -734,17 +739,26 @@ export function MemoryWallViewerPage({
                   key={layout}
                   type="button"
                   onClick={() => setViewLayout(layout)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium capitalize"
-                  style={
-                    viewLayout === layout
-                      ? {
-                          backgroundColor: theme.typography_settings.accentColor,
-                          color: isDark ? '#0E1F1A' : '#FFFFFF',
-                        }
-                      : { color: theme.typography_settings.subtitleColor }
-                  }
+                  className="relative px-3 py-1.5 rounded-lg text-xs font-medium capitalize"
+                  style={{
+                    color:
+                      viewLayout === layout
+                        ? isDark
+                          ? '#0E1F1A'
+                          : '#FFFFFF'
+                        : theme.typography_settings.subtitleColor,
+                  }}
                 >
-                  {layout}
+                  {viewLayout === layout && (
+                    <motion.span
+                      layoutId="mw-layout-pill"
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-lg"
+                      style={{ backgroundColor: theme.typography_settings.accentColor }}
+                      transition={effectiveReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
+                    />
+                  )}
+                  <span className="relative">{layout}</span>
                 </button>
               ))}
             </div>
@@ -1372,9 +1386,15 @@ export function MemoryWallViewerPage({
               const photos = getEntryPhotos(entry);
               const coverSrc = photos[0]?.url || '';
               return (
-                <article
+                <motion.article
                   key={entry.id}
-                  className="break-inside-avoid transition-transform hover:-translate-y-0.5"
+                  className="break-inside-avoid"
+                  custom={cappedStaggerDelay(sortedEntries.indexOf(entry))}
+                  variants={revealVariants}
+                  initial={effectiveReducedMotion ? false : 'hidden'}
+                  whileInView="visible"
+                  viewport={{ once: true, margin: '0px 0px -60px 0px' }}
+                  whileHover={canHover && !effectiveReducedMotion ? { y: -3 } : undefined}
                   style={{
                     ...frameStyles.containerStyle,
                     boxShadow: getShadowStyle(theme.tile_settings.shadow, isDark),
@@ -1442,7 +1462,7 @@ export function MemoryWallViewerPage({
                     {renderEntryMetadata(entry)}
                     {renderEntryMedia(entry)}
                   </div>
-                </article>
+                </motion.article>
               );
             })}
           </div>
