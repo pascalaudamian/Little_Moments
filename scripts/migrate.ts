@@ -357,6 +357,7 @@ export async function runControlledMigrations(options: {
       SELECT
         (to_regclass('auth.users') IS NOT NULL) AS has_auth_users,
         (to_regclass('storage.buckets') IS NOT NULL) AS has_storage_buckets,
+        (to_regprocedure('storage.foldername(text)') IS NOT NULL) AS has_foldername,
         EXISTS (
           SELECT 1 FROM information_schema.columns
           WHERE table_schema = 'auth' AND table_name = 'users' AND column_name = 'instance_id'
