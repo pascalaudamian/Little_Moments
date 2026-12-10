@@ -1,12 +1,23 @@
-import { Check, Sparkles } from 'lucide-react';
-import type { ThemeId } from '../../types/calendar';
-import { THEME_PRESETS, getPatternDataUri, isHexLight } from '../../lib/themes';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, Eye, Search, Sparkles, X } from 'lucide-react';
+import type { ThemeCategory, ThemeId } from '../../types/calendar';
+import {
+  THEME_CATEGORIES,
+  THEME_PRESETS,
+  buildDefaultThemeConfig,
+  getThemePreset,
+  type ThemePresetDefinition,
+} from '../../lib/themes';
+import { ThemePreviewArtwork } from './ThemePreviewArtwork';
+import { LiveThemePreview } from './LiveThemePreview';
 
 interface ThemeGalleryGridProps {
   selectedThemeId: ThemeId;
   onSelectTheme: (themeId: ThemeId) => void;
   disabled?: boolean;
   compact?: boolean;
+  defaultCategory?: 'All' | ThemeCategory;
+  showSearchAndFilters?: boolean;
 }
 
 export function ThemeGalleryGrid({
@@ -14,189 +25,395 @@ export function ThemeGalleryGrid({
   onSelectTheme,
   disabled = false,
   compact = false,
+  defaultCategory = 'All',
+  showSearchAndFilters = true,
 }: ThemeGalleryGridProps) {
-  return (
-    <div
-      className={`grid gap-4 ${
-        compact
-          ? 'grid-cols-1 sm:grid-cols-2'
-          : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4'
-      }`}
-    >
-      {THEME_PRESETS.map((preset) => {
-        const active = preset.id === selectedThemeId;
-        const d = preset.defaults;
-        const patternUri = getPatternDataUri(
-          d.background_effects.pattern,
-          preset.isDark ? '#E7C988' : d.typography_settings.accentColor
-        );
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState<'All' | ThemeCategory>(defaultCategory);
+  const [previewPreset, setPreviewPreset] = useState<ThemePresetDefinition | null>(null);
+  const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
 
-        return (
-          <div
-            key={preset.id}
-            onClick={() => !disabled && onSelectTheme(preset.id)}
-            onKeyDown={(e) => {
-              if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
-                e.preventDefault();
-                onSelectTheme(preset.id);
-              }
-            }}
-            role="button"
-            tabIndex={disabled ? -1 : 0}
-            aria-pressed={active}
-            className={`group rounded-2xl border overflow-hidden text-left transition-all flex flex-col ${
-              disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:-translate-y-0.5'
-            } ${
-              active
-                ? 'border-[#C4A477] ring-2 ring-[#C4A477]/35 shadow-md bg-white'
-                : 'border-[#E8DED0] hover:border-[#C4A477] bg-white'
-            }`}
-          >
-            {/* Visual Mini-Calendar Preview Thumbnail */}
+  useEffect(() => {
+    setActiveCategory(defaultCategory);
+  }, [defaultCategory]);
+
+  useEffect(() => {
+    if (!previewPreset) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setPreviewPreset(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewPreset]);
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { All: THEME_PRESETS.length };
+    for (const cat of THEME_CATEGORIES) counts[cat] = 0;
+    for (const preset of THEME_PRESETS) {
+      counts[preset.category] = (counts[preset.category] || 0) + 1;
+    }
+    return counts;
+  }, []);
+
+  const filteredPresets = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return THEME_PRESETS.filter((preset) => {
+      if (activeCategory !== 'All' && preset.category !== activeCategory) {
+        return false;
+      }
+      if (!q) return true;
+      const haystack = [
+        preset.name,
+        preset.category,
+        preset.tagline,
+        preset.description,
+        ...preset.searchKeywords,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [activeCategory, searchQuery]);
+
+  const selectedPreset = useMemo(() => getThemePreset(selectedThemeId), [selectedThemeId]);
+
+  const previewThemeConfig = useMemo(() => {
+    if (!previewPreset) return null;
+    return buildDefaultThemeConfig(previewPreset.id, 'theme-gallery-preview');
+  }, [previewPreset]);
+
+  return (
+    <div className="space-y-4">
+      {showSearchAndFilters && (
+        <div className="space-y-3">
+          {/* Search + Active Theme Summary */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="relative flex-1">
+              <Search
+                className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                style={{ color: 'var(--app-muted)' }}
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search themes by occasion, mood, or color..."
+                aria-label="Search themes"
+                className="app-input w-full min-h-[40px] pl-9 pr-8 py-2 text-sm"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear theme search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded"
+                  style={{ color: 'var(--app-muted)' }}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
             <div
-              className="relative h-32 p-3 flex flex-col justify-between overflow-hidden"
+              className="text-xs px-3 py-2 rounded-xl border flex items-center gap-2 shrink-0"
               style={{
-                backgroundColor: d.background_color,
-                backgroundImage:
-                  d.gradient_settings.colors.length >= 2
-                    ? `linear-gradient(${d.gradient_settings.angle}deg, ${d.gradient_settings.colors.join(', ')})`
-                    : undefined,
+                borderColor: 'var(--app-border)',
+                backgroundColor: 'var(--app-surface-tint)',
+                color: 'var(--app-text)',
               }}
             >
-              {patternUri && (
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 pointer-events-none"
-                  style={{
-                    backgroundImage: patternUri,
-                    backgroundRepeat: 'repeat',
-                    opacity: Math.max(0.1, d.background_effects.patternOpacity / 100),
-                  }}
-                />
-              )}
+              <span style={{ color: 'var(--app-muted)' }}>Selected:</span>
+              <span className="font-medium truncate max-w-[160px]">{selectedPreset.name}</span>
+              <button
+                type="button"
+                onClick={() => setPreviewPreset(selectedPreset)}
+                className="text-[11px] font-medium hover:underline ml-1 shrink-0"
+                style={{ color: 'var(--app-primary)' }}
+              >
+                Preview
+              </button>
+            </div>
+          </div>
 
-              {/* Top Mini Header Bar */}
-              <div className="relative z-10 flex items-center justify-between gap-2">
-                <span
-                  className="text-[11px] font-semibold truncate"
-                  style={{ color: d.typography_settings.titleColor }}
+          {/* Category Filter Tabs */}
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="tablist"
+            aria-label="Filter themes by occasion category"
+          >
+            {(['All', ...THEME_CATEGORIES] as const).map((cat) => {
+              const active = activeCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveCategory(cat)}
+                  className="min-h-[34px] px-3 py-1 rounded-lg border text-xs font-medium whitespace-nowrap transition-colors"
+                  style={
+                    active
+                      ? {
+                          borderColor: 'var(--app-primary)',
+                          backgroundColor: 'var(--app-primary-soft)',
+                          color: 'var(--app-primary)',
+                        }
+                      : {
+                          borderColor: 'var(--app-border)',
+                          backgroundColor: 'var(--app-surface)',
+                          color: 'var(--app-muted)',
+                        }
+                  }
                 >
-                  {preset.name}
-                </span>
+                  {cat} ({categoryCounts[cat] ?? 0})
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {filteredPresets.length === 0 ? (
+        <div
+          className="rounded-2xl border p-8 text-center space-y-2"
+          style={{
+            borderColor: 'var(--app-border)',
+            backgroundColor: 'var(--app-background)',
+          }}
+        >
+          <p className="text-sm font-medium" style={{ color: 'var(--app-text)' }}>
+            No matching themes found
+          </p>
+          <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
+            Try another occasion keyword or switch back to all categories.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setActiveCategory('All');
+            }}
+            className="app-btn-secondary min-h-[36px] px-4 py-1.5 text-xs font-medium mt-1"
+          >
+            Show All {THEME_PRESETS.length} Themes
+          </button>
+        </div>
+      ) : (
+        <div
+          className={`grid gap-4 ${
+            compact
+              ? 'grid-cols-1 sm:grid-cols-2'
+              : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+          }`}
+        >
+          {filteredPresets.map((preset) => {
+            const active = preset.id === selectedThemeId;
+
+            return (
+              <div
+                key={preset.id}
+                onClick={() => !disabled && onSelectTheme(preset.id)}
+                onKeyDown={(e) => {
+                  if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    onSelectTheme(preset.id);
+                  }
+                }}
+                role="button"
+                tabIndex={disabled ? -1 : 0}
+                aria-pressed={active}
+                className={`group rounded-2xl border overflow-hidden text-left transition-all flex flex-col relative ${
+                  disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:-translate-y-0.5'
+                } ${
+                  active
+                    ? 'border-[#C4A477] ring-2 ring-[#C4A477]/35 shadow-md bg-white'
+                    : 'border-[#E8DED0] hover:border-[#C4A477] bg-white'
+                }`}
+              >
                 {active && (
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium shrink-0"
+                    className="absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold shadow-xs"
                     style={{
-                      backgroundColor: d.typography_settings.accentColor,
-                      color: isHexLight(d.typography_settings.accentColor)
-                        ? '#1B1714'
-                        : '#FFFFFF',
+                      backgroundColor: 'var(--app-primary)',
+                      color: 'var(--app-primary-fg)',
                     }}
                   >
                     <Check className="w-2.5 h-2.5" />
-                    Active
+                    Selected
                   </span>
                 )}
-              </div>
 
-              {/* Miniature 4-Tile Advent Grid inside Thumbnail */}
-              <div className="relative z-10 grid grid-cols-4 gap-1.5 mt-2">
-                {[1, 2, 3, 4].map((num) => {
-                  const locked = num === 4;
-                  return (
-                    <div
-                      key={num}
-                      className="h-11 rounded-lg px-1.5 py-1 flex flex-col justify-between border"
+                <ThemePreviewArtwork preset={preset} />
+
+                <div className="p-3.5 flex-1 flex flex-col justify-between gap-3">
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-serif-display text-lg font-medium text-[#3D352E] leading-tight">
+                        {preset.name}
+                      </h3>
+                    </div>
+                    <p className="mt-0.5 text-[11px] font-medium text-[#8E6F4E]">
+                      {preset.category} · {preset.tagline}
+                    </p>
+                    <p className="mt-1.5 text-xs text-[#6F655B] line-clamp-2 leading-relaxed">
+                      {preset.description}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPreviewPreset(preset);
+                      }}
+                      className="min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-colors hover:bg-[#FAF8F3] shrink-0"
                       style={{
-                        backgroundColor: locked
-                          ? d.tile_settings.lockedBg
-                          : d.tile_settings.cardBg,
-                        borderColor:
-                          num === 3
-                            ? d.typography_settings.accentColor
-                            : d.tile_settings.borderColor,
+                        borderColor: '#E2D6C5',
+                        color: '#51483F',
                       }}
                     >
-                      <span
-                        className="w-1.5 h-1.5 rounded-full"
-                        style={{
-                          backgroundColor: d.typography_settings.accentColor,
-                          opacity: locked ? 0.4 : 0.9,
-                        }}
-                      />
-                      <span
-                        className="text-xs font-semibold tabular-nums leading-none"
-                        style={{
-                          color: locked
-                            ? d.tile_settings.lockedNumberColor
-                            : d.tile_settings.numberColor,
-                        }}
-                      >
-                        0{num}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Preview</span>
+                    </button>
 
-            {/* Theme Info + Apply Action */}
-            <div className="p-3.5 flex-1 flex flex-col justify-between gap-3">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-serif-display text-lg font-medium text-[#51483F] leading-tight">
-                    {preset.name}
-                  </h3>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {preset.swatches.map((swatch, idx) => (
-                      <span
-                        key={idx}
-                        className="w-3 h-3 rounded-full border border-black/10"
-                        style={{ backgroundColor: swatch }}
-                        title={swatch}
-                      />
-                    ))}
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!disabled) onSelectTheme(preset.id);
+                      }}
+                      className={`flex-1 min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
+                        active
+                          ? 'bg-[#FAF8F3] border border-[#C4A477] text-[#51483F]'
+                          : 'bg-[#C4A477] hover:bg-[#A98B68] text-white'
+                      }`}
+                    >
+                      {active ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-[#A98B68]" />
+                          <span>Selected</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>Select</span>
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
-                <p className="mt-0.5 text-[11px] font-medium text-[#A98B68]">
-                  {preset.tagline}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Interactive Theme Preview Modal */}
+      {previewPreset && previewThemeConfig && (
+        <div
+          className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+          onClick={(e) => {
+            e.stopPropagation();
+            setPreviewPreset(null);
+          }}
+        >
+          <div
+            className="app-surface w-full max-w-4xl rounded-2xl border shadow-2xl overflow-hidden my-auto max-h-[92dvh] flex flex-col"
+            style={{ borderColor: 'var(--app-border)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="px-5 py-4 border-b flex items-center justify-between gap-4 shrink-0"
+              style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-surface-tint)' }}
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
+                  {previewPreset.category} · {previewPreset.tagline}
                 </p>
-                {!compact && (
-                  <p className="mt-1.5 text-xs text-[#7B7065] line-clamp-2 leading-relaxed">
-                    {preset.description}
-                  </p>
-                )}
+                <h3
+                  className="font-serif-display text-2xl sm:text-3xl font-medium truncate"
+                  style={{ color: 'var(--app-text)' }}
+                >
+                  {previewPreset.name}
+                </h3>
               </div>
 
               <button
                 type="button"
-                disabled={disabled}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!disabled) onSelectTheme(preset.id);
-                }}
-                className={`w-full min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
-                  active
-                    ? 'bg-[#FAF8F3] border border-[#C4A477] text-[#51483F]'
-                    : 'bg-[#C4A477] hover:bg-[#A98B68] text-white'
-                }`}
+                onClick={() => setPreviewPreset(null)}
+                aria-label="Close theme preview"
+                className="min-h-[38px] min-w-[38px] rounded-xl border flex items-center justify-center shrink-0"
+                style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
               >
-                {active ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-[#A98B68]" />
-                    <span>Selected Theme</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Apply Theme</span>
-                  </>
-                )}
+                <X className="w-4 h-4" />
               </button>
             </div>
+
+            <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
+              <p className="text-xs sm:text-sm" style={{ color: 'var(--app-muted)' }}>
+                {previewPreset.description}
+              </p>
+
+              <LiveThemePreview
+                theme={previewThemeConfig}
+                calendarTitle={`${previewPreset.name} Collection`}
+                heroTitle={previewPreset.name}
+                heroSubtitle={previewPreset.tagline}
+                device={previewDevice}
+                onChangeDevice={setPreviewDevice}
+              />
+            </div>
+
+            <div
+              className="px-5 py-3.5 border-t flex flex-wrap items-center justify-between gap-3 shrink-0"
+              style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
+            >
+              <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--app-muted)' }}>
+                <span>Palette:</span>
+                {previewPreset.swatches.map((hex, i) => (
+                  <span
+                    key={i}
+                    className="w-4 h-4 rounded-full border border-black/15"
+                    style={{ backgroundColor: hex }}
+                    title={hex}
+                  />
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setPreviewPreset(null)}
+                  className="app-btn-secondary min-h-[40px] px-4 py-2 text-xs font-medium"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => {
+                    if (!disabled) {
+                      onSelectTheme(previewPreset.id);
+                      setPreviewPreset(null);
+                    }
+                  }}
+                  className="app-btn-primary min-h-[40px] px-5 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>
+                    {previewPreset.id === selectedThemeId ? 'Keep Selected Theme' : 'Use This Theme'}
+                  </span>
+                </button>
+              </div>
+            </div>
           </div>
-        );
-      })}
+        </div>
+      )}
     </div>
   );
 }

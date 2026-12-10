@@ -21,9 +21,10 @@ import type {
 } from '../../types/calendar';
 import { createExperience, fetchTemplates } from '../../lib/api';
 import { toDateInputValue, toDateTimeLocalValue } from '../../lib/date';
-import { THEME_PRESETS } from '../../lib/themes';
+import { DEFAULT_NEUTRAL_THEME_ID } from '../../lib/themes';
 import { useOverlayBack } from '../../lib/overlayHistory';
 import { useToast } from '../ToastContext';
+import { ThemeGalleryGrid } from '../admin/ThemeGalleryGrid';
 import heroCalendarImg from '../../assets/images/hero_christmas_keepsake_1796115383770.jpg';
 import memoryWallImg from '../../assets/images/exp_memory_wall_1796465956584.jpg';
 import babyImg from '../../assets/images/exp_baby_first_year_1796465957332.jpg';
@@ -46,10 +47,10 @@ export const EXPERIENCE_CATALOG: ExperienceBlueprint[] = [
     type: 'calendar',
     title: 'Advent Calendar',
     shortDescription: '24 timed doors filled with daily photos, voice notes, quizzes, and surprises.',
-    examplePreview: 'Day 14 · Warm cocoa & snowy lantern walk + voice wish',
+    examplePreview: 'Day 14 · Warm cocoa & lantern walk + voice wish',
     image: heroCalendarImg,
     features: ['Multi-media daily blocks', 'Date unlock gating', 'Confetti & music box'],
-    defaultTheme: 'elegant-christmas',
+    defaultTheme: 'family-memories',
   },
   {
     type: 'memory_wall',
@@ -58,7 +59,7 @@ export const EXPERIENCE_CATALOG: ExperienceBlueprint[] = [
     examplePreview: 'Scrapbook Polaroids · Summer lakeside reunion with reactions',
     image: memoryWallImg,
     features: ['Gallery / Timeline / Scrapbook', 'Contributor approval queue', 'PDF book export'],
-    defaultTheme: 'scandinavian-cozy',
+    defaultTheme: 'family-memories',
   },
   {
     type: 'baby_first_year',
@@ -67,7 +68,7 @@ export const EXPERIENCE_CATALOG: ExperienceBlueprint[] = [
     examplePreview: 'Month 6 — Halfway to One · First laugh recorded & cherished',
     image: babyImg,
     features: ['12 pre-structured chapters', 'Monthly growth log', 'Heirloom PDF keepsake'],
-    defaultTheme: 'baby-wonderland',
+    defaultTheme: 'growing-up',
   },
   {
     type: 'birthday',
@@ -76,7 +77,7 @@ export const EXPERIENCE_CATALOG: ExperienceBlueprint[] = [
     examplePreview: '30th Birthday Wishes · 18 family tributes & video toast',
     image: celebrationImg,
     features: ['Live date countdown', 'Guest wish contributions', 'Slideshow playback'],
-    defaultTheme: 'candy-christmas',
+    defaultTheme: 'celebration-time',
   },
   {
     type: 'anniversary',
@@ -85,7 +86,7 @@ export const EXPERIENCE_CATALOG: ExperienceBlueprint[] = [
     examplePreview: '10 Years Together · Timeline chapters from Paris to home',
     image: weddingImg,
     features: ['Chapter timeline', 'Love letters & voice notes', 'Private family sharing'],
-    defaultTheme: 'elegant-christmas',
+    defaultTheme: 'golden-love',
   },
   {
     type: 'pregnancy',
@@ -94,7 +95,7 @@ export const EXPERIENCE_CATALOG: ExperienceBlueprint[] = [
     examplePreview: 'Second Trimester · Hearing the heartbeat for the first time',
     image: babyImg,
     features: ['3 trimester chapters', 'Private invitation access', 'Letters to baby'],
-    defaultTheme: 'baby-wonderland',
+    defaultTheme: 'pregnancy-journey',
   },
   {
     type: 'wedding',
@@ -103,7 +104,7 @@ export const EXPERIENCE_CATALOG: ExperienceBlueprint[] = [
     examplePreview: 'Morning Vows & First Dance · Curated heirloom gallery',
     image: weddingImg,
     features: ['Ceremony & Reception chapters', 'Guest photo moderation', 'Printable PDF book'],
-    defaultTheme: 'minimal-modern',
+    defaultTheme: 'forever-together',
   },
   {
     type: 'time_capsule',
@@ -112,7 +113,7 @@ export const EXPERIENCE_CATALOG: ExperienceBlueprint[] = [
     examplePreview: 'Sealed until 2030 · Locked vault with ceremonial reveal',
     image: capsuleImg,
     features: ['Strict pre-open lock', 'Countdown vault', 'Sealing & opening audit log'],
-    defaultTheme: 'midnight-christmas',
+    defaultTheme: 'timeless-memories',
   },
   {
     type: 'custom',
@@ -121,7 +122,7 @@ export const EXPERIENCE_CATALOG: ExperienceBlueprint[] = [
     examplePreview: 'Family Travels & Seasons · Structured custom chapters',
     image: memoryWallImg,
     features: ['Custom chapters & tags', 'All media formats', 'Role-based permissions'],
-    defaultTheme: 'scandinavian-cozy',
+    defaultTheme: 'minimal-elegance',
   },
 ];
 
@@ -163,7 +164,7 @@ export function ExperienceSelectorModal({
   const [description, setDescription] = useState('');
   const [eventDate, setEventDate] = useState('');
   const [capsuleOpenAt, setCapsuleOpenAt] = useState('');
-  const [themeId, setThemeId] = useState<ThemeId>('elegant-christmas');
+  const [themeId, setThemeId] = useState<ThemeId>(DEFAULT_NEUTRAL_THEME_ID);
   const [accessMode, setAccessMode] = useState<AccessMode>('invite');
   const [saving, setSaving] = useState(false);
 
@@ -493,37 +494,34 @@ export function ExperienceSelectorModal({
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium" style={{ color: 'var(--app-text)' }}>
-                    Visual Theme
-                  </label>
-                  <select
-                    value={themeId}
-                    onChange={(e) => setThemeId(e.target.value as ThemeId)}
-                    className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
-                  >
-                    {THEME_PRESETS.map((preset) => (
-                      <option key={preset.id} value={preset.id}>
-                        {preset.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium" style={{ color: 'var(--app-text)' }}>
+                  Privacy Access Mode
+                </label>
+                <select
+                  value={accessMode}
+                  onChange={(e) => setAccessMode(e.target.value as AccessMode)}
+                  className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
+                >
+                  <option value="invite">Private · Invitation Only</option>
+                  <option value="public">Link Accessible (Signed View)</option>
+                </select>
+              </div>
 
-                <div className="space-y-1.5">
+              <div className="space-y-2.5 pt-1">
+                <div>
                   <label className="block text-xs font-medium" style={{ color: 'var(--app-text)' }}>
-                    Privacy Access Mode
+                    Choose Visual Theme
                   </label>
-                  <select
-                    value={accessMode}
-                    onChange={(e) => setAccessMode(e.target.value as AccessMode)}
-                    className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
-                  >
-                    <option value="invite">Private · Invitation Only</option>
-                    <option value="public">Link Accessible (Signed View)</option>
-                  </select>
+                  <p className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
+                    Filter by category, preview desktop or mobile layouts, and pick a style for your experience.
+                  </p>
                 </div>
+                <ThemeGalleryGrid
+                  selectedThemeId={themeId}
+                  onSelectTheme={setThemeId}
+                  compact
+                />
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-2">

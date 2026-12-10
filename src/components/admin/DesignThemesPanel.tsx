@@ -55,14 +55,22 @@ const ACCEPTED_BG_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'
 
 const PATTERN_OPTIONS: Array<{ id: BackgroundPatternId; label: string }> = [
   { id: 'none', label: 'None' },
-  { id: 'snowflakes', label: 'Snowflakes' },
-  { id: 'stars', label: 'Stars' },
-  { id: 'linen', label: 'Scandi Linen' },
-  { id: 'plaid', label: 'Holiday Plaid' },
-  { id: 'candystripe', label: 'Candy Stripe' },
+  { id: 'linen', label: 'Natural Linen' },
   { id: 'dots', label: 'Soft Polka Dots' },
   { id: 'grid', label: 'Minimal Grid' },
+  { id: 'stars', label: 'Stars' },
   { id: 'clouds', label: 'Nursery Clouds' },
+  { id: 'petals', label: 'Spring Petals' },
+  { id: 'leaves', label: 'Autumn & Nature Leaves' },
+  { id: 'confetti', label: 'Celebration Confetti' },
+  { id: 'waves', label: 'Coastal Waves' },
+  { id: 'hearts', label: 'Romantic Hearts' },
+  { id: 'stamps', label: 'Travel Postmarks' },
+  { id: 'paws', label: 'Playful Paws' },
+  { id: 'vintage-frame', label: 'Vintage Album Corners' },
+  { id: 'snowflakes', label: 'Snowflakes' },
+  { id: 'plaid', label: 'Holiday Plaid' },
+  { id: 'candystripe', label: 'Candy Stripe' },
   { id: 'frost', label: 'Frost Crystals' },
 ];
 
@@ -83,13 +91,22 @@ const BUTTON_STYLES: Array<{ id: ButtonStyleChoice; label: string }> = [
 ];
 
 const ACCENT_MOTIFS: Array<{ id: DecorativeAccentStyle; label: string }> = [
-  { id: 'classic', label: 'Classic Christmas Mix' },
+  { id: 'classic', label: 'Classic Scrapbook' },
+  { id: 'minimal', label: 'Minimal Dot Only' },
+  { id: 'floral', label: 'Garden Florals' },
+  { id: 'hearts', label: 'Romantic Hearts' },
+  { id: 'celestial', label: 'Moon & Stars' },
+  { id: 'confetti', label: 'Birthday Confetti' },
+  { id: 'coastal', label: 'Sun & Coastal Waves' },
+  { id: 'autumn', label: 'Botanical Autumn Leaves' },
+  { id: 'vintage', label: 'Heritage Frame' },
+  { id: 'academic', label: 'Academic Crest' },
+  { id: 'pets', label: 'Playful Paw Prints' },
+  { id: 'travel', label: 'Compass & Stamps' },
   { id: 'botanical', label: 'Nordic Pine Botanical' },
-  { id: 'celestial', label: 'Celestial Gold Stars' },
   { id: 'heirloom', label: 'Heirloom Ornaments' },
   { id: 'snowflake', label: 'Winter Snowflakes' },
   { id: 'playful', label: 'Festive Ribbons' },
-  { id: 'minimal', label: 'Minimal Dot Only' },
 ];
 
 export function DesignThemesPanel({

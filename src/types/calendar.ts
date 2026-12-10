@@ -31,14 +31,43 @@ export type InvitationStatus = 'pending' | 'accepted' | 'expired' | 'revoked';
 
 export type MemberAccessStatus = 'pending' | 'active' | 'revoked' | 'expired';
 
+export type ThemeCategory =
+  | 'Baby'
+  | 'Birthday'
+  | 'Wedding & Love'
+  | 'Family'
+  | 'Travel'
+  | 'Seasonal'
+  | 'Other Celebrations';
+
 export type ThemeId =
+  | 'little-dreamer'
+  | 'first-birthday'
+  | 'forever-together'
+  | 'golden-love'
+  | 'family-memories'
+  | 'summer-adventures'
+  | 'blooming-moments'
+  | 'timeless-memories'
+  | 'minimal-elegance'
+  | 'celebration-time'
+  | 'growing-up'
+  | 'golden-seasons'
+  | 'pregnancy-journey'
+  | 'our-engagement'
+  | 'our-love-story'
+  | 'little-princess'
+  | 'little-explorer'
+  | 'graduation-day'
+  | 'pet-memories'
+  | 'travel-diary'
+  | 'minimal-modern'
+  | 'baby-wonderland'
   | 'elegant-christmas'
   | 'scandinavian-cozy'
-  | 'baby-wonderland'
   | 'classic-christmas'
   | 'winter-magic'
   | 'midnight-christmas'
-  | 'minimal-modern'
   | 'candy-christmas';
 
 export type BackgroundType = 'theme' | 'preset' | 'image' | 'solid' | 'gradient' | 'pattern';
@@ -53,7 +82,15 @@ export type BackgroundPatternId =
   | 'dots'
   | 'grid'
   | 'clouds'
-  | 'frost';
+  | 'frost'
+  | 'petals'
+  | 'leaves'
+  | 'confetti'
+  | 'waves'
+  | 'stamps'
+  | 'hearts'
+  | 'paws'
+  | 'vintage-frame';
 
 export type FontChoice =
   | 'cormorant'
@@ -81,7 +118,16 @@ export type DecorativeAccentStyle =
   | 'heirloom'
   | 'snowflake'
   | 'minimal'
-  | 'playful';
+  | 'playful'
+  | 'floral'
+  | 'hearts'
+  | 'confetti'
+  | 'coastal'
+  | 'autumn'
+  | 'vintage'
+  | 'academic'
+  | 'pets'
+  | 'travel';
 
 export interface GradientSettings {
   angle: number;

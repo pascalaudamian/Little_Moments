@@ -258,7 +258,7 @@ export function LiveThemePreview({
                           }
                     }
                   >
-                    Open Day 02
+                    Open Chapter 02
                   </span>
                 </div>
               </div>
@@ -290,7 +290,9 @@ export function LiveThemePreview({
                     className="mt-1.5 font-handwritten text-sm truncate"
                     style={{ color: typo.titleColor }}
                   >
-                    First Christmas Morning
+                    {theme.theme_id.includes('christmas') || theme.theme_id === 'winter-magic'
+                      ? 'First Christmas Morning'
+                      : 'A Cherished Memory'}
                   </p>
                 </div>
               </div>

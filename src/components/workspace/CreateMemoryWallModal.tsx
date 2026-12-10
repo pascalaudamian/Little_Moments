@@ -8,6 +8,7 @@ import type {
   ThemeId,
 } from '../../types/calendar';
 import { createMemoryWall, uploadMemoryWallEntry } from '../../lib/api';
+import { DEFAULT_NEUTRAL_THEME_ID } from '../../lib/themes';
 import { useToast } from '../ToastContext';
 import { ThemeGalleryGrid } from '../admin/ThemeGalleryGrid';
 import { useOverlayBack } from '../../lib/overlayHistory';
@@ -39,7 +40,7 @@ export function CreateMemoryWallModal({
   const [description, setDescription] = useState('');
   const [layoutStyle, setLayoutStyle] = useState<MemoryWallLayout>('masonry');
   const [accessMode, setAccessMode] = useState<AccessMode>('invite');
-  const [selectedThemeId, setSelectedThemeId] = useState<ThemeId>('elegant-christmas');
+  const [selectedThemeId, setSelectedThemeId] = useState<ThemeId>(DEFAULT_NEUTRAL_THEME_ID);
   const [initialPhotoFile, setInitialPhotoFile] = useState<File | null>(null);
   const [initialPhotoPreview, setInitialPhotoPreview] = useState<string | null>(null);
   const [initialPhotoTitle, setInitialPhotoTitle] = useState('');
@@ -162,7 +163,7 @@ export function CreateMemoryWallModal({
       onClick={onClose}
     >
       <div
-        className="app-surface w-full max-w-3xl shadow-2xl overflow-hidden my-6 flex flex-col max-h-[90dvh]"
+        className="app-surface w-full max-w-4xl shadow-2xl overflow-hidden my-6 flex flex-col max-h-[90dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         <div

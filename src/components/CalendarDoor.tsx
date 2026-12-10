@@ -68,7 +68,7 @@ function DoorMotif({
     );
   }
 
-  if (accentStyle === 'botanical') {
+  if (accentStyle === 'botanical' || accentStyle === 'autumn') {
     return (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{ color }} aria-hidden="true">
         <path
@@ -78,6 +78,91 @@ function DoorMotif({
           strokeLinecap="round"
           strokeLinejoin="round"
         />
+      </svg>
+    );
+  }
+
+  if (accentStyle === 'floral') {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{ color }} aria-hidden="true">
+        <circle cx="12" cy="12" r="2.2" stroke="currentColor" strokeWidth="1.35" />
+        <path
+          d="M12 5a2.5 2.5 0 012.2 3.8M17.5 8.5a2.5 2.5 0 01-1.2 4.1M15.5 16.8a2.5 2.5 0 01-3.5-.1M8.5 16.8a2.5 2.5 0 01-1.1-3.9M6.5 8.5a2.5 2.5 0 013.3-1"
+          stroke="currentColor"
+          strokeWidth="1.35"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+
+  if (accentStyle === 'hearts') {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{ color }} aria-hidden="true">
+        <path
+          d="M12 19.5s-6.5-4.3-6.5-9A3.7 3.7 0 0112 8.2a3.7 3.7 0 016.5 2.3c0 4.7-6.5 9-6.5 9z"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+
+  if (accentStyle === 'confetti') {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{ color }} aria-hidden="true">
+        <path
+          d="M6 18l3.5-9.5L15.5 14.5L6 18zM14 5.5l1.5 2M18.5 9l1.5-.8M11 4.5v2"
+          stroke="currentColor"
+          strokeWidth="1.35"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+
+  if (accentStyle === 'coastal') {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{ color }} aria-hidden="true">
+        <circle cx="12" cy="9" r="3" stroke="currentColor" strokeWidth="1.35" />
+        <path
+          d="M4 16.5c2.2-1.4 4.2-1.4 6 0s3.8 1.4 6 0 2.8-1 4 0"
+          stroke="currentColor"
+          strokeWidth="1.35"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+
+  if (accentStyle === 'vintage' || accentStyle === 'academic') {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{ color }} aria-hidden="true">
+        <rect x="5" y="5" width="14" height="14" rx="2" stroke="currentColor" strokeWidth="1.35" />
+        <path d="M8.5 12h7M12 8.5v7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (accentStyle === 'pets') {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{ color }} aria-hidden="true">
+        <ellipse cx="12" cy="14.8" rx="3.8" ry="3" stroke="currentColor" strokeWidth="1.35" />
+        <circle cx="8" cy="10" r="1.2" fill="currentColor" />
+        <circle cx="10.8" cy="8" r="1.2" fill="currentColor" />
+        <circle cx="13.6" cy="8" r="1.2" fill="currentColor" />
+        <circle cx="16.2" cy="10" r="1.2" fill="currentColor" />
+      </svg>
+    );
+  }
+
+  if (accentStyle === 'travel') {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{ color }} aria-hidden="true">
+        <circle cx="12" cy="12" r="7" stroke="currentColor" strokeWidth="1.35" />
+        <path d="M5 12h14M12 5a9.5 9.5 0 010 14M12 5a9.5 9.5 0 000 14" stroke="currentColor" strokeWidth="1.1" />
       </svg>
     );
   }

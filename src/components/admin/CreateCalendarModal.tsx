@@ -8,6 +8,7 @@ import type {
 } from '../../types/calendar';
 import { createCalendar } from '../../lib/api';
 import { toDateInputValue } from '../../lib/date';
+import { DEFAULT_NEUTRAL_THEME_ID } from '../../lib/themes';
 import { useToast } from '../ToastContext';
 import { ThemeGalleryGrid } from './ThemeGalleryGrid';
 import { useOverlayBack } from '../../lib/overlayHistory';
@@ -33,7 +34,7 @@ export function CreateCalendarModal({
   const [startDate, setStartDate] = useState('2026-12-01');
   const [totalDays, setTotalDays] = useState(24);
   const [timezone, setTimezone] = useState('Europe/Bucharest');
-  const [selectedThemeId, setSelectedThemeId] = useState<ThemeId>('elegant-christmas');
+  const [selectedThemeId, setSelectedThemeId] = useState<ThemeId>(DEFAULT_NEUTRAL_THEME_ID);
   const [creating, setCreating] = useState(false);
 
   useOverlayBack('create-calendar-modal', open, onClose);
@@ -85,7 +86,7 @@ export function CreateCalendarModal({
       onClick={onClose}
     >
       <div
-        className="app-surface w-full max-w-3xl shadow-2xl overflow-hidden my-6 flex flex-col max-h-[90dvh]"
+        className="app-surface w-full max-w-4xl shadow-2xl overflow-hidden my-6 flex flex-col max-h-[90dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         <div

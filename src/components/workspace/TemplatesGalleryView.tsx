@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Eye, Plus, Sparkles, X } from 'lucide-react';
 import type { PlatformTemplate, TemplateCategory, ThemeId } from '../../types/calendar';
 import { createCustomTemplate, fetchTemplates } from '../../lib/api';
-import { THEME_PRESETS, getThemePreset } from '../../lib/themes';
+import { DEFAULT_NEUTRAL_THEME_ID, THEME_PRESETS, getThemePreset } from '../../lib/themes';
 import { useToast } from '../ToastContext';
 
 const CATEGORIES: Array<{ id: 'all' | TemplateCategory; label: string }> = [
@@ -34,7 +34,7 @@ export function TemplatesGalleryView({ onUseTemplate }: TemplatesGalleryViewProp
   const [customName, setCustomName] = useState('');
   const [customCategory, setCustomCategory] = useState<TemplateCategory>('family');
   const [customDesc, setCustomDesc] = useState('');
-  const [customTheme, setCustomTheme] = useState<ThemeId>('elegant-christmas');
+  const [customTheme, setCustomTheme] = useState<ThemeId>(DEFAULT_NEUTRAL_THEME_ID);
   const [savingCustom, setSavingCustom] = useState(false);
 
   const load = async () => {
@@ -350,7 +350,7 @@ export function TemplatesGalleryView({ onUseTemplate }: TemplatesGalleryViewProp
                 >
                   {THEME_PRESETS.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name}
+                      {p.name} ({p.category})
                     </option>
                   ))}
                 </select>
