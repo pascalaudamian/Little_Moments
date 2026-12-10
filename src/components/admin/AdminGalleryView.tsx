@@ -81,6 +81,8 @@ export function AdminGalleryView({
                     variants={day.variants}
                     photoUrl={day.photo_url}
                     thumbnailUrl={day.thumbnail_url}
+                    imageWidth={day.image_width}
+                    imageHeight={day.image_height}
                     context="grid"
                     loading="lazy"
                     alt={day.photo_title || `Day ${day.day_number}`}
@@ -161,9 +163,12 @@ export function AdminGalleryView({
           </button>
           <div onClick={(e) => e.stopPropagation()} className="max-h-[88dvh] max-w-[94vw]">
             <ResponsivePicture
+              key={`admin-lb-${lightboxDay.day_number}`}
               variants={lightboxDay.variants}
               photoUrl={lightboxDay.photo_url}
               thumbnailUrl={lightboxDay.thumbnail_url}
+              imageWidth={lightboxDay.image_width}
+              imageHeight={lightboxDay.image_height}
               context="fullscreen"
               alt={lightboxDay.photo_title || `Day ${lightboxDay.day_number} full size preview`}
               imgClassName="max-h-[88dvh] max-w-[94vw] w-auto h-auto object-contain rounded-xl shadow-2xl"

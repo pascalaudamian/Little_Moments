@@ -42,6 +42,7 @@ import type {
   TypographySettings,
   WeddingGuestContributionRecord,
 } from '../../types/calendar';
+import { ResponsivePicture } from '../ResponsivePicture';
 import {
   approveExperienceEntry,
   createExperienceEntry,
@@ -1496,12 +1497,17 @@ export function ExperienceWorkspaceView({
                   <article key={entry.id} className="app-card overflow-hidden flex flex-col">
                     {entry.photo_url && (
                       <div className="aspect-[16/10] bg-black/5 overflow-hidden border-b" style={{ borderColor: 'var(--app-border)' }}>
-                        <img
-                          src={entry.photo_url}
-                          alt={entry.title}
+                        <ResponsivePicture
+                          variants={entry.variants}
+                          photoUrl={entry.photo_url}
+                          thumbnailUrl={entry.thumbnail_url}
+                          imageWidth={entry.image_width}
+                          imageHeight={entry.image_height}
+                          context="grid"
                           loading="lazy"
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
+                          alt={entry.title}
+                          className="block w-full h-full"
+                          imgClassName="w-full h-full object-cover"
                         />
                       </div>
                     )}

@@ -882,9 +882,23 @@ export class WeddingGuestSharingService {
       const originalPath = `${baseDir}/original.${item.processed.originalExt}`;
       await storePrivateBytes(originalPath, item.processed.originalBuffer, item.processed.originalMime);
 
-      const imageVariants: StoredImageVariantsMap = {};
       let primaryStoragePath = originalPath;
-      let thumbStoragePath = originalPath;
+      if (
+        !item.processed.isBrowserDisplayable &&
+        item.processed.fullResBrowserBuffer &&
+        item.processed.fullResBrowserMime &&
+        item.processed.fullResBrowserExt
+      ) {
+        primaryStoragePath = `${baseDir}/full.${item.processed.fullResBrowserExt}`;
+        await storePrivateBytes(
+          primaryStoragePath,
+          item.processed.fullResBrowserBuffer,
+          item.processed.fullResBrowserMime
+        );
+      }
+
+      const imageVariants: StoredImageVariantsMap = {};
+      let thumbStoragePath = primaryStoragePath;
 
       for (const v of item.processed.variants) {
         const fallbackPath = `${baseDir}/${v.tier}.${v.fallbackExt}`;
@@ -906,10 +920,7 @@ export class WeddingGuestSharingService {
         }
         imageVariants[v.tier] = entry;
         if (v.tier === 'thumb_320') {
-          thumbStoragePath = entry.webp_path || entry.fallback_path;
-        }
-        if (v.tier === 'mobile_1080' || v.tier === 'desktop_1920') {
-          primaryStoragePath = entry.webp_path || entry.fallback_path;
+          thumbStoragePath = entry.fallback_path;
         }
       }
 
@@ -1019,6 +1030,10 @@ export class WeddingGuestSharingService {
     const thumbUrl = thumbPath
       ? signWeddingGuestPhotoUrl(photo.id, thumbPath, scope, 'thumb', 'original')
       : null;
+    const origPath = photo.original_path || photo.storage_path;
+    const origUrl = origPath
+      ? signWeddingGuestPhotoUrl(photo.id, origPath, scope, 'original', 'original')
+      : null;
 
     const signedVariants: SignedImageVariantsMap = {};
     const stored = photo.image_variants || {};
@@ -1047,6 +1062,7 @@ export class WeddingGuestSharingService {
       sort_order: Number(photo.sort_order) || 0,
       signed_url: signedUrl,
       thumbnail_url: thumbUrl,
+      original_url: origUrl,
       image_variants: Object.keys(signedVariants).length > 0 ? signedVariants : undefined,
       created_at: photo.created_at,
     };
@@ -1500,7 +1516,9 @@ export class WeddingGuestSharingService {
     let targetPath = photo.storage_path;
     if (tier === 'thumb') {
       targetPath = photo.thumbnail_path || photo.storage_path;
-    } else if (tier !== 'primary' && tier !== 'original' && photo.image_variants) {
+    } else if (tier === 'original') {
+      targetPath = photo.original_path || photo.storage_path;
+    } else if (tier !== 'primary' && photo.image_variants) {
       const spec = photo.image_variants[tier as ImageVariantTier];
       if (spec) {
         if (format === 'avif' && spec.avif_path) targetPath = spec.avif_path;

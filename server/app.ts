@@ -58,6 +58,7 @@ import {
   verifyMediaVariantSignature,
   verifyMemoryWallBgMediaSignature,
   verifyMemoryWallEntryMediaSignature,
+  verifyMemoryWallVariantSignature,
   verifyToken,
   verifyVolumeObjectSignature,
   type BackgroundMediaVariant,
@@ -2143,13 +2144,69 @@ export async function createApiApp(): Promise<Express> {
     }
   });
 
+  app.get('/api/media/memory-wall/:wallId/:entryId/variant/:tier/:format', async (req, res) => {
+    try {
+      const { wallId, entryId, tier, format } = req.params;
+      const exp = String(req.query.exp || '');
+      const scope = String(req.query.scope || '');
+      const sig = String(req.query.sig || '');
+      if (!['avif', 'webp', 'fallback'].includes(format)) {
+        res.status(400).send('Invalid media format');
+        return;
+      }
+      if (scope !== 'public' && scope !== 'admin') {
+        res.status(403).send('Forbidden');
+        return;
+      }
+      const entry = await repository.getMemoryWallEntryById(wallId, entryId);
+      if (!entry) {
+        res.status(404).send('Not found');
+        return;
+      }
+      const relPath = repository.getMemoryWallEntryVariantFilePath(
+        entry,
+        tier,
+        format as 'avif' | 'webp' | 'fallback'
+      );
+      if (!relPath) {
+        res.status(404).send('Image variant not found');
+        return;
+      }
+      if (
+        !verifyMemoryWallVariantSignature(
+          wallId,
+          entryId,
+          tier,
+          format as 'avif' | 'webp' | 'fallback',
+          relPath,
+          scope,
+          exp,
+          sig
+        )
+      ) {
+        res.status(403).send('Expired or invalid media signature');
+        return;
+      }
+      const absPath = resolveSafeUploadPath(relPath);
+      if (!fs.existsSync(absPath)) {
+        res.status(404).send('File missing on disk');
+        return;
+      }
+      res.setHeader('Content-Type', getContentTypeFromPath(relPath));
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.sendFile(absPath);
+    } catch {
+      res.status(403).send('Forbidden');
+    }
+  });
+
   app.get('/api/media/memory-wall/:wallId/:entryId/:variant', async (req, res) => {
     try {
       const { wallId, entryId, variant } = req.params;
       const exp = String(req.query.exp || '');
       const scope = String(req.query.scope || '');
       const sig = String(req.query.sig || '');
-      if (variant !== 'full' && variant !== 'thumb') {
+      if (variant !== 'full' && variant !== 'thumb' && variant !== 'original') {
         res.status(400).send('Invalid media variant');
         return;
       }
@@ -2162,7 +2219,12 @@ export async function createApiApp(): Promise<Express> {
         res.status(404).send('Not found');
         return;
       }
-      const relPath = variant === 'thumb' ? entry.thumbnail_path : entry.storage_path;
+      const relPath =
+        variant === 'thumb'
+          ? entry.thumbnail_path
+          : variant === 'original'
+          ? entry.original_path || entry.storage_path
+          : entry.storage_path;
       if (!relPath) {
         res.status(404).send('Image not found');
         return;
@@ -2539,7 +2601,7 @@ export async function createApiApp(): Promise<Express> {
       const scope = String(req.query.scope || '');
       const sig = String(req.query.sig || '');
 
-      if (variant !== 'full' && variant !== 'thumb') {
+      if (variant !== 'full' && variant !== 'thumb' && variant !== 'original') {
         res.status(400).send('Invalid media variant');
         return;
       }
@@ -2554,7 +2616,12 @@ export async function createApiApp(): Promise<Express> {
         return;
       }
 
-      const relPath = variant === 'thumb' ? day.thumbnail_path : day.storage_path;
+      const relPath =
+        variant === 'thumb'
+          ? day.thumbnail_path
+          : variant === 'original'
+          ? day.original_path || day.storage_path
+          : day.storage_path;
       if (!relPath) {
         res.status(404).send('Image not found');
         return;
@@ -4472,11 +4539,13 @@ export async function createApiApp(): Promise<Express> {
       const exp = String(req.query.exp || '');
       const scope = String(req.query.scope || '');
       const sig = String(req.query.sig || '');
+      const variant = typeof req.query.variant === 'string' && req.query.variant ? req.query.variant : 'primary';
       const resolved = await platformStore.resolveAuthorizedMediaAssetFile(
         req.params.assetId,
         exp,
         scope,
-        sig
+        sig,
+        variant
       );
       if (resolved.signedRedirectUrl) {
         res.redirect(302, resolved.signedRedirectUrl);

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { SignedImageVariantsMap } from '../types/calendar';
 import {
   getViewportMetrics,
@@ -11,6 +11,8 @@ interface ResponsivePictureProps {
   variants?: SignedImageVariantsMap | null;
   photoUrl?: string | null;
   thumbnailUrl?: string | null;
+  imageWidth?: number | null;
+  imageHeight?: number | null;
   context: ImageDisplayContext;
   alt: string;
   className?: string;
@@ -49,6 +51,8 @@ export function ResponsivePicture({
   variants,
   photoUrl,
   thumbnailUrl,
+  imageWidth,
+  imageHeight,
   context,
   alt,
   className = '',
@@ -60,6 +64,7 @@ export function ResponsivePicture({
   onClick,
 }: ResponsivePictureProps) {
   const metrics = useViewportMetrics();
+  const imgRef = useRef<HTMLImageElement | null>(null);
 
   const selection = useMemo(
     () =>
@@ -67,13 +72,41 @@ export function ResponsivePicture({
         variants,
         photoUrl,
         thumbnailUrl,
+        imageWidth,
+        imageHeight,
         context,
         metrics,
       }),
-    [variants, photoUrl, thumbnailUrl, context, metrics]
+    [variants, photoUrl, thumbnailUrl, imageWidth, imageHeight, context, metrics]
   );
 
+  useEffect(() => {
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      onLoad?.();
+    }
+  }, [selection.primarySrc, onLoad]);
+
   if (!selection.primarySrc) return null;
+
+  if (selection.useDirectPrimary) {
+    return (
+      <picture className={className}>
+        <img
+          ref={imgRef}
+          src={selection.primarySrc}
+          alt={alt}
+          loading={loading}
+          decoding={decoding}
+          referrerPolicy="no-referrer"
+          onLoad={onLoad}
+          onError={onError}
+          onClick={onClick}
+          className={imgClassName}
+        />
+      </picture>
+    );
+  }
 
   return (
     <picture className={className}>
@@ -92,6 +125,7 @@ export function ResponsivePicture({
         />
       )}
       <img
+        ref={imgRef}
         src={selection.primarySrc}
         srcSet={selection.fallbackSrcSet || undefined}
         sizes={selection.fallbackSrcSet ? selection.sizes : undefined}

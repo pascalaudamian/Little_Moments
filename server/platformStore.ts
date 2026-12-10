@@ -18,6 +18,7 @@ import type {
   ExperienceType,
   FamilyEventRecord,
   FavoriteRecord,
+  ImageVariantTier,
   MediaAssetRecord,
   MediaAttachmentItem,
   NotificationPreferences,
@@ -29,6 +30,8 @@ import type {
   ResourceRole,
   ResourceType,
   SearchResultItem,
+  SignedImageVariantsMap,
+  StoredImageVariantsMap,
   TemplateCategory,
   ThemeId,
   TimeCapsuleStatus,
@@ -40,12 +43,14 @@ import {
   MAX_VIDEO_BYTES,
   detectAudioOrVideoSignature,
 } from './media.ts';
-import { SUPPORTED_IMAGE_MIME_TYPES, processUploadedImage } from './images.ts';
+import { SUPPORTED_IMAGE_MIME_TYPES, getContentTypeFromPath, processUploadedImage } from './images.ts';
 import { signMediaAssetUrl, verifyMediaAssetSignature } from './security.ts';
 import {
   ensurePrivateStorageBucket,
+  extractVariantPaths,
   getStorageBucketName,
   getSupabaseAdminClient,
+  isMissingColumnError,
   isUuidString,
   readLocalDb,
   repository,
@@ -447,12 +452,91 @@ export class PlatformStore {
         if (!item.storage_path) return item;
         if (sb) {
           const bucket = getStorageBucketName();
-          const { data } = await sb.storage.from(bucket).createSignedUrl(item.storage_path, 900);
-          return { ...item, signed_url: data?.signedUrl || item.signed_url || null };
+          const [{ data }, thumbRes, origRes] = await Promise.all([
+            sb.storage.from(bucket).createSignedUrl(item.storage_path, 900),
+            item.thumbnail_path
+              ? sb.storage.from(bucket).createSignedUrl(item.thumbnail_path, 900)
+              : Promise.resolve({ data: null }),
+            item.original_path && item.original_path !== item.storage_path
+              ? sb.storage.from(bucket).createSignedUrl(item.original_path, 900)
+              : Promise.resolve({ data: null }),
+          ]);
+          const signedPrimary = data?.signedUrl || item.signed_url || null;
+          let signedVariants: SignedImageVariantsMap | null = item.variants || null;
+          if (item.image_variants && Object.keys(item.image_variants).length > 0) {
+            signedVariants = {};
+            for (const [tierKey, meta] of Object.entries(item.image_variants)) {
+              if (!meta || !meta.fallback_path) continue;
+              const [avifRes, webpRes, fbRes] = await Promise.all([
+                meta.avif_path ? sb.storage.from(bucket).createSignedUrl(meta.avif_path, 900) : Promise.resolve({ data: null }),
+                meta.webp_path ? sb.storage.from(bucket).createSignedUrl(meta.webp_path, 900) : Promise.resolve({ data: null }),
+                sb.storage.from(bucket).createSignedUrl(meta.fallback_path, 900),
+              ]);
+              if (fbRes.data?.signedUrl) {
+                signedVariants[tierKey as ImageVariantTier] = {
+                  width: meta.width,
+                  height: meta.height,
+                  avif_url: avifRes.data?.signedUrl || null,
+                  webp_url: webpRes.data?.signedUrl || null,
+                  fallback_url: fbRes.data.signedUrl,
+                };
+              }
+            }
+            if (Object.keys(signedVariants).length === 0) signedVariants = null;
+          }
+          return {
+            ...item,
+            signed_url: signedPrimary,
+            thumbnail_url:
+              item.media_kind === 'image'
+                ? thumbRes.data?.signedUrl || signedPrimary || item.thumbnail_url || null
+                : item.thumbnail_url || null,
+            original_url:
+              item.media_kind === 'image'
+                ? origRes.data?.signedUrl || signedPrimary || item.original_url || null
+                : item.original_url || null,
+            variants: signedVariants,
+          };
+        }
+
+        const primaryUrl = signMediaAssetUrl(item.id, item.storage_path, scope);
+        const thumbUrl = item.thumbnail_path
+          ? signMediaAssetUrl(item.id, item.thumbnail_path, scope, 900, 'thumb')
+          : primaryUrl;
+        const origUrl = item.original_path
+          ? signMediaAssetUrl(item.id, item.original_path, scope, 900, 'original')
+          : primaryUrl;
+        let signedVariants: SignedImageVariantsMap | null = item.variants || null;
+        if (item.image_variants && Object.keys(item.image_variants).length > 0) {
+          signedVariants = {};
+          for (const [tierKey, meta] of Object.entries(item.image_variants)) {
+            if (!meta || !meta.fallback_path) continue;
+            signedVariants[tierKey as ImageVariantTier] = {
+              width: meta.width,
+              height: meta.height,
+              avif_url: meta.avif_path
+                ? signMediaAssetUrl(item.id, meta.avif_path, scope, 900, `${tierKey}:avif`)
+                : null,
+              webp_url: meta.webp_path
+                ? signMediaAssetUrl(item.id, meta.webp_path, scope, 900, `${tierKey}:webp`)
+                : null,
+              fallback_url: signMediaAssetUrl(
+                item.id,
+                meta.fallback_path,
+                scope,
+                900,
+                `${tierKey}:fallback`
+              ),
+            };
+          }
+          if (Object.keys(signedVariants).length === 0) signedVariants = null;
         }
         return {
           ...item,
-          signed_url: signMediaAssetUrl(item.id, item.storage_path, scope),
+          signed_url: primaryUrl,
+          thumbnail_url: item.media_kind === 'image' ? thumbUrl : item.thumbnail_url || null,
+          original_url: item.media_kind === 'image' ? origUrl : item.original_url || null,
+          variants: signedVariants,
         };
       })
     );
@@ -467,6 +551,10 @@ export class PlatformStore {
     let videoUrl = entry.video_url || null;
     let photoUrl = entry.photo_url || null;
     let thumbnailUrl = entry.thumbnail_url || null;
+    let originalUrl = entry.original_url || null;
+    let variants: SignedImageVariantsMap | null = entry.variants || null;
+    let imageWidth = entry.image_width ?? null;
+    let imageHeight = entry.image_height ?? null;
 
     for (const m of signedMedia) {
       if (m.media_kind === 'audio' && !audioUrl && m.signed_url) audioUrl = m.signed_url;
@@ -474,18 +562,26 @@ export class PlatformStore {
       if (m.media_kind === 'image' && !photoUrl && m.signed_url) {
         photoUrl = m.signed_url;
         thumbnailUrl = m.thumbnail_url || m.signed_url;
+        originalUrl = m.original_url || m.signed_url;
+        if (m.variants) variants = m.variants;
+        if (m.image_width) imageWidth = m.image_width;
+        if (m.image_height) imageHeight = m.image_height;
       }
     }
 
     if (entry.media_asset_id) {
       const asset = await this.getMediaAssetRecordById(entry.media_asset_id);
       if (asset) {
-        const assetUrl = await this.getSignedUrlForMediaAsset(asset, scope);
-        if (asset.media_kind === 'audio') audioUrl = assetUrl;
-        if (asset.media_kind === 'video') videoUrl = assetUrl;
+        const assetUrls = await this.getSignedMediaAssetUrls(asset, scope);
+        if (asset.media_kind === 'audio') audioUrl = assetUrls.signed_url;
+        if (asset.media_kind === 'video') videoUrl = assetUrls.signed_url;
         if (asset.media_kind === 'image') {
-          photoUrl = assetUrl;
-          thumbnailUrl = assetUrl;
+          photoUrl = assetUrls.signed_url;
+          thumbnailUrl = assetUrls.thumbnail_url || assetUrls.signed_url;
+          originalUrl = assetUrls.original_url || assetUrls.signed_url;
+          variants = assetUrls.variants;
+          imageWidth = asset.image_width ?? imageWidth;
+          imageHeight = asset.image_height ?? imageHeight;
         }
       }
     }
@@ -494,6 +590,10 @@ export class PlatformStore {
       ...entry,
       photo_url: photoUrl,
       thumbnail_url: thumbnailUrl,
+      original_url: originalUrl,
+      variants,
+      image_width: imageWidth,
+      image_height: imageHeight,
       audio_url: audioUrl,
       video_url: videoUrl,
       media_items: signedMedia,
@@ -1784,18 +1884,114 @@ export class PlatformStore {
     );
   }
 
+  async getSignedMediaAssetUrls(
+    asset: MediaAssetRecord & { storage_path: string },
+    scope: 'public' | 'admin'
+  ): Promise<{
+    signed_url: string | null;
+    thumbnail_url: string | null;
+    original_url: string | null;
+    variants: SignedImageVariantsMap | null;
+  }> {
+    const originalPath = asset.original_path || asset.storage_path;
+    const sb = getSupabaseAdminClient();
+    if (sb) {
+      const bucket = getStorageBucketName();
+      let signed_url: string | null = null;
+      let thumbnail_url: string | null = null;
+      let original_url: string | null = null;
+      if (asset.storage_path) {
+        const { data } = await sb.storage.from(bucket).createSignedUrl(asset.storage_path, 900);
+        signed_url = data?.signedUrl || null;
+      }
+      if (asset.thumbnail_path) {
+        const { data } = await sb.storage.from(bucket).createSignedUrl(asset.thumbnail_path, 900);
+        thumbnail_url = data?.signedUrl || null;
+      } else if (asset.media_kind === 'image') {
+        thumbnail_url = signed_url;
+      }
+      if (originalPath && asset.media_kind === 'image') {
+        if (originalPath === asset.storage_path && signed_url) {
+          original_url = signed_url;
+        } else {
+          const { data } = await sb.storage.from(bucket).createSignedUrl(originalPath, 900);
+          original_url = data?.signedUrl || null;
+        }
+      }
+      let variants: SignedImageVariantsMap | null = null;
+      if (asset.image_variants && Object.keys(asset.image_variants).length > 0) {
+        variants = {};
+        for (const [tierKey, meta] of Object.entries(asset.image_variants)) {
+          if (!meta || !meta.fallback_path) continue;
+          const [avifRes, webpRes, fbRes] = await Promise.all([
+            meta.avif_path ? sb.storage.from(bucket).createSignedUrl(meta.avif_path, 900) : Promise.resolve({ data: null }),
+            meta.webp_path ? sb.storage.from(bucket).createSignedUrl(meta.webp_path, 900) : Promise.resolve({ data: null }),
+            sb.storage.from(bucket).createSignedUrl(meta.fallback_path, 900),
+          ]);
+          if (fbRes.data?.signedUrl) {
+            variants[tierKey as ImageVariantTier] = {
+              width: meta.width,
+              height: meta.height,
+              avif_url: avifRes.data?.signedUrl || null,
+              webp_url: webpRes.data?.signedUrl || null,
+              fallback_url: fbRes.data.signedUrl,
+            };
+          }
+        }
+        if (Object.keys(variants).length === 0) variants = null;
+      }
+      return { signed_url, thumbnail_url, original_url, variants };
+    }
+
+    const signed_url = signMediaAssetUrl(asset.id, asset.storage_path, scope);
+    const thumbnail_url =
+      asset.media_kind === 'image'
+        ? asset.thumbnail_path
+          ? signMediaAssetUrl(asset.id, asset.thumbnail_path, scope, 900, 'thumb')
+          : signed_url
+        : null;
+    const original_url =
+      asset.media_kind === 'image'
+        ? originalPath
+          ? signMediaAssetUrl(asset.id, originalPath, scope, 900, 'original')
+          : signed_url
+        : null;
+
+    let variants: SignedImageVariantsMap | null = null;
+    if (asset.image_variants && Object.keys(asset.image_variants).length > 0) {
+      variants = {};
+      for (const [tierKey, meta] of Object.entries(asset.image_variants)) {
+        if (!meta || !meta.fallback_path) continue;
+        variants[tierKey as ImageVariantTier] = {
+          width: meta.width,
+          height: meta.height,
+          avif_url: meta.avif_path
+            ? signMediaAssetUrl(asset.id, meta.avif_path, scope, 900, `${tierKey}:avif`)
+            : null,
+          webp_url: meta.webp_path
+            ? signMediaAssetUrl(asset.id, meta.webp_path, scope, 900, `${tierKey}:webp`)
+            : null,
+          fallback_url: signMediaAssetUrl(
+            asset.id,
+            meta.fallback_path,
+            scope,
+            900,
+            `${tierKey}:fallback`
+          ),
+        };
+      }
+      if (Object.keys(variants).length === 0) variants = null;
+    }
+
+    return { signed_url, thumbnail_url, original_url, variants };
+  }
+
   async getSignedUrlForMediaAsset(
     asset: MediaAssetRecord & { storage_path: string },
     scope: 'public' | 'admin'
   ): Promise<string | null> {
-    const sb = getSupabaseAdminClient();
-    if (sb) {
-      const { data } = await sb.storage
-        .from(getStorageBucketName())
-        .createSignedUrl(asset.storage_path, 900);
-      return data?.signedUrl || null;
-    }
-    return signMediaAssetUrl(asset.id, asset.storage_path, scope);
+    const urls = await this.getSignedMediaAssetUrls(asset, scope);
+    return urls.signed_url;
   }
 
   async createLocalOrSupabaseMediaAsset(
@@ -1816,20 +2012,145 @@ export class PlatformStore {
     const assetId = crypto.randomUUID();
     const ownerUuid = owner.id !== 'env-admin' ? owner.id : null;
     const now = new Date().toISOString();
+    const stamp = Date.now();
+    const basePrefix = `assets/${input.resourceType}/${input.resourceId}/${stamp}-${assetId.slice(0, 8)}`;
 
     let storagePath = '';
+    let thumbnailPath: string | null = null;
+    let originalPath: string | null = null;
+    let originalMime: string | null = null;
+    let imageWidth: number | null = null;
+    let imageHeight: number | null = null;
+    let isAnimated = false;
+    let storedVariants: StoredImageVariantsMap | null = null;
     let finalMime = input.mimeType;
     let finalBuffer = input.buffer;
-    let sizeBytes = input.buffer.length;
+    const sizeBytes = input.buffer.length;
+
+    const sb = getSupabaseAdminClient();
 
     if (kind === 'image') {
       const processed = await processUploadedImage(input.buffer);
-      const top = processed.variants[processed.variants.length - 1];
-      finalBuffer = top.webp || top.fallback;
-      finalMime = top.webp ? 'image/webp' : top.fallbackMime;
-      const ext = top.webp ? 'webp' : top.fallbackExt;
-      storagePath = `assets/${input.resourceType}/${input.resourceId}/${Date.now()}-${assetId.slice(0, 8)}.${ext}`;
-      sizeBytes = finalBuffer.length;
+      originalMime = processed.originalMime;
+      imageWidth = processed.width;
+      imageHeight = processed.height;
+      isAnimated = processed.isAnimated;
+
+      originalPath = `${basePrefix}-original.${processed.originalExt}`;
+      storagePath = originalPath;
+      finalBuffer = processed.originalBuffer;
+      finalMime = processed.originalMime;
+
+      if (sb) {
+        const bucket = getStorageBucketName();
+        await ensurePrivateStorageBucket(sb, bucket);
+        const { error: uOrig } = await sb.storage
+          .from(bucket)
+          .upload(originalPath, processed.originalBuffer, {
+            contentType: processed.originalMime,
+            upsert: false,
+          });
+        if (uOrig) throw new Error(uOrig.message);
+
+        if (
+          !processed.isBrowserDisplayable &&
+          processed.fullResBrowserBuffer &&
+          processed.fullResBrowserMime &&
+          processed.fullResBrowserExt
+        ) {
+          storagePath = `${basePrefix}-full.${processed.fullResBrowserExt}`;
+          finalMime = processed.fullResBrowserMime;
+          const { error: uFull } = await sb.storage
+            .from(bucket)
+            .upload(storagePath, processed.fullResBrowserBuffer, {
+              contentType: processed.fullResBrowserMime,
+              upsert: false,
+            });
+          if (uFull) throw new Error(uFull.message);
+        }
+
+        const variantMap: StoredImageVariantsMap = {};
+        for (const v of processed.variants) {
+          const avifPath = v.avif ? `${basePrefix}-${v.tier}.avif` : null;
+          const webpPath = v.webp ? `${basePrefix}-${v.tier}.webp` : null;
+          const fallbackPath = `${basePrefix}-${v.tier}.${v.fallbackExt}`;
+
+          if (avifPath && v.avif) {
+            const { error: uAvif } = await sb.storage
+              .from(bucket)
+              .upload(avifPath, v.avif, { contentType: 'image/avif', upsert: false });
+            if (uAvif) throw new Error(uAvif.message);
+          }
+          if (webpPath && v.webp) {
+            const { error: uWebp } = await sb.storage
+              .from(bucket)
+              .upload(webpPath, v.webp, { contentType: 'image/webp', upsert: false });
+            if (uWebp) throw new Error(uWebp.message);
+          }
+          const { error: uFb } = await sb.storage
+            .from(bucket)
+            .upload(fallbackPath, v.fallback, { contentType: v.fallbackMime, upsert: false });
+          if (uFb) throw new Error(uFb.message);
+
+          variantMap[v.tier] = {
+            width: v.width,
+            height: v.height,
+            avif_path: avifPath,
+            webp_path: webpPath,
+            fallback_path: fallbackPath,
+          };
+        }
+        storedVariants = variantMap;
+        thumbnailPath = storedVariants[processed.variants[0].tier]?.fallback_path || storagePath;
+      } else {
+        const origAbs = resolveSafeUploadPath(originalPath);
+        fs.mkdirSync(path.dirname(origAbs), { recursive: true });
+        fs.writeFileSync(origAbs, processed.originalBuffer);
+
+        if (
+          !processed.isBrowserDisplayable &&
+          processed.fullResBrowserBuffer &&
+          processed.fullResBrowserMime &&
+          processed.fullResBrowserExt
+        ) {
+          storagePath = `${basePrefix}-full.${processed.fullResBrowserExt}`;
+          finalMime = processed.fullResBrowserMime;
+          const fullAbs = resolveSafeUploadPath(storagePath);
+          fs.mkdirSync(path.dirname(fullAbs), { recursive: true });
+          fs.writeFileSync(fullAbs, processed.fullResBrowserBuffer);
+        }
+
+        const variantMap: StoredImageVariantsMap = {};
+        for (const v of processed.variants) {
+          const avifPath = v.avif ? `${basePrefix}-${v.tier}.avif` : null;
+          const webpPath = v.webp ? `${basePrefix}-${v.tier}.webp` : null;
+          const fallbackPath = `${basePrefix}-${v.tier}.${v.fallbackExt}`;
+
+          if (avifPath && v.avif) {
+            const abs = resolveSafeUploadPath(avifPath);
+            fs.mkdirSync(path.dirname(abs), { recursive: true });
+            fs.writeFileSync(abs, v.avif);
+          }
+          if (webpPath && v.webp) {
+            const abs = resolveSafeUploadPath(webpPath);
+            fs.mkdirSync(path.dirname(abs), { recursive: true });
+            fs.writeFileSync(abs, v.webp);
+          }
+          const fbAbs = resolveSafeUploadPath(fallbackPath);
+          fs.mkdirSync(path.dirname(fbAbs), { recursive: true });
+          fs.writeFileSync(fbAbs, v.fallback);
+
+          variantMap[v.tier] = {
+            width: v.width,
+            height: v.height,
+            avif_path: avifPath,
+            webp_path: webpPath,
+            fallback_path: fallbackPath,
+          };
+        }
+        storedVariants = variantMap;
+        thumbnailPath = storedVariants[processed.variants[0].tier]?.fallback_path || storagePath;
+      }
     } else {
       const detected = detectAudioOrVideoSignature(
         input.buffer,
@@ -1849,47 +2170,63 @@ export class PlatformStore {
         throw new Error('Video memory exceeds the 50 MB maximum size.');
       }
       finalMime = detected.mimeType;
-      storagePath = `assets/${input.resourceType}/${input.resourceId}/${Date.now()}-${assetId.slice(0, 8)}.${detected.extension}`;
+      storagePath = `${basePrefix}.${detected.extension}`;
+
+      if (sb) {
+        const bucket = getStorageBucketName();
+        await ensurePrivateStorageBucket(sb, bucket);
+        const { error: uErr } = await sb.storage
+          .from(bucket)
+          .upload(storagePath, finalBuffer, { contentType: finalMime, upsert: false });
+        if (uErr) throw new Error(uErr.message);
+      } else {
+        const abs = resolveSafeUploadPath(storagePath);
+        fs.mkdirSync(path.dirname(abs), { recursive: true });
+        fs.writeFileSync(abs, finalBuffer);
+      }
     }
 
-    const sb = getSupabaseAdminClient();
     if (sb) {
-      const bucket = getStorageBucketName();
-      await ensurePrivateStorageBucket(sb, bucket);
-      const { error: uErr } = await sb.storage
-        .from(bucket)
-        .upload(storagePath, finalBuffer, { contentType: finalMime, upsert: false });
-      if (uErr) throw new Error(uErr.message);
-
-      const { data: inserted, error } = await sb
-        .from('media_assets')
-        .insert({
-          id: assetId,
-          owner_user_id: ownerUuid,
-          resource_type: input.resourceType,
-          resource_id: input.resourceId,
-          media_kind: kind,
-          storage_path: storagePath,
-          mime_type: finalMime,
-          size_bytes: sizeBytes,
-          duration_seconds: input.durationSeconds ?? null,
-          title: (input.title || '').trim(),
-          description: (input.description || '').trim(),
-        })
-        .select('*')
-        .single();
-      if (error || !inserted) throw new Error(error?.message || 'Failed to save media record');
+      const baseRecord = {
+        id: assetId,
+        owner_user_id: ownerUuid,
+        resource_type: input.resourceType,
+        resource_id: input.resourceId,
+        media_kind: kind,
+        storage_path: storagePath,
+        thumbnail_path: thumbnailPath,
+        mime_type: finalMime,
+        size_bytes: sizeBytes,
+        duration_seconds: input.durationSeconds ?? null,
+        title: (input.title || '').trim(),
+        description: (input.description || '').trim(),
+      };
+      const extendedRecord = {
+        ...baseRecord,
+        original_path: originalPath,
+        original_mime: originalMime,
+        image_width: imageWidth,
+        image_height: imageHeight,
+        is_animated: isAnimated,
+        image_variants: storedVariants,
+      };
+      let insRes = await sb.from('media_assets').insert(extendedRecord).select('*').single();
+      if (
+        insRes.error &&
+        (isMissingColumnError(insRes.error, 'image_variants') ||
+          isMissingColumnError(insRes.error, 'original_path') ||
+          isMissingColumnError(insRes.error, 'original_mime'))
+      ) {
+        insRes = await sb.from('media_assets').insert(baseRecord).select('*').single();
+      }
+      if (insRes.error || !insRes.data) {
+        throw new Error(insRes.error?.message || 'Failed to save media record');
+      }
       await this.incrementStorageUsage(owner.id, sizeBytes);
-      const signed_url = await this.getSignedUrlForMediaAsset(
-        inserted as MediaAssetRecord & { storage_path: string },
-        'admin'
-      );
-      return { ...(inserted as MediaAssetRecord), signed_url };
+      const insertedAsset = insRes.data as MediaAssetRecord & { storage_path: string };
+      const urls = await this.getSignedMediaAssetUrls(insertedAsset, 'admin');
+      return { ...insertedAsset, ...urls };
     }
-
-    const abs = resolveSafeUploadPath(storagePath);
-    fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, finalBuffer);
 
     const record = {
       id: assetId,
@@ -1899,7 +2236,13 @@ export class PlatformStore {
       entry_id: null,
       media_kind: kind,
       storage_path: storagePath,
-      thumbnail_path: null,
+      thumbnail_path: thumbnailPath,
+      original_path: originalPath,
+      original_mime: originalMime,
+      image_width: imageWidth,
+      image_height: imageHeight,
+      is_animated: isAnimated,
+      image_variants: storedVariants,
       mime_type: finalMime,
       size_bytes: sizeBytes,
       duration_seconds: input.durationSeconds ?? null,
@@ -1912,10 +2255,13 @@ export class PlatformStore {
     writeLocalDb(db);
     await this.incrementStorageUsage(owner.id, sizeBytes);
 
+    const urls = await this.getSignedMediaAssetUrls(
+      record as MediaAssetRecord & { storage_path: string },
+      'admin'
+    );
     return {
       ...record,
-      signed_url: signMediaAssetUrl(assetId, storagePath, 'admin'),
-      thumbnail_url: kind === 'image' ? signMediaAssetUrl(assetId, storagePath, 'admin') : null,
+      ...urls,
     };
   }
 
@@ -2061,7 +2407,8 @@ export class PlatformStore {
     assetId: string,
     exp: string,
     scope: string,
-    sig: string
+    sig: string,
+    variant = 'primary'
   ): Promise<{
     absPath?: string;
     signedRedirectUrl?: string;
@@ -2101,7 +2448,28 @@ export class PlatformStore {
 
     const asset = await this.getMediaAssetRecordById(assetId);
     if (!asset) throw new Error('NOT_FOUND: Media asset not found.');
-    if (!verifyMediaAssetSignature(asset.id, asset.storage_path, scope, exp, sig)) {
+
+    let targetPath: string | null = asset.storage_path;
+    const cleanVariant = variant || 'primary';
+    if (cleanVariant === 'thumb') {
+      targetPath = asset.thumbnail_path || asset.storage_path;
+    } else if (cleanVariant === 'original') {
+      targetPath = asset.original_path || asset.storage_path;
+    } else if (cleanVariant !== 'primary') {
+      const [tier, format] = cleanVariant.split(':');
+      const spec = asset.image_variants?.[tier as ImageVariantTier];
+      if (spec) {
+        if (format === 'avif' && spec.avif_path) targetPath = spec.avif_path;
+        else if (format === 'webp' && spec.webp_path) targetPath = spec.webp_path;
+        else targetPath = spec.fallback_path || targetPath;
+      } else {
+        targetPath = null;
+      }
+    }
+
+    if (!targetPath) throw new Error('NOT_FOUND: Requested media variant not found.');
+
+    if (!verifyMediaAssetSignature(asset.id, targetPath, scope, exp, sig, cleanVariant)) {
       throw new Error('FORBIDDEN: Invalid or expired media signature.');
     }
 
@@ -2139,16 +2507,19 @@ export class PlatformStore {
       }
     }
 
+    const mimeType =
+      asset.media_kind === 'image' ? getContentTypeFromPath(targetPath) || asset.mime_type : asset.mime_type;
+
     const sb = getSupabaseAdminClient();
     if (sb) {
-      const { data } = await sb.storage.from(getStorageBucketName()).createSignedUrl(asset.storage_path, 300);
+      const { data } = await sb.storage.from(getStorageBucketName()).createSignedUrl(targetPath, 300);
       if (!data?.signedUrl) throw new Error('NOT_FOUND: File not in bucket.');
-      return { signedRedirectUrl: data.signedUrl, mimeType: asset.mime_type };
+      return { signedRedirectUrl: data.signedUrl, mimeType };
     }
 
-    const absPath = resolveSafeUploadPath(asset.storage_path);
+    const absPath = resolveSafeUploadPath(targetPath);
     if (!fs.existsSync(absPath)) throw new Error('NOT_FOUND: File missing on disk.');
-    return { absPath, mimeType: asset.mime_type };
+    return { absPath, mimeType };
   }
 
   async listResourceMediaAssets(
@@ -2217,11 +2588,10 @@ export class PlatformStore {
 
     return Promise.all(
       rows.map(async (row) => {
-        const signedUrl = await this.getSignedUrlForMediaAsset(row, scope);
+        const urls = await this.getSignedMediaAssetUrls(row, scope);
         return {
           ...row,
-          signed_url: signedUrl,
-          thumbnail_url: row.media_kind === 'image' ? signedUrl : row.thumbnail_url || null,
+          ...urls,
         };
       })
     );
@@ -2261,11 +2631,11 @@ export class PlatformStore {
         .select('*')
         .single();
       if (error || !data) throw new Error(error?.message || 'Failed to update media asset');
-      const signedUrl = await this.getSignedUrlForMediaAsset(
+      const urls = await this.getSignedMediaAssetUrls(
         data as MediaAssetRecord & { storage_path: string },
         access.canEditContent ? 'admin' : 'public'
       );
-      return { ...(data as MediaAssetRecord), signed_url: signedUrl };
+      return { ...(data as MediaAssetRecord), ...urls };
     }
 
     const db = readLocalDb();
@@ -2276,8 +2646,8 @@ export class PlatformStore {
     if (patch.title !== undefined) row.title = patch.title;
     if (patch.description !== undefined) row.description = patch.description;
     writeLocalDb(db);
-    const signedUrl = await this.getSignedUrlForMediaAsset(row, access.canEditContent ? 'admin' : 'public');
-    return { ...row, signed_url: signedUrl };
+    const urls = await this.getSignedMediaAssetUrls(row, access.canEditContent ? 'admin' : 'public');
+    return { ...row, ...urls };
   }
 
   async deleteMediaAsset(assetId: string, actor: UserProfile): Promise<void> {
@@ -2297,19 +2667,30 @@ export class PlatformStore {
       throw new Error('FORBIDDEN: You do not have permission to delete this media clip.');
     }
 
+    const paths = Array.from(
+      new Set(
+        [
+          existing.storage_path,
+          existing.thumbnail_path,
+          existing.original_path,
+          ...extractVariantPaths(existing.image_variants),
+        ].filter(Boolean) as string[]
+      )
+    );
+
     const sb = getSupabaseAdminClient();
     if (sb) {
-      if (existing.storage_path) {
-        await sb.storage.from(getStorageBucketName()).remove([existing.storage_path]).catch(() => {});
+      if (paths.length > 0) {
+        await sb.storage.from(getStorageBucketName()).remove(paths).catch(() => {});
       }
       const { error } = await sb.from('media_assets').delete().eq('id', assetId);
       if (error) throw new Error(error.message);
       return;
     }
 
-    if (existing.storage_path) {
+    for (const p of paths) {
       try {
-        const abs = resolveSafeUploadPath(existing.storage_path);
+        const abs = resolveSafeUploadPath(p);
         if (fs.existsSync(abs)) fs.unlinkSync(abs);
       } catch {
         // ignore safely

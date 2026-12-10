@@ -276,6 +276,7 @@ export interface CalendarDayAdmin {
   file_hash: string | null;
   photo_url: string | null;
   thumbnail_url: string | null;
+  original_url?: string | null;
   variants?: SignedImageVariantsMap | null;
   photo_title: string;
   message: string;
@@ -305,6 +306,9 @@ export interface PublicCalendarDay {
   is_available: boolean; // unlocked AND published with content
   photo_url: string | null;
   thumbnail_url: string | null;
+  original_url?: string | null;
+  image_width?: number | null;
+  image_height?: number | null;
   variants?: SignedImageVariantsMap | null;
   photo_title: string | null;
   message: string | null;
@@ -531,9 +535,17 @@ export interface MemoryWallEntryRecord {
   people_tags?: string[];
   storage_path: string | null;
   thumbnail_path: string | null;
+  original_path?: string | null;
+  original_mime?: string | null;
+  image_width?: number | null;
+  image_height?: number | null;
+  is_animated?: boolean;
+  image_variants?: StoredImageVariantsMap | null;
   file_hash: string | null;
   photo_url: string | null;
   thumbnail_url: string | null;
+  original_url?: string | null;
+  variants?: SignedImageVariantsMap | null;
   audio_url?: string | null;
   video_url?: string | null;
   media_items?: MediaAttachmentItem[];
@@ -690,8 +702,14 @@ export interface MediaAttachmentItem {
   media_kind: 'image' | 'audio' | 'video';
   storage_path?: string | null;
   thumbnail_path?: string | null;
+  original_path?: string | null;
+  image_variants?: StoredImageVariantsMap | null;
   signed_url?: string | null;
   thumbnail_url?: string | null;
+  original_url?: string | null;
+  variants?: SignedImageVariantsMap | null;
+  image_width?: number | null;
+  image_height?: number | null;
   mime_type?: string;
   title?: string;
   description?: string;
@@ -785,6 +803,10 @@ export interface ExperienceEntryRecord {
   media_asset_id?: string | null;
   photo_url?: string | null;
   thumbnail_url?: string | null;
+  original_url?: string | null;
+  variants?: SignedImageVariantsMap | null;
+  image_width?: number | null;
+  image_height?: number | null;
   audio_url?: string | null;
   video_url?: string | null;
   media_items?: MediaAttachmentItem[];
@@ -886,8 +908,18 @@ export interface MediaAssetRecord {
   duration_seconds: number | null;
   title: string;
   description: string;
+  storage_path?: string | null;
+  thumbnail_path?: string | null;
+  original_path?: string | null;
+  original_mime?: string | null;
+  image_width?: number | null;
+  image_height?: number | null;
+  is_animated?: boolean;
+  image_variants?: StoredImageVariantsMap | null;
   signed_url?: string | null;
   thumbnail_url?: string | null;
+  original_url?: string | null;
+  variants?: SignedImageVariantsMap | null;
   created_at: string;
 }
 
@@ -1092,6 +1124,7 @@ export interface WeddingGuestPhotoRecord {
   sort_order: number;
   signed_url: string | null;
   thumbnail_url: string | null;
+  original_url?: string | null;
   image_variants?: SignedImageVariantsMap;
   created_at: string;
 }

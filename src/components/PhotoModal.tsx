@@ -13,7 +13,11 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import type { CalendarThemeConfig, PublicCalendarDay } from '../types/calendar';
+import type {
+  CalendarThemeConfig,
+  PublicCalendarDay,
+  SignedImageVariantsMap,
+} from '../types/calendar';
 import {
   FONT_FAMILY_MAP,
   buildDefaultThemeConfig,
@@ -169,16 +173,34 @@ export function PhotoModal({
 
   const extraImages = useMemo(() => {
     if (!day) return [];
-    const list: Array<{ url: string; title?: string }> = [];
+    const list: Array<{
+      url: string;
+      thumbnailUrl?: string | null;
+      variants?: SignedImageVariantsMap | null;
+      imageWidth?: number | null;
+      imageHeight?: number | null;
+      title?: string;
+    }> = [];
     if (day.photo_url || day.thumbnail_url) {
       list.push({
         url: day.photo_url || day.thumbnail_url || '',
+        thumbnailUrl: day.thumbnail_url,
+        variants: day.variants,
+        imageWidth: day.image_width,
+        imageHeight: day.image_height,
         title: day.photo_title || `Day ${day.day_number}`,
       });
     }
     for (const m of day.media_items || []) {
       if (m.media_kind === 'image' && m.signed_url) {
-        list.push({ url: m.signed_url, title: m.title });
+        list.push({
+          url: m.signed_url,
+          thumbnailUrl: m.thumbnail_url,
+          variants: m.variants,
+          imageWidth: m.image_width,
+          imageHeight: m.image_height,
+          title: m.title,
+        });
       }
     }
     for (const blk of day.content_blocks || []) {
@@ -276,22 +298,31 @@ export function PhotoModal({
               <Minimize2 className="w-5 h-5" />
             </button>
             {activeExtraImg ? (
-              <img
-                src={activeExtraImg.url}
+              <ResponsivePicture
+                key={`modal-fs-extra-${activeExtraImg.url}`}
+                variants={activeExtraImg.variants}
+                photoUrl={activeExtraImg.url}
+                thumbnailUrl={activeExtraImg.thumbnailUrl}
+                imageWidth={activeExtraImg.imageWidth}
+                imageHeight={activeExtraImg.imageHeight}
+                context="fullscreen"
                 alt={activeExtraImg.title || `Day ${day.day_number} memory`}
-                referrerPolicy="no-referrer"
+                className="flex items-center justify-center"
+                imgClassName="max-h-[82dvh] max-w-[94vw] object-contain rounded-lg shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
-                className="max-h-[80dvh] max-w-[94vw] object-contain rounded-lg shadow-2xl"
               />
             ) : (
               <ResponsivePicture
+                key={`modal-fs-${day.day_number}`}
                 variants={day.variants}
                 photoUrl={day.photo_url}
                 thumbnailUrl={day.thumbnail_url}
+                imageWidth={day.image_width}
+                imageHeight={day.image_height}
                 context="fullscreen"
                 alt={day.photo_title || `Day ${day.day_number} baby memory`}
                 className="flex items-center justify-center"
-                imgClassName="max-h-[80dvh] max-w-[94vw] object-contain rounded-lg shadow-2xl"
+                imgClassName="max-h-[82dvh] max-w-[94vw] object-contain rounded-lg shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               />
             )}
@@ -336,21 +367,32 @@ export function PhotoModal({
             <div className="flex-1 min-h-0 flex items-center justify-center px-3" onClick={() => setFullscreen(false)}>
               {(day.photo_url || day.thumbnail_url || day.variants || activeExtraImg) && !imgError ? (
                 activeExtraImg ? (
-                  <img
-                    src={activeExtraImg.url}
+                  <ResponsivePicture
+                    key={`modal-mob-extra-${activeExtraImg.url}`}
+                    variants={activeExtraImg.variants}
+                    photoUrl={activeExtraImg.url}
+                    thumbnailUrl={activeExtraImg.thumbnailUrl}
+                    imageWidth={activeExtraImg.imageWidth}
+                    imageHeight={activeExtraImg.imageHeight}
+                    context="fullscreen"
                     alt={activeExtraImg.title || `Day ${day.day_number} memory`}
-                    referrerPolicy="no-referrer"
-                    className="max-h-full max-w-full object-contain rounded-lg"
+                    className="flex items-center justify-center h-full w-full"
+                    imgClassName="max-h-full max-w-full object-contain rounded-lg"
+                    onError={() => setImgError(true)}
                   />
                 ) : (
                   <ResponsivePicture
+                    key={`modal-mob-${day.day_number}`}
                     variants={day.variants}
                     photoUrl={day.photo_url}
                     thumbnailUrl={day.thumbnail_url}
+                    imageWidth={day.image_width}
+                    imageHeight={day.image_height}
                     context="fullscreen"
                     alt={day.photo_title || `Day ${day.day_number} baby memory`}
                     className="flex items-center justify-center h-full w-full"
                     imgClassName="max-h-full max-w-full object-contain rounded-lg"
+                    onError={() => setImgError(true)}
                   />
                 )
               ) : (
@@ -576,12 +618,18 @@ export function PhotoModal({
                   }}
                 >
                   {activeExtraImg ? (
-                    <img
-                      src={activeExtraImg.url}
+                    <ResponsivePicture
+                      key={`modal-std-extra-${activeExtraImg.url}`}
+                      variants={activeExtraImg.variants}
+                      photoUrl={activeExtraImg.url}
+                      thumbnailUrl={activeExtraImg.thumbnailUrl}
+                      imageWidth={activeExtraImg.imageWidth}
+                      imageHeight={activeExtraImg.imageHeight}
+                      context="modal"
                       alt={activeExtraImg.title || `Day ${day.day_number}`}
-                      referrerPolicy="no-referrer"
+                      className="block w-full h-full"
+                      imgClassName="w-full h-full object-contain cursor-zoom-in"
                       onClick={() => setFullscreen(true)}
-                      className="w-full h-full object-contain cursor-zoom-in"
                     />
                   ) : (day.photo_url || day.thumbnail_url || day.variants) && !imgError ? (
                     <>
@@ -592,9 +640,12 @@ export function PhotoModal({
                         />
                       )}
                       <ResponsivePicture
+                        key={`modal-std-${day.day_number}`}
                         variants={day.variants}
                         photoUrl={day.photo_url}
                         thumbnailUrl={day.thumbnail_url}
+                        imageWidth={day.image_width}
+                        imageHeight={day.image_height}
                         context="modal"
                         alt={day.photo_title || `Day ${day.day_number} photograph`}
                         className="block w-full h-full"

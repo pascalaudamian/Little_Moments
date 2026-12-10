@@ -133,7 +133,7 @@ export function verifyToken(token: string): TokenPayload | null {
 
 export function signMediaUrl(
   dayId: string,
-  variant: 'full' | 'thumb',
+  variant: 'full' | 'thumb' | 'original',
   storagePath: string,
   scope: 'public' | 'admin',
   ttlSeconds = 900
@@ -146,7 +146,7 @@ export function signMediaUrl(
 
 export function verifyMediaSignature(
   dayId: string,
-  variant: 'full' | 'thumb',
+  variant: 'full' | 'thumb' | 'original',
   storagePath: string,
   scope: 'public' | 'admin',
   expStr: string,
@@ -251,7 +251,7 @@ export function verifyBackgroundMediaSignature(
 export function signMemoryWallEntryMediaUrl(
   wallId: string,
   entryId: string,
-  variant: 'full' | 'thumb',
+  variant: 'full' | 'thumb' | 'original',
   storagePath: string,
   scope: 'public' | 'admin',
   ttlSeconds = 900
@@ -265,7 +265,7 @@ export function signMemoryWallEntryMediaUrl(
 export function verifyMemoryWallEntryMediaSignature(
   wallId: string,
   entryId: string,
-  variant: 'full' | 'thumb',
+  variant: 'full' | 'thumb' | 'original',
   storagePath: string,
   scope: 'public' | 'admin',
   expStr: string,
@@ -276,6 +276,46 @@ export function verifyMemoryWallEntryMediaSignature(
     return false;
   }
   const message = `mw:${wallId}:${entryId}:${variant}:${storagePath}:${scope}:${exp}`;
+  const expected = crypto.createHmac('sha256', getSigningSecret()).update(message).digest('base64url');
+  try {
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expected);
+    return sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
+  } catch {
+    return false;
+  }
+}
+
+export function signMemoryWallVariantUrl(
+  wallId: string,
+  entryId: string,
+  tier: string,
+  format: 'avif' | 'webp' | 'fallback',
+  storagePath: string,
+  scope: 'public' | 'admin',
+  ttlSeconds = 900
+): string {
+  const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
+  const message = `mwv:${wallId}:${entryId}:${tier}:${format}:${storagePath}:${scope}:${exp}`;
+  const sig = crypto.createHmac('sha256', getSigningSecret()).update(message).digest('base64url');
+  return `/api/media/memory-wall/${encodeURIComponent(wallId)}/${encodeURIComponent(entryId)}/variant/${encodeURIComponent(tier)}/${format}?exp=${exp}&scope=${scope}&sig=${sig}`;
+}
+
+export function verifyMemoryWallVariantSignature(
+  wallId: string,
+  entryId: string,
+  tier: string,
+  format: 'avif' | 'webp' | 'fallback',
+  storagePath: string,
+  scope: 'public' | 'admin',
+  expStr: string,
+  sig: string
+): boolean {
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) {
+    return false;
+  }
+  const message = `mwv:${wallId}:${entryId}:${tier}:${format}:${storagePath}:${scope}:${exp}`;
   const expected = crypto.createHmac('sha256', getSigningSecret()).update(message).digest('base64url');
   try {
     const sigBuf = Buffer.from(sig);
@@ -326,12 +366,17 @@ export function signMediaAssetUrl(
   assetId: string,
   storagePath: string,
   scope: 'public' | 'admin',
-  ttlSeconds = 900
+  ttlSeconds = 900,
+  variant = 'primary'
 ): string {
   const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
-  const message = `asset:${assetId}:${storagePath}:${scope}:${exp}`;
+  const isPrimary = !variant || variant === 'primary';
+  const message = isPrimary
+    ? `asset:${assetId}:${storagePath}:${scope}:${exp}`
+    : `asset:${assetId}:${storagePath}:${scope}:${variant}:${exp}`;
   const sig = crypto.createHmac('sha256', getSigningSecret()).update(message).digest('base64url');
-  return `/api/media/asset/${encodeURIComponent(assetId)}?exp=${exp}&scope=${scope}&sig=${sig}`;
+  const variantQuery = isPrimary ? '' : `&variant=${encodeURIComponent(variant)}`;
+  return `/api/media/asset/${encodeURIComponent(assetId)}?exp=${exp}&scope=${scope}${variantQuery}&sig=${sig}`;
 }
 
 export function verifyMediaAssetSignature(
@@ -339,13 +384,17 @@ export function verifyMediaAssetSignature(
   storagePath: string,
   scope: 'public' | 'admin',
   expStr: string,
-  sig: string
+  sig: string,
+  variant = 'primary'
 ): boolean {
   const exp = Number(expStr);
   if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) {
     return false;
   }
-  const message = `asset:${assetId}:${storagePath}:${scope}:${exp}`;
+  const isPrimary = !variant || variant === 'primary';
+  const message = isPrimary
+    ? `asset:${assetId}:${storagePath}:${scope}:${exp}`
+    : `asset:${assetId}:${storagePath}:${scope}:${variant}:${exp}`;
   const expected = crypto.createHmac('sha256', getSigningSecret()).update(message).digest('base64url');
   try {
     const sigBuf = Buffer.from(sig);

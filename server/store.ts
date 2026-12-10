@@ -67,6 +67,7 @@ import {
   signMediaVariantUrl,
   signMemoryWallBgMediaUrl,
   signMemoryWallEntryMediaUrl,
+  signMemoryWallVariantUrl,
   verifySecret,
   type BackgroundMediaVariant,
   type TokenPayload,
@@ -312,7 +313,7 @@ function normalizeUserRole(rawRole: string | null | undefined): UserRole {
   return 'family_member';
 }
 
-function isMissingColumnError(err: { message?: string; code?: string } | null | undefined, col: string): boolean {
+export function isMissingColumnError(err: { message?: string; code?: string } | null | undefined, col: string): boolean {
   if (!err) return false;
   const msg = (err.message || '').toLowerCase();
   return err.code === '42703' || err.code === 'PGRST204' || msg.includes(col.toLowerCase());
@@ -893,7 +894,7 @@ export function resolveSafeUploadPath(storagePath: string): string {
   return resolved;
 }
 
-function extractVariantPaths(variants?: StoredImageVariantsMap | null): string[] {
+export function extractVariantPaths(variants?: StoredImageVariantsMap | null): string[] {
   if (!variants || typeof variants !== 'object') return [];
   const paths: string[] = [];
   for (const entry of Object.values(variants)) {
@@ -903,46 +904,6 @@ function extractVariantPaths(variants?: StoredImageVariantsMap | null): string[]
     if (entry.fallback_path) paths.push(entry.fallback_path);
   }
   return paths;
-}
-
-async function processImageBuffers(rawBuffer: Buffer): Promise<{
-  fullBuffer: Buffer;
-  fullMime: string;
-  fullExt: string;
-  thumbBuffer: Buffer;
-  thumbMime: string;
-  thumbExt: string;
-  fileHash: string;
-}> {
-  const processed = await processUploadedImage(rawBuffer);
-  const fullVariant = processed.variants[processed.variants.length - 1];
-  const thumbVariant = processed.variants[0];
-
-  if (processed.isAnimated) {
-    const fullBuffer = fullVariant.webp || fullVariant.fallback;
-    const fullUseWebp = Boolean(fullVariant.webp);
-    const thumbBuffer = thumbVariant.webp || thumbVariant.fallback;
-    const thumbUseWebp = Boolean(thumbVariant.webp);
-    return {
-      fullBuffer,
-      fullMime: fullUseWebp ? 'image/webp' : fullVariant.fallbackMime,
-      fullExt: fullUseWebp ? 'webp' : fullVariant.fallbackExt,
-      thumbBuffer,
-      thumbMime: thumbUseWebp ? 'image/webp' : thumbVariant.fallbackMime,
-      thumbExt: thumbUseWebp ? 'webp' : thumbVariant.fallbackExt,
-      fileHash: processed.fileHash,
-    };
-  }
-
-  return {
-    fullBuffer: fullVariant.fallback,
-    fullMime: fullVariant.fallbackMime,
-    fullExt: fullVariant.fallbackExt,
-    thumbBuffer: thumbVariant.fallback,
-    thumbMime: thumbVariant.fallbackMime,
-    thumbExt: thumbVariant.fallbackExt,
-    fileHash: processed.fileHash,
-  };
 }
 
 async function processBackgroundImageBuffers(
@@ -4541,19 +4502,34 @@ export class CalendarRepository {
     return entry.fallback_path || null;
   }
 
+  getMemoryWallEntryVariantFilePath(
+    entry: MemoryWallEntryRecord,
+    tier: string,
+    format: 'avif' | 'webp' | 'fallback'
+  ): string | null {
+    const meta = entry.image_variants?.[tier as ImageVariantTier];
+    if (!meta) return null;
+    if (format === 'avif') return meta.avif_path || null;
+    if (format === 'webp') return meta.webp_path || null;
+    return meta.fallback_path || null;
+  }
+
   async getSignedUrlForDay(
     day: CalendarDayAdmin,
     scope: 'public' | 'admin'
   ): Promise<{
     photo_url: string | null;
     thumbnail_url: string | null;
+    original_url: string | null;
     variants: SignedImageVariantsMap | null;
   }> {
+    const originalPath = day.original_path || day.storage_path;
     const sb = getSupabaseAdminClient();
     if (sb) {
       const bucket = getStorageBucketName();
       let photo_url: string | null = null;
       let thumbnail_url: string | null = null;
+      let original_url: string | null = null;
       if (day.storage_path) {
         const { data } = await sb.storage.from(bucket).createSignedUrl(day.storage_path, 900);
         photo_url = data?.signedUrl || null;
@@ -4561,6 +4537,14 @@ export class CalendarRepository {
       if (day.thumbnail_path) {
         const { data } = await sb.storage.from(bucket).createSignedUrl(day.thumbnail_path, 900);
         thumbnail_url = data?.signedUrl || null;
+      }
+      if (originalPath) {
+        if (originalPath === day.storage_path && photo_url) {
+          original_url = photo_url;
+        } else {
+          const { data } = await sb.storage.from(bucket).createSignedUrl(originalPath, 900);
+          original_url = data?.signedUrl || null;
+        }
       }
       let variants: SignedImageVariantsMap | null = null;
       if (day.image_variants && Object.keys(day.image_variants).length > 0) {
@@ -4584,7 +4568,7 @@ export class CalendarRepository {
         }
         if (Object.keys(variants).length === 0) variants = null;
       }
-      return { photo_url, thumbnail_url, variants };
+      return { photo_url, thumbnail_url, original_url, variants };
     }
 
     let variants: SignedImageVariantsMap | null = null;
@@ -4610,6 +4594,7 @@ export class CalendarRepository {
     return {
       photo_url: day.storage_path ? signMediaUrl(day.id, 'full', day.storage_path, scope) : null,
       thumbnail_url: day.thumbnail_path ? signMediaUrl(day.id, 'thumb', day.thumbnail_path, scope) : null,
+      original_url: originalPath ? signMediaUrl(day.id, 'original', originalPath, scope) : null,
       variants,
     };
   }
@@ -5097,6 +5082,32 @@ export class CalendarRepository {
       const bucket = getStorageBucketName();
       await ensurePrivateStorageBucket(sb, bucket);
 
+      const originalStoragePath = `${dayDir}-original.${processed.originalExt}`;
+      const { error: origErr } = await sb.storage
+        .from(bucket)
+        .upload(originalStoragePath, processed.originalBuffer, {
+          contentType: processed.originalMime,
+          upsert: false,
+        });
+      if (origErr) throw new Error(origErr.message);
+
+      let fullStoragePath = originalStoragePath;
+      if (
+        !processed.isBrowserDisplayable &&
+        processed.fullResBrowserBuffer &&
+        processed.fullResBrowserMime &&
+        processed.fullResBrowserExt
+      ) {
+        fullStoragePath = `${dayDir}-full.${processed.fullResBrowserExt}`;
+        const { error: fullErr } = await sb.storage
+          .from(bucket)
+          .upload(fullStoragePath, processed.fullResBrowserBuffer, {
+            contentType: processed.fullResBrowserMime,
+            upsert: false,
+          });
+        if (fullErr) throw new Error(fullErr.message);
+      }
+
       const storedVariants: StoredImageVariantsMap = {};
       for (const v of processed.variants) {
         const avifPath = v.avif ? `${dayDir}-${v.tier}.avif` : null;
@@ -5129,8 +5140,13 @@ export class CalendarRepository {
         };
       }
 
-      const fullStoragePath = storedVariants[topVariant.tier]!.fallback_path;
       const thumbStoragePath = storedVariants[thumbVariant.tier]!.fallback_path;
+      const keepPaths = new Set<string>([
+        originalStoragePath,
+        fullStoragePath,
+        thumbStoragePath,
+        ...extractVariantPaths(storedVariants),
+      ]);
 
       const toRemove = [
         target.storage_path,
@@ -5138,9 +5154,7 @@ export class CalendarRepository {
         target.original_path,
         ...extractVariantPaths(target.image_variants),
       ].filter(Boolean) as string[];
-      const uniqueRemove = Array.from(new Set(toRemove)).filter(
-        (p) => p !== fullStoragePath && p !== thumbStoragePath
-      );
+      const uniqueRemove = Array.from(new Set(toRemove)).filter((p) => !keepPaths.has(p));
       if (uniqueRemove.length > 0) {
         await sb.storage.from(bucket).remove(uniqueRemove).catch(() => {});
       }
@@ -5160,6 +5174,7 @@ export class CalendarRepository {
 
       const fullUpdatePayload: Record<string, unknown> = {
         ...baseUpdatePayload,
+        original_path: originalStoragePath,
         original_mime: processed.originalMime,
         image_width: processed.width,
         image_height: processed.height,
@@ -5177,6 +5192,7 @@ export class CalendarRepository {
       if (
         updateRes.error &&
         (isMissingColumnError(updateRes.error, 'image_variants') ||
+          isMissingColumnError(updateRes.error, 'original_path') ||
           isMissingColumnError(updateRes.error, 'original_mime'))
       ) {
         updateRes = await sb
@@ -5216,6 +5232,19 @@ export class CalendarRepository {
     const day = calDays.find((d) => d.day_number === dayNumber);
     if (!day) throw new Error('Calendar day not found');
 
+    const originalStoragePath = `${dayDir}-original.${processed.originalExt}`;
+    const origAbs = resolveSafeUploadPath(originalStoragePath);
+    fs.mkdirSync(path.dirname(origAbs), { recursive: true });
+    fs.writeFileSync(origAbs, processed.originalBuffer);
+
+    let fullStoragePath = originalStoragePath;
+    if (!processed.isBrowserDisplayable && processed.fullResBrowserBuffer && processed.fullResBrowserExt) {
+      fullStoragePath = `${dayDir}-full.${processed.fullResBrowserExt}`;
+      const fullAbs = resolveSafeUploadPath(fullStoragePath);
+      fs.mkdirSync(path.dirname(fullAbs), { recursive: true });
+      fs.writeFileSync(fullAbs, processed.fullResBrowserBuffer);
+    }
+
     const storedVariants: StoredImageVariantsMap = {};
     for (const v of processed.variants) {
       const avifPath = v.avif ? `${dayDir}-${v.tier}.avif` : null;
@@ -5245,7 +5274,6 @@ export class CalendarRepository {
       };
     }
 
-    const fullStoragePath = storedVariants[topVariant.tier]!.fallback_path;
     const thumbStoragePath = storedVariants[thumbVariant.tier]!.fallback_path;
 
     const oldPaths = [
@@ -5267,6 +5295,7 @@ export class CalendarRepository {
 
     day.storage_path = fullStoragePath;
     day.thumbnail_path = thumbStoragePath;
+    day.original_path = originalStoragePath;
     day.original_mime = processed.originalMime;
     day.image_width = processed.width;
     day.image_height = processed.height;
@@ -6789,10 +6818,12 @@ export class CalendarRepository {
   ): Promise<MemoryWallEntryRecord> {
     const sb = getSupabaseAdminClient();
     const rawMediaItems = Array.isArray(entry.media_items) ? entry.media_items : [];
+    const originalPath = entry.original_path || entry.storage_path;
     if (sb) {
       const bucket = getStorageBucketName();
       let photo_url: string | null = null;
       let thumbnail_url: string | null = null;
+      let original_url: string | null = null;
       if (entry.storage_path) {
         const { data } = await sb.storage.from(bucket).createSignedUrl(entry.storage_path, 900);
         photo_url = data?.signedUrl || null;
@@ -6801,26 +6832,96 @@ export class CalendarRepository {
         const { data } = await sb.storage.from(bucket).createSignedUrl(entry.thumbnail_path, 900);
         thumbnail_url = data?.signedUrl || null;
       }
+      if (originalPath) {
+        if (originalPath === entry.storage_path && photo_url) {
+          original_url = photo_url;
+        } else {
+          const { data } = await sb.storage.from(bucket).createSignedUrl(originalPath, 900);
+          original_url = data?.signedUrl || null;
+        }
+      }
+      let variants: SignedImageVariantsMap | null = null;
+      if (entry.image_variants && Object.keys(entry.image_variants).length > 0) {
+        variants = {};
+        for (const [tierKey, meta] of Object.entries(entry.image_variants)) {
+          if (!meta || !meta.fallback_path) continue;
+          const [avifRes, webpRes, fallbackRes] = await Promise.all([
+            meta.avif_path ? sb.storage.from(bucket).createSignedUrl(meta.avif_path, 900) : Promise.resolve({ data: null }),
+            meta.webp_path ? sb.storage.from(bucket).createSignedUrl(meta.webp_path, 900) : Promise.resolve({ data: null }),
+            sb.storage.from(bucket).createSignedUrl(meta.fallback_path, 900),
+          ]);
+          if (fallbackRes.data?.signedUrl) {
+            variants[tierKey as ImageVariantTier] = {
+              width: meta.width,
+              height: meta.height,
+              avif_url: avifRes.data?.signedUrl || null,
+              webp_url: webpRes.data?.signedUrl || null,
+              fallback_url: fallbackRes.data.signedUrl,
+            };
+          }
+        }
+        if (Object.keys(variants).length === 0) variants = null;
+      }
       const signedMediaItems = await Promise.all(
         rawMediaItems.map(async (item) => {
           if (!item.storage_path) return item;
-          const { data } = await sb.storage.from(bucket).createSignedUrl(item.storage_path, 900);
+          const [{ data }, thumbRes] = await Promise.all([
+            sb.storage.from(bucket).createSignedUrl(item.storage_path, 900),
+            item.thumbnail_path
+              ? sb.storage.from(bucket).createSignedUrl(item.thumbnail_path, 900)
+              : Promise.resolve({ data: null }),
+          ]);
+          const signedPrimary = data?.signedUrl || item.signed_url || null;
           return {
             ...item,
-            signed_url: data?.signedUrl || item.signed_url || null,
-            thumbnail_url: item.media_kind === 'image' ? data?.signedUrl || item.thumbnail_url || null : item.thumbnail_url || null,
+            signed_url: signedPrimary,
+            thumbnail_url:
+              item.media_kind === 'image'
+                ? thumbRes.data?.signedUrl || signedPrimary || item.thumbnail_url || null
+                : item.thumbnail_url || null,
           };
         })
       );
-      return { ...entry, photo_url, thumbnail_url, media_items: signedMediaItems };
+      return { ...entry, photo_url, thumbnail_url, original_url, variants, media_items: signedMediaItems };
     }
+
+    let variants: SignedImageVariantsMap | null = null;
+    if (entry.image_variants && Object.keys(entry.image_variants).length > 0) {
+      variants = {};
+      for (const [tierKey, meta] of Object.entries(entry.image_variants)) {
+        if (!meta || !meta.fallback_path) continue;
+        variants[tierKey as ImageVariantTier] = {
+          width: meta.width,
+          height: meta.height,
+          avif_url: meta.avif_path
+            ? signMemoryWallVariantUrl(entry.memory_wall_id, entry.id, tierKey, 'avif', meta.avif_path, scope)
+            : null,
+          webp_url: meta.webp_path
+            ? signMemoryWallVariantUrl(entry.memory_wall_id, entry.id, tierKey, 'webp', meta.webp_path, scope)
+            : null,
+          fallback_url: signMemoryWallVariantUrl(
+            entry.memory_wall_id,
+            entry.id,
+            tierKey,
+            'fallback',
+            meta.fallback_path,
+            scope
+          ),
+        };
+      }
+      if (Object.keys(variants).length === 0) variants = null;
+    }
+
     const signedMediaItems = rawMediaItems.map((item) => {
       if (!item.storage_path) return item;
       const signed = signMediaAssetUrl(item.id, item.storage_path, scope);
+      const signedThumb = item.thumbnail_path
+        ? signMediaAssetUrl(item.id, item.thumbnail_path, scope, 900, 'thumb')
+        : signed;
       return {
         ...item,
         signed_url: signed,
-        thumbnail_url: item.media_kind === 'image' ? signed : item.thumbnail_url || null,
+        thumbnail_url: item.media_kind === 'image' ? signedThumb : item.thumbnail_url || null,
       };
     });
     return {
@@ -6831,6 +6932,10 @@ export class CalendarRepository {
       thumbnail_url: entry.thumbnail_path
         ? signMemoryWallEntryMediaUrl(entry.memory_wall_id, entry.id, 'thumb', entry.thumbnail_path, scope)
         : null,
+      original_url: originalPath
+        ? signMemoryWallEntryMediaUrl(entry.memory_wall_id, entry.id, 'original', originalPath, scope)
+        : null,
+      variants,
       media_items: signedMediaItems,
     };
   }
@@ -7697,12 +7802,14 @@ export class CalendarRepository {
       const wall = await this.getInternalMemoryWallRecord(wallId);
       const { data: entries } = await sb
         .from('memory_wall_entries')
-        .select('storage_path, thumbnail_path')
+        .select('*')
         .eq('memory_wall_id', wallId);
       const paths: string[] = [];
-      for (const e of (entries || []) as Array<{ storage_path: string | null; thumbnail_path: string | null }>) {
+      for (const e of (entries || []) as Array<MemoryWallEntryRecord>) {
         if (e.storage_path) paths.push(e.storage_path);
         if (e.thumbnail_path) paths.push(e.thumbnail_path);
+        if (e.original_path) paths.push(e.original_path);
+        paths.push(...extractVariantPaths(e.image_variants));
       }
       for (const p of [
         wall.background_image_path,
@@ -7714,7 +7821,7 @@ export class CalendarRepository {
         if (p) paths.push(p);
       }
       if (paths.length > 0) {
-        await sb.storage.from(getStorageBucketName()).remove(paths).catch(() => {});
+        await sb.storage.from(getStorageBucketName()).remove(Array.from(new Set(paths))).catch(() => {});
       }
       const { error } = await sb.from('memory_walls').delete().eq('id', wallId);
       if (error) throw new Error(error.message);
@@ -7726,7 +7833,12 @@ export class CalendarRepository {
     if (!wall) throw new Error('Memory Wall not found.');
 
     for (const e of (db.memoryWallEntries || []).filter((x) => x.memory_wall_id === wallId)) {
-      for (const p of [e.storage_path, e.thumbnail_path]) {
+      for (const p of [
+        e.storage_path,
+        e.thumbnail_path,
+        e.original_path,
+        ...extractVariantPaths(e.image_variants),
+      ]) {
         if (p) {
           try {
             const abs = resolveSafeUploadPath(p);
@@ -8089,34 +8201,137 @@ export class CalendarRepository {
 
     let fullStoragePath: string | null = null;
     let thumbStoragePath: string | null = null;
+    let originalStoragePath: string | null = null;
+    let originalMime: string | null = null;
+    let imageWidth: number | null = null;
+    let imageHeight: number | null = null;
+    let isAnimated = false;
+    let storedVariants: StoredImageVariantsMap | null = null;
     let fileHash: string | null = null;
 
     if (rawBuffer) {
-      const processed = await processImageBuffers(rawBuffer);
+      const processed = await processUploadedImage(rawBuffer);
       fileHash = processed.fileHash;
+      originalMime = processed.originalMime;
+      imageWidth = processed.width;
+      imageHeight = processed.height;
+      isAnimated = processed.isAnimated;
+
       const uniqueSuffix = crypto.randomBytes(6).toString('hex');
       const stamp = Date.now();
-      fullStoragePath = `memory-walls/${wall.owner_user_id}/${wall.id}/${stamp}-${uniqueSuffix}-full.${processed.fullExt}`;
-      thumbStoragePath = `memory-walls/${wall.owner_user_id}/${wall.id}/${stamp}-${uniqueSuffix}-thumb.${processed.thumbExt}`;
+      const basePrefix = `memory-walls/${wall.owner_user_id}/${wall.id}/${stamp}-${uniqueSuffix}`;
+      originalStoragePath = `${basePrefix}-original.${processed.originalExt}`;
+      fullStoragePath = originalStoragePath;
 
       const sb = getSupabaseAdminClient();
       if (sb) {
         const bucket = getStorageBucketName();
         await ensurePrivateStorageBucket(sb, bucket);
-        const { error: u1 } = await sb.storage
+        const { error: uOrig } = await sb.storage
           .from(bucket)
-          .upload(fullStoragePath, processed.fullBuffer, { contentType: processed.fullMime, upsert: false });
-        if (u1) throw new Error(u1.message);
-        const { error: u2 } = await sb.storage
-          .from(bucket)
-          .upload(thumbStoragePath, processed.thumbBuffer, { contentType: processed.thumbMime, upsert: false });
-        if (u2) throw new Error(u2.message);
+          .upload(originalStoragePath, processed.originalBuffer, {
+            contentType: processed.originalMime,
+            upsert: false,
+          });
+        if (uOrig) throw new Error(uOrig.message);
+
+        if (
+          !processed.isBrowserDisplayable &&
+          processed.fullResBrowserBuffer &&
+          processed.fullResBrowserMime &&
+          processed.fullResBrowserExt
+        ) {
+          fullStoragePath = `${basePrefix}-full.${processed.fullResBrowserExt}`;
+          const { error: uFull } = await sb.storage
+            .from(bucket)
+            .upload(fullStoragePath, processed.fullResBrowserBuffer, {
+              contentType: processed.fullResBrowserMime,
+              upsert: false,
+            });
+          if (uFull) throw new Error(uFull.message);
+        }
+
+        const variantMap: StoredImageVariantsMap = {};
+        for (const v of processed.variants) {
+          const avifPath = v.avif ? `${basePrefix}-${v.tier}.avif` : null;
+          const webpPath = v.webp ? `${basePrefix}-${v.tier}.webp` : null;
+          const fallbackPath = `${basePrefix}-${v.tier}.${v.fallbackExt}`;
+
+          if (avifPath && v.avif) {
+            const { error: uAvif } = await sb.storage
+              .from(bucket)
+              .upload(avifPath, v.avif, { contentType: 'image/avif', upsert: false });
+            if (uAvif) throw new Error(uAvif.message);
+          }
+          if (webpPath && v.webp) {
+            const { error: uWebp } = await sb.storage
+              .from(bucket)
+              .upload(webpPath, v.webp, { contentType: 'image/webp', upsert: false });
+            if (uWebp) throw new Error(uWebp.message);
+          }
+          const { error: uFb } = await sb.storage
+            .from(bucket)
+            .upload(fallbackPath, v.fallback, { contentType: v.fallbackMime, upsert: false });
+          if (uFb) throw new Error(uFb.message);
+
+          variantMap[v.tier] = {
+            width: v.width,
+            height: v.height,
+            avif_path: avifPath,
+            webp_path: webpPath,
+            fallback_path: fallbackPath,
+          };
+        }
+        storedVariants = variantMap;
+        thumbStoragePath =
+          storedVariants[processed.variants[0].tier]?.fallback_path || fullStoragePath;
       } else {
-        const fullAbs = resolveSafeUploadPath(fullStoragePath);
-        const thumbAbs = resolveSafeUploadPath(thumbStoragePath);
-        fs.mkdirSync(path.dirname(fullAbs), { recursive: true });
-        fs.writeFileSync(fullAbs, processed.fullBuffer);
-        fs.writeFileSync(thumbAbs, processed.thumbBuffer);
+        const origAbs = resolveSafeUploadPath(originalStoragePath);
+        fs.mkdirSync(path.dirname(origAbs), { recursive: true });
+        fs.writeFileSync(origAbs, processed.originalBuffer);
+
+        if (
+          !processed.isBrowserDisplayable &&
+          processed.fullResBrowserBuffer &&
+          processed.fullResBrowserExt
+        ) {
+          fullStoragePath = `${basePrefix}-full.${processed.fullResBrowserExt}`;
+          const fullAbs = resolveSafeUploadPath(fullStoragePath);
+          fs.mkdirSync(path.dirname(fullAbs), { recursive: true });
+          fs.writeFileSync(fullAbs, processed.fullResBrowserBuffer);
+        }
+
+        const variantMap: StoredImageVariantsMap = {};
+        for (const v of processed.variants) {
+          const avifPath = v.avif ? `${basePrefix}-${v.tier}.avif` : null;
+          const webpPath = v.webp ? `${basePrefix}-${v.tier}.webp` : null;
+          const fallbackPath = `${basePrefix}-${v.tier}.${v.fallbackExt}`;
+
+          if (avifPath && v.avif) {
+            const abs = resolveSafeUploadPath(avifPath);
+            fs.mkdirSync(path.dirname(abs), { recursive: true });
+            fs.writeFileSync(abs, v.avif);
+          }
+          if (webpPath && v.webp) {
+            const abs = resolveSafeUploadPath(webpPath);
+            fs.mkdirSync(path.dirname(abs), { recursive: true });
+            fs.writeFileSync(abs, v.webp);
+          }
+          const fbAbs = resolveSafeUploadPath(fallbackPath);
+          fs.mkdirSync(path.dirname(fbAbs), { recursive: true });
+          fs.writeFileSync(fbAbs, v.fallback);
+
+          variantMap[v.tier] = {
+            width: v.width,
+            height: v.height,
+            avif_path: avifPath,
+            webp_path: webpPath,
+            fallback_path: fallbackPath,
+          };
+        }
+        storedVariants = variantMap;
+        thumbStoragePath =
+          storedVariants[processed.variants[0].tier]?.fallback_path || fullStoragePath;
       }
     }
 
@@ -8135,7 +8350,7 @@ export class CalendarRepository {
         entry_date: resolvedEntryDate,
         sort_order: 0,
       };
-      const extendedInsert = {
+      const extendedNoVariantsInsert = {
         ...baseInsert,
         location: (metadata.location || '').trim(),
         categories: Array.isArray(metadata.categories) ? metadata.categories : [],
@@ -8143,7 +8358,28 @@ export class CalendarRepository {
         media_items: Array.isArray(metadata.media_items) ? metadata.media_items : [],
         approval_status: approvalStatus,
       };
-      let insRes = await sb.from('memory_wall_entries').insert(extendedInsert).select('*').single();
+      const fullInsert = {
+        ...extendedNoVariantsInsert,
+        original_path: originalStoragePath,
+        original_mime: originalMime,
+        image_width: imageWidth,
+        image_height: imageHeight,
+        is_animated: isAnimated,
+        image_variants: storedVariants,
+      };
+      let insRes = await sb.from('memory_wall_entries').insert(fullInsert).select('*').single();
+      if (
+        insRes.error &&
+        (isMissingColumnError(insRes.error, 'image_variants') ||
+          isMissingColumnError(insRes.error, 'original_path') ||
+          isMissingColumnError(insRes.error, 'original_mime'))
+      ) {
+        insRes = await sb
+          .from('memory_wall_entries')
+          .insert(extendedNoVariantsInsert)
+          .select('*')
+          .single();
+      }
       if (insRes.error && isMissingColumnError(insRes.error, 'location')) {
         insRes = await sb.from('memory_wall_entries').insert(baseInsert).select('*').single();
       }
@@ -8166,9 +8402,17 @@ export class CalendarRepository {
       author_name: authorName,
       storage_path: fullStoragePath,
       thumbnail_path: thumbStoragePath,
+      original_path: originalStoragePath,
+      original_mime: originalMime,
+      image_width: imageWidth,
+      image_height: imageHeight,
+      is_animated: isAnimated,
+      image_variants: storedVariants,
       file_hash: fileHash,
       photo_url: null,
       thumbnail_url: null,
+      original_url: null,
+      variants: null,
       title: (metadata.title || '').trim(),
       caption: (metadata.caption || '').trim(),
       description: (metadata.description || '').trim(),
@@ -8297,14 +8541,20 @@ export class CalendarRepository {
     if (sb) {
       const { data: entry } = await sb
         .from('memory_wall_entries')
-        .select('storage_path, thumbnail_path')
+        .select('*')
         .eq('memory_wall_id', wallId)
         .eq('id', entryId)
         .maybeSingle();
       if (!entry) throw new Error('Memory entry not found');
-      const paths = [entry.storage_path, entry.thumbnail_path].filter(Boolean) as string[];
+      const typed = entry as MemoryWallEntryRecord;
+      const paths = [
+        typed.storage_path,
+        typed.thumbnail_path,
+        typed.original_path,
+        ...extractVariantPaths(typed.image_variants),
+      ].filter(Boolean) as string[];
       if (paths.length > 0) {
-        await sb.storage.from(getStorageBucketName()).remove(paths).catch(() => {});
+        await sb.storage.from(getStorageBucketName()).remove(Array.from(new Set(paths))).catch(() => {});
       }
       await sb.from('memory_wall_entries').delete().eq('id', entryId).eq('memory_wall_id', wallId);
       await sb.from('memory_walls').update({ updated_at: now }).eq('id', wallId);
@@ -8317,7 +8567,12 @@ export class CalendarRepository {
       (e) => e.memory_wall_id === wallId && e.id === entryId
     );
     if (!entry) throw new Error('Memory entry not found');
-    for (const p of [entry.storage_path, entry.thumbnail_path]) {
+    for (const p of [
+      entry.storage_path,
+      entry.thumbnail_path,
+      entry.original_path,
+      ...extractVariantPaths(entry.image_variants),
+    ]) {
       if (p) {
         try {
           const abs = resolveSafeUploadPath(p);

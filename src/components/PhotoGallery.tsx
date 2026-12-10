@@ -184,6 +184,8 @@ export function PhotoGallery({
                   variants={memory.variants}
                   photoUrl={memory.photo_url}
                   thumbnailUrl={memory.thumbnail_url}
+                  imageWidth={memory.image_width}
+                  imageHeight={memory.image_height}
                   context="grid"
                   loading="lazy"
                   alt={memory.photo_title || `Day ${memory.day_number} memory`}

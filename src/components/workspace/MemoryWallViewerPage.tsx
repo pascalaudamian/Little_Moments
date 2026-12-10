@@ -22,6 +22,7 @@ import type {
   MemoryWallDetailResponse,
   MemoryWallEntryRecord,
   MemoryWallLayout,
+  SignedImageVariantsMap,
 } from '../../types/calendar';
 import {
   fetchMemoryWallDetail,
@@ -41,6 +42,7 @@ import { ThemeEffectsCanvas } from '../ThemeEffectsCanvas';
 import { useToast } from '../ToastContext';
 import { toDateInputValue } from '../../lib/date';
 import { useOverlayBack } from '../../lib/overlayHistory';
+import { ResponsivePicture } from '../ResponsivePicture';
 import { CommentsReactionsPanel } from './CommentsReactionsPanel';
 import { PdfBookExportModal } from './PdfBookExportModal';
 import { SlideshowPlayerModal } from './SlideshowPlayerModal';
@@ -479,15 +481,45 @@ export function MemoryWallViewerPage({
     handwritingFont: 'caveat',
   };
 
-  const getEntryPhotos = (entry: MemoryWallEntryRecord): Array<{ url: string; title?: string }> => {
-    const photos: Array<{ url: string; title?: string }> = [];
+  const getEntryPhotos = (entry: MemoryWallEntryRecord): Array<{
+    url: string;
+    thumbnailUrl?: string | null;
+    variants?: SignedImageVariantsMap | null;
+    imageWidth?: number | null;
+    imageHeight?: number | null;
+    title?: string;
+  }> => {
+    const photos: Array<{
+      url: string;
+      thumbnailUrl?: string | null;
+      variants?: SignedImageVariantsMap | null;
+      imageWidth?: number | null;
+      imageHeight?: number | null;
+      title?: string;
+    }> = [];
     const primary = entry.photo_url || entry.thumbnail_url;
-    if (primary) photos.push({ url: primary, title: entry.title });
+    if (primary) {
+      photos.push({
+        url: primary,
+        thumbnailUrl: entry.thumbnail_url,
+        variants: entry.variants,
+        imageWidth: entry.image_width,
+        imageHeight: entry.image_height,
+        title: entry.title,
+      });
+    }
     for (const item of entry.media_items || []) {
       if (item.media_kind === 'image' && (item.signed_url || item.thumbnail_url)) {
         const u = item.signed_url || item.thumbnail_url || '';
         if (u && !photos.some((p) => p.url === u)) {
-          photos.push({ url: u, title: item.title });
+          photos.push({
+            url: u,
+            thumbnailUrl: item.thumbnail_url,
+            variants: item.variants,
+            imageWidth: item.image_width,
+            imageHeight: item.image_height,
+            title: item.title,
+          });
         }
       }
     }
@@ -504,6 +536,10 @@ export function MemoryWallViewerPage({
 
   const activeLightbox = lightboxIndex !== null ? sortedEntries[lightboxIndex] : null;
   const activeLightboxPhotos = activeLightbox ? getEntryPhotos(activeLightbox) : [];
+  const activeLightboxPhoto =
+    activeLightboxPhotos.length > 0
+      ? activeLightboxPhotos[Math.min(lightboxPhotoIndex, activeLightboxPhotos.length - 1)]
+      : null;
 
   const renderEntryMetadata = (entry: MemoryWallEntryRecord) => {
     const bits: string[] = [];
@@ -1155,18 +1191,23 @@ export function MemoryWallViewerPage({
                       className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-16 h-5 bg-amber-100/80 border border-amber-200/70 shadow-2xs rotate-1"
                     />
                   )}
-                  {coverSrc && (
+                  {photos[0] && (
                     <button
                       type="button"
                       onClick={() => openLightbox(entry)}
                       className="relative w-full aspect-[4/3] overflow-hidden mb-3 block bg-stone-100"
                     >
-                      <img
-                        src={coverSrc}
-                        alt={entry.title || 'Scrapbook memory'}
+                      <ResponsivePicture
+                        variants={photos[0].variants}
+                        photoUrl={photos[0].url}
+                        thumbnailUrl={photos[0].thumbnailUrl}
+                        imageWidth={photos[0].imageWidth}
+                        imageHeight={photos[0].imageHeight}
+                        context="grid"
                         loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
+                        alt={entry.title || 'Scrapbook memory'}
+                        className="block w-full h-full"
+                        imgClassName="w-full h-full object-cover"
                       />
                       {photos.length > 1 && (
                         <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
@@ -1254,19 +1295,24 @@ export function MemoryWallViewerPage({
                             boxShadow: getShadowStyle(theme.tile_settings.shadow, isDark),
                           }}
                         >
-                          {coverSrc && (
+                          {photos[0] && (
                             <button
                               type="button"
                               onClick={() => openLightbox(entry)}
                               className="relative w-full sm:w-56 aspect-[4/3] overflow-hidden shrink-0"
                               style={{ borderRadius: frameStyles.imageRadius }}
                             >
-                              <img
-                                src={coverSrc}
-                                alt={entry.title || 'Memory'}
+                              <ResponsivePicture
+                                variants={photos[0].variants}
+                                photoUrl={photos[0].url}
+                                thumbnailUrl={photos[0].thumbnailUrl}
+                                imageWidth={photos[0].imageWidth}
+                                imageHeight={photos[0].imageHeight}
+                                context="grid"
                                 loading="lazy"
-                                referrerPolicy="no-referrer"
-                                className="w-full h-full object-cover"
+                                alt={entry.title || 'Memory'}
+                                className="block w-full h-full"
+                                imgClassName="w-full h-full object-cover"
                               />
                               {photos.length > 1 && (
                                 <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
@@ -1334,19 +1380,24 @@ export function MemoryWallViewerPage({
                     boxShadow: getShadowStyle(theme.tile_settings.shadow, isDark),
                   }}
                 >
-                  {coverSrc && (
+                  {photos[0] && (
                     <button
                       type="button"
                       onClick={() => openLightbox(entry)}
                       className="relative w-full block overflow-hidden mb-3"
                       style={{ borderRadius: frameStyles.imageRadius }}
                     >
-                      <img
-                        src={coverSrc}
-                        alt={entry.title || 'Memory'}
+                      <ResponsivePicture
+                        variants={photos[0].variants}
+                        photoUrl={photos[0].url}
+                        thumbnailUrl={photos[0].thumbnailUrl}
+                        imageWidth={photos[0].imageWidth}
+                        imageHeight={photos[0].imageHeight}
+                        context="grid"
                         loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-auto object-cover"
+                        alt={entry.title || 'Memory'}
+                        className="block w-full"
+                        imgClassName="w-full h-auto object-cover"
                       />
                       {photos.length > 1 && (
                         <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
@@ -1409,19 +1460,24 @@ export function MemoryWallViewerPage({
                     boxShadow: getShadowStyle(theme.tile_settings.shadow, isDark),
                   }}
                 >
-                  {coverSrc && (
+                  {photos[0] && (
                     <button
                       type="button"
                       onClick={() => openLightbox(entry)}
                       className="relative w-full aspect-[4/3] overflow-hidden mb-3"
                       style={{ borderRadius: frameStyles.imageRadius }}
                     >
-                      <img
-                        src={coverSrc}
-                        alt={entry.title || 'Memory'}
+                      <ResponsivePicture
+                        variants={photos[0].variants}
+                        photoUrl={photos[0].url}
+                        thumbnailUrl={photos[0].thumbnailUrl}
+                        imageWidth={photos[0].imageWidth}
+                        imageHeight={photos[0].imageHeight}
+                        context="grid"
                         loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
+                        alt={entry.title || 'Memory'}
+                        className="block w-full h-full"
+                        imgClassName="w-full h-full object-cover"
                       />
                       {photos.length > 1 && (
                         <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
@@ -1492,14 +1548,20 @@ export function MemoryWallViewerPage({
               <X className="w-5 h-5" />
             </button>
 
-            {activeLightboxPhotos.length > 0 && (
+            {activeLightboxPhoto && (
               <div className="bg-black/95 flex flex-col items-center">
-                <div className="relative w-full max-h-[55dvh] flex items-center justify-center">
-                  <img
-                    src={activeLightboxPhotos[Math.min(lightboxPhotoIndex, activeLightboxPhotos.length - 1)]?.url || ''}
+                <div className="relative w-full max-h-[75dvh] flex items-center justify-center p-2">
+                  <ResponsivePicture
+                    key={`mw-lb-${activeLightbox.id}-${activeLightboxPhoto.url}`}
+                    variants={activeLightboxPhoto.variants}
+                    photoUrl={activeLightboxPhoto.url}
+                    thumbnailUrl={activeLightboxPhoto.thumbnailUrl}
+                    imageWidth={activeLightboxPhoto.imageWidth}
+                    imageHeight={activeLightboxPhoto.imageHeight}
+                    context="fullscreen"
                     alt={activeLightbox.title || 'Memory'}
-                    referrerPolicy="no-referrer"
-                    className="max-h-[55dvh] w-auto object-contain"
+                    className="flex items-center justify-center max-h-[73dvh] w-full"
+                    imgClassName="max-h-[73dvh] max-w-full w-auto object-contain"
                   />
                   {activeLightboxPhotos.length > 1 && (
                     <>

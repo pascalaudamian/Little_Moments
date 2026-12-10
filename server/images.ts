@@ -80,11 +80,25 @@ export interface ProcessedUploadResult {
   originalBuffer: Buffer;
   originalMime: string;
   originalExt: string;
+  isBrowserDisplayable: boolean;
+  fullResBrowserBuffer: Buffer | null;
+  fullResBrowserMime: string | null;
+  fullResBrowserExt: string | null;
   width: number;
   height: number;
   isAnimated: boolean;
+  hasAlpha: boolean;
   variants: GeneratedVariantAsset[];
 }
+
+export const IMAGE_PROCESSING_SETTINGS = {
+  avif: { quality: 74, effort: 4 },
+  webp: { quality: 88, smartSubsample: true },
+  jpeg: { quality: 92, mozjpeg: true, chromaSubsampling: '4:4:4' as const },
+  fullResFallbackJpeg: { quality: 94, mozjpeg: true, chromaSubsampling: '4:4:4' as const },
+  png: { compressionLevel: 6, adaptiveFiltering: true },
+  animatedWebp: { quality: 88 },
+} as const;
 
 const TIER_SPECS: Array<{
   tier: ImageVariantTier;
@@ -97,6 +111,16 @@ const TIER_SPECS: Array<{
   { tier: 'tablet_1440', maxWidth: 1440, maxHeight: 2400 },
   { tier: 'desktop_1920', maxWidth: 1920, maxHeight: 3200 },
 ];
+
+export function isBrowserRenderableImageFormat(format: DetectedImageFormat): boolean {
+  return (
+    format === 'jpeg' ||
+    format === 'png' ||
+    format === 'webp' ||
+    format === 'avif' ||
+    format === 'gif'
+  );
+}
 
 export function detectImageMagicFormat(buf: Buffer): DetectedImageFormat | null {
   if (!buf || buf.length < 12) return null;
@@ -210,6 +234,12 @@ function decodeBmpToRgba(rawBuffer: Buffer): { width: number; height: number; rg
   return { width: decoded.width, height: decoded.height, rgba };
 }
 
+async function detectRealAlpha(pngBuffer: Buffer, channels: number): Promise<boolean> {
+  if (channels !== 4) return false;
+  const stats = await sharp(pngBuffer).stats();
+  return stats.channels.length === 4 && stats.channels[3].min < 255;
+}
+
 async function decodeStillMaster(
   rawBuffer: Buffer,
   detectedFormat: DetectedImageFormat
@@ -224,10 +254,11 @@ async function decodeStillMaster(
     const { data, info } = await sharp(rgba, {
       raw: { width, height, channels: 4 },
     })
+      .toColorspace('srgb')
+      .withIccProfile('srgb')
       .png({ compressionLevel: 2 })
       .toBuffer({ resolveWithObject: true });
-    const stats = await sharp(data).stats();
-    const hasAlpha = stats.channels.length === 4 && stats.channels[3].min < 255;
+    const hasAlpha = await detectRealAlpha(data, info.channels);
     return {
       masterBuffer: data,
       width: info.width,
@@ -238,15 +269,20 @@ async function decodeStillMaster(
 
   if (detectedFormat === 'heic') {
     try {
-      const { data, info } = await sharp(rawBuffer)
+      // Orient once via .rotate(), convert any embedded ICC (e.g. Display P3) to sRGB,
+      // and avoid copying sensitive EXIF tags (e.g. GPS coordinates) into derivatives.
+      const { data, info } = await sharp(rawBuffer, { limitInputPixels: false })
         .rotate()
+        .toColorspace('srgb')
+        .withIccProfile('srgb')
         .png({ compressionLevel: 2 })
         .toBuffer({ resolveWithObject: true });
+      const hasAlpha = await detectRealAlpha(data, info.channels);
       return {
         masterBuffer: data,
         width: info.width,
         height: info.height,
-        hasAlpha: false,
+        hasAlpha,
       };
     } catch {
       const decoded = await decodeHeic({ buffer: rawBuffer });
@@ -254,30 +290,32 @@ async function decodeStillMaster(
       const { data, info } = await sharp(rgba, {
         raw: { width: decoded.width, height: decoded.height, channels: 4 },
       })
+        .toColorspace('srgb')
+        .withIccProfile('srgb')
         .png({ compressionLevel: 2 })
         .toBuffer({ resolveWithObject: true });
+      const hasAlpha = await detectRealAlpha(data, info.channels);
       return {
         masterBuffer: data,
         width: info.width,
         height: info.height,
-        hasAlpha: false,
+        hasAlpha,
       };
     }
   }
 
   // Standard Sharp formats: JPEG, PNG, WEBP, AVIF, TIFF, still GIF
-  // Orient once via .rotate() so width/height reflect true display orientation
+  // Orient once via .rotate() so width/height reflect true display orientation,
+  // convert embedded ICC profiles (e.g. Display P3 / AdobeRGB) cleanly to sRGB,
+  // and strip sensitive EXIF metadata (e.g. GPS coordinates) from derived assets.
   const { data, info } = await sharp(rawBuffer, { limitInputPixels: false })
     .rotate()
     .toColorspace('srgb')
+    .withIccProfile('srgb')
     .png({ compressionLevel: 2 })
     .toBuffer({ resolveWithObject: true });
 
-  let hasAlpha = false;
-  if (info.channels === 4) {
-    const stats = await sharp(data).stats();
-    hasAlpha = stats.channels.length === 4 && stats.channels[3].min < 255;
-  }
+  const hasAlpha = await detectRealAlpha(data, info.channels);
 
   return {
     masterBuffer: data,
@@ -307,8 +345,8 @@ export async function decodeImageToSharpMaster(rawBuffer: Buffer): Promise<Buffe
 function selectTiersToGenerate(sourceWidth: number, sourceHeight: number) {
   const selected: typeof TIER_SPECS = [];
   for (const spec of TIER_SPECS) {
-    const fitsWithinSource = sourceWidth > spec.maxWidth || sourceHeight > spec.maxHeight;
-    if (selected.length === 0 || fitsWithinSource) {
+    const exceedsTier = sourceWidth > spec.maxWidth || sourceHeight > spec.maxHeight;
+    if (selected.length === 0 || exceedsTier) {
       selected.push(spec);
     } else {
       // Include one natural-resolution ceiling tier cleanly without generating duplicate oversized tiers
@@ -336,6 +374,7 @@ export async function processUploadedImage(rawBuffer: Buffer): Promise<Processed
 
   const fileHash = sha256Hex(rawBuffer);
   const { mime: originalMime, ext: originalExt } = getMimeForFormat(detectedFormat);
+  const isBrowserDisplayable = isBrowserRenderableImageFormat(detectedFormat);
 
   // Check for animated GIF / animated WebP
   if (detectedFormat === 'gif' || detectedFormat === 'webp') {
@@ -355,7 +394,7 @@ export async function processUploadedImage(rawBuffer: Buffer): Promise<Processed
               fit: 'inside',
               withoutEnlargement: true,
             })
-            .webp({ quality: 82 })
+            .webp(IMAGE_PROCESSING_SETTINGS.animatedWebp)
             .toBuffer({ resolveWithObject: true });
 
           const resizedGif = await sharp(rawBuffer, { animated: true, limitInputPixels: false })
@@ -386,9 +425,14 @@ export async function processUploadedImage(rawBuffer: Buffer): Promise<Processed
         originalBuffer: rawBuffer,
         originalMime,
         originalExt,
+        isBrowserDisplayable: true,
+        fullResBrowserBuffer: null,
+        fullResBrowserMime: null,
+        fullResBrowserExt: null,
         width,
         height,
         isAnimated: true,
+        hasAlpha: Boolean(meta.hasAlpha),
         variants,
       };
     }
@@ -413,20 +457,24 @@ export async function processUploadedImage(rawBuffer: Buffer): Promise<Processed
       const [avifRes, webpRes, fallbackRes] = await Promise.all([
         base
           .clone()
-          .avif({ quality: 58, effort: 4 })
+          .keepIccProfile()
+          .avif(IMAGE_PROCESSING_SETTINGS.avif)
           .toBuffer({ resolveWithObject: true }),
         base
           .clone()
-          .webp({ quality: 84 })
+          .keepIccProfile()
+          .webp(IMAGE_PROCESSING_SETTINGS.webp)
           .toBuffer({ resolveWithObject: true }),
         hasAlpha
           ? base
               .clone()
-              .png({ compressionLevel: 8 })
+              .keepIccProfile()
+              .png(IMAGE_PROCESSING_SETTINGS.png)
               .toBuffer({ resolveWithObject: true })
           : base
               .clone()
-              .jpeg({ quality: 86, mozjpeg: true })
+              .keepIccProfile()
+              .jpeg(IMAGE_PROCESSING_SETTINGS.jpeg)
               .toBuffer({ resolveWithObject: true }),
       ]);
 
@@ -443,15 +491,44 @@ export async function processUploadedImage(rawBuffer: Buffer): Promise<Processed
     })
   );
 
+  // When the original upload is not universally browser-displayable (e.g. HEIC, TIFF, BMP),
+  // keep rawBuffer untouched at original_path AND generate an unresized full-resolution
+  // browser-safe master so fullscreen/PDF views never lose original pixel dimensions.
+  let fullResBrowserBuffer: Buffer | null = null;
+  let fullResBrowserMime: string | null = null;
+  let fullResBrowserExt: string | null = null;
+  if (!isBrowserDisplayable) {
+    if (hasAlpha) {
+      fullResBrowserBuffer = await sharp(masterBuffer)
+        .keepIccProfile()
+        .png(IMAGE_PROCESSING_SETTINGS.png)
+        .toBuffer();
+      fullResBrowserMime = 'image/png';
+      fullResBrowserExt = 'png';
+    } else {
+      fullResBrowserBuffer = await sharp(masterBuffer)
+        .keepIccProfile()
+        .jpeg(IMAGE_PROCESSING_SETTINGS.fullResFallbackJpeg)
+        .toBuffer();
+      fullResBrowserMime = 'image/jpeg';
+      fullResBrowserExt = 'jpg';
+    }
+  }
+
   return {
     fileHash,
     detectedFormat,
     originalBuffer: rawBuffer,
     originalMime,
     originalExt,
+    isBrowserDisplayable,
+    fullResBrowserBuffer,
+    fullResBrowserMime,
+    fullResBrowserExt,
     width,
     height,
     isAnimated: false,
+    hasAlpha,
     variants,
   };
 }

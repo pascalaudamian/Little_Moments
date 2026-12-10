@@ -20,6 +20,7 @@ export interface OptimalImageSelection {
   fallbackSrcSet: string;
   primarySrc: string;
   placeholderSrc: string | null;
+  useDirectPrimary?: boolean;
 }
 
 const ORDERED_TIERS: Array<{ tier: ImageVariantTier; nominalWidth: number }> = [
@@ -71,54 +72,53 @@ function chooseCeilingTier(
   if (context === 'door') {
     return {
       ceilingTier: 'thumb_320',
-      targetPhysicalWidth: Math.round(40 * metrics.dpr),
-      sizes: '44px',
+      targetPhysicalWidth: Math.round(48 * metrics.dpr),
+      sizes: '48px',
     };
   }
 
   if (context === 'grid') {
-    const cssWidth = device === 'mobile' ? metrics.width * 0.92 : device === 'tablet' ? metrics.width * 0.45 : 380;
-    const physical = Math.round(cssWidth * Math.min(metrics.dpr, 2));
+    const cssWidth =
+      device === 'mobile' ? metrics.width * 0.92 : device === 'tablet' ? metrics.width * 0.46 : 420;
+    const physical = Math.round(cssWidth * Math.min(metrics.dpr, 2.5));
     const ceiling: ImageVariantTier = slow
-      ? 'thumb_320'
+      ? physical <= 480
+        ? 'thumb_320'
+        : 'small_640'
       : physical <= 400
       ? 'thumb_320'
-      : 'small_640';
+      : physical <= 720
+      ? 'small_640'
+      : physical <= 1160
+      ? 'mobile_1080'
+      : 'tablet_1440';
     return {
       ceilingTier: ceiling,
       targetPhysicalWidth: physical,
-      sizes: '(max-width: 639px) 92vw, (max-width: 1099px) 46vw, 380px',
+      sizes: '(max-width: 639px) 92vw, (max-width: 1099px) 46vw, 420px',
     };
   }
 
   if (context === 'fullscreen') {
-    const physical = Math.round(metrics.width * Math.min(metrics.dpr, 2.5));
+    const physical = Math.round(metrics.width * Math.min(metrics.dpr, 3));
     if (slow) {
       return {
         ceilingTier: device === 'mobile' ? 'small_640' : 'mobile_1080',
         targetPhysicalWidth: physical,
-        sizes: '96vw',
+        sizes: '98vw',
       };
-    }
-    if (device === 'mobile') {
-      const ceiling: ImageVariantTier = physical > 1250 ? 'tablet_1440' : 'mobile_1080';
-      return { ceilingTier: ceiling, targetPhysicalWidth: physical, sizes: '96vw' };
-    }
-    if (device === 'tablet') {
-      const ceiling: ImageVariantTier = physical > 1650 ? 'desktop_1920' : 'tablet_1440';
-      return { ceilingTier: ceiling, targetPhysicalWidth: physical, sizes: '96vw' };
     }
     return {
       ceilingTier: 'desktop_1920',
       targetPhysicalWidth: physical,
-      sizes: '96vw',
+      sizes: '98vw',
     };
   }
 
   // Standard modal viewer
   if (device === 'mobile') {
     const containerCss = Math.max(280, metrics.width - 32);
-    const physical = Math.round(containerCss * metrics.dpr);
+    const physical = Math.round(containerCss * Math.min(metrics.dpr, 3));
     if (slow) {
       return {
         ceilingTier: 'small_640',
@@ -127,7 +127,13 @@ function chooseCeilingTier(
       };
     }
     const ceiling: ImageVariantTier =
-      physical <= 500 ? 'small_640' : physical > 1250 ? 'tablet_1440' : 'mobile_1080';
+      physical <= 540
+        ? 'small_640'
+        : physical <= 1120
+        ? 'mobile_1080'
+        : physical <= 1520
+        ? 'tablet_1440'
+        : 'desktop_1920';
     return {
       ceilingTier: ceiling,
       targetPhysicalWidth: physical,
@@ -137,7 +143,7 @@ function chooseCeilingTier(
 
   if (device === 'tablet') {
     const containerCss = Math.min(720, metrics.width - 48);
-    const physical = Math.round(containerCss * Math.min(metrics.dpr, 2));
+    const physical = Math.round(containerCss * Math.min(metrics.dpr, 2.5));
     const ceiling: ImageVariantTier = slow
       ? 'mobile_1080'
       : physical > 1520
@@ -151,8 +157,8 @@ function chooseCeilingTier(
   }
 
   // Desktop modal
-  const containerCss = Math.min(768, metrics.width - 64);
-  const physical = Math.round(containerCss * Math.min(metrics.dpr, 2));
+  const containerCss = Math.min(820, metrics.width - 64);
+  const physical = Math.round(containerCss * Math.min(metrics.dpr, 2.5));
   const ceiling: ImageVariantTier = slow
     ? 'mobile_1080'
     : physical <= 1100
@@ -163,7 +169,7 @@ function chooseCeilingTier(
   return {
     ceilingTier: ceiling,
     targetPhysicalWidth: physical,
-    sizes: '768px',
+    sizes: '820px',
   };
 }
 
@@ -171,11 +177,14 @@ export function selectOptimalImageConfig(input: {
   variants?: SignedImageVariantsMap | null;
   photoUrl?: string | null;
   thumbnailUrl?: string | null;
+  imageWidth?: number | null;
+  imageHeight?: number | null;
   context: ImageDisplayContext;
   metrics?: ViewportMetrics;
 }): OptimalImageSelection {
   const metrics = input.metrics || getViewportMetrics();
   const deviceType = classifyDevice(metrics.width);
+  const slow = isSlowNetwork(metrics);
   const { ceilingTier, targetPhysicalWidth, sizes } = chooseCeilingTier(input.context, metrics);
 
   const placeholderSrc =
@@ -184,11 +193,36 @@ export function selectOptimalImageConfig(input: {
     input.thumbnailUrl ||
     null;
 
+  const maxSrcDim = Math.max(input.imageWidth || 0, input.imageHeight || 0);
+  const hasKnownDim = maxSrcDim > 0;
+  const variantWidths = Object.values(input.variants || {}).map((v) => v?.width || 0);
+  const maxVariantWidth = variantWidths.length > 0 ? Math.max(...variantWidths) : 0;
+
+  if (
+    input.context === 'fullscreen' &&
+    !slow &&
+    input.photoUrl &&
+    (!hasKnownDim || maxSrcDim > 1920 || maxSrcDim > maxVariantWidth)
+  ) {
+    return {
+      deviceType,
+      selectedTier: 'legacy',
+      targetPhysicalWidth,
+      sizes,
+      avifSrcSet: '',
+      webpSrcSet: '',
+      fallbackSrcSet: '',
+      primarySrc: input.photoUrl,
+      placeholderSrc,
+      useDirectPrimary: true,
+    };
+  }
+
   if (!input.variants || Object.keys(input.variants).length === 0) {
     const legacySrc =
       input.context === 'door'
         ? input.thumbnailUrl || input.photoUrl || ''
-        : input.context === 'grid'
+        : input.context === 'grid' && (slow || targetPhysicalWidth <= 480)
         ? input.thumbnailUrl || input.photoUrl || ''
         : input.photoUrl || input.thumbnailUrl || '';
     return {
@@ -201,6 +235,7 @@ export function selectOptimalImageConfig(input: {
       fallbackSrcSet: '',
       primarySrc: legacySrc,
       placeholderSrc,
+      useDirectPrimary: true,
     };
   }
 
@@ -236,10 +271,32 @@ export function selectOptimalImageConfig(input: {
       fallbackSrcSet: '',
       primarySrc: input.photoUrl || input.thumbnailUrl || '',
       placeholderSrc,
+      useDirectPrimary: Boolean(input.photoUrl),
     };
   }
 
   const chosen = allowedEntries[allowedEntries.length - 1];
+  if (
+    (input.context === 'fullscreen' || input.context === 'modal') &&
+    !slow &&
+    chosen.tier === 'thumb_320' &&
+    input.photoUrl &&
+    (!hasKnownDim || maxSrcDim > 320)
+  ) {
+    return {
+      deviceType,
+      selectedTier: 'legacy',
+      targetPhysicalWidth,
+      sizes,
+      avifSrcSet: '',
+      webpSrcSet: '',
+      fallbackSrcSet: '',
+      primarySrc: input.photoUrl,
+      placeholderSrc,
+      useDirectPrimary: true,
+    };
+  }
+
   const avifSrcSet = allowedEntries
     .filter((e) => Boolean(e.data.avif_url))
     .map((e) => `${e.data.avif_url} ${e.data.width}w`)
@@ -262,6 +319,7 @@ export function selectOptimalImageConfig(input: {
     fallbackSrcSet,
     primarySrc: chosen.data.fallback_url,
     placeholderSrc,
+    useDirectPrimary: false,
   };
 }
 

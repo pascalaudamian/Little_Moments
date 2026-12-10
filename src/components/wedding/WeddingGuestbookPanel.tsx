@@ -29,6 +29,7 @@ import {
   moderateWeddingGuestContribution,
 } from '../../lib/api';
 import { useToast } from '../ToastContext';
+import { ResponsivePicture } from '../ResponsivePicture';
 import { CommentsReactionsPanel } from '../workspace/CommentsReactionsPanel';
 
 interface WeddingGuestbookPanelProps {
@@ -399,11 +400,15 @@ export function WeddingGuestbookPanel({
                           className="group relative aspect-[4/3] overflow-hidden text-left"
                         >
                           {photo.signed_url && (
-                            <img
-                              src={photo.thumbnail_url || photo.signed_url}
-                              alt={photo.caption || `Wedding moment from ${item.guest_name}`}
+                            <ResponsivePicture
+                              variants={photo.image_variants}
+                              photoUrl={photo.signed_url}
+                              thumbnailUrl={photo.thumbnail_url}
+                              context="grid"
                               loading="lazy"
-                              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                              alt={photo.caption || `Wedding moment from ${item.guest_name}`}
+                              className="block w-full h-full"
+                              imgClassName="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                             />
                           )}
                           {photo.caption && (
@@ -640,10 +645,15 @@ export function WeddingGuestbookPanel({
             className="app-surface w-full max-w-2xl overflow-hidden shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <img
-              src={activeLightboxPhoto.signed_url}
+            <ResponsivePicture
+              key={`wg-lb-${activeLightboxPhoto.id}`}
+              variants={activeLightboxPhoto.image_variants}
+              photoUrl={activeLightboxPhoto.signed_url}
+              thumbnailUrl={activeLightboxPhoto.thumbnail_url}
+              context="fullscreen"
               alt={activeLightboxPhoto.caption || `Photo shared by ${lightboxGuest}`}
-              className="w-full max-h-[68dvh] object-contain bg-black"
+              className="block w-full bg-black"
+              imgClassName="w-full max-h-[75dvh] object-contain bg-black"
             />
             <div className="p-4 flex items-center justify-between gap-3">
               <div>
