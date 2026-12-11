@@ -15,6 +15,7 @@ import {
 import { BRAND } from '../../lib/brand';
 import { useI18n } from '../../lib/i18n';
 import { getLandingCopy } from '../../lib/landingI18n';
+import { getLandingV2Copy } from '../../lib/landingV2I18n';
 
 const COLLAB_ICONS = {
   owner: Sparkles,
@@ -29,6 +30,7 @@ const WHY_ICONS = [HeartHandshake, Users, Eye, Sparkles];
 export function CollaborationPrivacyWhySections() {
   const { language, t } = useI18n();
   const copy = getLandingCopy(language);
+  const v2 = getLandingV2Copy(language);
   const prefersReducedMotion = useReducedMotion();
   const [activeCollabIdx, setActiveCollabIdx] = useState(0);
 
@@ -125,7 +127,7 @@ export function CollaborationPrivacyWhySections() {
                   {activeCollab.sampleBadge}
                 </span>
                 <span className="text-xs tabular-nums" style={{ color: BRAND.palette.muted }}>
-                  Step 0{activeCollabIdx + 1} / 04
+                  {v2.collabLabels.stepPrefix} 0{activeCollabIdx + 1} / 04
                 </span>
               </div>
 
@@ -146,12 +148,12 @@ export function CollaborationPrivacyWhySections() {
                   color: BRAND.palette.charcoal,
                 }}
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold">Resource Permissions</span>
-                  <span style={{ color: BRAND.palette.burgundy }}>Per-Keepsake Scope</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">{v2.collabLabels.permissionsHeading}</span>
+                  <span style={{ color: BRAND.palette.burgundy }}>{v2.collabLabels.permissionsScope}</span>
                 </div>
                 <p style={{ color: BRAND.palette.muted }}>
-                  Owner · Editor · Viewer roles apply only to the exact calendar or memory wall shared.
+                  {v2.collabLabels.permissionsBody}
                 </p>
               </div>
             </div>

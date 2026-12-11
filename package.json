@@ -14,7 +14,7 @@
     "db:status": "tsx scripts/migrate.ts --status",
     "db:verify": "tsx scripts/verify-migration.ts",
     "storage:verify": "tsx scripts/verify-s3.ts",
-    "test:all": "tsx tests/audit-multi-tenant.mts && tsx tests/platform-v2-audit.mts && tsx tests/privacy-landing-audit.mts && tsx tests/legacy-migration.mts && tsx tests/migration-runner.mts && tsx tests/railway-security-audit.mts && tsx tests/wedding-qr-audit.mts && tsx tests/staging-readiness-audit.mts && tsx tests/guest-calendar-invite.mts && tsx tests/image-quality-audit.mts && tsx tests/theme-collection-audit.mts && tsx tests/pdf-template-library-audit.mts"
+    "test:all": "tsx tests/audit-multi-tenant.mts && tsx tests/platform-v2-audit.mts && tsx tests/privacy-landing-audit.mts && tsx tests/legacy-migration.mts && tsx tests/migration-runner.mts && tsx tests/railway-security-audit.mts && tsx tests/wedding-qr-audit.mts && tsx tests/staging-readiness-audit.mts && tsx tests/guest-calendar-invite.mts && tsx tests/image-quality-audit.mts && tsx tests/theme-collection-audit.mts && tsx tests/pdf-template-library-audit.mts && tsx tests/homepage-v2-audit.mts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1185.0",

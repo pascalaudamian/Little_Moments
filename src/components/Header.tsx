@@ -6,6 +6,7 @@ import { BrandMark } from './BrandMark';
 import { BRAND } from '../lib/brand';
 import { useI18n } from '../lib/i18n';
 import { getLandingCopy } from '../lib/landingI18n';
+import { getLandingV2Copy } from '../lib/landingV2I18n';
 import { LanguageDropdown } from './LanguageDropdown';
 import { AccessibilityTrigger } from './AccessibilityMenu';
 
@@ -56,6 +57,7 @@ export function Header({
 }: HeaderProps) {
   const { language, t } = useI18n();
   const landingCopy = getLandingCopy(language);
+  const v2Copy = getLandingV2Copy(language);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -80,8 +82,19 @@ export function Header({
     }
   };
 
+  const handleAnchorJump = (sectionId: string) => {
+    setMobileMenuOpen(false);
+    if (activeRoute === 'home') {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      onNavigate('home');
+      window.setTimeout(() => {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 180);
+    }
+  };
+
   const isWorkspaceActive = activeRoute === 'admin' || activeRoute === 'workspace';
-  const isDemoRoute = activeRoute.startsWith('demo-');
   const isLifeDemoActive =
     activeRoute === 'demo-baby' ||
     activeRoute === 'demo-time-capsule' ||
@@ -123,8 +136,8 @@ export function Header({
       ? 'transparent'
       : !hasCustomTheme
       ? scrolled
-        ? 'rgba(251, 245, 238, 0.94)'
-        : 'rgba(251, 245, 238, 0.80)'
+        ? 'rgba(251, 245, 238, 0.96)'
+        : 'rgba(251, 245, 238, 0.84)'
       : headerStyle === 'solid'
       ? isDark
         ? '#0E1F1A'
@@ -225,33 +238,33 @@ export function Header({
               {t('nav.lifeExperiences')}
             </button>
           )}
-          {isAuthenticated ? (
+          {!hasCustomTheme && (
             <button
               type="button"
-              onClick={() => handleNav('workspace')}
-              aria-current={isWorkspaceActive ? 'page' : undefined}
-              className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
-              style={{
-                color: isWorkspaceActive ? titleColor : subtitleColor,
-                borderColor: isWorkspaceActive ? underlineColor : 'transparent',
-              }}
+              onClick={() => handleAnchorJump('themes')}
+              className="py-1 whitespace-nowrap shrink-0 transition-colors border-b border-transparent hover:opacity-80"
+              style={{ color: subtitleColor }}
             >
-              {t('nav.myWorkspace')}
+              {v2Copy.nav.themes}
             </button>
-          ) : (
+          )}
+          {!isAuthenticated && (
             <button
               type="button"
               onClick={() => handleNav('login')}
               aria-current={activeRoute === 'login' ? 'page' : undefined}
-              className="py-1 whitespace-nowrap shrink-0 transition-colors border-b border-transparent hover:opacity-80"
-              style={{ color: subtitleColor }}
+              className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
+              style={{
+                color: activeRoute === 'login' ? titleColor : subtitleColor,
+                borderColor: activeRoute === 'login' ? underlineColor : 'transparent',
+              }}
             >
               {t('nav.signIn')}
             </button>
           )}
         </nav>
 
-        {/* Zone 3: Top Language Dropdown, Accessibility Navigation, Primary Action + Mobile Drawer Toggle */}
+        {/* Zone 3: Top Language Dropdown, Accessibility Navigation, Smart Primary Action + Mobile Drawer Toggle */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <div className="hidden sm:flex items-center gap-2">
             <LanguageDropdown id="header-language-select" theme={theme} />
@@ -290,9 +303,7 @@ export function Header({
           ) : (
             <button
               type="button"
-              onClick={() =>
-                handleNav(isAuthenticated ? 'workspace' : isDemoRoute ? 'signup' : 'signup')
-              }
+              onClick={() => handleNav(isAuthenticated ? 'workspace' : 'signup')}
               className="hidden sm:inline-flex min-h-[40px] px-4 py-2 text-xs font-medium text-white transition-all duration-150 items-center gap-1.5 whitespace-nowrap shrink-0 hover:opacity-95 active:scale-[0.98]"
               style={{
                 borderRadius: buttonRadius,
@@ -306,7 +317,7 @@ export function Header({
               )}
               <span>
                 {isAuthenticated
-                  ? t('nav.myWorkspace')
+                  ? v2Copy.smartCta.openWorkspace
                   : landingCopy.header.createStory}
               </span>
             </button>
@@ -376,17 +387,27 @@ export function Header({
             {t('nav.publicWalls')}
           </button>
           {!hasCustomTheme && (
-            <button
-              type="button"
-              onClick={handleExploreLifeExperiences}
-              className="min-h-[44px] px-3 rounded-xl text-left text-sm font-medium transition-colors"
-              style={{
-                backgroundColor: isLifeDemoActive ? cardBg : 'transparent',
-                color: isLifeDemoActive ? titleColor : subtitleColor,
-              }}
-            >
-              {t('nav.lifeExperiences')}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleExploreLifeExperiences}
+                className="min-h-[44px] px-3 rounded-xl text-left text-sm font-medium transition-colors"
+                style={{
+                  backgroundColor: isLifeDemoActive ? cardBg : 'transparent',
+                  color: isLifeDemoActive ? titleColor : subtitleColor,
+                }}
+              >
+                {t('nav.lifeExperiences')}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleAnchorJump('themes')}
+                className="min-h-[44px] px-3 rounded-xl text-left text-sm font-medium transition-colors"
+                style={{ color: subtitleColor }}
+              >
+                {v2Copy.nav.themes}
+              </button>
+            </>
           )}
           {isAuthenticated ? (
             <>
@@ -402,7 +423,7 @@ export function Header({
                     : '1px solid transparent',
                 }}
               >
-                {t('nav.myWorkspace')}
+                {v2Copy.smartCta.openWorkspace}
               </button>
               <button
                 type="button"
@@ -446,7 +467,7 @@ export function Header({
               )}
               <span>
                 {isAuthenticated
-                  ? t('nav.myWorkspace')
+                  ? v2Copy.smartCta.openWorkspace
                   : landingCopy.header.createStory}
               </span>
             </button>

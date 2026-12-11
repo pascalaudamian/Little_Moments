@@ -8,6 +8,7 @@ import {
 import { BRAND } from '../../lib/brand';
 import { useI18n } from '../../lib/i18n';
 import { getLandingCopy } from '../../lib/landingI18n';
+import { getLandingV2Copy } from '../../lib/landingV2I18n';
 
 const SEQUENCE_IMAGES = [
   STORYNORA_HERO_IMAGE,
@@ -22,6 +23,7 @@ const SEQUENCE_IMAGES = [
 export function StorySequenceSection() {
   const { language } = useI18n();
   const copy = getLandingCopy(language);
+  const v2 = getLandingV2Copy(language);
   const prefersReducedMotion = useReducedMotion();
   const steps = copy.sequence.steps;
 
@@ -44,6 +46,7 @@ export function StorySequenceSection() {
 
   const current = steps[activeIdx] || steps[0];
   const currentImg = SEQUENCE_IMAGES[current.imageIndex] || STORYNORA_HERO_IMAGE;
+  const progressPercent = ((activeIdx + 1) / steps.length) * 100;
 
   return (
     <section
@@ -123,7 +126,7 @@ export function StorySequenceSection() {
                 src={currentImg}
                 alt={current.title}
                 referrerPolicy="no-referrer"
-                initial={prefersReducedMotion ? false : { opacity: 0.25, scale: 1.02 }}
+                initial={prefersReducedMotion ? false : { opacity: 0.25, scale: 1.03 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={prefersReducedMotion ? undefined : { opacity: 0.25 }}
                 transition={{ duration: 0.42 }}
@@ -140,6 +143,16 @@ export function StorySequenceSection() {
               <p className="mt-1 text-xs sm:text-sm text-[#FBF5EE]/90">
                 {current.caption}
               </p>
+            </div>
+            {/* Progress Track */}
+            <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20" aria-hidden="true">
+              <div
+                className="h-full transition-all duration-300"
+                style={{
+                  width: `${progressPercent}%`,
+                  backgroundColor: BRAND.palette.gold,
+                }}
+              />
             </div>
           </div>
 
@@ -184,7 +197,7 @@ export function StorySequenceSection() {
                       className="text-[11px] truncate max-w-[130px] hidden sm:inline"
                       style={{ color: active ? BRAND.palette.burgundy : BRAND.palette.muted }}
                     >
-                      {active ? 'Viewing' : ''}
+                      {active ? v2.sequenceLabels.viewing : ''}
                     </span>
                   </button>
                 );

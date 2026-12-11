@@ -18,6 +18,7 @@ import { FONT_FAMILY_MAP } from '../../lib/themes';
 import { BRAND } from '../../lib/brand';
 import { useI18n } from '../../lib/i18n';
 import { DEMO_ROUTE_LABELS, getLandingCopy } from '../../lib/landingI18n';
+import { getLandingV2Copy } from '../../lib/landingV2I18n';
 
 interface MiniStoryCreatorSectionProps {
   isAuthenticated: boolean;
@@ -55,8 +56,9 @@ export function MiniStoryCreatorSection({
   onCreateOwnStory,
   onOpenExplorer,
 }: MiniStoryCreatorSectionProps) {
-  const { language, t } = useI18n();
+  const { language } = useI18n();
   const copy = getLandingCopy(language);
+  const v2 = getLandingV2Copy(language);
   const routeLabels = DEMO_ROUTE_LABELS[language] || DEMO_ROUTE_LABELS.en;
   const prefersReducedMotion = useReducedMotion();
 
@@ -397,24 +399,45 @@ export function MiniStoryCreatorSection({
                 <p className="text-xs font-medium uppercase tracking-[0.12em]" style={{ color: BRAND.palette.burgundy }}>
                   {copy.creator.step4Title}
                 </p>
-                <p className="text-sm leading-relaxed" style={{ color: BRAND.palette.charcoal }}>
+
+                <div
+                  className="rounded-xl border p-4 sm:p-5 space-y-2.5"
+                  style={{
+                    backgroundColor: BRAND.palette.white,
+                    borderColor: 'rgba(125, 36, 59, 0.35)',
+                    boxShadow: '0 12px 26px -18px rgba(125, 36, 59, 0.38)',
+                  }}
+                >
+                  <h3
+                    className="font-serif-display text-2xl font-medium leading-tight"
+                    style={{ color: BRAND.palette.charcoal }}
+                  >
+                    {v2.creatorConversion.heading}
+                  </h3>
+                  <p className="text-sm leading-relaxed" style={{ color: BRAND.palette.muted }}>
+                    {v2.creatorConversion.subheading}
+                  </p>
+                </div>
+
+                <p className="text-xs leading-relaxed" style={{ color: BRAND.palette.muted }}>
                   {copy.creator.previewFootnote}
                 </p>
+
                 <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <button
                     type="button"
                     onClick={onCreateOwnStory}
-                    className="min-h-[44px] px-5 py-2.5 rounded-xl text-xs font-medium text-white inline-flex items-center gap-2 hover:opacity-95 transition-opacity"
+                    className="min-h-[44px] px-5 py-2.5 rounded-xl text-xs font-medium text-white inline-flex items-center gap-2 hover:opacity-95 transition-opacity whitespace-nowrap"
                     style={{ backgroundColor: BRAND.palette.burgundy }}
                   >
                     <Sparkles className="w-4 h-4" />
-                    <span>{isAuthenticated ? t('cta.openWorkspace') : copy.creator.createCta}</span>
+                    <span>{isAuthenticated ? v2.smartCta.openWorkspace : v2.creatorConversion.cta}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenExplorer(selectedExp)}
-                    className="min-h-[44px] px-4 py-2.5 rounded-xl border text-xs font-medium bg-white hover:bg-[#FBF5EE] transition-colors"
+                    className="min-h-[44px] px-4 py-2.5 rounded-xl border text-xs font-medium bg-white hover:bg-[#FBF5EE] transition-colors whitespace-nowrap"
                     style={{
                       borderColor: 'rgba(185, 145, 98, 0.55)',
                       color: BRAND.palette.charcoal,
@@ -595,10 +618,10 @@ export function MiniStoryCreatorSection({
               <button
                 type="button"
                 onClick={onCreateOwnStory}
-                className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 hover:opacity-95 transition-opacity"
+                className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 hover:opacity-95 transition-opacity whitespace-nowrap"
                 style={{ backgroundColor: activeAccent.color }}
               >
-                <span>{isAuthenticated ? t('cta.openWorkspace') : copy.creator.createCta}</span>
+                <span>{isAuthenticated ? v2.smartCta.openWorkspace : v2.smartCta.createStory}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>

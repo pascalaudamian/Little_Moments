@@ -20,6 +20,7 @@ import {
 import { BRAND } from '../../lib/brand';
 import { useI18n } from '../../lib/i18n';
 import { getLandingCopy } from '../../lib/landingI18n';
+import { getLandingV2Copy } from '../../lib/landingV2I18n';
 
 interface ExperienceDiscoverySectionProps {
   isAuthenticated: boolean;
@@ -45,6 +46,59 @@ const EXPERIENCE_TRANSLATION_KEYS: Record<DemoRouteKey, { titleKey: string; desc
   'demo-birthdays': { titleKey: 'exp.birthday.title', descKey: 'exp.birthday.desc' },
 };
 
+interface CategoryVisualTheme {
+  cardBg: string;
+  borderColor: string;
+  accentColor: string;
+  microBg: string;
+  scrimClass: string;
+}
+
+const CATEGORY_VISUAL_THEMES: Record<DemoRouteKey, CategoryVisualTheme> = {
+  'demo-advent': {
+    cardBg: '#FFFFFF',
+    borderColor: 'rgba(125, 36, 59, 0.34)',
+    accentColor: '#7D243B',
+    microBg: '#FAF5EB',
+    scrimClass: 'from-[#143322]/90 via-[#143322]/25 to-transparent',
+  },
+  'demo-memory-wall': {
+    cardBg: '#FDF9F3',
+    borderColor: 'rgba(185, 145, 98, 0.48)',
+    accentColor: '#9E784B',
+    microBg: '#FFFFFF',
+    scrimClass: 'from-[#2A1D1B]/85 via-[#2A1D1B]/22 to-transparent',
+  },
+  'demo-baby': {
+    cardBg: '#FAF8FD',
+    borderColor: 'rgba(138, 121, 184, 0.38)',
+    accentColor: '#7564B0',
+    microBg: '#FFFFFF',
+    scrimClass: 'from-[#292442]/85 via-[#292442]/20 to-transparent',
+  },
+  'demo-time-capsule': {
+    cardBg: '#F9F3EA',
+    borderColor: 'rgba(161, 114, 59, 0.44)',
+    accentColor: '#8B5A2B',
+    microBg: '#FFFFFF',
+    scrimClass: 'from-[#281E17]/88 via-[#281E17]/24 to-transparent',
+  },
+  'demo-weddings': {
+    cardBg: '#FDF8F9',
+    borderColor: 'rgba(196, 128, 144, 0.42)',
+    accentColor: '#B55B73',
+    microBg: '#FFFFFF',
+    scrimClass: 'from-[#36232B]/84 via-[#36232B]/20 to-transparent',
+  },
+  'demo-birthdays': {
+    cardBg: '#FFFFFF',
+    borderColor: 'rgba(199, 141, 56, 0.44)',
+    accentColor: '#B3681B',
+    microBg: '#FFFBF2',
+    scrimClass: 'from-[#2E2018]/86 via-[#2E2018]/24 to-transparent',
+  },
+};
+
 export function ExperienceDiscoverySection({
   isAuthenticated,
   onOpenExplorer,
@@ -52,6 +106,7 @@ export function ExperienceDiscoverySection({
 }: ExperienceDiscoverySectionProps) {
   const { language, t } = useI18n();
   const copy = getLandingCopy(language);
+  const v2 = getLandingV2Copy(language);
   const prefersReducedMotion = useReducedMotion();
 
   // Independent inline micro-demo state for each of the 6 cards
@@ -64,19 +119,120 @@ export function ExperienceDiscoverySection({
 
   const activeBaby = DEMO_BABY_MONTHS[babyMonthIdx] || DEMO_BABY_MONTHS[3];
 
-  const renderInlineMicroDemo = (route: DemoRouteKey) => {
+  const renderCategoryMockupOverlay = (route: DemoRouteKey) => {
+    switch (route) {
+      case 'demo-advent':
+        return (
+          <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+            <div className="flex items-center gap-1" aria-hidden="true">
+              {[22, 23, 24].map((d) => (
+                <span
+                  key={d}
+                  className="w-6 h-6 rounded-md border text-[10px] font-semibold tabular-nums flex items-center justify-center"
+                  style={{
+                    backgroundColor: d === 24 ? '#7D243B' : 'rgba(24, 74, 50, 0.86)',
+                    borderColor: '#D4A53E',
+                    color: '#FAF5EB',
+                  }}
+                >
+                  {d}
+                </span>
+              ))}
+            </div>
+            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#184A32]/85 text-[#FAF5EB] border border-[#D4A53E]/60">
+              {v2.experienceCards.adventBadge}
+            </span>
+          </div>
+        );
+
+      case 'demo-memory-wall':
+        return (
+          <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+            <div className="flex items-center gap-1" aria-hidden="true">
+              <span className="w-5 h-6 rounded-xs bg-white/95 border border-[#DFCBB9] shadow-xs -rotate-3" />
+              <span className="w-5 h-6 rounded-xs bg-white/95 border border-[#DFCBB9] shadow-xs rotate-2" />
+            </div>
+            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-white/90 text-[#40312F] border border-[#DFCBB9]">
+              {v2.experienceCards.wallBadge}
+            </span>
+          </div>
+        );
+
+      case 'demo-baby':
+        return (
+          <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+            <div className="flex items-center gap-1" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" className="text-[#FAF5EB]">
+                <path
+                  d="M15 4a7 7 0 1 0 5 11.9A8 8 0 0 1 15 4Z"
+                  fill="currentColor"
+                  opacity="0.9"
+                />
+              </svg>
+            </div>
+            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#FAF8FF]/92 text-[#4B3E70] border border-[#C6BBE6]">
+              {v2.experienceCards.babyBadge}
+            </span>
+          </div>
+        );
+
+      case 'demo-time-capsule':
+        return (
+          <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+            <span
+              aria-hidden="true"
+              className="w-7 h-7 rounded-full bg-[#7D243B] border border-[#D4A53E] text-[9px] font-semibold text-[#FAF5EB] flex items-center justify-center tabular-nums shadow-xs"
+            >
+              2044
+            </span>
+            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#281E17]/82 text-[#FBF5EE] border border-[#C99A3B]/60">
+              {v2.experienceCards.capsuleBadge}
+            </span>
+          </div>
+        );
+
+      case 'demo-weddings':
+        return (
+          <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" className="text-white/90">
+              <circle cx="9" cy="12" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <circle cx="15" cy="12" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            </svg>
+            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#FDF8F9]/92 text-[#5D2E3B] border border-[#E7B2C0]">
+              {v2.experienceCards.weddingBadge}
+            </span>
+          </div>
+        );
+
+      case 'demo-birthdays':
+        return (
+          <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+            <svg width="28" height="14" viewBox="0 0 36 16" aria-hidden="true">
+              <polygon points="2,2 10,2 6,11" fill="#E25A4E" />
+              <polygon points="14,2 22,2 18,11" fill="#F4B938" />
+              <polygon points="26,2 34,2 30,11" fill="#33A27D" />
+            </svg>
+            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#FFFBF2]/94 text-[#6B3E10] border border-[#E0B15C]">
+              {v2.experienceCards.birthdayBadge}
+            </span>
+          </div>
+        );
+    }
+  };
+
+  const renderInlineMicroDemo = (route: DemoRouteKey, themeStyle: CategoryVisualTheme) => {
     switch (route) {
       case 'demo-advent':
         return (
           <div
             className="rounded-xl border p-3 space-y-2"
             style={{
-              backgroundColor: '#FBF5EE',
-              borderColor: 'rgba(185, 145, 98, 0.35)',
+              backgroundColor: themeStyle.microBg,
+              borderColor: themeStyle.borderColor,
             }}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-medium" style={{ color: BRAND.palette.burgundy }}>
+              <span className="text-[11px] font-medium" style={{ color: themeStyle.accentColor }}>
                 {adventDoorOpen ? copy.experiences.inlineLabels.adventDoorOpen : copy.experiences.inlineLabels.adventDoorClosed}
               </span>
               <button
@@ -84,12 +240,12 @@ export function ExperienceDiscoverySection({
                 onClick={() => setAdventDoorOpen((v) => !v)}
                 className="min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors whitespace-nowrap"
                 style={{
-                  backgroundColor: adventDoorOpen ? BRAND.palette.burgundy : BRAND.palette.white,
-                  borderColor: adventDoorOpen ? BRAND.palette.burgundy : 'rgba(185, 145, 98, 0.5)',
+                  backgroundColor: adventDoorOpen ? themeStyle.accentColor : BRAND.palette.white,
+                  borderColor: adventDoorOpen ? themeStyle.accentColor : 'rgba(185, 145, 98, 0.5)',
                   color: adventDoorOpen ? '#FFFFFF' : BRAND.palette.charcoal,
                 }}
               >
-                {adventDoorOpen ? 'Close 24' : 'Open Door 24'}
+                {adventDoorOpen ? v2.experienceCards.closeDoor24 : v2.experienceCards.openDoor24}
               </button>
             </div>
             <p className="text-xs leading-snug" style={{ color: BRAND.palette.muted }}>
@@ -105,8 +261,8 @@ export function ExperienceDiscoverySection({
           <div
             className="rounded-xl border p-3 space-y-2"
             style={{
-              backgroundColor: '#FBF5EE',
-              borderColor: 'rgba(185, 145, 98, 0.35)',
+              backgroundColor: themeStyle.microBg,
+              borderColor: themeStyle.borderColor,
             }}
           >
             <div className="flex items-center justify-between gap-1.5">
@@ -117,11 +273,11 @@ export function ExperienceDiscoverySection({
                     key={mode}
                     type="button"
                     onClick={() => setWallViewMode(mode)}
-                    className="flex-1 min-h-[30px] px-2 py-1 rounded-lg text-[11px] font-medium transition-colors"
+                    className="flex-1 min-h-[30px] px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors"
                     style={
                       active
-                        ? { backgroundColor: BRAND.palette.burgundy, color: '#FFFFFF' }
-                        : { backgroundColor: BRAND.palette.white, color: BRAND.palette.charcoal }
+                        ? { backgroundColor: BRAND.palette.burgundy, borderColor: BRAND.palette.burgundy, color: '#FFFFFF' }
+                        : { backgroundColor: '#FBF5EE', borderColor: 'rgba(185, 145, 98, 0.35)', color: BRAND.palette.charcoal }
                     }
                   >
                     {mode}
@@ -144,12 +300,12 @@ export function ExperienceDiscoverySection({
           <div
             className="rounded-xl border p-3 space-y-2"
             style={{
-              backgroundColor: '#FBF5EE',
-              borderColor: 'rgba(185, 145, 98, 0.35)',
+              backgroundColor: themeStyle.microBg,
+              borderColor: themeStyle.borderColor,
             }}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-medium tabular-nums" style={{ color: BRAND.palette.burgundy }}>
+              <span className="text-[11px] font-medium tabular-nums" style={{ color: themeStyle.accentColor }}>
                 {copy.experiences.inlineLabels.babyMonthLabel} {activeBaby.month} · {activeBaby.weightKg} kg · {activeBaby.heightCm} cm
               </span>
               <div className="flex items-center gap-1">
@@ -158,7 +314,7 @@ export function ExperienceDiscoverySection({
                   aria-label="Previous baby month"
                   onClick={() => setBabyMonthIdx((i) => (i > 0 ? i - 1 : 11))}
                   className="min-h-[28px] min-w-[28px] rounded-md border text-xs font-medium bg-white"
-                  style={{ borderColor: 'rgba(185, 145, 98, 0.45)' }}
+                  style={{ borderColor: themeStyle.borderColor }}
                 >
                   −
                 </button>
@@ -167,7 +323,7 @@ export function ExperienceDiscoverySection({
                   aria-label="Next baby month"
                   onClick={() => setBabyMonthIdx((i) => (i < 11 ? i + 1 : 0))}
                   className="min-h-[28px] min-w-[28px] rounded-md border text-xs font-medium bg-white"
-                  style={{ borderColor: 'rgba(185, 145, 98, 0.45)' }}
+                  style={{ borderColor: themeStyle.borderColor }}
                 >
                   +
                 </button>
@@ -184,12 +340,12 @@ export function ExperienceDiscoverySection({
           <div
             className="rounded-xl border p-3 space-y-2"
             style={{
-              backgroundColor: '#FBF5EE',
-              borderColor: 'rgba(185, 145, 98, 0.35)',
+              backgroundColor: themeStyle.microBg,
+              borderColor: themeStyle.borderColor,
             }}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-medium inline-flex items-center gap-1" style={{ color: BRAND.palette.burgundy }}>
+              <span className="text-[11px] font-medium inline-flex items-center gap-1" style={{ color: themeStyle.accentColor }}>
                 {capsuleUnlocked ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
                 <span>{capsuleUnlocked ? copy.experiences.inlineLabels.capsuleOpened : '2044 Vault'}</span>
               </span>
@@ -198,7 +354,7 @@ export function ExperienceDiscoverySection({
                 onClick={() => setCapsuleUnlocked((v) => !v)}
                 className="min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors"
                 style={{
-                  backgroundColor: capsuleUnlocked ? BRAND.palette.burgundy : BRAND.palette.white,
+                  backgroundColor: capsuleUnlocked ? themeStyle.accentColor : '#FBF5EE',
                   borderColor: 'rgba(185, 145, 98, 0.5)',
                   color: capsuleUnlocked ? '#FFFFFF' : BRAND.palette.charcoal,
                 }}
@@ -219,19 +375,19 @@ export function ExperienceDiscoverySection({
           <div
             className="rounded-xl border p-3 space-y-2"
             style={{
-              backgroundColor: '#FBF5EE',
-              borderColor: 'rgba(185, 145, 98, 0.35)',
+              backgroundColor: themeStyle.microBg,
+              borderColor: themeStyle.borderColor,
             }}
           >
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setWeddingTab('wedding')}
-                className="flex-1 min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors"
+                className="flex-1 min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors"
                 style={
                   weddingTab === 'wedding'
-                    ? { backgroundColor: BRAND.palette.burgundy, color: '#FFFFFF' }
-                    : { backgroundColor: BRAND.palette.white, color: BRAND.palette.charcoal }
+                    ? { backgroundColor: themeStyle.accentColor, borderColor: themeStyle.accentColor, color: '#FFFFFF' }
+                    : { backgroundColor: '#FDF8F9', borderColor: themeStyle.borderColor, color: BRAND.palette.charcoal }
                 }
               >
                 {copy.experiences.inlineLabels.weddingLabel}
@@ -239,11 +395,11 @@ export function ExperienceDiscoverySection({
               <button
                 type="button"
                 onClick={() => setWeddingTab('pregnancy')}
-                className="flex-1 min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors"
+                className="flex-1 min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors"
                 style={
                   weddingTab === 'pregnancy'
-                    ? { backgroundColor: BRAND.palette.burgundy, color: '#FFFFFF' }
-                    : { backgroundColor: BRAND.palette.white, color: BRAND.palette.charcoal }
+                    ? { backgroundColor: themeStyle.accentColor, borderColor: themeStyle.accentColor, color: '#FFFFFF' }
+                    : { backgroundColor: '#FDF8F9', borderColor: themeStyle.borderColor, color: BRAND.palette.charcoal }
                 }
               >
                 {copy.experiences.inlineLabels.pregnancyLabel}
@@ -262,34 +418,34 @@ export function ExperienceDiscoverySection({
           <div
             className="rounded-xl border p-3 space-y-2"
             style={{
-              backgroundColor: '#FBF5EE',
-              borderColor: 'rgba(185, 145, 98, 0.35)',
+              backgroundColor: themeStyle.microBg,
+              borderColor: themeStyle.borderColor,
             }}
           >
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setCelebrationTab('countdown')}
-                className="flex-1 min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors"
+                className="flex-1 min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors"
                 style={
                   celebrationTab === 'countdown'
-                    ? { backgroundColor: BRAND.palette.burgundy, color: '#FFFFFF' }
-                    : { backgroundColor: BRAND.palette.white, color: BRAND.palette.charcoal }
+                    ? { backgroundColor: themeStyle.accentColor, borderColor: themeStyle.accentColor, color: '#FFFFFF' }
+                    : { backgroundColor: '#FFFFFF', borderColor: themeStyle.borderColor, color: BRAND.palette.charcoal }
                 }
               >
-                Countdown
+                {v2.experienceCards.countdownTab}
               </button>
               <button
                 type="button"
                 onClick={() => setCelebrationTab('pdf')}
-                className="flex-1 min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors"
+                className="flex-1 min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors"
                 style={
                   celebrationTab === 'pdf'
-                    ? { backgroundColor: BRAND.palette.burgundy, color: '#FFFFFF' }
-                    : { backgroundColor: BRAND.palette.white, color: BRAND.palette.charcoal }
+                    ? { backgroundColor: themeStyle.accentColor, borderColor: themeStyle.accentColor, color: '#FFFFFF' }
+                    : { backgroundColor: '#FFFFFF', borderColor: themeStyle.borderColor, color: BRAND.palette.charcoal }
                 }
               >
-                PDF Book
+                {v2.experienceCards.pdfBookTab}
               </button>
             </div>
             <p className="text-xs leading-snug" style={{ color: BRAND.palette.muted }}>
@@ -333,7 +489,7 @@ export function ExperienceDiscoverySection({
           const keys = EXPERIENCE_TRANSLATION_KEYS[item.route];
           const localizedTitle = keys ? t(keys.titleKey) : item.title;
           const localizedDesc = keys ? t(keys.descKey) : item.description;
-          const isBlushTint = idx % 2 === 1;
+          const themeStyle = CATEGORY_VISUAL_THEMES[item.route];
 
           return (
             <motion.article
@@ -344,8 +500,8 @@ export function ExperienceDiscoverySection({
               transition={{ duration: 0.32, delay: idx * 0.04 }}
               className="group rounded-2xl border overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-lg"
               style={{
-                backgroundColor: isBlushTint ? 'rgba(233, 213, 197, 0.25)' : BRAND.palette.white,
-                borderColor: 'rgba(185, 145, 98, 0.38)',
+                backgroundColor: themeStyle.cardBg,
+                borderColor: themeStyle.borderColor,
               }}
             >
               <div>
@@ -362,7 +518,8 @@ export function ExperienceDiscoverySection({
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#2A1D1B]/80 via-[#2A1D1B]/22 to-transparent" />
+                  <div className={`absolute inset-0 bg-gradient-to-t ${themeStyle.scrimClass}`} />
+                  {renderCategoryMockupOverlay(item.route)}
                   <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-2 text-white">
                     <div>
                       <p className="text-[11px] uppercase tracking-[0.12em] text-[#E9D5C5]">
@@ -381,13 +538,13 @@ export function ExperienceDiscoverySection({
                     {localizedDesc}
                   </p>
 
-                  {renderInlineMicroDemo(item.route)}
+                  {renderInlineMicroDemo(item.route, themeStyle)}
                 </div>
               </div>
 
               <div
                 className="px-5 py-3.5 border-t flex items-center justify-between gap-2"
-                style={{ borderColor: 'rgba(185, 145, 98, 0.25)' }}
+                style={{ borderColor: themeStyle.borderColor }}
               >
                 <button
                   type="button"
@@ -395,14 +552,14 @@ export function ExperienceDiscoverySection({
                   className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors hover:bg-[#E9D5C5]/40 whitespace-nowrap shrink-0"
                   style={{ color: BRAND.palette.charcoal }}
                 >
-                  {isAuthenticated ? t('nav.myWorkspace') : copy.experiences.createYours}
+                  {isAuthenticated ? v2.smartCta.openWorkspace : copy.experiences.createYours}
                 </button>
 
                 <button
                   type="button"
                   onClick={() => onOpenExplorer(item.route)}
                   className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 transition-opacity hover:opacity-95 whitespace-nowrap shrink-0"
-                  style={{ backgroundColor: BRAND.palette.burgundy }}
+                  style={{ backgroundColor: themeStyle.accentColor }}
                 >
                   <Play className="w-3 h-3" />
                   <span>{copy.experiences.exploreExperience}</span>

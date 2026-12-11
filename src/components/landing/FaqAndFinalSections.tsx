@@ -4,6 +4,7 @@ import { ArrowRight, ChevronDown, Globe, Play, Sparkles, X } from 'lucide-react'
 import { BRAND } from '../../lib/brand';
 import { LANGUAGE_OPTIONS, useI18n, type SupportedLanguage } from '../../lib/i18n';
 import { getLandingCopy } from '../../lib/landingI18n';
+import { getLandingV2Copy } from '../../lib/landingV2I18n';
 import { BrandMark } from '../BrandMark';
 
 interface FaqAndFinalSectionsProps {
@@ -27,6 +28,7 @@ export function FaqAndFinalSections({
 }: FaqAndFinalSectionsProps) {
   const { language, setLanguage, t } = useI18n();
   const copy = getLandingCopy(language);
+  const v2 = getLandingV2Copy(language);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [infoModal, setInfoModal] = useState<FooterInfoModalType>(null);
 
@@ -138,7 +140,7 @@ export function FaqAndFinalSections({
                 style={{ backgroundColor: BRAND.palette.burgundy }}
               >
                 <Sparkles className="w-4 h-4" />
-                <span>{t('cta.openWorkspace')}</span>
+                <span>{v2.smartCta.openWorkspace}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
@@ -148,14 +150,14 @@ export function FaqAndFinalSections({
                 className="min-h-[48px] px-7 py-3 rounded-xl text-sm font-medium text-white inline-flex items-center gap-2 whitespace-nowrap shrink-0 hover:opacity-95 transition-opacity"
                 style={{ backgroundColor: BRAND.palette.burgundy }}
               >
-                <span>{copy.header.createStory}</span>
+                <span>{v2.smartCta.createStory}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             )}
 
             <button
               type="button"
-              onClick={onExploreDemo}
+              onClick={isAuthenticated ? () => onScrollToSection('experiences') : onExploreDemo}
               className="min-h-[48px] px-6 py-3 rounded-xl border text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 hover:bg-[#E9D5C5]/35 transition-colors"
               style={{
                 borderColor: 'rgba(185, 145, 98, 0.72)',
@@ -164,7 +166,9 @@ export function FaqAndFinalSections({
               }}
             >
               <Play className="w-3.5 h-3.5" style={{ color: BRAND.palette.burgundy }} />
-              <span>{t('cta.exploreLiveDemo')}</span>
+              <span>
+                {isAuthenticated ? v2.smartCta.exploreExperiences : v2.smartCta.exploreLiveDemo}
+              </span>
             </button>
           </div>
         </div>
@@ -200,7 +204,14 @@ export function FaqAndFinalSections({
                 onClick={() => onScrollToSection('experiences')}
                 className="hover:underline whitespace-nowrap shrink-0"
               >
-                {t('cta.exploreExperiences')}
+                {v2.smartCta.exploreExperiences}
+              </button>
+              <button
+                type="button"
+                onClick={() => onScrollToSection('themes')}
+                className="hover:underline whitespace-nowrap shrink-0"
+              >
+                {v2.nav.themes}
               </button>
               <button
                 type="button"

@@ -26,8 +26,13 @@ export function FamilyTimelineSection() {
   const items = copy.timeline.items;
   const [selectedId, setSelectedId] = useState(items[0]?.id || 'begin');
 
-  const activeItem = items.find((item) => item.id === selectedId) || items[0];
+  const activeIdx = Math.max(
+    0,
+    items.findIndex((item) => item.id === selectedId)
+  );
+  const activeItem = items[activeIdx] || items[0];
   const activeImg = TIMELINE_IMAGES[activeItem.imageIndex] || STORYNORA_HERO_IMAGE;
+  const railProgressPct = items.length > 1 ? (activeIdx / (items.length - 1)) * 100 : 0;
 
   return (
     <section
@@ -62,7 +67,15 @@ export function FamilyTimelineSection() {
           <div
             aria-hidden="true"
             className="absolute top-5 left-6 right-6 h-px"
-            style={{ backgroundColor: 'rgba(185, 145, 98, 0.45)' }}
+            style={{ backgroundColor: 'rgba(185, 145, 98, 0.35)' }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute top-5 left-6 h-0.5 transition-all duration-300"
+            style={{
+              width: `calc((100% - 3rem) * ${railProgressPct / 100})`,
+              backgroundColor: BRAND.palette.burgundy,
+            }}
           />
           <div className="grid grid-cols-7 gap-3 relative z-10">
             {items.map((item) => {
