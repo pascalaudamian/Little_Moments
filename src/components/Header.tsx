@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Menu, Play, Volume2, VolumeX, X } from 'lucide-react';
+import { Menu, Play, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import type { CalendarThemeConfig, UserRole } from '../types/calendar';
 import { FONT_FAMILY_MAP, getButtonRadiusPx } from '../lib/themes';
 import { BrandMark } from './BrandMark';
 import { BRAND } from '../lib/brand';
 import { useI18n } from '../lib/i18n';
+import { getLandingCopy } from '../lib/landingI18n';
 import { LanguageDropdown } from './LanguageDropdown';
 import { AccessibilityTrigger } from './AccessibilityMenu';
 
@@ -53,7 +54,8 @@ export function Header({
   onLogout,
   theme,
 }: HeaderProps) {
-  const { t } = useI18n();
+  const { language, t } = useI18n();
+  const landingCopy = getLandingCopy(language);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -289,21 +291,23 @@ export function Header({
             <button
               type="button"
               onClick={() =>
-                handleNav(isDemoRoute ? (isAuthenticated ? 'workspace' : 'signup') : 'demo-advent')
+                handleNav(isAuthenticated ? 'workspace' : isDemoRoute ? 'signup' : 'signup')
               }
-              className="hidden sm:inline-flex min-h-[40px] px-3.5 py-2 text-xs font-medium text-white transition-all duration-150 items-center gap-1.5 whitespace-nowrap shrink-0 hover:opacity-95 active:scale-[0.98]"
+              className="hidden sm:inline-flex min-h-[40px] px-4 py-2 text-xs font-medium text-white transition-all duration-150 items-center gap-1.5 whitespace-nowrap shrink-0 hover:opacity-95 active:scale-[0.98]"
               style={{
                 borderRadius: buttonRadius,
                 backgroundColor: accentColor,
               }}
             >
-              <Play className="w-3.5 h-3.5 shrink-0" />
+              {isAuthenticated ? (
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <Play className="w-3.5 h-3.5 shrink-0" />
+              )}
               <span>
-                {isDemoRoute
-                  ? isAuthenticated
-                    ? t('cta.openWorkspace')
-                    : t('cta.createAccount')
-                  : t('nav.playDemo')}
+                {isAuthenticated
+                  ? t('nav.myWorkspace')
+                  : landingCopy.header.createStory}
               </span>
             </button>
           )}
@@ -427,7 +431,7 @@ export function Header({
             <button
               type="button"
               onClick={() =>
-                handleNav(isDemoRoute ? (isAuthenticated ? 'workspace' : 'signup') : 'demo-advent')
+                handleNav(isAuthenticated ? 'workspace' : 'signup')
               }
               className="sm:hidden min-h-[44px] px-3.5 py-2 text-sm font-medium text-white inline-flex items-center justify-center gap-2 mt-1"
               style={{
@@ -435,13 +439,15 @@ export function Header({
                 backgroundColor: accentColor,
               }}
             >
-              <Play className="w-4 h-4 shrink-0" />
+              {isAuthenticated ? (
+                <Sparkles className="w-4 h-4 shrink-0" />
+              ) : (
+                <Play className="w-4 h-4 shrink-0" />
+              )}
               <span>
-                {isDemoRoute
-                  ? isAuthenticated
-                    ? t('cta.openWorkspace')
-                    : t('cta.createAccount')
-                  : t('nav.playDemo')}
+                {isAuthenticated
+                  ? t('nav.myWorkspace')
+                  : landingCopy.header.createStory}
               </span>
             </button>
           )}

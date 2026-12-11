@@ -1063,7 +1063,7 @@ function AppContent() {
     }
   }, [loadPublic, route, selectedCalendarId]);
 
-  // Keep HTML document title & OpenGraph metadata strictly private unless an authorized calendar is open
+  // Keep HTML document title, OpenGraph, canonical & FAQ JSON-LD strictly scoped to public pages
   useEffect(() => {
     const demoMeta = DEMO_EXPERIENCE_LIST.find((item) => item.route === route);
     const metaDesc = document.querySelector('meta[name="description"]');
@@ -1071,20 +1071,33 @@ function AppContent() {
     const ogDesc = document.querySelector('meta[property="og:description"]');
     const twitterTitle = document.querySelector('meta[name="twitter:title"]');
     const twitterDesc = document.querySelector('meta[name="twitter:description"]');
+    let canonicalLink = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    const faqScriptId = 'storynora-public-faq-jsonld';
+    const existingFaqScript = document.getElementById(faqScriptId);
 
-    const syncSeoMeta = (nextTitle: string, nextDesc: string) => {
+    const syncSeoMeta = (nextTitle: string, nextDesc: string, canonicalPath?: string) => {
       document.title = nextTitle;
       metaDesc?.setAttribute('content', nextDesc);
       ogTitle?.setAttribute('content', nextTitle);
       ogDesc?.setAttribute('content', nextDesc);
       twitterTitle?.setAttribute('content', nextTitle);
       twitterDesc?.setAttribute('content', nextDesc);
+      if (canonicalPath) {
+        if (!canonicalLink) {
+          canonicalLink = document.createElement('link');
+          canonicalLink.rel = 'canonical';
+          document.head.appendChild(canonicalLink);
+        }
+        canonicalLink.href = `${window.location.origin}${canonicalPath}`;
+      }
     };
 
     if (demoMeta) {
+      existingFaqScript?.remove();
       syncSeoMeta(
         formatBrandedTitle(`${demoMeta.title} · Interactive Demo`),
-        `Explore the interactive ${BRAND.name} ${demoMeta.title} demo: ${demoMeta.description}`
+        `Explore the interactive ${BRAND.name} ${demoMeta.title} demo: ${demoMeta.description}`,
+        demoMeta.path
       );
       return;
     }
@@ -1093,13 +1106,51 @@ function AppContent() {
       (route === 'calendar' || route === 'memories') &&
       Boolean(publicData && !publicData.requires_access && publicData.calendar?.calendar_title);
     if (isAuthorizedCal && publicData?.calendar?.calendar_title) {
+      existingFaqScript?.remove();
+      canonicalLink?.remove();
       document.title = formatBrandedTitle(publicData.calendar.calendar_title);
-    } else if (route !== 'memory-wall' && route !== 'experience') {
-      if (route === 'home') {
-        syncSeoMeta(DEFAULT_DOCUMENT_TITLE, BRAND.seo.defaultDescription);
-      } else {
-        document.title = DEFAULT_DOCUMENT_TITLE;
+    } else if (route === 'home') {
+      syncSeoMeta(DEFAULT_DOCUMENT_TITLE, BRAND.seo.defaultDescription, '/');
+      if (!existingFaqScript) {
+        const script = document.createElement('script');
+        script.id = faqScriptId;
+        script.type = 'application/ld+json';
+        script.text = JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: [
+            {
+              '@type': 'Question',
+              name: 'What makes STORYNORA different from social media or cloud folders?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'STORYNORA turns family photos, voice wishes, and stories into private interactive experiences and printable PDF keepsake books.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'Does STORYNORA compress or shrink our original family photographs?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'No. Original uploaded photographs are preserved at full uploaded resolution in private storage with separate viewing variants.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'If I invite someone to one Advent Calendar or Memory Wall, can they see my other albums?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'Never. Permissions and invitations are strictly scoped to the individual shared resource.',
+              },
+            },
+          ],
+        });
+        document.head.appendChild(script);
       }
+    } else if (route !== 'memory-wall' && route !== 'experience') {
+      existingFaqScript?.remove();
+      canonicalLink?.remove();
+      document.title = DEFAULT_DOCUMENT_TITLE;
     }
   }, [publicData, route]);
 
