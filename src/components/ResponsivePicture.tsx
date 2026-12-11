@@ -18,6 +18,7 @@ interface ResponsivePictureProps {
   className?: string;
   imgClassName?: string;
   loading?: 'eager' | 'lazy';
+  fetchPriority?: 'high' | 'low' | 'auto';
   decoding?: 'async' | 'sync' | 'auto';
   onLoad?: () => void;
   onError?: () => void;
@@ -58,6 +59,7 @@ export function ResponsivePicture({
   className = '',
   imgClassName = '',
   loading = 'eager',
+  fetchPriority = 'auto',
   decoding = 'async',
   onLoad,
   onError,
@@ -97,6 +99,9 @@ export function ResponsivePicture({
           src={selection.primarySrc}
           alt={alt}
           loading={loading}
+          fetchPriority={fetchPriority}
+          width={imageWidth ?? undefined}
+          height={imageHeight ?? undefined}
           decoding={decoding}
           referrerPolicy="no-referrer"
           onLoad={onLoad}
@@ -131,6 +136,9 @@ export function ResponsivePicture({
         sizes={selection.fallbackSrcSet ? selection.sizes : undefined}
         alt={alt}
         loading={loading}
+        fetchPriority={fetchPriority}
+        width={imageWidth ?? undefined}
+        height={imageHeight ?? undefined}
         decoding={decoding}
         referrerPolicy="no-referrer"
         onLoad={onLoad}

@@ -10,7 +10,7 @@ export const SYSTEM_TEMPLATES: PlatformTemplate[] = [
       'Candlelit burgundy velvet, brushed champagne gold typography, and gentle winter snowfall.',
     supported_types: ['calendar', 'memory_wall', 'celebration', 'custom'],
     theme_id: 'elegant-christmas',
-    preview_image: '/src/assets/images/hero_christmas_keepsake_1796115383770.jpg',
+    preview_image: '/src/assets/images/hero_christmas_keepsake_1796115383770.webp',
     design_config: {
       theme_id: 'elegant-christmas',
       background_type: 'theme',
@@ -45,7 +45,7 @@ export const SYSTEM_TEMPLATES: PlatformTemplate[] = [
       'Warm pine green, oat linen surfaces, crisp Fraunces serif numbers, and cozy storybook charm.',
     supported_types: ['calendar', 'memory_wall', 'time_capsule'],
     theme_id: 'scandinavian-cozy',
-    preview_image: '/src/assets/images/ornament_ribbon_detail_1796115385220.jpg',
+    preview_image: '/src/assets/images/ornament_ribbon_detail_1796115385220.webp',
     design_config: {
       theme_id: 'scandinavian-cozy',
       background_type: 'theme',
@@ -72,7 +72,7 @@ export const SYSTEM_TEMPLATES: PlatformTemplate[] = [
       'Soft ivory silk, blush accents, milestone measurements, and Polaroid chapter cards for baby’s first year.',
     supported_types: ['baby_first_year', 'pregnancy', 'memory_wall', 'time_capsule'],
     theme_id: 'baby-wonderland',
-    preview_image: '/src/assets/images/exp_baby_first_year_1796465957332.jpg',
+    preview_image: '/src/assets/images/exp_baby_first_year_1796465957332.webp',
     design_config: {
       theme_id: 'baby-wonderland',
       background_type: 'gradient',
@@ -100,7 +100,7 @@ export const SYSTEM_TEMPLATES: PlatformTemplate[] = [
       'Warm celebratory champagne tones, crisp timeline cards, and room for voice wishes from family.',
     supported_types: ['birthday', 'celebration', 'memory_wall', 'calendar'],
     theme_id: 'classic-christmas',
-    preview_image: '/src/assets/images/exp_celebration_milestones_1796465958984.jpg',
+    preview_image: '/src/assets/images/exp_celebration_milestones_1796465958984.webp',
     design_config: {
       theme_id: 'classic-christmas',
       background_type: 'gradient',
@@ -121,7 +121,7 @@ export const SYSTEM_TEMPLATES: PlatformTemplate[] = [
       'Fine editorial borders, Cormorant Garamond headings, and spacious gallery proportions for wedding albums.',
     supported_types: ['wedding', 'anniversary', 'memory_wall'],
     theme_id: 'minimal-modern',
-    preview_image: '/src/assets/images/exp_wedding_pregnancy_1796465958530.jpg',
+    preview_image: '/src/assets/images/exp_wedding_pregnancy_1796465958530.webp',
     design_config: {
       theme_id: 'minimal-modern',
       background_type: 'solid',
@@ -146,7 +146,7 @@ export const SYSTEM_TEMPLATES: PlatformTemplate[] = [
       'Chronological milestone chapters, starlit midnight tones, and space for love letters across the years.',
     supported_types: ['anniversary', 'wedding', 'time_capsule', 'memory_wall'],
     theme_id: 'midnight-christmas',
-    preview_image: '/src/assets/images/exp_time_capsule_1796465957857.jpg',
+    preview_image: '/src/assets/images/exp_time_capsule_1796465957857.webp',
     design_config: {
       theme_id: 'midnight-christmas',
       background_type: 'gradient',
@@ -172,7 +172,7 @@ export const SYSTEM_TEMPLATES: PlatformTemplate[] = [
       'Tactile warm paper texture, Polaroid photo frames, location stamps, and collaborative contributor uploads.',
     supported_types: ['memory_wall', 'custom', 'school_day', 'celebration'],
     theme_id: 'scandinavian-cozy',
-    preview_image: '/src/assets/images/exp_memory_wall_1796465956584.jpg',
+    preview_image: '/src/assets/images/exp_memory_wall_1796465956584.webp',
     design_config: {
       theme_id: 'scandinavian-cozy',
       background_type: 'solid',
@@ -199,7 +199,7 @@ export const SYSTEM_TEMPLATES: PlatformTemplate[] = [
       'Pure gallery whitespace, sharp architectural framing, and distraction-free typography for timeless photography.',
     supported_types: ['memory_wall', 'wedding', 'baby_first_year', 'custom'],
     theme_id: 'minimal-modern',
-    preview_image: '/src/assets/images/exp_wedding_pregnancy_1796465958530.jpg',
+    preview_image: '/src/assets/images/exp_wedding_pregnancy_1796465958530.webp',
     design_config: {
       theme_id: 'minimal-modern',
       background_type: 'solid',
@@ -224,7 +224,7 @@ export const SYSTEM_TEMPLATES: PlatformTemplate[] = [
       'Created for future-dated Time Capsules — deep espresso warmth, brass seals, and ceremonial reveal pacing.',
     supported_types: ['time_capsule', 'anniversary', 'pregnancy', 'baby_first_year'],
     theme_id: 'winter-magic',
-    preview_image: '/src/assets/images/exp_time_capsule_1796465957857.jpg',
+    preview_image: '/src/assets/images/exp_time_capsule_1796465957857.webp',
     design_config: {
       theme_id: 'winter-magic',
       background_type: 'gradient',
@@ -245,7 +245,7 @@ export const SYSTEM_TEMPLATES: PlatformTemplate[] = [
       'Joyful peppermint tones, playful quiz cards, confetti reveals, and energetic celebration styling.',
     supported_types: ['calendar', 'birthday', 'school_day', 'celebration'],
     theme_id: 'candy-christmas',
-    preview_image: '/src/assets/images/exp_celebration_milestones_1796465958984.jpg',
+    preview_image: '/src/assets/images/exp_celebration_milestones_1796465958984.webp',
     design_config: {
       theme_id: 'candy-christmas',
       background_type: 'gradient',
@@ -266,7 +266,7 @@ export const SYSTEM_TEMPLATES: PlatformTemplate[] = [
       'Adaptable across spring blossoms, summer seaside holidays, autumn leaves, and winter fireside nights.',
     supported_types: ['memory_wall', 'custom', 'calendar', 'celebration'],
     theme_id: 'winter-magic',
-    preview_image: '/src/assets/images/exp_memory_wall_1796465956584.jpg',
+    preview_image: '/src/assets/images/exp_memory_wall_1796465956584.webp',
     design_config: {
       theme_id: 'winter-magic',
       background_type: 'gradient',

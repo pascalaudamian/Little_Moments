@@ -2749,7 +2749,7 @@ export class PlatformStore {
       description: (input.description || '').trim(),
       supported_types: input.supported_types || ['calendar', 'memory_wall', 'custom'],
       theme_id: getThemePreset(input.theme_id).id,
-      preview_image: input.preview_image || '/src/assets/images/exp_memory_wall_1796465956584.jpg',
+      preview_image: input.preview_image || '/src/assets/images/exp_memory_wall_1796465956584.webp',
       design_config: input.design_config || {},
       is_premium: false,
       is_system: false,

@@ -25,12 +25,12 @@ import { DEFAULT_NEUTRAL_THEME_ID } from '../../lib/themes';
 import { useOverlayBack } from '../../lib/overlayHistory';
 import { useToast } from '../ToastContext';
 import { ThemeGalleryGrid } from '../admin/ThemeGalleryGrid';
-import heroCalendarImg from '../../assets/images/hero_christmas_keepsake_1796115383770.jpg';
-import memoryWallImg from '../../assets/images/exp_memory_wall_1796465956584.jpg';
-import babyImg from '../../assets/images/exp_baby_first_year_1796465957332.jpg';
-import capsuleImg from '../../assets/images/exp_time_capsule_1796465957857.jpg';
-import celebrationImg from '../../assets/images/exp_celebration_milestones_1796465958984.jpg';
-import weddingImg from '../../assets/images/exp_wedding_pregnancy_1796465958530.jpg';
+import heroCalendarImg from '../../assets/images/hero_christmas_keepsake_1796115383770.webp';
+import memoryWallImg from '../../assets/images/exp_memory_wall_1796465956584.webp';
+import babyImg from '../../assets/images/exp_baby_first_year_1796465957332.webp';
+import capsuleImg from '../../assets/images/exp_time_capsule_1796465957857.webp';
+import celebrationImg from '../../assets/images/exp_celebration_milestones_1796465958984.webp';
+import weddingImg from '../../assets/images/exp_wedding_pregnancy_1796465958530.webp';
 
 export interface ExperienceBlueprint {
   type: ExperienceType;

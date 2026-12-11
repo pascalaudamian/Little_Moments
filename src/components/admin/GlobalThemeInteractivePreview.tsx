@@ -25,7 +25,7 @@ interface GlobalThemeInteractivePreviewProps {
   title?: string;
 }
 
-const SAMPLE_IMG = '/src/assets/images/hero_christmas_keepsake_1796115383770.jpg';
+const SAMPLE_IMG = '/src/assets/images/hero_christmas_keepsake_1796115383770.webp';
 
 export function GlobalThemeInteractivePreview({
   config,

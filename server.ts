@@ -23,6 +23,17 @@ async function startServer(): Promise<void> {
   const rootApp = express();
   const httpServer = http.createServer(rootApp);
 
+  rootApp.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=(self)');
+    const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+    if (process.env.NODE_ENV === 'production' && (req.secure || forwardedProto === 'https')) {
+      res.setHeader('Strict-Transport-Security', 'max-age=63072000');
+    }
+    next();
+  });
+
   let ready = false;
   let initError: Error | null = null;
 
@@ -82,7 +93,12 @@ async function startServer(): Promise<void> {
         express.static(distDir, {
           index: false,
           setHeaders: (res, filePath) => {
-            if (filePath.endsWith(`${path.sep}sw.js`) || filePath.endsWith('.webmanifest')) {
+            const isHashedAsset =
+              filePath.includes(`${path.sep}assets${path.sep}`) &&
+              /-[A-Za-z0-9_-]{8,}\.(?:m?js|css|woff2?|png|svg|jpe?g|webp|avif)$/i.test(filePath);
+            if (isHashedAsset) {
+              res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+            } else {
               res.setHeader('Cache-Control', 'no-cache, max-age=0');
             }
           },

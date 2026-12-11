@@ -10,7 +10,7 @@ import {
 } from '../lib/themes';
 import { CountdownTimer } from './CountdownTimer';
 
-const HERO_IMAGE = '/src/assets/images/hero_christmas_keepsake_1796115383770.jpg';
+const HERO_IMAGE = '/src/assets/images/hero_christmas_keepsake_1796115383770.webp';
 
 interface HeroSectionProps {
   babyName: string;
@@ -158,6 +158,10 @@ export function HeroSection({
             {!imgError ? (
               <img
                 src={HERO_IMAGE}
+                width={1200}
+                height={896}
+                loading="eager"
+                fetchPriority="high"
                 alt="Festive holiday keepsake arrangement with warm wool blanket and champagne ornament"
                 referrerPolicy="no-referrer"
                 onError={() => setImgError(true)}
