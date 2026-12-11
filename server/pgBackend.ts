@@ -2,8 +2,8 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { Pool, types as pgTypes } from 'pg';
 import {
+  resolveActivePostgresConnectionString,
   resolveJwtSecret,
-  resolvePostgresConnectionString,
   resolvePostgresSslOption,
 } from './env.ts';
 import { hashSecret, verifySecret, verifyToken } from './security.ts';
@@ -689,7 +689,7 @@ class RailwayQueryBuilder implements PromiseLike<QueryResult<unknown>> {
 let cachedPool: { connStr: string; pool: Pool } | null = null;
 
 export function getRailwayPgPool(): Pool | null {
-  const connStr = resolvePostgresConnectionString();
+  const connStr = resolveActivePostgresConnectionString();
   if (!connStr) return null;
   if (cachedPool && cachedPool.connStr === connStr) {
     return cachedPool.pool;

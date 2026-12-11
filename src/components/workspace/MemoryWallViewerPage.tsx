@@ -35,13 +35,25 @@ import {
   FONT_FAMILY_MAP,
   getPhotoFrameStyles,
   getShadowStyle,
+  getThemeExperienceProfile,
   mergeThemeConfig,
 } from '../../lib/themes';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useAccessibility } from '../../lib/accessibility';
-import { cappedStaggerDelay, revealVariants, useCanHover } from '../../lib/motion';
+import {
+  cappedStaggerDelay,
+  getThemeHoverProps,
+  getThemeMotionVariants,
+  layoutFadeVariants,
+  lightboxBackdropVariants,
+  lightboxModalVariants,
+  timelineNodeVariants,
+  timelineSpineVariants,
+  useCanHover,
+} from '../../lib/motion';
 import { ThemeBackgroundLayer } from '../ThemeBackgroundLayer';
 import { ThemeEffectsCanvas } from '../ThemeEffectsCanvas';
+import { ThemeExperienceBackdrop } from '../ThemeExperienceBackdrop';
 import { useToast } from '../ToastContext';
 import { toDateInputValue } from '../../lib/date';
 import { useOverlayBack } from '../../lib/overlayHistory';
@@ -92,6 +104,8 @@ export function MemoryWallViewerPage({
   const [monthFilter, setMonthFilter] = useState('all');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [lightboxPhotoIndex, setLightboxPhotoIndex] = useState(0);
+  const [lightboxPopBurst, setLightboxPopBurst] = useState(false);
+  const lightboxTouchStartX = useRef<number | null>(null);
   const canHover = useCanHover();
   const { effectiveReducedMotion } = useAccessibility();
   const [favoritedIds, setFavoritedIds] = useState<Record<string, boolean>>({});
@@ -462,6 +476,9 @@ export function MemoryWallViewerPage({
 
   const wall = detail.wall;
   const theme = mergeThemeConfig({ ...wall, calendar_id: wall.id }, wall.id);
+  const experience = getThemeExperienceProfile(theme.theme_id);
+  const moodVariants = getThemeMotionVariants(experience.mood);
+  const hoverMotion = getThemeHoverProps(experience.mood, canHover && !effectiveReducedMotion);
   const isDark = Boolean(theme.custom_design_settings?.isDark);
   const titleFont = FONT_FAMILY_MAP[theme.typography_settings.titleFont || 'cormorant'];
   const bodyFont = FONT_FAMILY_MAP[theme.typography_settings.bodyFont || 'plus-jakarta'];
@@ -471,6 +488,19 @@ export function MemoryWallViewerPage({
     theme.typography_settings.accentColor,
     isDark
   );
+  const cardSurfaceTreatmentStyle: CSSProperties =
+    experience.cardTreatment === 'archival-heirloom'
+      ? {
+          backgroundImage: isDark
+            ? undefined
+            : 'linear-gradient(180deg, rgba(255,253,247,0.98) 0%, rgba(248,240,224,0.92) 100%)',
+        }
+      : experience.cardTreatment === 'editorial-mat'
+      ? {
+          outline: `1px solid ${theme.typography_settings.accentColor}26`,
+          outlineOffset: '-6px',
+        }
+      : {};
 
   const canContribute = Boolean(
     detail.can_edit_content ||
@@ -536,8 +566,31 @@ export function MemoryWallViewerPage({
     if (idx >= 0) {
       setLightboxIndex(idx);
       setLightboxPhotoIndex(0);
+      if (experience.celebrationPop && !effectiveReducedMotion) {
+        setLightboxPopBurst(true);
+        window.setTimeout(() => setLightboxPopBurst(false), 1200);
+      }
     }
   };
+
+  useEffect(() => {
+    if (lightboxIndex === null || sortedEntries.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setLightboxIndex(null);
+      } else if (e.key === 'ArrowLeft' && sortedEntries.length > 1) {
+        setLightboxPhotoIndex(0);
+        setLightboxIndex((i) =>
+          i === null ? 0 : (i - 1 + sortedEntries.length) % sortedEntries.length
+        );
+      } else if (e.key === 'ArrowRight' && sortedEntries.length > 1) {
+        setLightboxPhotoIndex(0);
+        setLightboxIndex((i) => (i === null ? 0 : (i + 1) % sortedEntries.length));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxIndex, sortedEntries.length]);
 
   const activeLightbox = lightboxIndex !== null ? sortedEntries[lightboxIndex] : null;
   const activeLightboxPhotos = activeLightbox ? getEntryPhotos(activeLightbox) : [];
@@ -599,18 +652,23 @@ export function MemoryWallViewerPage({
       }
     >
       <ThemeBackgroundLayer theme={theme} />
+      <ThemeExperienceBackdrop theme={theme} profile={experience} />
       <ThemeEffectsCanvas
         effects={theme.background_effects}
         accentColor={theme.typography_settings.accentColor}
         isDark={isDark}
+        motifHint={theme.background_effects?.pattern}
       />
 
-      {/* Sticky Top Navigation */}
+      {/* Soft Glassmorphism Sticky Top Navigation */}
       <header
-        className="sticky top-0 z-30 border-b backdrop-blur-md"
+        className="sticky top-0 z-30 border-b backdrop-blur-md saturate-150 transition-colors"
         style={{
-          borderColor: theme.tile_settings.borderColor,
-          backgroundColor: isDark ? 'rgba(14, 31, 26, 0.86)' : 'rgba(250, 248, 243, 0.88)',
+          borderColor: `${theme.tile_settings.borderColor}CC`,
+          backgroundColor: isDark ? 'rgba(14, 31, 26, 0.78)' : 'rgba(255, 252, 247, 0.78)',
+          boxShadow: isDark
+            ? 'inset 0 -1px 0 rgba(255,255,255,0.06), 0 8px 24px -18px rgba(0,0,0,0.45)'
+            : 'inset 0 1px 0 rgba(255,255,255,0.65), 0 8px 24px -18px rgba(45,38,30,0.16)',
         }}
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -705,14 +763,41 @@ export function MemoryWallViewerPage({
 
       <main id="main-content" tabIndex={-1} className="flex-1 relative z-20 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8 focus:outline-none">
         {/* Hero Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-2 max-w-2xl">
-            <p
-              className="text-xs font-medium uppercase tracking-wider"
-              style={{ color: theme.typography_settings.accentColor }}
-            >
-              Memory Wall{wall.owner_name ? ` · Curated by ${wall.owner_name}` : ''}
-            </p>
+        <motion.div
+          initial={effectiveReducedMotion ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col md:flex-row md:items-end justify-between gap-4"
+        >
+          <div className="space-y-2.5 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="text-xs font-medium uppercase tracking-wider"
+                style={{ color: theme.typography_settings.accentColor }}
+              >
+                {experience.heroBadgeLabel}
+              </span>
+              {wall.owner_name && (
+                <span
+                  className="text-xs"
+                  style={{ color: theme.typography_settings.subtitleColor }}
+                >
+                  · Curated by {wall.owner_name}
+                </span>
+              )}
+              {experience.celebrationPop && sortedEntries.length > 0 && (
+                <span
+                  className="text-[11px] font-medium px-2 py-0.5 rounded-md border tabular-nums"
+                  style={{
+                    borderColor: `${theme.typography_settings.accentColor}55`,
+                    backgroundColor: `${theme.typography_settings.accentColor}14`,
+                    color: theme.typography_settings.accentColor,
+                  }}
+                >
+                  {sortedEntries.length} {sortedEntries.length === 1 ? 'Milestone' : 'Milestones'}
+                </span>
+              )}
+            </div>
             <h1
               className="text-4xl sm:text-5xl font-medium leading-tight"
               style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
@@ -724,14 +809,28 @@ export function MemoryWallViewerPage({
                 {wall.description}
               </p>
             )}
+            <div className="flex items-center gap-2 pt-0.5" aria-hidden="true">
+              <span
+                className="h-0.5 w-10 rounded-full"
+                style={{ backgroundColor: theme.typography_settings.accentColor }}
+              />
+              <span
+                className="w-1.5 h-1.5 rounded-full opacity-70"
+                style={{ backgroundColor: theme.typography_settings.accentColor }}
+              />
+              <span
+                className="h-px w-16 opacity-35"
+                style={{ backgroundColor: theme.typography_settings.accentColor }}
+              />
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
             <div
-              className="flex items-center gap-1 p-1 rounded-xl border"
+              className="flex items-center gap-1 p-1 rounded-xl border backdrop-blur-md"
               style={{
                 borderColor: theme.tile_settings.borderColor,
-                backgroundColor: theme.tile_settings.cardBg,
+                backgroundColor: isDark ? 'rgba(21, 44, 37, 0.72)' : 'rgba(255, 255, 255, 0.76)',
               }}
             >
               {(['masonry', 'grid', 'timeline', 'scrapbook'] as const).map((layout) => (
@@ -739,7 +838,7 @@ export function MemoryWallViewerPage({
                   key={layout}
                   type="button"
                   onClick={() => setViewLayout(layout)}
-                  className="relative px-3 py-1.5 rounded-lg text-xs font-medium capitalize"
+                  className="relative px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors"
                   style={{
                     color:
                       viewLayout === layout
@@ -766,10 +865,10 @@ export function MemoryWallViewerPage({
             <button
               type="button"
               onClick={() => setSortOrder((s) => (s === 'newest' ? 'oldest' : 'newest'))}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 backdrop-blur-md transition-transform active:scale-[0.98]"
               style={{
                 borderColor: theme.tile_settings.borderColor,
-                backgroundColor: theme.tile_settings.cardBg,
+                backgroundColor: isDark ? 'rgba(21, 44, 37, 0.72)' : 'rgba(255, 255, 255, 0.78)',
                 color: theme.typography_settings.titleColor,
               }}
             >
@@ -777,15 +876,16 @@ export function MemoryWallViewerPage({
               <span>{sortOrder === 'newest' ? 'Newest First' : 'Chronological'}</span>
             </button>
           </div>
-        </div>
+        </motion.div>
 
         {/* In-Wall Search, Category & Month Filter Toolbar */}
         {(detail.entries.length > 0) && (
           <div
-            className="rounded-2xl border p-3 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 backdrop-blur-xs"
+            className="rounded-2xl border p-3 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 backdrop-blur-md saturate-150"
             style={{
               borderColor: theme.tile_settings.borderColor,
-              backgroundColor: theme.tile_settings.cardBg,
+              backgroundColor: isDark ? 'rgba(21, 44, 37, 0.72)' : 'rgba(255, 255, 255, 0.76)',
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.28)',
             }}
           >
             <div className="relative flex-1 min-w-[200px]">
@@ -1187,523 +1287,732 @@ export function MemoryWallViewerPage({
               </button>
             )}
           </div>
-        ) : viewLayout === 'scrapbook' ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 pt-2">
-            {sortedEntries.map((entry, idx) => {
-              const rot = SCRAPBOOK_ROTATIONS[idx % SCRAPBOOK_ROTATIONS.length];
-              const photos = getEntryPhotos(entry);
-              const coverSrc = photos[0]?.url || '';
-              return (
-                <article
-                  key={entry.id}
-                  className="relative bg-white text-stone-900 p-4 pb-6 border border-stone-200 shadow-lg transition-transform hover:rotate-0 hover:scale-[1.01]"
-                  style={{ transform: `rotate(${rot}deg)` }}
-                >
-                  {scrapbookCfg.showStickers && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-16 h-5 bg-amber-100/80 border border-amber-200/70 shadow-2xs rotate-1"
-                    />
-                  )}
-                  {photos[0] && (
-                    <button
-                      type="button"
-                      onClick={() => openLightbox(entry)}
-                      className="relative w-full aspect-[4/3] overflow-hidden mb-3 block bg-stone-100"
+        ) : (
+          <AnimatePresence mode="wait">
+            {viewLayout === 'scrapbook' ? (
+              <motion.div
+                key="layout-scrapbook"
+                variants={layoutFadeVariants}
+                initial={effectiveReducedMotion ? false : 'hidden'}
+                animate="visible"
+                exit="exit"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 pt-2"
+              >
+                {sortedEntries.map((entry, idx) => {
+                  const rot = SCRAPBOOK_ROTATIONS[idx % SCRAPBOOK_ROTATIONS.length];
+                  const photos = getEntryPhotos(entry);
+                  return (
+                    <motion.article
+                      key={entry.id}
+                      initial={effectiveReducedMotion ? { rotate: rot } : { opacity: 0, y: 18, rotate: rot }}
+                      whileInView={{ opacity: 1, y: 0, rotate: rot }}
+                      viewport={{ once: true, margin: '0px 0px -50px 0px' }}
+                      transition={{
+                        duration: 0.45,
+                        ease: [0.22, 1, 0.36, 1],
+                        delay: cappedStaggerDelay(idx),
+                      }}
+                      whileHover={
+                        canHover && !effectiveReducedMotion
+                          ? { rotate: 0, scale: 1.02, y: -4 }
+                          : undefined
+                      }
+                      className="relative bg-white text-stone-900 p-4 pb-6 border border-stone-200 shadow-lg"
                     >
-                      <ResponsivePicture
-                        variants={photos[0].variants}
-                        photoUrl={photos[0].url}
-                        thumbnailUrl={photos[0].thumbnailUrl}
-                        imageWidth={photos[0].imageWidth}
-                        imageHeight={photos[0].imageHeight}
-                        context="grid"
-                        loading="lazy"
-                        alt={entry.title || 'Scrapbook memory'}
-                        className="block w-full h-full"
-                        imgClassName="w-full h-full object-cover"
-                      />
-                      {photos.length > 1 && (
-                        <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
-                          1 / {photos.length} photos
-                        </span>
-                      )}
-                    </button>
-                  )}
-                  <div className="space-y-1.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <h3
-                        className={`${
-                          scrapbookCfg.handwritingFont === 'caveat' ? 'font-handwritten text-2xl' : 'text-xl font-medium'
-                        }`}
-                        style={{
-                          fontFamily:
-                            scrapbookCfg.handwritingFont === 'caveat' ? undefined : titleFont,
-                        }}
-                      >
-                        {entry.title || 'Cherished Moment'}
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={() => void handleToggleFavoriteEntry(entry)}
-                        aria-label="Favorite entry"
-                        className="p-1 text-stone-400 hover:text-rose-600"
-                      >
-                        <Heart
-                          className={`w-4 h-4 ${
-                            favoritedIds[entry.id] || entry.is_favorited ? 'fill-rose-600 text-rose-600' : ''
-                          }`}
-                        />
-                      </button>
-                    </div>
-                    {scrapbookCfg.showDatesOnPolaroid && (
-                      <p className="text-[11px] tabular-nums text-stone-500">{entry.entry_date}</p>
-                    )}
-                    {entry.caption && (
-                      <p className="font-handwritten text-lg text-amber-900">{entry.caption}</p>
-                    )}
-                    {entry.description && (
-                      <p className="text-xs leading-relaxed text-stone-600">{entry.description}</p>
-                    )}
-                    {renderEntryMetadata(entry)}
-                    {renderEntryMedia(entry)}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        ) : viewLayout === 'timeline' ? (
-          <div className="space-y-10 max-w-3xl mx-auto">
-            {timelineGroups.map((group) => (
-              <section key={group.key} className="space-y-5">
-                <div className="flex items-center gap-3">
-                  <h2
-                    className="text-2xl font-medium whitespace-nowrap"
-                    style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
-                  >
-                    {group.label}
-                  </h2>
-                  <div className="h-px flex-1" style={{ backgroundColor: theme.tile_settings.borderColor }} />
-                  <span className="text-xs tabular-nums" style={{ color: theme.typography_settings.subtitleColor }}>
-                    {group.entries.length} {group.entries.length === 1 ? 'memory' : 'memories'}
-                  </span>
-                </div>
-                <div
-                  className="pl-5 space-y-6 border-l"
-                  style={{ borderColor: theme.tile_settings.borderColor }}
-                >
-                  {group.entries.map((entry) => {
-                    const photos = getEntryPhotos(entry);
-                    const coverSrc = photos[0]?.url || '';
-                    return (
-                      <div key={entry.id} className="relative">
+                      {scrapbookCfg.showStickers && (
                         <span
                           aria-hidden="true"
-                          className="absolute -left-[25px] top-6 w-2.5 h-2.5 rounded-full"
+                          className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-16 h-5 shadow-2xs rotate-1 border"
+                          style={{
+                            backgroundColor:
+                              experience.occasionGroup === 'wedding'
+                                ? 'rgba(247, 232, 234, 0.88)'
+                                : experience.occasionGroup === 'baby'
+                                ? 'rgba(232, 240, 252, 0.88)'
+                                : 'rgba(254, 243, 199, 0.85)',
+                            borderColor: `${theme.typography_settings.accentColor}45`,
+                          }}
+                        />
+                      )}
+                      {photos[0] && (
+                        <button
+                          type="button"
+                          onClick={() => openLightbox(entry)}
+                          className="group relative w-full aspect-[4/3] overflow-hidden mb-3 block bg-stone-100"
+                        >
+                          <ResponsivePicture
+                            variants={photos[0].variants}
+                            photoUrl={photos[0].url}
+                            thumbnailUrl={photos[0].thumbnailUrl}
+                            imageWidth={photos[0].imageWidth}
+                            imageHeight={photos[0].imageHeight}
+                            context="grid"
+                            loading="lazy"
+                            alt={entry.title || 'Scrapbook memory'}
+                            className="block w-full h-full"
+                            imgClassName="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                          />
+                          {photos.length > 1 && (
+                            <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
+                              1 / {photos.length} photos
+                            </span>
+                          )}
+                        </button>
+                      )}
+                      <div className="space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <h3
+                            className={`${
+                              scrapbookCfg.handwritingFont === 'caveat' ? 'font-handwritten text-2xl' : 'text-xl font-medium'
+                            }`}
+                            style={{
+                              fontFamily:
+                                scrapbookCfg.handwritingFont === 'caveat' ? undefined : titleFont,
+                            }}
+                          >
+                            {entry.title || 'Cherished Moment'}
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={() => void handleToggleFavoriteEntry(entry)}
+                            aria-label="Favorite entry"
+                            className="p-1 text-stone-400 hover:text-rose-600 transition-transform active:scale-90"
+                          >
+                            <Heart
+                              className={`w-4 h-4 ${
+                                favoritedIds[entry.id] || entry.is_favorited ? 'fill-rose-600 text-rose-600' : ''
+                              }`}
+                            />
+                          </button>
+                        </div>
+                        {scrapbookCfg.showDatesOnPolaroid && (
+                          <p className="text-[11px] tabular-nums text-stone-500">{entry.entry_date}</p>
+                        )}
+                        {entry.caption && (
+                          <p className="font-handwritten text-lg text-amber-900">{entry.caption}</p>
+                        )}
+                        {entry.description && (
+                          <p className="text-xs leading-relaxed text-stone-600">{entry.description}</p>
+                        )}
+                        {renderEntryMetadata(entry)}
+                        {renderEntryMedia(entry)}
+                      </div>
+                    </motion.article>
+                  );
+                })}
+              </motion.div>
+            ) : viewLayout === 'timeline' ? (
+              <motion.div
+                key="layout-timeline"
+                variants={layoutFadeVariants}
+                initial={effectiveReducedMotion ? false : 'hidden'}
+                animate="visible"
+                exit="exit"
+                className="space-y-10 max-w-3xl mx-auto"
+              >
+                {timelineGroups.map((group) => (
+                  <section key={group.key} className="space-y-5">
+                    <motion.div
+                      initial={effectiveReducedMotion ? false : { opacity: 0, y: 10 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, margin: '0px 0px -40px 0px' }}
+                      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                      className="flex items-center gap-3"
+                    >
+                      <h2
+                        className="text-2xl font-medium whitespace-nowrap"
+                        style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
+                      >
+                        {group.label}
+                      </h2>
+                      <div className="h-px flex-1" style={{ backgroundColor: theme.tile_settings.borderColor }} />
+                      <span className="text-xs tabular-nums" style={{ color: theme.typography_settings.subtitleColor }}>
+                        {group.entries.length} {group.entries.length === 1 ? 'memory' : 'memories'}
+                      </span>
+                    </motion.div>
+                    <div className="relative pl-6 space-y-6">
+                      {/* Progressive animated timeline spine */}
+                      <motion.div
+                        aria-hidden="true"
+                        variants={timelineSpineVariants}
+                        initial={effectiveReducedMotion ? false : 'hidden'}
+                        whileInView="visible"
+                        viewport={{ once: true, margin: '0px 0px -40px 0px' }}
+                        className="absolute left-0 top-2 bottom-2 w-0.5 origin-top rounded-full"
+                        style={{ backgroundColor: `${theme.typography_settings.accentColor}4D` }}
+                      />
+                      {group.entries.map((entry, idx) => {
+                        const photos = getEntryPhotos(entry);
+                        return (
+                          <div key={entry.id} className="relative">
+                            <motion.span
+                              aria-hidden="true"
+                              variants={timelineNodeVariants}
+                              initial={effectiveReducedMotion ? false : 'hidden'}
+                              whileInView="visible"
+                              viewport={{ once: true, margin: '0px 0px -40px 0px' }}
+                              className="absolute -left-[29px] top-6 w-3 h-3 rounded-full ring-4"
+                              style={{
+                                backgroundColor: theme.typography_settings.accentColor,
+                                boxShadow: `0 0 0 4px ${theme.background_color}`,
+                              }}
+                            />
+                            <motion.article
+                              custom={cappedStaggerDelay(idx)}
+                              variants={moodVariants}
+                              initial={effectiveReducedMotion ? false : 'hidden'}
+                              whileInView="visible"
+                              viewport={{ once: true, margin: '0px 0px -50px 0px' }}
+                              whileHover={hoverMotion}
+                              className="flex flex-col sm:flex-row gap-5 items-start"
+                              style={{
+                                ...frameStyles.containerStyle,
+                                ...cardSurfaceTreatmentStyle,
+                                boxShadow: getShadowStyle(theme.tile_settings.shadow, isDark),
+                              }}
+                            >
+                              {photos[0] && (
+                                <button
+                                  type="button"
+                                  onClick={() => openLightbox(entry)}
+                                  className="group relative w-full sm:w-56 aspect-[4/3] overflow-hidden shrink-0"
+                                  style={{ borderRadius: frameStyles.imageRadius }}
+                                >
+                                  <ResponsivePicture
+                                    variants={photos[0].variants}
+                                    photoUrl={photos[0].url}
+                                    thumbnailUrl={photos[0].thumbnailUrl}
+                                    imageWidth={photos[0].imageWidth}
+                                    imageHeight={photos[0].imageHeight}
+                                    context="grid"
+                                    loading="lazy"
+                                    alt={entry.title || 'Memory'}
+                                    className="block w-full h-full"
+                                    imgClassName="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                                  />
+                                  {photos.length > 1 && (
+                                    <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
+                                      1 / {photos.length}
+                                    </span>
+                                  )}
+                                </button>
+                              )}
+                              <div className="space-y-1.5 flex-1 p-1 w-full">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span
+                                    className="text-xs font-medium tabular-nums"
+                                    style={{ color: theme.typography_settings.accentColor }}
+                                  >
+                                    {entry.entry_date}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleToggleFavoriteEntry(entry)}
+                                    aria-label="Favorite entry"
+                                    className="p-1 transition-transform active:scale-90"
+                                    style={{ color: favoritedIds[entry.id] || entry.is_favorited ? '#E11D48' : theme.typography_settings.subtitleColor }}
+                                  >
+                                    <Heart className={`w-4 h-4 ${favoritedIds[entry.id] || entry.is_favorited ? 'fill-current' : ''}`} />
+                                  </button>
+                                </div>
+                                <h3
+                                  className="text-2xl font-medium"
+                                  style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
+                                >
+                                  {entry.title || 'Cherished Moment'}
+                                </h3>
+                                {entry.caption && (
+                                  <p className="text-xs font-medium" style={{ color: theme.typography_settings.subtitleColor }}>
+                                    {entry.caption}
+                                  </p>
+                                )}
+                                {entry.description && (
+                                  <p className="text-sm leading-relaxed" style={{ color: theme.typography_settings.subtitleColor }}>
+                                    {entry.description}
+                                  </p>
+                                )}
+                                {renderEntryMetadata(entry)}
+                                {renderEntryMedia(entry)}
+                              </div>
+                            </motion.article>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ))}
+              </motion.div>
+            ) : viewLayout === 'masonry' ? (
+              <motion.div
+                key="layout-masonry"
+                variants={layoutFadeVariants}
+                initial={effectiveReducedMotion ? false : 'hidden'}
+                animate="visible"
+                exit="exit"
+                className="columns-1 sm:columns-2 lg:columns-3 gap-5 space-y-5"
+              >
+                {sortedEntries.map((entry, idx) => {
+                  const photos = getEntryPhotos(entry);
+                  return (
+                    <motion.article
+                      key={entry.id}
+                      className="break-inside-avoid relative overflow-hidden"
+                      custom={cappedStaggerDelay(idx)}
+                      variants={moodVariants}
+                      initial={effectiveReducedMotion ? false : 'hidden'}
+                      whileInView="visible"
+                      viewport={{ once: true, margin: '0px 0px -60px 0px' }}
+                      whileHover={hoverMotion}
+                      style={{
+                        ...frameStyles.containerStyle,
+                        ...cardSurfaceTreatmentStyle,
+                        boxShadow: getShadowStyle(theme.tile_settings.shadow, isDark),
+                      }}
+                    >
+                      {experience.cardTreatment === 'celebration-pop' && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-x-0 top-0 h-1 opacity-80"
                           style={{ backgroundColor: theme.typography_settings.accentColor }}
                         />
-                        <article
-                          className="flex flex-col sm:flex-row gap-5 items-start transition-transform hover:-translate-y-0.5"
-                          style={{
-                            ...frameStyles.containerStyle,
-                            boxShadow: getShadowStyle(theme.tile_settings.shadow, isDark),
-                          }}
+                      )}
+                      {photos[0] && (
+                        <button
+                          type="button"
+                          onClick={() => openLightbox(entry)}
+                          className="group relative w-full block overflow-hidden mb-3"
+                          style={{ borderRadius: frameStyles.imageRadius }}
                         >
-                          {photos[0] && (
+                          <ResponsivePicture
+                            variants={photos[0].variants}
+                            photoUrl={photos[0].url}
+                            thumbnailUrl={photos[0].thumbnailUrl}
+                            imageWidth={photos[0].imageWidth}
+                            imageHeight={photos[0].imageHeight}
+                            context="grid"
+                            loading="lazy"
+                            alt={entry.title || 'Memory'}
+                            className="block w-full"
+                            imgClassName="w-full h-auto object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035]"
+                          />
+                          {photos.length > 1 && (
+                            <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
+                              +{photos.length - 1} more
+                            </span>
+                          )}
+                        </button>
+                      )}
+                      <div className="px-1 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3
+                            className="text-xl font-medium"
+                            style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
+                          >
+                            {entry.title || 'Memory'}
+                          </h3>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-[11px] tabular-nums" style={{ color: theme.typography_settings.accentColor }}>
+                              {entry.entry_date}
+                            </span>
                             <button
                               type="button"
-                              onClick={() => openLightbox(entry)}
-                              className="relative w-full sm:w-56 aspect-[4/3] overflow-hidden shrink-0"
-                              style={{ borderRadius: frameStyles.imageRadius }}
+                              onClick={() => void handleToggleFavoriteEntry(entry)}
+                              aria-label="Favorite entry"
+                              className="p-1 transition-transform active:scale-90"
+                              style={{ color: favoritedIds[entry.id] || entry.is_favorited ? '#E11D48' : theme.typography_settings.subtitleColor }}
                             >
-                              <ResponsivePicture
-                                variants={photos[0].variants}
-                                photoUrl={photos[0].url}
-                                thumbnailUrl={photos[0].thumbnailUrl}
-                                imageWidth={photos[0].imageWidth}
-                                imageHeight={photos[0].imageHeight}
-                                context="grid"
-                                loading="lazy"
-                                alt={entry.title || 'Memory'}
-                                className="block w-full h-full"
-                                imgClassName="w-full h-full object-cover"
-                              />
-                              {photos.length > 1 && (
-                                <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
-                                  1 / {photos.length}
-                                </span>
-                              )}
+                              <Heart className={`w-3.5 h-3.5 ${favoritedIds[entry.id] || entry.is_favorited ? 'fill-current' : ''}`} />
                             </button>
-                          )}
-                          <div className="space-y-1.5 flex-1 p-1 w-full">
-                            <div className="flex items-center justify-between gap-2">
-                              <span
-                                className="text-xs font-medium tabular-nums"
-                                style={{ color: theme.typography_settings.accentColor }}
-                              >
-                                {entry.entry_date}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => void handleToggleFavoriteEntry(entry)}
-                                aria-label="Favorite entry"
-                                className="p-1"
-                                style={{ color: favoritedIds[entry.id] || entry.is_favorited ? '#E11D48' : theme.typography_settings.subtitleColor }}
-                              >
-                                <Heart className={`w-4 h-4 ${favoritedIds[entry.id] || entry.is_favorited ? 'fill-current' : ''}`} />
-                              </button>
-                            </div>
-                            <h3
-                              className="text-2xl font-medium"
-                              style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
-                            >
-                              {entry.title || 'Cherished Moment'}
-                            </h3>
-                            {entry.caption && (
-                              <p className="text-xs font-medium" style={{ color: theme.typography_settings.subtitleColor }}>
-                                {entry.caption}
-                              </p>
-                            )}
-                            {entry.description && (
-                              <p className="text-sm leading-relaxed" style={{ color: theme.typography_settings.subtitleColor }}>
-                                {entry.description}
-                              </p>
-                            )}
-                            {renderEntryMetadata(entry)}
-                            {renderEntryMedia(entry)}
                           </div>
-                        </article>
+                        </div>
+                        {entry.caption && (
+                          <p className="text-xs font-medium" style={{ color: theme.typography_settings.accentColor }}>
+                            {entry.caption}
+                          </p>
+                        )}
+                        {entry.description && (
+                          <p className="text-xs leading-relaxed" style={{ color: theme.typography_settings.subtitleColor }}>
+                            {entry.description}
+                          </p>
+                        )}
+                        {renderEntryMetadata(entry)}
+                        {renderEntryMedia(entry)}
                       </div>
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
-          </div>
-        ) : viewLayout === 'masonry' ? (
-          <div className="columns-1 sm:columns-2 lg:columns-3 gap-5 space-y-5">
-            {sortedEntries.map((entry) => {
-              const photos = getEntryPhotos(entry);
-              const coverSrc = photos[0]?.url || '';
-              return (
-                <motion.article
-                  key={entry.id}
-                  className="break-inside-avoid"
-                  custom={cappedStaggerDelay(sortedEntries.indexOf(entry))}
-                  variants={revealVariants}
-                  initial={effectiveReducedMotion ? false : 'hidden'}
-                  whileInView="visible"
-                  viewport={{ once: true, margin: '0px 0px -60px 0px' }}
-                  whileHover={canHover && !effectiveReducedMotion ? { y: -3 } : undefined}
-                  style={{
-                    ...frameStyles.containerStyle,
-                    boxShadow: getShadowStyle(theme.tile_settings.shadow, isDark),
-                  }}
-                >
-                  {photos[0] && (
-                    <button
-                      type="button"
-                      onClick={() => openLightbox(entry)}
-                      className="relative w-full block overflow-hidden mb-3"
-                      style={{ borderRadius: frameStyles.imageRadius }}
+                    </motion.article>
+                  );
+                })}
+              </motion.div>
+            ) : (
+              <motion.div
+                key="layout-grid"
+                variants={layoutFadeVariants}
+                initial={effectiveReducedMotion ? false : 'hidden'}
+                animate="visible"
+                exit="exit"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+              >
+                {sortedEntries.map((entry, idx) => {
+                  const photos = getEntryPhotos(entry);
+                  return (
+                    <motion.article
+                      key={entry.id}
+                      className="flex flex-col relative overflow-hidden"
+                      custom={cappedStaggerDelay(idx)}
+                      variants={moodVariants}
+                      initial={effectiveReducedMotion ? false : 'hidden'}
+                      whileInView="visible"
+                      viewport={{ once: true, margin: '0px 0px -60px 0px' }}
+                      whileHover={hoverMotion}
+                      style={{
+                        ...frameStyles.containerStyle,
+                        ...cardSurfaceTreatmentStyle,
+                        boxShadow: getShadowStyle(theme.tile_settings.shadow, isDark),
+                      }}
                     >
-                      <ResponsivePicture
-                        variants={photos[0].variants}
-                        photoUrl={photos[0].url}
-                        thumbnailUrl={photos[0].thumbnailUrl}
-                        imageWidth={photos[0].imageWidth}
-                        imageHeight={photos[0].imageHeight}
-                        context="grid"
-                        loading="lazy"
-                        alt={entry.title || 'Memory'}
-                        className="block w-full"
-                        imgClassName="w-full h-auto object-cover"
-                      />
-                      {photos.length > 1 && (
-                        <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
-                          +{photos.length - 1} more
-                        </span>
+                      {experience.cardTreatment === 'celebration-pop' && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-x-0 top-0 h-1 opacity-80"
+                          style={{ backgroundColor: theme.typography_settings.accentColor }}
+                        />
                       )}
-                    </button>
-                  )}
-                  <div className="px-1 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3
-                        className="text-xl font-medium"
-                        style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
-                      >
-                        {entry.title || 'Memory'}
-                      </h3>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="text-[11px] tabular-nums" style={{ color: theme.typography_settings.accentColor }}>
-                          {entry.entry_date}
-                        </span>
+                      {photos[0] && (
                         <button
                           type="button"
-                          onClick={() => void handleToggleFavoriteEntry(entry)}
-                          aria-label="Favorite entry"
-                          className="p-1"
-                          style={{ color: favoritedIds[entry.id] || entry.is_favorited ? '#E11D48' : theme.typography_settings.subtitleColor }}
+                          onClick={() => openLightbox(entry)}
+                          className="group relative w-full aspect-[4/3] overflow-hidden mb-3"
+                          style={{ borderRadius: frameStyles.imageRadius }}
                         >
-                          <Heart className={`w-3.5 h-3.5 ${favoritedIds[entry.id] || entry.is_favorited ? 'fill-current' : ''}`} />
+                          <ResponsivePicture
+                            variants={photos[0].variants}
+                            photoUrl={photos[0].url}
+                            thumbnailUrl={photos[0].thumbnailUrl}
+                            imageWidth={photos[0].imageWidth}
+                            imageHeight={photos[0].imageHeight}
+                            context="grid"
+                            loading="lazy"
+                            alt={entry.title || 'Memory'}
+                            className="block w-full h-full"
+                            imgClassName="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                          />
+                          {photos.length > 1 && (
+                            <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
+                              1 / {photos.length}
+                            </span>
+                          )}
                         </button>
-                      </div>
-                    </div>
-                    {entry.caption && (
-                      <p className="text-xs font-medium" style={{ color: theme.typography_settings.accentColor }}>
-                        {entry.caption}
-                      </p>
-                    )}
-                    {entry.description && (
-                      <p className="text-xs leading-relaxed" style={{ color: theme.typography_settings.subtitleColor }}>
-                        {entry.description}
-                      </p>
-                    )}
-                    {renderEntryMetadata(entry)}
-                    {renderEntryMedia(entry)}
-                  </div>
-                </motion.article>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {sortedEntries.map((entry) => {
-              const photos = getEntryPhotos(entry);
-              const coverSrc = photos[0]?.url || '';
-              return (
-                <article
-                  key={entry.id}
-                  className="flex flex-col transition-transform hover:-translate-y-0.5"
-                  style={{
-                    ...frameStyles.containerStyle,
-                    boxShadow: getShadowStyle(theme.tile_settings.shadow, isDark),
-                  }}
-                >
-                  {photos[0] && (
-                    <button
-                      type="button"
-                      onClick={() => openLightbox(entry)}
-                      className="relative w-full aspect-[4/3] overflow-hidden mb-3"
-                      style={{ borderRadius: frameStyles.imageRadius }}
-                    >
-                      <ResponsivePicture
-                        variants={photos[0].variants}
-                        photoUrl={photos[0].url}
-                        thumbnailUrl={photos[0].thumbnailUrl}
-                        imageWidth={photos[0].imageWidth}
-                        imageHeight={photos[0].imageHeight}
-                        context="grid"
-                        loading="lazy"
-                        alt={entry.title || 'Memory'}
-                        className="block w-full h-full"
-                        imgClassName="w-full h-full object-cover"
-                      />
-                      {photos.length > 1 && (
-                        <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
-                          1 / {photos.length}
-                        </span>
                       )}
-                    </button>
-                  )}
-                  <div className="px-1 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3
-                        className="text-xl font-medium truncate"
-                        style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
-                      >
-                        {entry.title || 'Memory'}
-                      </h3>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="text-[11px] tabular-nums" style={{ color: theme.typography_settings.accentColor }}>
-                          {entry.entry_date}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => void handleToggleFavoriteEntry(entry)}
-                          aria-label="Favorite entry"
-                          className="p-1"
-                          style={{ color: favoritedIds[entry.id] || entry.is_favorited ? '#E11D48' : theme.typography_settings.subtitleColor }}
-                        >
-                          <Heart className={`w-3.5 h-3.5 ${favoritedIds[entry.id] || entry.is_favorited ? 'fill-current' : ''}`} />
-                        </button>
+                      <div className="px-1 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3
+                            className="text-xl font-medium truncate"
+                            style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
+                          >
+                            {entry.title || 'Memory'}
+                          </h3>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-[11px] tabular-nums" style={{ color: theme.typography_settings.accentColor }}>
+                              {entry.entry_date}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void handleToggleFavoriteEntry(entry)}
+                              aria-label="Favorite entry"
+                              className="p-1 transition-transform active:scale-90"
+                              style={{ color: favoritedIds[entry.id] || entry.is_favorited ? '#E11D48' : theme.typography_settings.subtitleColor }}
+                            >
+                              <Heart className={`w-3.5 h-3.5 ${favoritedIds[entry.id] || entry.is_favorited ? 'fill-current' : ''}`} />
+                            </button>
+                          </div>
+                        </div>
+                        {entry.caption && (
+                          <p className="text-xs font-medium" style={{ color: theme.typography_settings.accentColor }}>
+                            {entry.caption}
+                          </p>
+                        )}
+                        {entry.description && (
+                          <p className="text-xs leading-relaxed line-clamp-3" style={{ color: theme.typography_settings.subtitleColor }}>
+                            {entry.description}
+                          </p>
+                        )}
+                        {renderEntryMetadata(entry)}
+                        {renderEntryMedia(entry)}
                       </div>
-                    </div>
-                    {entry.caption && (
-                      <p className="text-xs font-medium" style={{ color: theme.typography_settings.accentColor }}>
-                        {entry.caption}
-                      </p>
-                    )}
-                    {entry.description && (
-                      <p className="text-xs leading-relaxed line-clamp-3" style={{ color: theme.typography_settings.subtitleColor }}>
-                        {entry.description}
-                      </p>
-                    )}
-                    {renderEntryMetadata(entry)}
-                    {renderEntryMedia(entry)}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                    </motion.article>
+                  );
+                })}
+              </motion.div>
+            )}
+          </AnimatePresence>
         )}
       </main>
 
-      {/* Fullscreen Lightbox + Comments/Reactions */}
-      {activeLightbox && (
-        <div
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setLightboxIndex(null)}
-        >
-          <div
-            className="max-w-4xl w-full max-h-[92dvh] bg-white rounded-3xl overflow-y-auto shadow-2xl relative"
-            onClick={(e) => e.stopPropagation()}
+      {/* Cinematic Fullscreen Lightbox + Comments/Reactions */}
+      <AnimatePresence>
+        {activeLightbox && (
+          <motion.div
+            key="mw-lightbox-backdrop"
+            variants={lightboxBackdropVariants}
+            initial={effectiveReducedMotion ? false : 'hidden'}
+            animate="visible"
+            exit="exit"
+            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4"
+            onClick={() => setLightboxIndex(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeLightbox.title || 'Memory Viewer'}
           >
-            <button
-              type="button"
-              onClick={() => setLightboxIndex(null)}
-              aria-label="Close photo viewer"
-              className="absolute top-3 right-3 z-10 w-10 h-10 rounded-full bg-black/55 text-white flex items-center justify-center"
+            <motion.div
+              key="mw-lightbox-dialog"
+              variants={lightboxModalVariants}
+              initial={effectiveReducedMotion ? false : 'hidden'}
+              animate="visible"
+              exit="exit"
+              className="max-w-4xl w-full max-h-[94dvh] rounded-3xl overflow-y-auto shadow-2xl relative border"
+              style={{
+                backgroundColor: isDark ? '#12241E' : '#FFFFFF',
+                borderColor: isDark ? 'rgba(255,255,255,0.14)' : 'rgba(226, 214, 197, 0.7)',
+              }}
+              onClick={(e) => e.stopPropagation()}
+              onTouchStart={(e) => {
+                lightboxTouchStartX.current = e.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(e) => {
+                if (lightboxTouchStartX.current === null || sortedEntries.length <= 1) return;
+                const endX = e.changedTouches[0]?.clientX ?? lightboxTouchStartX.current;
+                const delta = endX - lightboxTouchStartX.current;
+                lightboxTouchStartX.current = null;
+                if (Math.abs(delta) < 52) return;
+                setLightboxPhotoIndex(0);
+                if (delta > 0) {
+                  setLightboxIndex((i) =>
+                    i === null ? 0 : (i - 1 + sortedEntries.length) % sortedEntries.length
+                  );
+                } else {
+                  setLightboxIndex((i) => (i === null ? 0 : (i + 1) % sortedEntries.length));
+                }
+              }}
             >
-              <X className="w-5 h-5" />
-            </button>
+              {lightboxPopBurst && !effectiveReducedMotion && (
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-40 z-20 overflow-hidden" aria-hidden="true">
+                  {Array.from({ length: 12 }, (_, idx) => (
+                    <motion.span
+                      key={idx}
+                      initial={{ y: -8, opacity: 1, rotate: 0 }}
+                      animate={{
+                        y: 160,
+                        x: (idx % 2 === 0 ? 1 : -1) * (12 + (idx % 4) * 10),
+                        opacity: 0,
+                        rotate: idx * 38,
+                      }}
+                      transition={{ duration: 1.1, delay: (idx % 4) * 0.05, ease: 'easeOut' }}
+                      className="absolute top-0 w-2 h-2 rounded-xs"
+                      style={{
+                        left: `${10 + ((idx * 7.2) % 80)}%`,
+                        backgroundColor:
+                          idx % 3 === 0
+                            ? theme.typography_settings.accentColor
+                            : idx % 3 === 1
+                            ? '#F2B94B'
+                            : '#E88FA1',
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
 
-            {activeLightboxPhoto && (
-              <div className="bg-black/95 flex flex-col items-center">
-                <div className="relative w-full max-h-[75dvh] flex items-center justify-center p-2">
-                  <ResponsivePicture
-                    key={`mw-lb-${activeLightbox.id}-${activeLightboxPhoto.url}`}
-                    variants={activeLightboxPhoto.variants}
-                    photoUrl={activeLightboxPhoto.url}
-                    thumbnailUrl={activeLightboxPhoto.thumbnailUrl}
-                    imageWidth={activeLightboxPhoto.imageWidth}
-                    imageHeight={activeLightboxPhoto.imageHeight}
-                    context="fullscreen"
-                    alt={activeLightbox.title || 'Memory'}
-                    className="flex items-center justify-center max-h-[73dvh] w-full"
-                    imgClassName="max-h-[73dvh] max-w-full w-auto object-contain"
-                  />
+              <button
+                type="button"
+                onClick={() => setLightboxIndex(null)}
+                aria-label="Close photo viewer"
+                className="absolute top-3 right-3 z-20 w-10 h-10 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              {activeLightboxPhoto && (
+                <div className="bg-black/95 flex flex-col items-center">
+                  <div className="relative w-full max-h-[75dvh] flex items-center justify-center p-2">
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={`mw-lb-wrap-${activeLightbox.id}-${activeLightboxPhoto.url}`}
+                        initial={effectiveReducedMotion ? false : { opacity: 0, scale: 0.985 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={effectiveReducedMotion ? undefined : { opacity: 0, scale: 0.99 }}
+                        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                        className="flex items-center justify-center max-h-[73dvh] w-full"
+                      >
+                        <ResponsivePicture
+                          variants={activeLightboxPhoto.variants}
+                          photoUrl={activeLightboxPhoto.url}
+                          thumbnailUrl={activeLightboxPhoto.thumbnailUrl}
+                          imageWidth={activeLightboxPhoto.imageWidth}
+                          imageHeight={activeLightboxPhoto.imageHeight}
+                          context="fullscreen"
+                          alt={activeLightbox.title || 'Memory'}
+                          className="flex items-center justify-center max-h-[73dvh] w-full"
+                          imgClassName="max-h-[73dvh] max-w-full w-auto object-contain"
+                        />
+                      </motion.div>
+                    </AnimatePresence>
+                    {activeLightboxPhotos.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLightboxPhotoIndex((i) => (i - 1 + activeLightboxPhotos.length) % activeLightboxPhotos.length)
+                          }
+                          aria-label="Previous photo in entry"
+                          className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center transition-colors"
+                        >
+                          <ChevronLeft className="w-5 h-5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setLightboxPhotoIndex((i) => (i + 1) % activeLightboxPhotos.length)}
+                          aria-label="Next photo in entry"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center transition-colors"
+                        >
+                          <ChevronRight className="w-5 h-5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
                   {activeLightboxPhotos.length > 1 && (
-                    <>
+                    <div className="flex items-center gap-2 p-2.5 overflow-x-auto max-w-full">
+                      {activeLightboxPhotos.map((ph, idx) => (
+                        <button
+                          key={ph.url}
+                          type="button"
+                          onClick={() => setLightboxPhotoIndex(idx)}
+                          className={`w-12 h-12 rounded-lg overflow-hidden border-2 shrink-0 transition-all ${
+                            idx === Math.min(lightboxPhotoIndex, activeLightboxPhotos.length - 1)
+                              ? 'border-white scale-105'
+                              : 'border-transparent opacity-60 hover:opacity-100'
+                          }`}
+                        >
+                          <img src={ph.url} alt="" className="w-full h-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <p
+                      className="text-xs font-medium tabular-nums"
+                      style={{ color: isDark ? 'rgba(245, 239, 226, 0.65)' : '#8A7E72' }}
+                    >
+                      {activeLightbox.entry_date}
+                      {activeLightbox.location ? ` · ${activeLightbox.location}` : ''}
+                    </p>
+                    <h3
+                      className="text-2xl font-medium"
+                      style={{
+                        fontFamily: titleFont,
+                        color: isDark ? '#F5EFE2' : '#1C1917',
+                      }}
+                    >
+                      {activeLightbox.title || 'Cherished Memory'}
+                    </h3>
+                    {activeLightbox.caption && (
+                      <p
+                        className="text-sm font-medium"
+                        style={{ color: theme.typography_settings.accentColor }}
+                      >
+                        {activeLightbox.caption}
+                      </p>
+                    )}
+                    {activeLightbox.description && (
+                      <p
+                        className="text-sm leading-relaxed"
+                        style={{ color: isDark ? 'rgba(245, 239, 226, 0.8)' : '#57534E' }}
+                      >
+                        {activeLightbox.description}
+                      </p>
+                    )}
+                    {(activeLightbox.categories?.length || activeLightbox.people_tags?.length) ? (
+                      <p
+                        className="text-xs"
+                        style={{ color: isDark ? 'rgba(245, 239, 226, 0.6)' : '#78716C' }}
+                      >
+                        {[
+                          ...(activeLightbox.categories || []),
+                          ...(activeLightbox.people_tags || []).map((p) => `With ${p}`),
+                        ].join(' · ')}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  {sortedEntries.length > 1 && (
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
-                        onClick={() =>
-                          setLightboxPhotoIndex((i) => (i - 1 + activeLightboxPhotos.length) % activeLightboxPhotos.length)
-                        }
-                        aria-label="Previous photo in entry"
-                        className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center"
+                        onClick={() => {
+                          setLightboxPhotoIndex(0);
+                          setLightboxIndex((i) =>
+                            i === null ? 0 : (i - 1 + sortedEntries.length) % sortedEntries.length
+                          );
+                        }}
+                        className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center transition-colors"
+                        style={{
+                          borderColor: isDark ? 'rgba(255,255,255,0.18)' : '#E7E5E4',
+                          color: isDark ? '#F5EFE2' : '#44403C',
+                        }}
+                        aria-label="Previous memory"
                       >
                         <ChevronLeft className="w-5 h-5" />
                       </button>
+                      <span
+                        className="text-xs tabular-nums px-1"
+                        style={{ color: isDark ? 'rgba(245, 239, 226, 0.65)' : '#78716C' }}
+                      >
+                        {(lightboxIndex ?? 0) + 1} / {sortedEntries.length}
+                      </span>
                       <button
                         type="button"
-                        onClick={() => setLightboxPhotoIndex((i) => (i + 1) % activeLightboxPhotos.length)}
-                        aria-label="Next photo in entry"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center"
+                        onClick={() => {
+                          setLightboxPhotoIndex(0);
+                          setLightboxIndex((i) => (i === null ? 0 : (i + 1) % sortedEntries.length));
+                        }}
+                        className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center transition-colors"
+                        style={{
+                          borderColor: isDark ? 'rgba(255,255,255,0.18)' : '#E7E5E4',
+                          color: isDark ? '#F5EFE2' : '#44403C',
+                        }}
+                        aria-label="Next memory"
                       >
                         <ChevronRight className="w-5 h-5" />
                       </button>
-                    </>
+                    </div>
                   )}
                 </div>
-                {activeLightboxPhotos.length > 1 && (
-                  <div className="flex items-center gap-2 p-2.5 overflow-x-auto max-w-full">
-                    {activeLightboxPhotos.map((ph, idx) => (
-                      <button
-                        key={ph.url}
-                        type="button"
-                        onClick={() => setLightboxPhotoIndex(idx)}
-                        className={`w-12 h-12 rounded-lg overflow-hidden border-2 shrink-0 ${
-                          idx === Math.min(lightboxPhotoIndex, activeLightboxPhotos.length - 1)
-                            ? 'border-white'
-                            : 'border-transparent opacity-60 hover:opacity-100'
-                        }`}
-                      >
-                        <img src={ph.url} alt="" className="w-full h-full object-cover" />
-                      </button>
-                    ))}
-                  </div>
+
+                {activeLightbox.audio_url && (
+                  <audio controls src={activeLightbox.audio_url} className="w-full h-9" />
+                )}
+                {activeLightbox.video_url && (
+                  <video controls playsInline src={activeLightbox.video_url} className="w-full max-h-64 rounded-xl bg-black" />
+                )}
+
+                {commentsEnabled && (
+                  <CommentsReactionsPanel
+                    resourceType="memory_wall"
+                    resourceId={wallId}
+                    entryId={activeLightbox.id}
+                    canComment={isAuthenticated || detail.can_edit_content}
+                    canModerate={detail.resource_role === 'owner'}
+                    compact
+                  />
                 )}
               </div>
-            )}
-
-            <div className="p-6 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <p className="text-xs font-medium tabular-nums" style={{ color: '#8A7E72' }}>
-                    {activeLightbox.entry_date}
-                    {activeLightbox.location ? ` · ${activeLightbox.location}` : ''}
-                  </p>
-                  <h3 className="font-serif-display text-2xl text-stone-900">
-                    {activeLightbox.title || 'Cherished Memory'}
-                  </h3>
-                  {activeLightbox.caption && (
-                    <p className="text-sm font-medium text-amber-800">{activeLightbox.caption}</p>
-                  )}
-                  {activeLightbox.description && (
-                    <p className="text-sm text-stone-600">{activeLightbox.description}</p>
-                  )}
-                  {(activeLightbox.categories?.length || activeLightbox.people_tags?.length) ? (
-                    <p className="text-xs text-stone-500">
-                      {[
-                        ...(activeLightbox.categories || []),
-                        ...(activeLightbox.people_tags || []).map((p) => `With ${p}`),
-                      ].join(' · ')}
-                    </p>
-                  ) : null}
-                </div>
-
-                {sortedEntries.length > 1 && (
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLightboxPhotoIndex(0);
-                        setLightboxIndex((i) =>
-                          i === null ? 0 : (i - 1 + sortedEntries.length) % sortedEntries.length
-                        );
-                      }}
-                      className="min-h-[40px] min-w-[40px] rounded-xl border border-stone-200 flex items-center justify-center text-stone-700"
-                      aria-label="Previous memory"
-                    >
-                      <ChevronLeft className="w-5 h-5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLightboxPhotoIndex(0);
-                        setLightboxIndex((i) => (i === null ? 0 : (i + 1) % sortedEntries.length));
-                      }}
-                      className="min-h-[40px] min-w-[40px] rounded-xl border border-stone-200 flex items-center justify-center text-stone-700"
-                      aria-label="Next memory"
-                    >
-                      <ChevronRight className="w-5 h-5" />
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {activeLightbox.audio_url && (
-                <audio controls src={activeLightbox.audio_url} className="w-full h-9" />
-              )}
-              {activeLightbox.video_url && (
-                <video controls playsInline src={activeLightbox.video_url} className="w-full max-h-64 rounded-xl bg-black" />
-              )}
-
-              {commentsEnabled && (
-                <CommentsReactionsPanel
-                  resourceType="memory_wall"
-                  resourceId={wallId}
-                  entryId={activeLightbox.id}
-                  canComment={isAuthenticated || detail.can_edit_content}
-                  canModerate={detail.resource_role === 'owner'}
-                  compact
-                />
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <PdfBookExportModal
         open={pdfOpen}

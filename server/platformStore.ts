@@ -4021,24 +4021,9 @@ export class PlatformStore {
 
   async loadMediaAssetImageBuffer(assetId: string | null | undefined): Promise<Buffer | null> {
     if (!assetId) return null;
-    const sb = getSupabaseAdminClient();
-    if (sb) {
-      const { data } = await sb
-        .from('media_assets')
-        .select('storage_path, media_kind')
-        .eq('id', assetId)
-        .maybeSingle();
-      if (data && data.media_kind === 'image' && data.storage_path) {
-        return this.loadStorageBuffer(String(data.storage_path));
-      }
-      return null;
-    }
-    const db = readLocalDb();
-    const found = (db.mediaAssets || []).find((m) => m.id === assetId && m.media_kind === 'image');
-    if (found && typeof found.storage_path === 'string') {
-      return this.loadStorageBuffer(found.storage_path);
-    }
-    return null;
+    const asset = await this.getMediaAssetRecordById(assetId);
+    if (!asset || asset.media_kind !== 'image') return null;
+    return this.loadStorageBuffer(asset.original_path || asset.storage_path);
   }
 
   recordRecentlyOpened(

@@ -1749,7 +1749,8 @@ export function requestAiAssist(payload: {
 }
 
 export async function exportMemoryBookPdf(
-  options: PdfBookExportOptions & { includeDates?: boolean }
+  options: PdfBookExportOptions & { includeDates?: boolean },
+  fetchOptions?: { signal?: AbortSignal }
 ): Promise<Blob> {
   const headers = new Headers({
     'Content-Type': 'application/json',
@@ -1765,6 +1766,7 @@ export async function exportMemoryBookPdf(
     method: 'POST',
     headers,
     credentials: 'include',
+    signal: fetchOptions?.signal,
     body: JSON.stringify(options),
   });
   if (!res.ok) {

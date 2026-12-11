@@ -1080,9 +1080,29 @@ export interface SearchResultItem {
   experience_type?: ExperienceType;
 }
 
+export type PdfTemplateCategory = 'advent_calendar' | 'baby_first_year' | 'keepsake';
+
+export type PdfTemplateId =
+  | 'christmas-wonderland'
+  | 'candy-christmas'
+  | 'winter-magic'
+  | 'christmas-memories'
+  | 'santas-storybook'
+  | 'nordic-christmas'
+  | 'rainbow-baby'
+  | 'little-explorer'
+  | 'happy-little-days'
+  | 'blooming-memories'
+  | 'little-dreamer'
+  | 'storybook-adventure'
+  | 'classic-heirloom';
+
 export interface PdfBookExportOptions {
   resourceType: ResourceType;
   resourceId: string;
+  templateId?: PdfTemplateId;
+  experienceType?: ExperienceType;
+  previewMode?: boolean;
   coverTitle: string;
   coverSubtitle?: string;
   pageSize: 'a4' | 'letter' | 'square';

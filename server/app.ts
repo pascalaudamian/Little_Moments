@@ -41,7 +41,12 @@ import {
 } from './media.ts';
 import { checkPostgresHealthStatus, ensureSupabaseSchemaMigrated } from './migrate.ts';
 import { generateAiMemoryAssist, isAiStudioConfigured } from './ai.ts';
-import { generateMemoryBookPdf, type PdfBookPageEntry } from './pdfExport.ts';
+import {
+  generateMemoryBookPdf,
+  type PdfAdventOverviewItem,
+  type PdfBabyChapterSection,
+  type PdfBookPageEntry,
+} from './pdfExport.ts';
 import { platformStore } from './platformStore.ts';
 import {
   generateStandardQrPng,
@@ -69,9 +74,14 @@ import { isSupabaseBackendConfigured, repository, resolveSafeUploadPath } from '
 import { resolveSafeVolumeStoragePath } from './s3Storage.ts';
 import { getTodayInTimezone, isDateUnlocked, isTodayInTimezone } from './timezone.ts';
 import { buildDefaultThemeConfig } from '../src/lib/themes.ts';
+import dns from 'node:dns/promises';
 import {
   cleanEnv,
+  isAiStudioOrCloudRunRuntime,
+  isInternalRailwayHost,
   isSupabaseApiConfigured,
+  markInternalPostgresHostUnreachable,
+  resolveActivePostgresConnectionString,
   resolvePostgresConnectionString,
   resolveRuntimeStorageMode,
   resolveSupabaseAnonKey,
@@ -630,8 +640,39 @@ function runMigrationOnce(): Promise<void> {
 }
 
 export async function createApiApp(): Promise<Express> {
+  const rawPgConn = resolvePostgresConnectionString();
+  if (rawPgConn) {
+    try {
+      const host = new URL(rawPgConn).hostname.toLowerCase();
+      if (isInternalRailwayHost(host)) {
+        if (isAiStudioOrCloudRunRuntime()) {
+          markInternalPostgresHostUnreachable(host);
+          console.warn(
+            `[database] Ignoring unreachable Railway private Postgres host (${host}) in AI Studio/Cloud Run preview; using local preview persistence.`
+          );
+        } else if (process.env.NODE_ENV !== 'production') {
+          try {
+            await Promise.race([
+              dns.lookup(host),
+              new Promise<never>((_resolve, reject) =>
+                setTimeout(() => reject(Object.assign(new Error('DNS timeout'), { code: 'ETIMEDOUT' })), 800)
+              ),
+            ]);
+          } catch {
+            markInternalPostgresHostUnreachable(host);
+            console.warn(
+              `[database] Railway internal Postgres host (${host}) is unreachable in local dev; falling back to local persistence.`
+            );
+          }
+        }
+      }
+    } catch {
+      // Ignore URL parse issues here; handled cleanly by env resolvers
+    }
+  }
+
   if (process.env.NODE_ENV === 'production') {
-    if (!resolvePostgresConnectionString() && !isSupabaseApiConfigured()) {
+    if (!resolveActivePostgresConnectionString() && !isSupabaseApiConfigured()) {
       console.warn(
         '[database] Running in production without DATABASE_URL / PGHOST / SUPABASE_URL configured.'
       );
@@ -5138,6 +5179,13 @@ export async function createApiApp(): Promise<Express> {
       }
 
       const entries: PdfBookPageEntry[] = [];
+      let adventOverview: PdfAdventOverviewItem[] = [];
+      let babyChapters: PdfBabyChapterSection[] = [];
+      let bookKind: 'advent_calendar' | 'baby_first_year' | 'keepsake' = 'keepsake';
+      let subjectName = '';
+      let dateRangeLabel = '';
+      let detectedExperienceType: ExperienceType | undefined = body.experienceType;
+
       let defaultTitle = 'STORYNORA Keepsake Book';
       let defaultSubtitle = '';
       const includeDates = body.includeDates !== false;
@@ -5145,21 +5193,40 @@ export async function createApiApp(): Promise<Express> {
       const reverseOrder = chapterOrder[0] === 'reverse';
 
       if (body.resourceType === 'calendar') {
+        bookKind = 'advent_calendar';
         const settings = await repository.getCalendarSettings(body.resourceId);
         defaultTitle = settings.calendar_title;
         defaultSubtitle = settings.hero_subtitle || '';
+        subjectName = settings.baby_name || '';
+        dateRangeLabel = settings.calendar_year ? `December ${settings.calendar_year}` : '';
         const days = await repository.getAdminDays(settings.id);
         const orderedDays = reverseOrder ? [...days].reverse() : days;
+
+        adventOverview = days.map((d) => {
+          const isUnlocked =
+            access.canEditContent ||
+            (isDateUnlocked(d.scheduled_date, settings.timezone) &&
+              (d.status === 'published' || d.status === 'scheduled'));
+          return {
+            dayNumber: d.day_number,
+            date: includeDates ? d.scheduled_date : '',
+            title: isUnlocked ? d.photo_title || `Day ${d.day_number}` : 'Sealed Surprise',
+            unlocked: isUnlocked,
+            hasPhoto: isUnlocked && Boolean(d.original_path || d.storage_path),
+          };
+        });
+
         for (const d of orderedDays) {
           const isUnlocked =
             access.canEditContent ||
             (isDateUnlocked(d.scheduled_date, settings.timezone) &&
               (d.status === 'published' || d.status === 'scheduled'));
           if (!isUnlocked) continue;
-          if (!d.photo_title && !d.message && !d.caption && !d.storage_path) continue;
-          const imgBuf = await platformStore.loadStorageBuffer(d.storage_path);
+          if (!d.photo_title && !d.message && !d.caption && !d.storage_path && !d.original_path) continue;
+          const imgBuf = await platformStore.loadStorageBuffer(d.original_path || d.storage_path);
           entries.push({
             title: d.photo_title || `Day ${d.day_number}`,
+            badgeLabel: `DAY ${String(d.day_number).padStart(2, '0')}`,
             dateLabel: includeDates ? d.scheduled_date : undefined,
             caption: d.caption,
             body: d.message,
@@ -5174,7 +5241,7 @@ export async function createApiApp(): Promise<Express> {
           ? [...detail.entries].sort((a, b) => (b.entry_date || b.created_at).localeCompare(a.entry_date || a.created_at))
           : [...detail.entries].sort((a, b) => (a.entry_date || a.created_at).localeCompare(b.entry_date || b.created_at));
         for (const e of orderedWallEntries) {
-          let imgBuf = await platformStore.loadStorageBuffer(e.storage_path);
+          let imgBuf = await platformStore.loadStorageBuffer(e.original_path || e.storage_path);
           if (!imgBuf && Array.isArray(e.media_items)) {
             const firstImg = e.media_items.find((m) => m.media_kind === 'image' && m.storage_path);
             if (firstImg?.storage_path) {
@@ -5201,13 +5268,29 @@ export async function createApiApp(): Promise<Express> {
           });
           return;
         }
+        detectedExperienceType = detail.experience.experience_type;
+        if (detail.experience.experience_type === 'baby_first_year') {
+          bookKind = 'baby_first_year';
+        }
         defaultTitle = detail.experience.title;
         defaultSubtitle = detail.experience.subtitle || detail.experience.description;
+        dateRangeLabel = detail.experience.event_date ? String(detail.experience.event_date).slice(0, 10) : '';
+
         const chapterMap = new Map(detail.chapters.map((c) => [c.id, c]));
         const explicitChapterOrder =
           chapterOrder.length > 0 && chapterOrder[0] !== 'chronological' && chapterOrder[0] !== 'reverse'
             ? new Map(chapterOrder.map((cid, idx) => [cid, idx]))
             : null;
+
+        const orderedChapters = [...detail.chapters].sort((a, b) => {
+          if (explicitChapterOrder) {
+            const idxA = explicitChapterOrder.get(a.id) ?? 999;
+            const idxB = explicitChapterOrder.get(b.id) ?? 999;
+            if (idxA !== idxB) return idxA - idxB;
+          }
+          return reverseOrder ? b.chapter_index - a.chapter_index : a.chapter_index - b.chapter_index;
+        });
+
         const orderedExpEntries = [...detail.entries].sort((a, b) => {
           if (explicitChapterOrder) {
             const idxA = a.chapter_id ? (explicitChapterOrder.get(a.chapter_id) ?? 999) : 999;
@@ -5217,6 +5300,8 @@ export async function createApiApp(): Promise<Express> {
           const cmp = (a.entry_date || a.created_at).localeCompare(b.entry_date || b.created_at);
           return reverseOrder ? -cmp : cmp;
         });
+
+        const chapterEntryMap = new Map<string, PdfBookPageEntry[]>();
         for (const e of orderedExpEntries) {
           let imgBuf = await platformStore.loadMediaAssetImageBuffer(e.media_asset_id);
           if (!imgBuf && Array.isArray(e.media_items)) {
@@ -5233,14 +5318,36 @@ export async function createApiApp(): Promise<Express> {
             m?.firsts ? `Firsts: ${m.firsts}` : '',
           ].filter(Boolean);
           const chapterSubtitle = [chapter?.title || '', measureParts.join(' · ')].filter(Boolean).join(' — ');
-          entries.push({
+          const mappedEntry: PdfBookPageEntry = {
             title: e.title || chapter?.title || 'Keepsake Chapter',
-            subtitle: chapterSubtitle || undefined,
+            badgeLabel: chapter ? `Month ${chapter.chapter_index}` : undefined,
+            subtitle: bookKind === 'baby_first_year' ? undefined : chapterSubtitle || undefined,
             dateLabel: includeDates ? e.entry_date : undefined,
             caption: e.caption,
             body: e.body,
             imageBuffer: imgBuf,
-          });
+          };
+
+          if (bookKind === 'baby_first_year' && chapter) {
+            const list = chapterEntryMap.get(chapter.id) || [];
+            list.push(mappedEntry);
+            chapterEntryMap.set(chapter.id, list);
+          } else {
+            entries.push(mappedEntry);
+          }
+        }
+
+        if (bookKind === 'baby_first_year') {
+          babyChapters = orderedChapters.map((c) => ({
+            id: c.id,
+            index: c.chapter_index,
+            title: c.title,
+            subtitle: c.subtitle,
+            description: c.description,
+            milestoneDate: includeDates ? c.milestone_date : null,
+            measurements: c.measurements,
+            entries: chapterEntryMap.get(c.id) || [],
+          }));
         }
 
         // Approved Wedding QR Guest Contributions & Guestbook Wishes
@@ -5293,14 +5400,17 @@ export async function createApiApp(): Promise<Express> {
       const exportOptions: PdfBookExportOptions = {
         resourceType: body.resourceType,
         resourceId: body.resourceId,
+        templateId: body.templateId,
+        experienceType: detectedExperienceType,
+        previewMode: Boolean(body.previewMode),
         coverTitle: body.coverTitle?.trim() || defaultTitle,
         coverSubtitle: body.coverSubtitle?.trim() || defaultSubtitle,
         pageSize: body.pageSize || 'a4',
         orientation: body.orientation || 'portrait',
         fontChoice: body.fontChoice || 'cormorant',
-        backgroundColor: body.backgroundColor || '#FAF7F2',
-        textColor: body.textColor || '#3D2E2A',
-        accentColor: body.accentColor || '#8F1238',
+        backgroundColor: body.backgroundColor || '',
+        textColor: body.textColor || '',
+        accentColor: body.accentColor || '',
         photoLayout: body.photoLayout || 'editorial',
         includeCaptions: body.includeCaptions !== false,
         includePageNumbers: body.includePageNumbers !== false,
@@ -5312,14 +5422,25 @@ export async function createApiApp(): Promise<Express> {
         entries,
         collectionTitle: defaultTitle,
         collectionSubtitle: defaultSubtitle,
+        bookKind,
+        subjectName: subjectName || undefined,
+        dateRangeLabel: dateRangeLabel || undefined,
+        adventOverview,
+        babyChapters,
       });
 
-      await platformStore.recordExportUsage(req.authUser!.id);
+      if (!body.previewMode) {
+        await platformStore.recordExportUsage(req.authUser!.id);
+      }
       const safeFilename = (exportOptions.coverTitle || defaultTitle)
         .replace(/[^a-z0-9-_]+/gi, '-')
         .toLowerCase();
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename="${safeFilename || 'memory-book'}.pdf"`);
+      res.setHeader('Cache-Control', 'no-store, private');
+      res.setHeader(
+        'Content-Disposition',
+        `${body.previewMode ? 'inline' : 'attachment'}; filename="${safeFilename || 'memory-book'}.pdf"`
+      );
       res.send(pdfBytes);
     } catch (err) {
       res.status(400).json({ error: (err as Error).message });

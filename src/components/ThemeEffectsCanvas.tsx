@@ -18,6 +18,7 @@ interface ThemeEffectsCanvasProps {
   accentColor?: string;
   isDark?: boolean;
   contained?: boolean;
+  motifHint?: string;
 }
 
 export function ThemeEffectsCanvas({
@@ -25,6 +26,7 @@ export function ThemeEffectsCanvas({
   accentColor = '#C4A477',
   isDark = false,
   contained = false,
+  motifHint,
 }: ThemeEffectsCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const { effectiveReducedMotion } = useAccessibility();
@@ -61,6 +63,7 @@ export function ThemeEffectsCanvas({
     const intensityScale =
       effects?.intensity === 'festive' ? 1.55 : effects?.intensity === 'medium' ? 1.15 : 0.75;
     const baseFactor = (contained ? 0.45 : width < 640 ? 0.58 : 1) * intensityScale;
+    const activeMotif = motifHint || effects?.pattern;
 
     const particles: Particle[] = [];
 
@@ -113,15 +116,19 @@ export function ThemeEffectsCanvas({
     }
 
     if (effects?.particles) {
-      const count = Math.round(22 * baseFactor);
+      const count = Math.round(20 * baseFactor);
+      const downwardDrift =
+        activeMotif === 'petals' || activeMotif === 'leaves' || activeMotif === 'confetti';
       for (let i = 0; i < count; i++) {
         particles.push({
           x: Math.random() * width,
           y: Math.random() * height,
-          radius: 1.4 + Math.random() * 2,
-          speedY: -0.22 - Math.random() * 0.25,
-          speedX: -0.18 + Math.random() * 0.36,
-          opacity: 0.28 + Math.random() * 0.42,
+          radius: downwardDrift ? 2.4 + Math.random() * 2.2 : 1.4 + Math.random() * 2,
+          speedY: downwardDrift
+            ? 0.24 + Math.random() * 0.36
+            : -0.22 - Math.random() * 0.25,
+          speedX: -0.22 + Math.random() * 0.44,
+          opacity: 0.28 + Math.random() * 0.4,
           phase: Math.random() * Math.PI * 2,
           kind: 'sparkle',
         });
@@ -188,14 +195,26 @@ export function ThemeEffectsCanvas({
           ctx.fill();
           ctx.restore();
         } else {
-          // Floating sparkle particle
-          const shimmer = 0.5 + 0.5 * Math.sin(tick * 1.5 + p.phase);
+          // Floating sparkle / petal / leaf / confetti particle
+          const shimmer = 0.55 + 0.45 * Math.sin(tick * 1.3 + p.phase);
           ctx.save();
           ctx.globalAlpha = p.opacity * shimmer;
           ctx.fillStyle = isDark ? '#F5EFE2' : accentColor;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-          ctx.fill();
+          if (activeMotif === 'petals' || activeMotif === 'leaves') {
+            ctx.translate(p.x, p.y);
+            ctx.rotate(tick * 0.5 + p.phase);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, p.radius * 1.4, p.radius * 0.75, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (activeMotif === 'confetti') {
+            ctx.translate(p.x, p.y);
+            ctx.rotate(tick * 0.8 + p.phase);
+            ctx.fillRect(-p.radius, -p.radius * 0.55, p.radius * 2, p.radius * 1.1);
+          } else {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
           ctx.restore();
         }
       }
@@ -216,6 +235,8 @@ export function ThemeEffectsCanvas({
     effects?.bokeh,
     effects?.particles,
     effects?.intensity,
+    effects?.pattern,
+    motifHint,
     accentColor,
     isDark,
     contained,

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { Client } from 'pg';
-import { resolvePostgresConnectionString, resolvePostgresSslOption } from './env.ts';
+import { resolveActivePostgresConnectionString, resolvePostgresSslOption } from './env.ts';
 
 export interface PostgresHealthStatus {
   dbConfigured: boolean;
@@ -12,7 +12,7 @@ export interface PostgresHealthStatus {
 }
 
 export async function checkPostgresHealthStatus(): Promise<PostgresHealthStatus> {
-  const connStr = resolvePostgresConnectionString();
+  const connStr = resolveActivePostgresConnectionString();
   if (!connStr) {
     return {
       dbConfigured: false,
@@ -66,7 +66,7 @@ export async function checkPostgresHealthStatus(): Promise<PostgresHealthStatus>
 }
 
 export async function ensureSupabaseSchemaMigrated(): Promise<void> {
-  const connStr = resolvePostgresConnectionString();
+  const connStr = resolveActivePostgresConnectionString();
   if (!connStr) return;
 
   const client = new Client({

@@ -67,7 +67,7 @@ export function ThemePreviewArtwork({ preset }: ThemePreviewArtworkProps) {
         </div>
 
         {/* Scene Composition per Theme */}
-        <div className="flex-1 flex items-center justify-center py-1">
+        <div className="flex-1 flex items-center justify-center py-1 transition-transform duration-500 ease-out group-hover:scale-[1.035]">
           {renderThemeScene(preset, { accent, titleColor, cardBg, borderColor, titleFont })}
         </div>
 

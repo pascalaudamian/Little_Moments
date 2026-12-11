@@ -76,8 +76,8 @@ import { computeScheduledDate, isDateUnlocked, normalizeTimezone } from './timez
 import {
   cleanEnv,
   isSupabaseApiConfigured,
+  resolveActivePostgresConnectionString,
   resolvePersistentDataDir,
-  resolvePostgresConnectionString,
   resolveRuntimeStorageMode,
   resolveSupabaseAnonKey,
   resolveSupabaseServiceKey,
@@ -253,7 +253,7 @@ export function getSupabaseAdminClient(): SupabaseClient | null {
       return null;
     }
   }
-  if (resolvePostgresConnectionString()) {
+  if (resolveActivePostgresConnectionString()) {
     return createRailwayPgClient() as unknown as SupabaseClient | null;
   }
   return null;

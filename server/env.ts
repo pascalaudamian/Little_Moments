@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 
 export interface S3StorageConfig {
@@ -185,6 +186,46 @@ export function resolvePostgresConnectionString(): string | null {
   return null;
 }
 
+const unreachableInternalHosts = new Set<string>();
+
+export function isAiStudioOrCloudRunRuntime(): boolean {
+  return Boolean(
+    cleanEnv(process.env.APPLET_ID) ||
+      cleanEnv(process.env.K_SERVICE) ||
+      cleanEnv(process.env.K_REVISION)
+  );
+}
+
+export function isInternalRailwayHost(hostname: string): boolean {
+  const lower = hostname.trim().toLowerCase();
+  return lower === 'postgres.railway.internal' || lower.endsWith('.railway.internal');
+}
+
+export function markInternalPostgresHostUnreachable(hostname: string): void {
+  const normalized = hostname.trim().toLowerCase();
+  if (normalized) {
+    unreachableInternalHosts.add(normalized);
+  }
+}
+
+export function resolveActivePostgresConnectionString(): string | null {
+  const connStr = resolvePostgresConnectionString();
+  if (!connStr) return null;
+  try {
+    const parsed = new URL(connStr);
+    const host = parsed.hostname.toLowerCase();
+    if (
+      isInternalRailwayHost(host) &&
+      (isAiStudioOrCloudRunRuntime() || unreachableInternalHosts.has(host))
+    ) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+  return connStr;
+}
+
 export function resolvePostgresSslOption(connStr: string): false | { rejectUnauthorized: boolean } {
   const modeEnv = cleanEnv(process.env.POSTGRES_SSL_MODE).toLowerCase();
   if (modeEnv === 'disable' || modeEnv === 'false' || modeEnv === 'off') {
@@ -220,19 +261,34 @@ export function resolvePostgresSslOption(connStr: string): false | { rejectUnaut
   return { rejectUnauthorized: false };
 }
 
+export function resolveActiveRailwayVolumeMount(): string {
+  const railwayMount = cleanEnv(process.env.RAILWAY_VOLUME_MOUNT_PATH);
+  if (!railwayMount) return '';
+  if (
+    isAiStudioOrCloudRunRuntime() &&
+    Boolean(cleanEnv(process.env.RAILWAY_SERVICE_ID)) &&
+    !fs.existsSync(railwayMount)
+  ) {
+    return '';
+  }
+  return railwayMount;
+}
+
 export function resolvePersistentDataDir(): string {
   const explicit = cleanEnv(process.env.LITTLE_MOMENTS_DATA_DIR);
   if (explicit) return path.resolve(explicit);
 
-  const railwayMount = cleanEnv(process.env.RAILWAY_VOLUME_MOUNT_PATH);
-  if (railwayMount) return path.resolve(railwayMount, 'little-moments');
+  const railwayMount = resolveActiveRailwayVolumeMount();
+  if (railwayMount) {
+    return path.resolve(railwayMount, 'little-moments');
+  }
 
   return path.resolve(process.cwd(), '.data');
 }
 
 export function hasPersistentVolumeConfigured(): boolean {
   return Boolean(
-    cleanEnv(process.env.RAILWAY_VOLUME_MOUNT_PATH) ||
+    resolveActiveRailwayVolumeMount() ||
       cleanEnv(process.env.LITTLE_MOMENTS_DATA_DIR)
   );
 }
@@ -286,9 +342,10 @@ export function resolveS3Config(): S3StorageConfig | null {
 export function resolveRuntimeStorageMode(): RuntimeStorageMode {
   if (isSupabaseApiConfigured()) return 'supabase';
   if (resolveS3Config()) return 's3';
+  const railwayMount = resolveActiveRailwayVolumeMount();
   if (
-    cleanEnv(process.env.RAILWAY_VOLUME_MOUNT_PATH) ||
-    (resolvePostgresConnectionString() && hasPersistentVolumeConfigured())
+    railwayMount ||
+    (resolveActivePostgresConnectionString() && hasPersistentVolumeConfigured())
   ) {
     return 'volume';
   }

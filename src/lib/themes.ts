@@ -15,6 +15,44 @@ import type {
   TileSettings,
   TypographySettings,
 } from '../types/calendar';
+import type { ThemeMotionMood } from './motion';
+
+export type ThemeOccasionGroup =
+  | 'baby'
+  | 'wedding'
+  | 'family'
+  | 'celebration'
+  | 'travel'
+  | 'seasonal';
+
+export type ThemeBackdropMotif =
+  | 'clouds-stars'
+  | 'floral-silk'
+  | 'archival-paper'
+  | 'celebration-float'
+  | 'coastal-horizon'
+  | 'botanical-petals'
+  | 'autumn-canopy'
+  | 'winter-aurora'
+  | 'minimal-hairline';
+
+export type ThemeCardTreatment =
+  | 'nursery-pillow'
+  | 'editorial-mat'
+  | 'polaroid-tactile'
+  | 'archival-heirloom'
+  | 'celebration-pop'
+  | 'minimal-gallery';
+
+export interface ThemeExperienceProfile {
+  mood: ThemeMotionMood;
+  occasionGroup: ThemeOccasionGroup;
+  backdropMotif: ThemeBackdropMotif;
+  cardTreatment: ThemeCardTreatment;
+  heroBadgeLabel: string;
+  celebrationPop: boolean;
+  parallaxFactor: number;
+}
 
 export interface ThemePresetDefinition {
   id: ThemeId;
@@ -1743,6 +1781,268 @@ export const THEME_PRESETS: ThemePresetDefinition[] = [
     },
   },
 ];
+
+export const THEME_EXPERIENCE_PROFILES: Record<ThemeId, ThemeExperienceProfile> = {
+  'little-dreamer': {
+    mood: 'gentle',
+    occasionGroup: 'baby',
+    backdropMotif: 'clouds-stars',
+    cardTreatment: 'nursery-pillow',
+    heroBadgeLabel: 'Nursery Dreamscape',
+    celebrationPop: false,
+    parallaxFactor: 0.12,
+  },
+  'first-birthday': {
+    mood: 'playful',
+    occasionGroup: 'celebration',
+    backdropMotif: 'celebration-float',
+    cardTreatment: 'celebration-pop',
+    heroBadgeLabel: '1st Milestone Party',
+    celebrationPop: true,
+    parallaxFactor: 0.14,
+  },
+  'forever-together': {
+    mood: 'editorial',
+    occasionGroup: 'wedding',
+    backdropMotif: 'floral-silk',
+    cardTreatment: 'editorial-mat',
+    heroBadgeLabel: 'Editorial Romance',
+    celebrationPop: false,
+    parallaxFactor: 0.1,
+  },
+  'golden-love': {
+    mood: 'cinematic',
+    occasionGroup: 'wedding',
+    backdropMotif: 'floral-silk',
+    cardTreatment: 'editorial-mat',
+    heroBadgeLabel: 'Golden Anniversary',
+    celebrationPop: false,
+    parallaxFactor: 0.1,
+  },
+  'family-memories': {
+    mood: 'gentle',
+    occasionGroup: 'family',
+    backdropMotif: 'archival-paper',
+    cardTreatment: 'polaroid-tactile',
+    heroBadgeLabel: 'Family Scrapbook',
+    celebrationPop: false,
+    parallaxFactor: 0.1,
+  },
+  'summer-adventures': {
+    mood: 'gentle',
+    occasionGroup: 'travel',
+    backdropMotif: 'coastal-horizon',
+    cardTreatment: 'nursery-pillow',
+    heroBadgeLabel: 'Coastal Sunlit',
+    celebrationPop: false,
+    parallaxFactor: 0.16,
+  },
+  'blooming-moments': {
+    mood: 'gentle',
+    occasionGroup: 'seasonal',
+    backdropMotif: 'botanical-petals',
+    cardTreatment: 'editorial-mat',
+    heroBadgeLabel: 'Spring Botanicals',
+    celebrationPop: false,
+    parallaxFactor: 0.14,
+  },
+  'timeless-memories': {
+    mood: 'editorial',
+    occasionGroup: 'family',
+    backdropMotif: 'archival-paper',
+    cardTreatment: 'archival-heirloom',
+    heroBadgeLabel: 'Archival Sepia',
+    celebrationPop: false,
+    parallaxFactor: 0.08,
+  },
+  'minimal-elegance': {
+    mood: 'crisp',
+    occasionGroup: 'family',
+    backdropMotif: 'minimal-hairline',
+    cardTreatment: 'minimal-gallery',
+    heroBadgeLabel: 'Architectural Gallery',
+    celebrationPop: false,
+    parallaxFactor: 0.06,
+  },
+  'celebration-time': {
+    mood: 'playful',
+    occasionGroup: 'celebration',
+    backdropMotif: 'celebration-float',
+    cardTreatment: 'celebration-pop',
+    heroBadgeLabel: 'Party Celebration',
+    celebrationPop: true,
+    parallaxFactor: 0.15,
+  },
+  'growing-up': {
+    mood: 'gentle',
+    occasionGroup: 'baby',
+    backdropMotif: 'clouds-stars',
+    cardTreatment: 'nursery-pillow',
+    heroBadgeLabel: 'Monthly Milestones',
+    celebrationPop: false,
+    parallaxFactor: 0.12,
+  },
+  'golden-seasons': {
+    mood: 'cinematic',
+    occasionGroup: 'seasonal',
+    backdropMotif: 'autumn-canopy',
+    cardTreatment: 'polaroid-tactile',
+    heroBadgeLabel: 'Autumn Harvest',
+    celebrationPop: false,
+    parallaxFactor: 0.14,
+  },
+  'pregnancy-journey': {
+    mood: 'editorial',
+    occasionGroup: 'baby',
+    backdropMotif: 'clouds-stars',
+    cardTreatment: 'editorial-mat',
+    heroBadgeLabel: 'Maternity Journal',
+    celebrationPop: false,
+    parallaxFactor: 0.1,
+  },
+  'our-engagement': {
+    mood: 'editorial',
+    occasionGroup: 'wedding',
+    backdropMotif: 'floral-silk',
+    cardTreatment: 'editorial-mat',
+    heroBadgeLabel: 'Engagement Chapter',
+    celebrationPop: false,
+    parallaxFactor: 0.1,
+  },
+  'our-love-story': {
+    mood: 'cinematic',
+    occasionGroup: 'wedding',
+    backdropMotif: 'floral-silk',
+    cardTreatment: 'editorial-mat',
+    heroBadgeLabel: 'Love Story Editorial',
+    celebrationPop: false,
+    parallaxFactor: 0.11,
+  },
+  'little-princess': {
+    mood: 'gentle',
+    occasionGroup: 'baby',
+    backdropMotif: 'floral-silk',
+    cardTreatment: 'nursery-pillow',
+    heroBadgeLabel: 'Delicate Floral Baby',
+    celebrationPop: false,
+    parallaxFactor: 0.12,
+  },
+  'little-explorer': {
+    mood: 'playful',
+    occasionGroup: 'baby',
+    backdropMotif: 'autumn-canopy',
+    cardTreatment: 'polaroid-tactile',
+    heroBadgeLabel: 'Nature Explorer',
+    celebrationPop: false,
+    parallaxFactor: 0.14,
+  },
+  'graduation-day': {
+    mood: 'crisp',
+    occasionGroup: 'celebration',
+    backdropMotif: 'celebration-float',
+    cardTreatment: 'editorial-mat',
+    heroBadgeLabel: 'Academic Milestone',
+    celebrationPop: true,
+    parallaxFactor: 0.08,
+  },
+  'pet-memories': {
+    mood: 'playful',
+    occasionGroup: 'family',
+    backdropMotif: 'archival-paper',
+    cardTreatment: 'polaroid-tactile',
+    heroBadgeLabel: 'Paw-Print Keepsake',
+    celebrationPop: false,
+    parallaxFactor: 0.12,
+  },
+  'travel-diary': {
+    mood: 'editorial',
+    occasionGroup: 'travel',
+    backdropMotif: 'coastal-horizon',
+    cardTreatment: 'archival-heirloom',
+    heroBadgeLabel: 'Passport Journal',
+    celebrationPop: false,
+    parallaxFactor: 0.14,
+  },
+  'minimal-modern': {
+    mood: 'crisp',
+    occasionGroup: 'family',
+    backdropMotif: 'minimal-hairline',
+    cardTreatment: 'minimal-gallery',
+    heroBadgeLabel: 'Modern Studio',
+    celebrationPop: false,
+    parallaxFactor: 0.06,
+  },
+  'baby-wonderland': {
+    mood: 'gentle',
+    occasionGroup: 'baby',
+    backdropMotif: 'clouds-stars',
+    cardTreatment: 'nursery-pillow',
+    heroBadgeLabel: 'Soft Pastel Nursery',
+    celebrationPop: false,
+    parallaxFactor: 0.12,
+  },
+  'elegant-christmas': {
+    mood: 'editorial',
+    occasionGroup: 'seasonal',
+    backdropMotif: 'winter-aurora',
+    cardTreatment: 'editorial-mat',
+    heroBadgeLabel: 'Heirloom Holiday',
+    celebrationPop: false,
+    parallaxFactor: 0.1,
+  },
+  'scandinavian-cozy': {
+    mood: 'gentle',
+    occasionGroup: 'seasonal',
+    backdropMotif: 'archival-paper',
+    cardTreatment: 'polaroid-tactile',
+    heroBadgeLabel: 'Nordic Cabin',
+    celebrationPop: false,
+    parallaxFactor: 0.1,
+  },
+  'classic-christmas': {
+    mood: 'editorial',
+    occasionGroup: 'seasonal',
+    backdropMotif: 'winter-aurora',
+    cardTreatment: 'archival-heirloom',
+    heroBadgeLabel: 'Heritage Holiday',
+    celebrationPop: false,
+    parallaxFactor: 0.1,
+  },
+  'winter-magic': {
+    mood: 'cinematic',
+    occasionGroup: 'seasonal',
+    backdropMotif: 'winter-aurora',
+    cardTreatment: 'nursery-pillow',
+    heroBadgeLabel: 'Crystal Frost',
+    celebrationPop: false,
+    parallaxFactor: 0.13,
+  },
+  'midnight-christmas': {
+    mood: 'cinematic',
+    occasionGroup: 'seasonal',
+    backdropMotif: 'winter-aurora',
+    cardTreatment: 'editorial-mat',
+    heroBadgeLabel: 'Midnight Pine',
+    celebrationPop: false,
+    parallaxFactor: 0.12,
+  },
+  'candy-christmas': {
+    mood: 'playful',
+    occasionGroup: 'celebration',
+    backdropMotif: 'celebration-float',
+    cardTreatment: 'celebration-pop',
+    heroBadgeLabel: 'Festive Confectionery',
+    celebrationPop: true,
+    parallaxFactor: 0.14,
+  },
+};
+
+export function getThemeExperienceProfile(themeId?: string | null): ThemeExperienceProfile {
+  const preset = getThemePreset(themeId);
+  return (
+    THEME_EXPERIENCE_PROFILES[preset.id] || THEME_EXPERIENCE_PROFILES['family-memories']
+  );
+}
 
 export function getThemePreset(themeId?: string | null): ThemePresetDefinition {
   return (

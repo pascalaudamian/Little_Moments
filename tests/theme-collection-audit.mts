@@ -6,12 +6,20 @@ import type { Server } from 'node:http';
 import {
   DEFAULT_NEUTRAL_THEME_ID,
   THEME_CATEGORIES,
+  THEME_EXPERIENCE_PROFILES,
   THEME_PRESETS,
   buildDefaultThemeConfig,
   getPatternDataUri,
+  getThemeExperienceProfile,
   getThemePreset,
   mergeThemeConfig,
 } from '../src/lib/themes.ts';
+import {
+  MAX_STAGGER_SECONDS,
+  cappedStaggerDelay,
+  getThemeMotionVariants,
+  type ThemeMotionMood,
+} from '../src/lib/motion.ts';
 import type { ThemeId } from '../src/types/calendar.ts';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'storynora-theme-audit-'));
@@ -106,6 +114,11 @@ async function main() {
     assert.match(cfg.typography_settings.accentColor, /^#[0-9A-Fa-f]{6}$/);
     assert.match(cfg.tile_settings.cardBg, /^#[0-9A-Fa-f]{6}$/);
 
+    const expProfile = getThemeExperienceProfile(preset.id);
+    assert.ok(THEME_EXPERIENCE_PROFILES[preset.id], `Missing experience profile for ${preset.id}`);
+    assert.ok(expProfile.heroBadgeLabel.trim().length > 2, `Missing heroBadgeLabel on ${preset.id}`);
+    assert.ok(expProfile.parallaxFactor > 0 && expProfile.parallaxFactor <= 0.25);
+
     if (cfg.background_effects.pattern !== 'none') {
       const uri = getPatternDataUri(
         cfg.background_effects.pattern,
@@ -115,9 +128,18 @@ async function main() {
     }
   }
 
+  // Verify motion helper & capped stagger bounds
+  assert.equal(cappedStaggerDelay(0), 0);
+  assert.equal(cappedStaggerDelay(200), MAX_STAGGER_SECONDS);
+  for (const mood of ['gentle', 'editorial', 'playful', 'cinematic', 'crisp'] as ThemeMotionMood[]) {
+    const v = getThemeMotionVariants(mood);
+    assert.ok(v.hidden && v.visible, `Motion variants missing states for mood ${mood}`);
+  }
+
   // Legacy fallback compatibility preserved
   const legacyMerge = mergeThemeConfig(undefined, 'cal-legacy');
   assert.equal(legacyMerge.theme_id, 'elegant-christmas');
+  assert.equal(getThemeExperienceProfile('unknown-theme-id').occasionGroup, 'seasonal');
 
   // 2. End-to-end API persistence & tenant isolation across new themes
   const { createApiApp } = await import('../server/app.ts');
@@ -211,6 +233,21 @@ async function main() {
 
     const wallId = wallRes.data.memoryWall.id;
 
+    // Add a memory entry before switching themes to verify theme isolation preserves content
+    const entryRes = await api<{ entry: { id: string; title: string } }>(
+      `/api/memory-walls/${wallId}/entries`,
+      {
+        method: 'POST',
+        token: tokenA,
+        body: {
+          title: 'First Steps Memory',
+          caption: 'Sunny afternoon',
+          entry_date: '2026-06-15',
+        },
+      }
+    );
+    assert.equal(entryRes.status, 201);
+
     // Update Memory Wall theme to 'summer-adventures'
     const patchWall = await api<{
       memoryWall: { id: string; theme_id: string; background_effects: { pattern: string } };
@@ -235,11 +272,17 @@ async function main() {
     assert.equal(wall2Res.status, 201);
     assert.equal(wall2Res.data.memoryWall.theme_id, 'pet-memories');
 
-    const checkWall1 = await api<{ wall: { theme_id: string } }>(`/api/memory-walls/${wallId}`, {
+    const checkWall1 = await api<{
+      wall: { theme_id: string; title: string };
+      entries: Array<{ id: string; title: string }>;
+    }>(`/api/memory-walls/${wallId}`, {
       token: tokenA,
     });
     assert.equal(checkWall1.status, 200);
     assert.equal(checkWall1.data.wall.theme_id, 'summer-adventures');
+    assert.equal(checkWall1.data.wall.title, 'Nursery Keepsakes');
+    assert.equal(checkWall1.data.entries.length, 1);
+    assert.equal(checkWall1.data.entries[0].title, 'First Steps Memory');
 
     // Create Calendar with 'golden-love' AND another with legacy 'scandinavian-cozy'
     const calNew = await api<{ calendar: { id: string }; theme: { theme_id: string } }>(

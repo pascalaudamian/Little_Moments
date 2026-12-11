@@ -7,10 +7,12 @@ import {
   getPhotoFrameStyles,
   getRadiusPx,
   getShadowStyle,
+  getThemeExperienceProfile,
   isHexLight,
 } from '../../lib/themes';
 import { ThemeBackgroundLayer } from '../ThemeBackgroundLayer';
 import { ThemeEffectsCanvas } from '../ThemeEffectsCanvas';
+import { ThemeExperienceBackdrop } from '../ThemeExperienceBackdrop';
 
 interface LiveThemePreviewProps {
   theme: CalendarThemeConfig;
@@ -34,6 +36,7 @@ export function LiveThemePreview({
   onChangeDevice,
 }: LiveThemePreviewProps) {
   const isDark = Boolean(theme.custom_design_settings?.isDark);
+  const experience = getThemeExperienceProfile(theme.theme_id);
   const typo = theme.typography_settings;
   const tile = theme.tile_settings;
   const titleFont = FONT_FAMILY_MAP[typo.titleFont];
@@ -153,11 +156,18 @@ export function LiveThemePreview({
             contained
             forceViewport={device}
           />
+          <ThemeExperienceBackdrop
+            theme={theme}
+            profile={experience}
+            contained
+            parallax={false}
+          />
           <ThemeEffectsCanvas
             effects={theme.background_effects}
             accentColor={typo.accentColor}
             isDark={isDark}
             contained
+            motifHint={theme.background_effects?.pattern}
           />
 
           {/* Preview Content Layer */}
@@ -208,6 +218,12 @@ export function LiveThemePreview({
               }`}
             >
               <div className={device === 'mobile' ? '' : 'col-span-7'}>
+                <p
+                  className="text-[10px] font-medium uppercase tracking-wider mb-0.5"
+                  style={{ color: typo.accentColor }}
+                >
+                  {experience.heroBadgeLabel} · {experience.mood} motion
+                </p>
                 {babyName?.trim() && (
                   <p
                     className="font-handwritten text-base"

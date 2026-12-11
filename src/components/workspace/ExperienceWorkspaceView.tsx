@@ -2394,6 +2394,7 @@ export function ExperienceWorkspaceView({
           open={pdfOpen}
           resourceType="experience"
           resourceId={experience.id}
+          experienceType={experience.experience_type}
           defaultTitle={experience.title}
           defaultSubtitle={experience.subtitle || experience.description}
           isWedding={isWedding}
