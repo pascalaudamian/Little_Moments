@@ -1144,8 +1144,8 @@ export class WeddingGuestSharingService {
     } catch (err) {
       if (dbInserted) {
         if (sb) {
-          await sb.from('wedding_guest_photos').delete().eq('contribution_id', contributionId).catch(() => {});
-          await sb.from('wedding_guest_contributions').delete().eq('id', contributionId).catch(() => {});
+          await Promise.resolve(sb.from('wedding_guest_photos').delete().eq('contribution_id', contributionId)).catch(() => {});
+          await Promise.resolve(sb.from('wedding_guest_contributions').delete().eq('id', contributionId)).catch(() => {});
         } else {
           const db = readLocalDb();
           db.weddingGuestPhotos = (db.weddingGuestPhotos || []).filter(

@@ -2538,7 +2538,7 @@ export class PlatformStore {
     } catch (err) {
       if (insertedInDb) {
         if (sb) {
-          await sb.from('media_assets').delete().eq('id', assetId).catch(() => {});
+          await Promise.resolve(sb.from('media_assets').delete().eq('id', assetId)).catch(() => {});
         } else {
           const db = readLocalDb();
           db.mediaAssets = (db.mediaAssets || []).filter((a) => a.id !== assetId);
@@ -2790,7 +2790,6 @@ export class PlatformStore {
         title: (input.title || '').trim(),
         description: (input.description || '').trim(),
         created_at: now,
-        updated_at: now,
       };
       const db = readLocalDb();
       db.mediaAssets = db.mediaAssets || [];
@@ -2886,7 +2885,7 @@ export class PlatformStore {
       return { ...insertedRow, signed_url };
     } catch (err) {
       if (insertedRow) {
-        await sb.from('media_assets').delete().eq('id', assetId).catch(() => {});
+        await Promise.resolve(sb.from('media_assets').delete().eq('id', assetId)).catch(() => {});
       }
       await cleanupStoredObject();
       await releaseStorageReservation(input.reservationId, ownerUserId).catch(() => {});
