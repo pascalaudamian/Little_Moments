@@ -98,6 +98,10 @@ export function createCompressionMiddleware(minBytes = 1024) {
           originalEnd();
         }
       });
+      // Forward backpressure: when the compressor drains, let the writer (e.g. a pipe from a file stream) resume.
+      compressor.on('drain', () => {
+        res.emit('drain');
+      });
       compressor.on('error', () => {
         passthrough = true;
       });
