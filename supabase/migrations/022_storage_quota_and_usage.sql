@@ -116,6 +116,9 @@ CREATE INDEX IF NOT EXISTS idx_storage_reconciliation_runs_created
   ON public.storage_reconciliation_runs (created_at DESC);
 
 -- 5. Sync default free entitlement storage limit to exact 1 GiB (1073741824 bytes)
+-- storage_limit_bytes is not created by any earlier migration, so add it first.
+ALTER TABLE IF EXISTS public.user_entitlements
+  ADD COLUMN IF NOT EXISTS storage_limit_bytes BIGINT NOT NULL DEFAULT 1073741824 CHECK (storage_limit_bytes > 0);
 ALTER TABLE IF EXISTS public.user_entitlements
   ALTER COLUMN storage_limit_bytes SET DEFAULT 1073741824;
 
