@@ -2399,7 +2399,7 @@ function AppContent() {
           }}
         >
           <div
-            className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs"
+            className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs pb-14 sm:pb-0 sm:pr-36"
             style={{
               color:
                 activePublicTheme?.typography_settings?.subtitleColor || 'var(--app-muted)',
