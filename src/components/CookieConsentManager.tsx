@@ -209,7 +209,7 @@ export function CookieConsentManager() {
 
   if (consent && !open) {
     return (
-      <div className="fixed bottom-4 right-4 z-[100] flex flex-col items-end gap-2">
+      <div className="fixed bottom-2 right-2 sm:bottom-4 sm:right-4 z-[100] flex flex-col items-end gap-2">
         {serverUnavailable && (
           <span
             className="max-w-xs rounded-md border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-xs text-[var(--app-muted)] shadow-md"
@@ -225,7 +225,7 @@ export function CookieConsentManager() {
             setOpen(true);
             setCustomize(true);
           }}
-          className="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--app-text)] shadow-md hover:border-[var(--app-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1.5 text-[11px] sm:px-3.5 sm:py-2 sm:text-xs font-semibold text-[var(--app-text)] shadow-md hover:border-[var(--app-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
           aria-label={copy.settings}
         >
           {copy.settings}
