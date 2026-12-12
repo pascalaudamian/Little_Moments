@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight, Sparkles, X } from 'lucide-react';
@@ -6,12 +6,12 @@ import { DEMO_EXPERIENCE_LIST, type DemoRouteKey } from '../../data/demoExperien
 import { BRAND } from '../../lib/brand';
 import { useI18n } from '../../lib/i18n';
 import { DEMO_ROUTE_LABELS, getLandingCopy } from '../../lib/landingI18n';
-import { AdventCalendarDemo } from '../demo/AdventCalendarDemo';
-import { MemoryWallDemo } from '../demo/MemoryWallDemo';
-import { BabysFirstYearDemo } from '../demo/BabysFirstYearDemo';
-import { TimeCapsuleDemo } from '../demo/TimeCapsuleDemo';
-import { WeddingsPregnancyDemo } from '../demo/WeddingsPregnancyDemo';
-import { BirthdaysAnniversariesDemo } from '../demo/BirthdaysAnniversariesDemo';
+const AdventCalendarDemo = lazy(() => import('../demo/AdventCalendarDemo').then((m) => ({ default: m.AdventCalendarDemo })));
+const MemoryWallDemo = lazy(() => import('../demo/MemoryWallDemo').then((m) => ({ default: m.MemoryWallDemo })));
+const BabysFirstYearDemo = lazy(() => import('../demo/BabysFirstYearDemo').then((m) => ({ default: m.BabysFirstYearDemo })));
+const TimeCapsuleDemo = lazy(() => import('../demo/TimeCapsuleDemo').then((m) => ({ default: m.TimeCapsuleDemo })));
+const WeddingsPregnancyDemo = lazy(() => import('../demo/WeddingsPregnancyDemo').then((m) => ({ default: m.WeddingsPregnancyDemo })));
+const BirthdaysAnniversariesDemo = lazy(() => import('../demo/BirthdaysAnniversariesDemo').then((m) => ({ default: m.BirthdaysAnniversariesDemo })));
 
 interface InteractiveExplorerModalProps {
   open: boolean;
@@ -209,9 +209,11 @@ export function InteractiveExplorerModal({
             </div>
 
             {/* Interactive Demo Stage */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+            <Suspense fallback={<div className="min-h-[35vh] flex items-center justify-center text-sm" role="status" aria-live="polite">Loading demo…</div>}>
               {renderActiveDemo()}
-            </div>
+            </Suspense>
+          </div>
 
             {/* Mobile bottom bar */}
             <div

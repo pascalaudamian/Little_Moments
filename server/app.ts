@@ -74,6 +74,7 @@ import { isSupabaseBackendConfigured, repository, resolveSafeUploadPath } from '
 import { resolveSafeVolumeStoragePath } from './s3Storage.ts';
 import { getTodayInTimezone, isDateUnlocked, isTodayInTimezone } from './timezone.ts';
 import { buildDefaultThemeConfig } from '../src/lib/themes.ts';
+import { getRailwayPgPool } from './pgBackend.ts';
 import dns from 'node:dns/promises';
 import {
   cleanEnv,
@@ -700,7 +701,6 @@ export async function createApiApp(): Promise<Express> {
   app.use((req, res, next) => {
     const rawHost = (req.headers['x-forwarded-host'] || req.headers.host || '') as string;
     res.setHeader('X-Robots-Tag', resolveRobotsPolicy(req.path, rawHost));
-    res.setHeader('X-Content-Type-Options', 'nosniff');
     next();
   });
 
@@ -778,6 +778,7 @@ export async function createApiApp(): Promise<Express> {
   });
 
   app.get('/api/config/public', (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60');
     const supabaseUrl = resolveSupabaseUrl();
     const supabaseAnonKey = resolveSupabaseAnonKey();
     res.json({ supabaseUrl, supabaseAnonKey });
@@ -794,6 +795,72 @@ export async function createApiApp(): Promise<Express> {
     runMigrationOnce()
       .then(() => next())
       .catch(() => next());
+  });
+
+  app.post('/api/privacy/consent', async (req, res) => {
+    const body = req.body as Record<string, unknown> | null;
+    const consentId = typeof body?.consentId === 'string' ? body.consentId : '';
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(consentId);
+    const categories = ['preferences', 'analytics', 'marketing'] as const;
+    const validCategories = categories.every((key) => typeof body?.[key] === 'boolean');
+    if (
+      !isUuid ||
+      req.cookies?.storynora_consent_id !== consentId ||
+      body?.necessary !== true ||
+      !validCategories ||
+      body?.policyVersion !== '2026-01' ||
+      !['banner', 'settings'].includes(String(body?.source))
+    ) {
+      res.status(400).json({ error: 'Invalid privacy preference payload.' });
+      return;
+    }
+
+    const rateLimitKey = sha256Hex(`consent:${getClientIp(req)}`);
+    const rateLimit = await checkRateLimitShared(`consent:${rateLimitKey}`, 40, 60 * 60 * 1000, { failClosed: false });
+    if (!rateLimit.allowed) {
+      res.setHeader('Retry-After', String(rateLimit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many privacy preference updates. Try again later.' });
+      return;
+    }
+
+    const pool = getRailwayPgPool();
+    if (!pool) {
+      res.status(503).json({ error: 'Privacy preference storage is temporarily unavailable.' });
+      return;
+    }
+
+    const { preferences, analytics, marketing } = body as {
+      preferences: boolean;
+      analytics: boolean;
+      marketing: boolean;
+    };
+    try {
+      await pool.query(
+        `INSERT INTO public.privacy_consent_preferences
+          (consent_id, necessary, preferences, analytics, marketing, policy_version, source, consent_timestamp, updated_at, withdrawn_at)
+         VALUES ($1::uuid, TRUE, $2, $3, $4, $5, $6, now(), now(), NULL)
+         ON CONFLICT (consent_id) DO UPDATE SET
+          necessary = TRUE,
+          preferences = EXCLUDED.preferences,
+          analytics = EXCLUDED.analytics,
+          marketing = EXCLUDED.marketing,
+          policy_version = EXCLUDED.policy_version,
+          source = EXCLUDED.source,
+          consent_timestamp = now(),
+          updated_at = now(),
+          withdrawn_at = CASE
+            WHEN EXCLUDED.preferences OR EXCLUDED.analytics OR EXCLUDED.marketing THEN NULL
+            WHEN public.privacy_consent_preferences.preferences
+              OR public.privacy_consent_preferences.analytics
+              OR public.privacy_consent_preferences.marketing THEN now()
+            ELSE public.privacy_consent_preferences.withdrawn_at
+          END`,
+        [consentId, preferences, analytics, marketing, body.policyVersion, body.source]
+      );
+      res.status(204).end();
+    } catch {
+      res.status(503).json({ error: 'Privacy preference storage is temporarily unavailable.' });
+    }
   });
 
   // ---------------------------------------------------------------------------

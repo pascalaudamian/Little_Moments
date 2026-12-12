@@ -187,6 +187,10 @@ export function LandingHeroSection({
                 >
                   <img
                     src={STORYNORA_HERO_IMAGE}
+                    width={1200}
+                    height={896}
+                    loading="eager"
+                    fetchPriority="high"
                     alt="Warm multi-generational family laughing together on a sunlit linen sofa"
                     referrerPolicy="no-referrer"
                     onError={() => setHeroImgError(true)}

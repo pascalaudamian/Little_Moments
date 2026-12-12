@@ -1,11 +1,11 @@
-import storynoraHeroImg from '../assets/images/storynora_family_hero_1796720872756.jpg';
-import heroKeepsakeImg from '../assets/images/hero_christmas_keepsake_1796115383770.jpg';
-import ornamentDetailImg from '../assets/images/ornament_ribbon_detail_1796115385220.jpg';
-import memoryWallImg from '../assets/images/exp_memory_wall_1796465956584.jpg';
-import babyImg from '../assets/images/exp_baby_first_year_1796465957332.jpg';
-import capsuleImg from '../assets/images/exp_time_capsule_1796465957857.jpg';
-import weddingImg from '../assets/images/exp_wedding_pregnancy_1796465958530.jpg';
-import celebrationImg from '../assets/images/exp_celebration_milestones_1796465958984.jpg';
+import storynoraHeroImg from '../assets/images/storynora_family_hero_1796720872756.webp';
+import heroKeepsakeImg from '../assets/images/hero_christmas_keepsake_1796115383770.webp';
+import ornamentDetailImg from '../assets/images/ornament_ribbon_detail_1796115385220.webp';
+import memoryWallImg from '../assets/images/exp_memory_wall_1796465956584.webp';
+import babyImg from '../assets/images/exp_baby_first_year_1796465957332.webp';
+import capsuleImg from '../assets/images/exp_time_capsule_1796465957857.webp';
+import weddingImg from '../assets/images/exp_wedding_pregnancy_1796465958530.webp';
+import celebrationImg from '../assets/images/exp_celebration_milestones_1796465958984.webp';
 
 export type DemoRouteKey =
   | 'demo-advent'

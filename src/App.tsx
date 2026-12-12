@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Download, Menu, Share2 } from 'lucide-react';
 import type {
@@ -45,16 +45,9 @@ import { GlobalAppearanceProvider } from './components/GlobalAppearanceContext';
 import { ThemeBackgroundLayer } from './components/ThemeBackgroundLayer';
 import { ThemeEffectsCanvas } from './components/ThemeEffectsCanvas';
 import { Header, type AppRoute } from './components/Header';
-import {
-  AccessibilityDialog,
-  AccessibilityTrigger,
-  SkipLinksBar,
-} from './components/AccessibilityMenu';
+import { AccessibilityDialog, AccessibilityTrigger, SkipLinksBar } from './components/AccessibilityMenu';
 import { LanguageDropdown } from './components/LanguageDropdown';
 import { HeroSection } from './components/HeroSection';
-import { AdventCalendar } from './components/AdventCalendar';
-import { PhotoModal } from './components/PhotoModal';
-import { PhotoGallery } from './components/PhotoGallery';
 import { FamilyAccessGate } from './components/FamilyAccessGate';
 import { PlatformLandingPage } from './components/PlatformLandingPage';
 import { LoginPage, type AuthPageMode } from './components/LoginPage';
@@ -62,43 +55,50 @@ import { SignUpPage } from './components/SignUpPage';
 import { InvitationLandingPage } from './components/InvitationLandingPage';
 import { AccessDeniedPage } from './components/AccessDeniedPage';
 import { AdminSidebar, type AdminTab } from './components/admin/AdminSidebar';
-import { CalendarManager } from './components/admin/CalendarManager';
-import { DailyContentEditor } from './components/admin/DailyContentEditor';
-import { PhotoUploader } from './components/admin/PhotoUploader';
-import { AdminGalleryView } from './components/admin/AdminGalleryView';
-import { MessagesManager } from './components/admin/MessagesManager';
-import { DesignThemesPanel } from './components/admin/DesignThemesPanel';
-import { AppearanceBrandStudioPanel } from './components/admin/AppearanceBrandStudioPanel';
-import { SettingsPanel } from './components/admin/SettingsPanel';
-import { FamilyInvitationsManager } from './components/admin/FamilyInvitationsManager';
-import { FamilyMembersManager } from './components/admin/FamilyMembersManager';
-import { AccountSettingsPanel } from './components/admin/AccountSettingsPanel';
-import { ShareCalendarModal } from './components/admin/ShareCalendarModal';
-import { CreateCalendarModal } from './components/admin/CreateCalendarModal';
-import { CreateMemoryWallModal } from './components/workspace/CreateMemoryWallModal';
-import { WorkspaceOverview } from './components/workspace/WorkspaceOverview';
-import { WorkspaceResourcesView } from './components/workspace/WorkspaceResourcesView';
-import { MemoryWallStudio, type MemoryWallStudioSection } from './components/workspace/MemoryWallStudio';
-import { MemoryWallViewerPage } from './components/workspace/MemoryWallViewerPage';
-import { ExperienceSelectorModal } from './components/workspace/ExperienceSelectorModal';
-import { ExperienceWorkspaceView } from './components/workspace/ExperienceWorkspaceView';
-import { TemplatesGalleryView } from './components/workspace/TemplatesGalleryView';
-import { FavoritesSearchView } from './components/workspace/FavoritesSearchView';
-import { FamilyMomentsCalendarView } from './components/workspace/FamilyMomentsCalendarView';
-import { NotificationsCenterView } from './components/workspace/NotificationsCenterView';
-import { PdfBookExportModal } from './components/workspace/PdfBookExportModal';
-import { SlideshowPlayerModal, type SlideshowSlideItem } from './components/workspace/SlideshowPlayerModal';
+import type { MemoryWallStudioSection } from './components/workspace/MemoryWallStudio';
+import type { SlideshowSlideItem } from './components/workspace/SlideshowPlayerModal';
 import { DEMO_EXPERIENCE_LIST, type DemoRouteKey } from './data/demoExperiences';
-import { DemoExperienceShell } from './components/demo/DemoExperienceShell';
-import { AdventCalendarDemo } from './components/demo/AdventCalendarDemo';
-import { MemoryWallDemo } from './components/demo/MemoryWallDemo';
-import { BabysFirstYearDemo } from './components/demo/BabysFirstYearDemo';
-import { TimeCapsuleDemo } from './components/demo/TimeCapsuleDemo';
-import { WeddingsPregnancyDemo } from './components/demo/WeddingsPregnancyDemo';
-import { BirthdaysAnniversariesDemo } from './components/demo/BirthdaysAnniversariesDemo';
-import { WeddingGuestSharePage } from './components/wedding/WeddingGuestSharePage';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { BRAND, formatBrandedTitle } from './lib/brand';
+import { CookieConsentManager } from './components/CookieConsentManager';
+
+const AdventCalendar = lazy(() => import('./components/AdventCalendar').then((m) => ({ default: m.AdventCalendar })));
+const PhotoModal = lazy(() => import('./components/PhotoModal').then((m) => ({ default: m.PhotoModal })));
+const PhotoGallery = lazy(() => import('./components/PhotoGallery').then((m) => ({ default: m.PhotoGallery })));
+const MemoryWallStudio = lazy(() => import('./components/workspace/MemoryWallStudio').then((m) => ({ default: m.MemoryWallStudio })));
+const PdfBookExportModal = lazy(() => import('./components/workspace/PdfBookExportModal').then((m) => ({ default: m.PdfBookExportModal })));
+const DemoExperienceShell = lazy(() => import('./components/demo/DemoExperienceShell').then((m) => ({ default: m.DemoExperienceShell })));
+const AdventCalendarDemo = lazy(() => import('./components/demo/AdventCalendarDemo').then((m) => ({ default: m.AdventCalendarDemo })));
+const MemoryWallDemo = lazy(() => import('./components/demo/MemoryWallDemo').then((m) => ({ default: m.MemoryWallDemo })));
+const BabysFirstYearDemo = lazy(() => import('./components/demo/BabysFirstYearDemo').then((m) => ({ default: m.BabysFirstYearDemo })));
+const TimeCapsuleDemo = lazy(() => import('./components/demo/TimeCapsuleDemo').then((m) => ({ default: m.TimeCapsuleDemo })));
+const WeddingsPregnancyDemo = lazy(() => import('./components/demo/WeddingsPregnancyDemo').then((m) => ({ default: m.WeddingsPregnancyDemo })));
+const BirthdaysAnniversariesDemo = lazy(() => import('./components/demo/BirthdaysAnniversariesDemo').then((m) => ({ default: m.BirthdaysAnniversariesDemo })));
+const WeddingGuestSharePage = lazy(() => import('./components/wedding/WeddingGuestSharePage').then((m) => ({ default: m.WeddingGuestSharePage })));
+const CalendarManager = lazy(() => import('./components/admin/CalendarManager').then((m) => ({ default: m.CalendarManager })));
+const DailyContentEditor = lazy(() => import('./components/admin/DailyContentEditor').then((m) => ({ default: m.DailyContentEditor })));
+const PhotoUploader = lazy(() => import('./components/admin/PhotoUploader').then((m) => ({ default: m.PhotoUploader })));
+const AdminGalleryView = lazy(() => import('./components/admin/AdminGalleryView').then((m) => ({ default: m.AdminGalleryView })));
+const MessagesManager = lazy(() => import('./components/admin/MessagesManager').then((m) => ({ default: m.MessagesManager })));
+const DesignThemesPanel = lazy(() => import('./components/admin/DesignThemesPanel').then((m) => ({ default: m.DesignThemesPanel })));
+const AppearanceBrandStudioPanel = lazy(() => import('./components/admin/AppearanceBrandStudioPanel').then((m) => ({ default: m.AppearanceBrandStudioPanel })));
+const SettingsPanel = lazy(() => import('./components/admin/SettingsPanel').then((m) => ({ default: m.SettingsPanel })));
+const FamilyInvitationsManager = lazy(() => import('./components/admin/FamilyInvitationsManager').then((m) => ({ default: m.FamilyInvitationsManager })));
+const FamilyMembersManager = lazy(() => import('./components/admin/FamilyMembersManager').then((m) => ({ default: m.FamilyMembersManager })));
+const AccountSettingsPanel = lazy(() => import('./components/admin/AccountSettingsPanel').then((m) => ({ default: m.AccountSettingsPanel })));
+const ShareCalendarModal = lazy(() => import('./components/admin/ShareCalendarModal').then((m) => ({ default: m.ShareCalendarModal })));
+const CreateCalendarModal = lazy(() => import('./components/admin/CreateCalendarModal').then((m) => ({ default: m.CreateCalendarModal })));
+const CreateMemoryWallModal = lazy(() => import('./components/workspace/CreateMemoryWallModal').then((m) => ({ default: m.CreateMemoryWallModal })));
+const WorkspaceOverview = lazy(() => import('./components/workspace/WorkspaceOverview').then((m) => ({ default: m.WorkspaceOverview })));
+const WorkspaceResourcesView = lazy(() => import('./components/workspace/WorkspaceResourcesView').then((m) => ({ default: m.WorkspaceResourcesView })));
+const MemoryWallViewerPage = lazy(() => import('./components/workspace/MemoryWallViewerPage').then((m) => ({ default: m.MemoryWallViewerPage })));
+const ExperienceSelectorModal = lazy(() => import('./components/workspace/ExperienceSelectorModal').then((m) => ({ default: m.ExperienceSelectorModal })));
+const ExperienceWorkspaceView = lazy(() => import('./components/workspace/ExperienceWorkspaceView').then((m) => ({ default: m.ExperienceWorkspaceView })));
+const TemplatesGalleryView = lazy(() => import('./components/workspace/TemplatesGalleryView').then((m) => ({ default: m.TemplatesGalleryView })));
+const FavoritesSearchView = lazy(() => import('./components/workspace/FavoritesSearchView').then((m) => ({ default: m.FavoritesSearchView })));
+const FamilyMomentsCalendarView = lazy(() => import('./components/workspace/FamilyMomentsCalendarView').then((m) => ({ default: m.FamilyMomentsCalendarView })));
+const NotificationsCenterView = lazy(() => import('./components/workspace/NotificationsCenterView').then((m) => ({ default: m.NotificationsCenterView })));
+const SlideshowPlayerModal = lazy(() => import('./components/workspace/SlideshowPlayerModal').then((m) => ({ default: m.SlideshowPlayerModal })));
 
 const OPENED_STORAGE_KEY = 'lm_opened_doors_v1';
 const CALENDAR_STORAGE_KEY = 'lm_selected_calendar_id';
@@ -850,10 +850,30 @@ function AppContent() {
 
           let effectiveCal = calendarIdOverride !== undefined ? calendarIdOverride : urlCal;
           if (prevUserId && prevUserId !== status.user.id) {
-            // Clear prior user's cached calendar state on account switch
+            // Clear all private state before loading the next account.
             setPublicData(null);
             setSelectedDay(null);
             setOpenedDoors([]);
+            setWorkspaceData(null);
+            setCalendars([]);
+            setAdminStats(null);
+            setAdminSettings(null);
+            setAdminDays([]);
+            setAdminActivity([]);
+            setAdminTheme(null);
+            setAdminCanCustomizeTheme(true);
+            setRecentlyOpened([]);
+            setUnreadNotificationsOverride(null);
+            setSelectedMemoryWallId(null);
+            setSelectedExperienceId(null);
+            setEditingDay(null);
+            setDesignDirty(false);
+            setShareModalOpen(false);
+            setCreateCalendarModalOpen(false);
+            setCreateMemoryWallModalOpen(false);
+            setExperienceSelectorOpen(false);
+            setCalendarPdfOpen(false);
+            setCalendarSlideshowOpen(false);
             try {
               localStorage.removeItem(OPENED_STORAGE_KEY);
             } catch {
@@ -2198,6 +2218,7 @@ function AppContent() {
       />
 
       <main id="main-content" tabIndex={-1} className="flex-1 relative z-20 focus:outline-none">
+          <Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center px-4" role="status" aria-live="polite"><span className="text-sm" style={{ color: 'var(--app-muted)' }}>Loading experience…</span></div>}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={route}
@@ -2335,7 +2356,8 @@ function AppContent() {
             </>
             )}
           </motion.div>
-        </AnimatePresence>
+          </AnimatePresence>
+          </Suspense>
       </main>
 
       {!isHomeRoute && !isDemoRoute && (
@@ -2453,7 +2475,10 @@ export default function App() {
         <AccessibilityProvider>
           <OverlayHistoryProvider>
             <GlobalAppearanceProvider>
-              <AppContent />
+              <Suspense fallback={<div className="min-h-screen flex items-center justify-center px-4" role="status" aria-live="polite"><span className="text-sm" style={{ color: 'var(--app-muted)' }}>Loading STORYNORA…</span></div>}>
+                <AppContent />
+              </Suspense>
+              <CookieConsentManager />
             </GlobalAppearanceProvider>
           </OverlayHistoryProvider>
         </AccessibilityProvider>

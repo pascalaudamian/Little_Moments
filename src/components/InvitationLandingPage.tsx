@@ -7,7 +7,7 @@ import { BrandMark } from './BrandMark';
 import { LanguageDropdown } from './LanguageDropdown';
 import { AccessibilityTrigger } from './AccessibilityMenu';
 
-const ORNAMENT_IMAGE = '/src/assets/images/ornament_ribbon_detail_1796115385220.jpg';
+const ORNAMENT_IMAGE = '/src/assets/images/ornament_ribbon_detail_1796115385220.webp';
 
 export interface AcceptedInviteTarget {
   resourceType?: ResourceType;

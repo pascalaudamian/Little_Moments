@@ -44,7 +44,7 @@ Set these variables independently in Railway `staging` and `production` environm
 # 1. Inspect pending migrations cleanly
 npm run db:status
 
-# 2. Bootstrap Railway PG auth/storage compatibility schemas + run 001..018 (19 SQL files) transactionally
+# 2. Bootstrap Railway PG auth/storage compatibility schemas + run all numbered SQL migrations (including additive 021 consent preferences) transactionally
 npm run db:migrate
 
 # 3. Verify critical tables, RLS policies, triggers, and S3/Volume storage
@@ -67,7 +67,7 @@ Expected `/api/health?probeStorage=true` response (`HTTP 200`):
   "dbConfigured": true,
   "dbConnected": true,
   "schemaReady": true,
-  "migrationsTracked": 19
+  "migrationsTracked": 22
 }
 ```
 (`"storage"` will be `"volume"` if using a Railway Persistent Volume without S3, or `"supabase"` during transition.)

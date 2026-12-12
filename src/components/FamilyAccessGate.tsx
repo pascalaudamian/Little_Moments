@@ -9,7 +9,7 @@ import {
   isHexLight,
 } from '../lib/themes';
 
-const ORNAMENT_IMAGE = '/src/assets/images/ornament_ribbon_detail_1796115385220.jpg';
+const ORNAMENT_IMAGE = '/src/assets/images/ornament_ribbon_detail_1796115385220.webp';
 
 interface FamilyAccessGateProps {
   calendarTitle: string;
