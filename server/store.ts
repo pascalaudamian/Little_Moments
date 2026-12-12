@@ -143,6 +143,7 @@ interface InternalMemoryWallRecord extends Omit<
   background_image_mobile_variant_path: string | null;
   mobile_background_image_path: string | null;
   mobile_background_image_fallback_path: string | null;
+  owner_id?: string | null;
 }
 
 interface InternalInvitationRecord extends FamilyInvitationRecord {
@@ -1068,11 +1069,6 @@ export class CalendarRepository {
     db.admin = admin;
     db.users = [...(db.users || []), admin];
     writeLocalDb(db);
-    await transferResourceStorageOwner({
-      resourceType: 'calendar',
-      resourceId: cal.id,
-      newOwnerUserId: targetUser.id,
-    }).catch(() => {});
     return {
       id: admin.id,
       full_name: admin.full_name,

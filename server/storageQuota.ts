@@ -309,7 +309,7 @@ function defaultLocalUsageRow(userId: string): LocalUsageRow {
 
 function getOrInitLocalUsageRow(db: ReturnType<typeof readLocalDb>, userId: string): LocalUsageRow {
   if (!db.userStorageUsage) db.userStorageUsage = {};
-  const existing = db.userStorageUsage[userId] as LocalUsageRow | undefined;
+  const existing = db.userStorageUsage[userId] as unknown as LocalUsageRow | undefined;
   const quota = getStorageQuotaBytes();
   if (existing) {
     existing.quota_bytes = quota;
@@ -1901,7 +1901,7 @@ export async function getAdminStorageOverview(): Promise<AdminStorageOverview> {
   const db = readLocalDb();
   const userIds = new Set<string>((db.users || []).map((u) => u.id));
   if (db.admin?.id) userIds.add(db.admin.id);
-  const usageMap = (db.userStorageUsage || {}) as Record<string, LocalUsageRow>;
+  const usageMap = (db.userStorageUsage || {}) as unknown as Record<string, LocalUsageRow>;
   for (const uid of Object.keys(usageMap)) userIds.add(uid);
 
   let totalUsed = 0;
@@ -2069,7 +2069,7 @@ export async function listAdminStorageUsers(params: {
 
   // Local mode
   const db = readLocalDb();
-  const usageMap = (db.userStorageUsage || {}) as Record<string, LocalUsageRow>;
+  const usageMap = (db.userStorageUsage || {}) as unknown as Record<string, LocalUsageRow>;
   const userMap = new Map<string, { id: string; full_name: string; email: string; role: AdminStorageUserRow['role'] }>();
   for (const u of db.users || []) {
     userMap.set(u.id, { id: u.id, full_name: u.full_name, email: u.email, role: u.role });
@@ -2672,7 +2672,7 @@ export async function reconcileStorageUsage(options: {
           isDerivative: true,
         });
       }
-      for (const vp of extractVariantPaths(d.variants)) {
+      for (const vp of extractVariantPaths(d.variants as never)) {
         collectInventoryItem(inventory, {
           ownerUserId: owner,
           uploadedByUserId: owner,
@@ -2781,7 +2781,7 @@ export async function reconcileStorageUsage(options: {
           isDerivative: true,
         });
       }
-      for (const vp of extractVariantPaths(e.variants)) {
+      for (const vp of extractVariantPaths(e.variants as never)) {
         collectInventoryItem(inventory, {
           ownerUserId: owner,
           uploadedByUserId: owner,
