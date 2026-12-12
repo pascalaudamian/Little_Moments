@@ -17,6 +17,7 @@ import type {
   WorkspaceOverviewResponse,
 } from './types/calendar';
 import {
+  clearAllClientQueryCaches,
   deleteAdminDayPhoto,
   fetchAdminOverview,
   fetchAuthStatus,
@@ -27,6 +28,7 @@ import {
   logoutAdmin,
   resetAdminDay,
   setAdminToken,
+  setClientQueryCacheScope,
   syncSupabaseSessionCookie,
   unlockWithFamilyPassword,
 } from './lib/api';
@@ -42,25 +44,28 @@ import {
 import { ToastProvider, useToast } from './components/ToastContext';
 import { OverlayHistoryProvider, useOverlayHistoryNavigation } from './lib/overlayHistory';
 import { GlobalAppearanceProvider } from './components/GlobalAppearanceContext';
-import { ThemeBackgroundLayer } from './components/ThemeBackgroundLayer';
-import { ThemeEffectsCanvas } from './components/ThemeEffectsCanvas';
 import { Header, type AppRoute } from './components/Header';
 import { AccessibilityDialog, AccessibilityTrigger, SkipLinksBar } from './components/AccessibilityMenu';
 import { LanguageDropdown } from './components/LanguageDropdown';
-import { HeroSection } from './components/HeroSection';
-import { FamilyAccessGate } from './components/FamilyAccessGate';
 import { PlatformLandingPage } from './components/PlatformLandingPage';
-import { LoginPage, type AuthPageMode } from './components/LoginPage';
-import { SignUpPage } from './components/SignUpPage';
-import { InvitationLandingPage } from './components/InvitationLandingPage';
-import { AccessDeniedPage } from './components/AccessDeniedPage';
-import { AdminSidebar, type AdminTab } from './components/admin/AdminSidebar';
+import type { AuthPageMode } from './components/LoginPage';
+import type { AdminTab } from './components/admin/AdminSidebar';
 import type { MemoryWallStudioSection } from './components/workspace/MemoryWallStudio';
 import type { SlideshowSlideItem } from './components/workspace/SlideshowPlayerModal';
 import { DEMO_EXPERIENCE_LIST, type DemoRouteKey } from './data/demoExperiences';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { BRAND, formatBrandedTitle } from './lib/brand';
 import { CookieConsentManager } from './components/CookieConsentManager';
+
+const ThemeBackgroundLayer = lazy(() => import('./components/ThemeBackgroundLayer').then((m) => ({ default: m.ThemeBackgroundLayer })));
+const ThemeEffectsCanvas = lazy(() => import('./components/ThemeEffectsCanvas').then((m) => ({ default: m.ThemeEffectsCanvas })));
+const HeroSection = lazy(() => import('./components/HeroSection').then((m) => ({ default: m.HeroSection })));
+const FamilyAccessGate = lazy(() => import('./components/FamilyAccessGate').then((m) => ({ default: m.FamilyAccessGate })));
+const LoginPage = lazy(() => import('./components/LoginPage').then((m) => ({ default: m.LoginPage })));
+const SignUpPage = lazy(() => import('./components/SignUpPage').then((m) => ({ default: m.SignUpPage })));
+const InvitationLandingPage = lazy(() => import('./components/InvitationLandingPage').then((m) => ({ default: m.InvitationLandingPage })));
+const AccessDeniedPage = lazy(() => import('./components/AccessDeniedPage').then((m) => ({ default: m.AccessDeniedPage })));
+const AdminSidebar = lazy(() => import('./components/admin/AdminSidebar').then((m) => ({ default: m.AdminSidebar })));
 
 const AdventCalendar = lazy(() => import('./components/AdventCalendar').then((m) => ({ default: m.AdventCalendar })));
 const PhotoModal = lazy(() => import('./components/PhotoModal').then((m) => ({ default: m.PhotoModal })));
@@ -82,6 +87,7 @@ const AdminGalleryView = lazy(() => import('./components/admin/AdminGalleryView'
 const MessagesManager = lazy(() => import('./components/admin/MessagesManager').then((m) => ({ default: m.MessagesManager })));
 const DesignThemesPanel = lazy(() => import('./components/admin/DesignThemesPanel').then((m) => ({ default: m.DesignThemesPanel })));
 const AppearanceBrandStudioPanel = lazy(() => import('./components/admin/AppearanceBrandStudioPanel').then((m) => ({ default: m.AppearanceBrandStudioPanel })));
+const AdminStorageDashboard = lazy(() => import('./components/admin/AdminStorageDashboard').then((m) => ({ default: m.AdminStorageDashboard })));
 const SettingsPanel = lazy(() => import('./components/admin/SettingsPanel').then((m) => ({ default: m.SettingsPanel })));
 const FamilyInvitationsManager = lazy(() => import('./components/admin/FamilyInvitationsManager').then((m) => ({ default: m.FamilyInvitationsManager })));
 const FamilyMembersManager = lazy(() => import('./components/admin/FamilyMembersManager').then((m) => ({ default: m.FamilyMembersManager })));
@@ -159,6 +165,8 @@ const ADMIN_PATH_TO_TAB: Record<string, AdminTab> = {
   'brand-studio': 'brand-studio',
   appearance: 'brand-studio',
   'global-themes': 'brand-studio',
+  'admin-storage': 'admin-storage',
+  storage: 'admin-storage',
   invitations: 'invitations',
   family: 'family',
   gallery: 'gallery',
@@ -840,6 +848,7 @@ function AppContent() {
         const urlCal = new URLSearchParams(window.location.search).get('calendarId')?.trim() || '';
 
         if (status.authenticated && status.user) {
+          setClientQueryCacheScope(status.user.id);
           let prevUserId: string | null = null;
           try {
             prevUserId = localStorage.getItem(LAST_USER_STORAGE_KEY);
@@ -850,6 +859,7 @@ function AppContent() {
 
           let effectiveCal = calendarIdOverride !== undefined ? calendarIdOverride : urlCal;
           if (prevUserId && prevUserId !== status.user.id) {
+            clearAllClientQueryCaches();
             // Clear all private state before loading the next account.
             setPublicData(null);
             setSelectedDay(null);
@@ -893,6 +903,7 @@ function AppContent() {
             setPublicLoading(false);
           }
         } else {
+          setClientQueryCacheScope('anon');
           const effectiveGuestCal =
             calendarIdOverride !== undefined
               ? calendarIdOverride
@@ -1186,6 +1197,7 @@ function AppContent() {
 
   const handleLogout = async () => {
     savePendingInvite(null);
+    clearAllClientQueryCaches();
     const sb = getSupabaseClient();
     if (sb) await sb.auth.signOut();
     await logoutAdmin();
@@ -1369,35 +1381,37 @@ function AppContent() {
     };
 
     return (
-      <InvitationLandingPage
-        token={activeToken}
-        authChecking={authChecking}
-        isAuthenticated={Boolean(authStatus?.authenticated && authStatus?.user)}
-        user={authStatus?.user || null}
-        onAccepted={async (accepted) => {
-          savePendingInvite(null);
-          setInviteToken(null);
-          if (accepted.resourceType === 'memory_wall' && accepted.memoryWallId) {
-            await checkAuthAndInit();
-            await navigate('memory-wall', 'overview', undefined, null, accepted.memoryWallId);
-            return;
-          }
-          if (accepted.resourceType === 'experience' && accepted.experienceId) {
-            await checkAuthAndInit();
-            await navigate('workspace', 'experience-studio', undefined, null, null, accepted.experienceId);
-            return;
-          }
-          const targetId = accepted.calendarId || selectedCalendarId || undefined;
-          if (accepted.calendarId) {
-            persistSelectedCalendarId(accepted.calendarId);
-          }
-          await checkAuthAndInit(targetId);
-          await loadPublic(targetId);
-          await navigate('calendar', 'overview', targetId, null);
-        }}
-        onNavigateLogin={() => void goInviteAuth('login')}
-        onNavigateSignUp={() => void goInviteAuth('signup')}
-      />
+      <Suspense fallback={<div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: 'var(--app-background)' }}><p className="font-serif-display text-2xl" style={{ color: 'var(--app-muted)' }}>Loading...</p></div>}>
+        <InvitationLandingPage
+          token={activeToken}
+          authChecking={authChecking}
+          isAuthenticated={Boolean(authStatus?.authenticated && authStatus?.user)}
+          user={authStatus?.user || null}
+          onAccepted={async (accepted) => {
+            savePendingInvite(null);
+            setInviteToken(null);
+            if (accepted.resourceType === 'memory_wall' && accepted.memoryWallId) {
+              await checkAuthAndInit();
+              await navigate('memory-wall', 'overview', undefined, null, accepted.memoryWallId);
+              return;
+            }
+            if (accepted.resourceType === 'experience' && accepted.experienceId) {
+              await checkAuthAndInit();
+              await navigate('workspace', 'experience-studio', undefined, null, null, accepted.experienceId);
+              return;
+            }
+            const targetId = accepted.calendarId || selectedCalendarId || undefined;
+            if (accepted.calendarId) {
+              persistSelectedCalendarId(accepted.calendarId);
+            }
+            await checkAuthAndInit(targetId);
+            await loadPublic(targetId);
+            await navigate('calendar', 'overview', targetId, null);
+          }}
+          onNavigateLogin={() => void goInviteAuth('login')}
+          onNavigateSignUp={() => void goInviteAuth('signup')}
+        />
+      </Suspense>
     );
   }
 
@@ -1428,23 +1442,25 @@ function AppContent() {
         ? 'reset'
         : 'login';
     return (
-      <LoginPage
-        mode={authMode}
-        needsSetup={Boolean(authStatus?.needsSetup)}
-        supabaseConfigured={Boolean(authStatus?.supabaseConfigured)}
-        hasPendingInvite={Boolean(pendingInviteToken)}
-        onAuthenticated={handlePostAuthRedirect}
-        onNavigateSignUp={() => void navigate('signup')}
-        onNavigateMode={(nextMode) => {
-          if (nextMode === 'forgot') void navigate('forgot-password');
-          else if (nextMode === 'reset') void navigate('reset-password');
-          else void navigate('login');
-        }}
-        onBackHome={() => {
-          savePendingInvite(null);
-          void navigate('home', 'overview', undefined, null);
-        }}
-      />
+      <Suspense fallback={<div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: 'var(--app-background)' }}><p className="font-serif-display text-2xl" style={{ color: 'var(--app-muted)' }}>Loading...</p></div>}>
+        <LoginPage
+          mode={authMode}
+          needsSetup={Boolean(authStatus?.needsSetup)}
+          supabaseConfigured={Boolean(authStatus?.supabaseConfigured)}
+          hasPendingInvite={Boolean(pendingInviteToken)}
+          onAuthenticated={handlePostAuthRedirect}
+          onNavigateSignUp={() => void navigate('signup')}
+          onNavigateMode={(nextMode) => {
+            if (nextMode === 'forgot') void navigate('forgot-password');
+            else if (nextMode === 'reset') void navigate('reset-password');
+            else void navigate('login');
+          }}
+          onBackHome={() => {
+            savePendingInvite(null);
+            void navigate('home', 'overview', undefined, null);
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -1456,19 +1472,21 @@ function AppContent() {
     const effectiveSignUpInvite =
       queryInvite || pendingInviteToken || getStoredPendingInviteToken() || undefined;
     return (
-      <SignUpPage
-        inviteToken={effectiveSignUpInvite}
-        onRegistered={async ({ requiresEmailVerification }) => {
-          if (!requiresEmailVerification) {
-            await handlePostAuthRedirect();
-          }
-        }}
-        onNavigateLogin={() => void navigate('login')}
-        onBackHome={() => {
-          savePendingInvite(null);
-          void navigate('home', 'overview', undefined, null);
-        }}
-      />
+      <Suspense fallback={<div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: 'var(--app-background)' }}><p className="font-serif-display text-2xl" style={{ color: 'var(--app-muted)' }}>Loading...</p></div>}>
+        <SignUpPage
+          inviteToken={effectiveSignUpInvite}
+          onRegistered={async ({ requiresEmailVerification }) => {
+            if (!requiresEmailVerification) {
+              await handlePostAuthRedirect();
+            }
+          }}
+          onNavigateLogin={() => void navigate('login')}
+          onBackHome={() => {
+            savePendingInvite(null);
+            void navigate('home', 'overview', undefined, null);
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -1528,19 +1546,21 @@ function AppContent() {
 
     if (!authStatus?.authenticated || !authStatus.user) {
       return (
-        <LoginPage
-          mode="login"
-          needsSetup={Boolean(authStatus?.needsSetup)}
-          supabaseConfigured={Boolean(authStatus?.supabaseConfigured)}
-          onAuthenticated={handlePostAuthRedirect}
-          onNavigateSignUp={() => void navigate('signup')}
-          onNavigateMode={(nextMode) => {
-            if (nextMode === 'forgot') void navigate('forgot-password');
-            else if (nextMode === 'reset') void navigate('reset-password');
-            else void navigate('login');
-          }}
-          onBackHome={() => void navigate('home')}
-        />
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: 'var(--app-background)' }}><p className="font-serif-display text-2xl" style={{ color: 'var(--app-muted)' }}>Loading...</p></div>}>
+          <LoginPage
+            mode="login"
+            needsSetup={Boolean(authStatus?.needsSetup)}
+            supabaseConfigured={Boolean(authStatus?.supabaseConfigured)}
+            onAuthenticated={handlePostAuthRedirect}
+            onNavigateSignUp={() => void navigate('signup')}
+            onNavigateMode={(nextMode) => {
+              if (nextMode === 'forgot') void navigate('forgot-password');
+              else if (nextMode === 'reset') void navigate('reset-password');
+              else void navigate('login');
+            }}
+            onBackHome={() => void navigate('home')}
+          />
+        </Suspense>
       );
     }
 
@@ -1602,7 +1622,7 @@ function AppContent() {
       }
       if (tab === 'memory-wall-studio') return Boolean(selectedMemoryWallId);
       if (tab === 'experience-studio') return Boolean(selectedExperienceId);
-      if (tab === 'brand-studio') return isPlatformAdmin;
+      if (tab === 'brand-studio' || tab === 'admin-storage') return isPlatformAdmin;
       if (tab === 'invitations') return hasOwnedResources || isCalendarAdmin;
       if (!hasActiveCalendar) return false;
       if (tab === 'calendar' || tab === 'gallery') return true;
@@ -1619,38 +1639,40 @@ function AppContent() {
         className="min-h-screen flex flex-col lg:flex-row"
         style={{ backgroundColor: 'var(--app-background)', color: 'var(--app-text)' }}
       >
-        <AdminSidebar
-          activeTab={effectiveTab}
-          user={authStatus.user}
-          mobileOpen={adminMobileOpen}
-          calendars={calendars}
-          selectedCalendarId={activeStudioCalendarId}
-          hasOwnedResources={hasOwnedResources}
-          canCustomizeTheme={canCustomizeTheme}
-          canCreateCalendar
-          unreadNotificationsCount={unreadCount}
-          onSelectCalendar={(calId) => void handleSelectCalendar(calId, 'calendar')}
-          onOpenCreateMemory={() => {
-            setPreselectedTemplate(null);
-            setExperienceSelectorOpen(true);
-          }}
-          onOpenCreateCalendar={() => {
-            setPreselectedTemplate(null);
-            setCreateCalendarModalOpen(true);
-          }}
-          onOpenCreateMemoryWall={() => {
-            setPreselectedTemplate(null);
-            setCreateMemoryWallModalOpen(true);
-          }}
-          onCloseMobile={() => setAdminMobileOpen(false)}
-          onSelectTab={(tab) => void selectAdminTab(tab)}
-          onOpenShareModal={() => setShareModalOpen(true)}
-          onViewCalendar={() => {
-            void loadPublic(activeStudioCalendarId || undefined);
-            void navigate('calendar', 'overview', activeStudioCalendarId || undefined);
-          }}
-          onLogout={handleLogout}
-        />
+        <Suspense fallback={<aside className="hidden lg:block w-64 shrink-0" />}>
+          <AdminSidebar
+            activeTab={effectiveTab}
+            user={authStatus.user}
+            mobileOpen={adminMobileOpen}
+            calendars={calendars}
+            selectedCalendarId={activeStudioCalendarId}
+            hasOwnedResources={hasOwnedResources}
+            canCustomizeTheme={canCustomizeTheme}
+            canCreateCalendar
+            unreadNotificationsCount={unreadCount}
+            onSelectCalendar={(calId) => void handleSelectCalendar(calId, 'calendar')}
+            onOpenCreateMemory={() => {
+              setPreselectedTemplate(null);
+              setExperienceSelectorOpen(true);
+            }}
+            onOpenCreateCalendar={() => {
+              setPreselectedTemplate(null);
+              setCreateCalendarModalOpen(true);
+            }}
+            onOpenCreateMemoryWall={() => {
+              setPreselectedTemplate(null);
+              setCreateMemoryWallModalOpen(true);
+            }}
+            onCloseMobile={() => setAdminMobileOpen(false)}
+            onSelectTab={(tab) => void selectAdminTab(tab)}
+            onOpenShareModal={() => setShareModalOpen(true)}
+            onViewCalendar={() => {
+              void loadPublic(activeStudioCalendarId || undefined);
+              void navigate('calendar', 'overview', activeStudioCalendarId || undefined);
+            }}
+            onLogout={handleLogout}
+          />
+        </Suspense>
 
         <div className="flex-1 min-w-0 flex flex-col">
           {/* Mobile Workspace Header */}
@@ -1970,6 +1992,8 @@ function AppContent() {
               />
             ) : effectiveTab === 'brand-studio' && isPlatformAdmin ? (
               <AppearanceBrandStudioPanel />
+            ) : effectiveTab === 'admin-storage' && isPlatformAdmin ? (
+              <AdminStorageDashboard />
             ) : effectiveTab === 'invitations' && (hasOwnedResources || isCalendarAdmin) ? (
               <FamilyInvitationsManager
                 calendarId={isCalendarAdmin ? activeStudioCalendarId : undefined}
@@ -2191,13 +2215,15 @@ function AppContent() {
         } as CSSProperties
       }
     >
-      {isAuthorizedCalendarView && <ThemeBackgroundLayer theme={activePublicTheme} />}
       {isAuthorizedCalendarView && (
-        <ThemeEffectsCanvas
-          effects={effectiveEffects}
-          accentColor={activePublicTheme?.typography_settings?.accentColor || '#C4A477'}
-          isDark={isDarkTheme}
-        />
+        <Suspense fallback={null}>
+          <ThemeBackgroundLayer theme={activePublicTheme} />
+          <ThemeEffectsCanvas
+            effects={effectiveEffects}
+            accentColor={activePublicTheme?.typography_settings?.accentColor || '#C4A477'}
+            isDark={isDarkTheme}
+          />
+        </Suspense>
       )}
 
       <Header

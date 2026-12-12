@@ -348,6 +348,8 @@ export function ThemeGallerySection({
                     <img
                       src={sampleImage}
                       alt={activeCategory.sampleTitle}
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />
@@ -406,6 +408,8 @@ export function ThemeGallerySection({
                       <img
                         src={sampleImage}
                         alt={activeCategory.sampleTitle}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover rounded-xs"
                       />

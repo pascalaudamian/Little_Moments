@@ -70,7 +70,15 @@ import {
   type TokenPayload,
 } from './security.ts';
 import { resolveRobotsPolicy } from './seoPolicy.ts';
-import { isSupabaseBackendConfigured, repository, resolveSafeUploadPath } from './store.ts';
+import { isSupabaseBackendConfigured, isUuidString, repository, resolveSafeUploadPath } from './store.ts';
+import {
+  getAdminStorageOverview,
+  getUserStorageBreakdown,
+  getUserStorageUsage,
+  isStorageQuotaExceededError,
+  listAdminStorageUsers,
+  reconcileStorageUsage,
+} from './storageQuota.ts';
 import { resolveSafeVolumeStoragePath } from './s3Storage.ts';
 import { getTodayInTimezone, isDateUnlocked, isTodayInTimezone } from './timezone.ts';
 import { buildDefaultThemeConfig } from '../src/lib/themes.ts';
@@ -191,13 +199,21 @@ function isHttpsRequest(req: Request): boolean {
   return false;
 }
 
+function resolveCookieSameSite(isHttps: boolean): 'none' | 'lax' {
+  const configured = cleanEnv(process.env.COOKIE_SAME_SITE).toLowerCase();
+  if (configured === 'lax') return 'lax';
+  if (configured === 'none' && isHttps) return 'none';
+  return isHttps ? 'none' : 'lax';
+}
+
 function cookieOptions(req: Request, maxAgeMs: number) {
   const isHttps = isHttpsRequest(req);
+  const sameSite = resolveCookieSameSite(isHttps);
   return {
     httpOnly: true,
     secure: isHttps,
-    sameSite: (isHttps ? 'none' : 'lax') as 'none' | 'lax',
-    partitioned: isHttps,
+    sameSite,
+    partitioned: isHttps && sameSite === 'none',
     maxAge: maxAgeMs,
     path: '/',
   };
@@ -205,11 +221,12 @@ function cookieOptions(req: Request, maxAgeMs: number) {
 
 function clearCookieHelper(req: Request, res: Response, name: string): void {
   const isHttps = isHttpsRequest(req);
+  const sameSite = resolveCookieSameSite(isHttps);
   res.clearCookie(name, {
     httpOnly: true,
     secure: isHttps,
-    sameSite: isHttps ? 'none' : 'lax',
-    partitioned: isHttps,
+    sameSite,
+    partitioned: isHttps && sameSite === 'none',
     path: '/',
   });
 }
@@ -797,6 +814,98 @@ export async function createApiApp(): Promise<Express> {
       .catch(() => next());
   });
 
+  app.get('/api/privacy/consent', async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+    res.setHeader('Vary', 'Cookie, Authorization');
+
+    const rawCookieId =
+      typeof req.cookies?.storynora_consent_id === 'string' ? req.cookies.storynora_consent_id.trim() : '';
+    const consentId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      rawCookieId
+    )
+      ? rawCookieId
+      : '';
+    const authUser = await resolveAuthenticatedUser(req).catch(() => null);
+    const userUuid = authUser?.id && isUuidString(authUser.id) ? authUser.id : null;
+
+    if (!consentId && !userUuid) {
+      res.json({ hasConsentRecord: false, consent: null });
+      return;
+    }
+
+    const pool = getRailwayPgPool();
+    if (!pool) {
+      res.json({ hasConsentRecord: false, consent: null });
+      return;
+    }
+
+    try {
+      type ConsentDbRow = {
+        consent_id: string;
+        user_id: string | null;
+        necessary: boolean;
+        preferences: boolean;
+        analytics: boolean;
+        marketing: boolean;
+        policy_version: string;
+        source: string;
+        consent_timestamp: string;
+        updated_at: string;
+        withdrawn_at: string | null;
+      };
+      let row: ConsentDbRow | null = null;
+
+      if (consentId) {
+        const byCookie = await pool.query<ConsentDbRow>(
+          `SELECT consent_id, user_id, necessary, preferences, analytics, marketing, policy_version, source, consent_timestamp, updated_at, withdrawn_at
+           FROM public.privacy_consent_preferences
+           WHERE consent_id = $1::uuid
+           LIMIT 1`,
+          [consentId]
+        );
+        const candidate = byCookie.rows[0] || null;
+        if (candidate && (!candidate.user_id || !userUuid || candidate.user_id === userUuid)) {
+          row = candidate;
+        }
+      }
+
+      if (!row && userUuid) {
+        const byUser = await pool.query<ConsentDbRow>(
+          `SELECT consent_id, user_id, necessary, preferences, analytics, marketing, policy_version, source, consent_timestamp, updated_at, withdrawn_at
+           FROM public.privacy_consent_preferences
+           WHERE user_id = $1::uuid
+           ORDER BY updated_at DESC
+           LIMIT 1`,
+          [userUuid]
+        );
+        row = byUser.rows[0] || null;
+      }
+
+      if (!row) {
+        res.json({ hasConsentRecord: false, consent: null });
+        return;
+      }
+
+      res.json({
+        hasConsentRecord: true,
+        consent: {
+          consentId: row.consent_id,
+          necessary: Boolean(row.necessary),
+          preferences: Boolean(row.preferences),
+          analytics: Boolean(row.analytics),
+          marketing: Boolean(row.marketing),
+          policyVersion: row.policy_version,
+          source: row.source === 'settings' ? 'settings' : 'banner',
+          timestamp: row.consent_timestamp,
+          updatedAt: row.updated_at,
+          withdrawnAt: row.withdrawn_at,
+        },
+      });
+    } catch {
+      res.json({ hasConsentRecord: false, consent: null });
+    }
+  });
+
   app.post('/api/privacy/consent', async (req, res) => {
     const body = req.body as Record<string, unknown> | null;
     const consentId = typeof body?.consentId === 'string' ? body.consentId : '';
@@ -829,6 +938,9 @@ export async function createApiApp(): Promise<Express> {
       return;
     }
 
+    const authUser = await resolveAuthenticatedUser(req).catch(() => null);
+    const userUuid = authUser?.id && isUuidString(authUser.id) ? authUser.id : null;
+
     const { preferences, analytics, marketing } = body as {
       preferences: boolean;
       analytics: boolean;
@@ -837,9 +949,10 @@ export async function createApiApp(): Promise<Express> {
     try {
       await pool.query(
         `INSERT INTO public.privacy_consent_preferences
-          (consent_id, necessary, preferences, analytics, marketing, policy_version, source, consent_timestamp, updated_at, withdrawn_at)
-         VALUES ($1::uuid, TRUE, $2, $3, $4, $5, $6, now(), now(), NULL)
+          (consent_id, user_id, necessary, preferences, analytics, marketing, policy_version, source, consent_timestamp, updated_at, withdrawn_at)
+         VALUES ($1::uuid, $7::uuid, TRUE, $2, $3, $4, $5, $6, now(), now(), NULL)
          ON CONFLICT (consent_id) DO UPDATE SET
+          user_id = COALESCE(EXCLUDED.user_id, public.privacy_consent_preferences.user_id),
           necessary = TRUE,
           preferences = EXCLUDED.preferences,
           analytics = EXCLUDED.analytics,
@@ -855,7 +968,7 @@ export async function createApiApp(): Promise<Express> {
               OR public.privacy_consent_preferences.marketing THEN now()
             ELSE public.privacy_consent_preferences.withdrawn_at
           END`,
-        [consentId, preferences, analytics, marketing, body.policyVersion, body.source]
+        [consentId, preferences, analytics, marketing, body.policyVersion, body.source, userUuid]
       );
       res.status(204).end();
     } catch {
@@ -2056,6 +2169,10 @@ export async function createApiApp(): Promise<Express> {
         );
         res.status(201).json({ entry });
       } catch (err) {
+        if (isStorageQuotaExceededError(err)) {
+          res.status(413).json(err.toPayload());
+          return;
+        }
         const msg = (err as Error).message || '';
         res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({ error: msg.replace('FORBIDDEN:', '').trim() });
       }
@@ -2162,6 +2279,10 @@ export async function createApiApp(): Promise<Express> {
         );
         res.status(201).json({ memoryWall });
       } catch (err) {
+        if (isStorageQuotaExceededError(err)) {
+          res.status(413).json(err.toPayload());
+          return;
+        }
         res.status(400).json({ error: (err as Error).message });
       }
     });
@@ -3065,6 +3186,10 @@ export async function createApiApp(): Promise<Express> {
         );
         res.status(201).json(result);
       } catch (err) {
+        if (isStorageQuotaExceededError(err)) {
+          res.status(413).json(err.toPayload());
+          return;
+        }
         const msg = (err as Error).message;
         if (msg.startsWith('DUPLICATE_PHOTO:')) {
           res.status(409).json({ error: msg.replace('DUPLICATE_PHOTO:', ''), code: 'DUPLICATE_PHOTO' });
@@ -3229,6 +3354,10 @@ export async function createApiApp(): Promise<Express> {
         );
         res.status(201).json({ settings });
       } catch (err) {
+        if (isStorageQuotaExceededError(err)) {
+          res.status(413).json(err.toPayload());
+          return;
+        }
         res.status(400).json({ error: (err as Error).message });
       }
     });
@@ -3304,6 +3433,10 @@ export async function createApiApp(): Promise<Express> {
         );
         res.status(201).json({ theme });
       } catch (err) {
+        if (isStorageQuotaExceededError(err)) {
+          res.status(413).json(err.toPayload());
+          return;
+        }
         res.status(400).json({ error: (err as Error).message });
       }
     });
@@ -3329,7 +3462,9 @@ export async function createApiApp(): Promise<Express> {
   app.get('/api/global-appearance', async (_req, res) => {
     try {
       const data = await repository.getGlobalAppearance();
-      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=30');
+      res.removeHeader('Pragma');
+      res.setHeader('Vary', 'Accept-Encoding');
       res.json(data);
     } catch (err) {
       res.status(500).json({ error: (err as Error).message });
@@ -4072,6 +4207,10 @@ export async function createApiApp(): Promise<Express> {
         );
         res.json({ settings });
       } catch (err) {
+        if (isStorageQuotaExceededError(err)) {
+          res.status(413).json(err.toPayload());
+          return;
+        }
         const msg = (err as Error).message || '';
         res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({
           error: msg.replace('FORBIDDEN:', '').trim(),
@@ -4269,7 +4408,8 @@ export async function createApiApp(): Promise<Express> {
     }
     try {
       const info = await weddingGuestSharing.getPublicShareInfo(req.params.token || '');
-      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.setHeader('Vary', 'Cookie, Authorization');
       if (info.status === 'not_found') {
         res.status(404).json({ info });
         return;
@@ -4369,6 +4509,10 @@ export async function createApiApp(): Promise<Express> {
         );
         res.status(201).json(result);
       } catch (err) {
+        if (isStorageQuotaExceededError(err)) {
+          res.status(413).json(err.toPayload('This wedding gallery has reached its storage limit.'));
+          return;
+        }
         const msg = (err as Error).message || '';
         const status = msg.startsWith('FORBIDDEN:')
           ? 403
@@ -4405,7 +4549,8 @@ export async function createApiApp(): Promise<Express> {
         return;
       }
       res.setHeader('Content-Type', resolved.mimeType);
-      res.setHeader('Cache-Control', 'private, max-age=300');
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.setHeader('Vary', 'Cookie, Authorization');
       res.sendFile(resolved.absPath);
     } catch (err) {
       const msg = (err as Error).message || '';
@@ -4436,7 +4581,8 @@ export async function createApiApp(): Promise<Express> {
         return;
       }
       res.setHeader('Content-Type', resolved.mimeType);
-      res.setHeader('Cache-Control', 'private, max-age=300');
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.setHeader('Vary', 'Cookie, Authorization');
       res.sendFile(resolved.absPath);
     } catch (err) {
       const msg = (err as Error).message || '';
@@ -4553,6 +4699,10 @@ export async function createApiApp(): Promise<Express> {
         );
         res.status(201).json({ asset });
       } catch (err) {
+        if (isStorageQuotaExceededError(err)) {
+          res.status(413).json(err.toPayload());
+          return;
+        }
         res.status(400).json({ error: (err as Error).message });
       }
     });
@@ -4580,15 +4730,22 @@ export async function createApiApp(): Promise<Express> {
         res.status(403).json({ error: 'Forbidden: you cannot upload media to this resource.' });
         return;
       }
-      const presigned = await platformStore.presignDirectMediaUpload({
-        resourceType: body.resourceType,
-        resourceId: body.resourceId,
-        mediaKind: body.mediaKind,
-        extension: body.extension || 'mp4',
-        sizeBytes: Number(body.sizeBytes || 0),
-      });
+      const presigned = await platformStore.presignDirectMediaUpload(
+        {
+          resourceType: body.resourceType,
+          resourceId: body.resourceId,
+          mediaKind: body.mediaKind,
+          extension: body.extension || 'mp4',
+          sizeBytes: Number(body.sizeBytes || 0),
+        },
+        req.authUser!
+      );
       res.json(presigned);
     } catch (err) {
+      if (isStorageQuotaExceededError(err)) {
+        res.status(413).json(err.toPayload());
+        return;
+      }
       res.status(400).json({ error: (err as Error).message });
     }
   });
@@ -4603,6 +4760,7 @@ export async function createApiApp(): Promise<Express> {
         mimeType?: string;
         originalName?: string;
         sizeBytes?: number;
+        reservationId?: string;
         durationSeconds?: number | null;
         title?: string;
         description?: string;
@@ -4629,6 +4787,7 @@ export async function createApiApp(): Promise<Express> {
           mimeType: body.mimeType || 'application/octet-stream',
           originalName: body.originalName || 'upload',
           sizeBytes: Number(body.sizeBytes || 0),
+          reservationId: body.reservationId,
           durationSeconds: body.durationSeconds ?? null,
           title: body.title,
           description: body.description,
@@ -4637,6 +4796,10 @@ export async function createApiApp(): Promise<Express> {
       );
       res.status(201).json({ asset });
     } catch (err) {
+      if (isStorageQuotaExceededError(err)) {
+        res.status(413).json(err.toPayload());
+        return;
+      }
       const msg = (err as Error).message || '';
       res.status(msg.startsWith('FORBIDDEN:') ? 403 : 400).json({ error: msg.replace('FORBIDDEN:', '').trim() });
     }
@@ -4750,6 +4913,14 @@ export async function createApiApp(): Promise<Express> {
     try {
       const authUser = await resolveAuthenticatedUser(req);
       const templates = await platformStore.listTemplates(authUser?.id);
+      if (!authUser) {
+        res.setHeader('Cache-Control', 'public, max-age=120, stale-while-revalidate=60');
+        res.removeHeader('Pragma');
+        res.setHeader('Vary', 'Cookie, Authorization, Accept-Encoding');
+      } else {
+        res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+        res.setHeader('Vary', 'Cookie, Authorization');
+      }
       res.json({ templates });
     } catch (err) {
       res.status(500).json({ error: (err as Error).message });
@@ -5573,6 +5744,84 @@ export async function createApiApp(): Promise<Express> {
       res.json(result);
     } catch (err) {
       res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Storage Quota & Usage Endpoints (User & Platform Admin)
+  // ---------------------------------------------------------------------------
+  app.get('/api/storage/usage', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const usage = await getUserStorageUsage(req.authUser!.id);
+      res.json({ usage });
+    } catch (err) {
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load storage usage.') });
+    }
+  });
+
+  app.get('/api/storage/usage/breakdown', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const breakdown = await getUserStorageBreakdown(req.authUser!.id);
+      res.json({ breakdown });
+    } catch (err) {
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load storage breakdown.') });
+    }
+  });
+
+  app.get('/api/admin/storage/overview', requirePlatformAdmin, async (_req: AuthenticatedRequest, res) => {
+    try {
+      const overview = await getAdminStorageOverview();
+      res.json({ overview });
+    } catch (err) {
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load platform storage overview.') });
+    }
+  });
+
+  app.get('/api/admin/storage/users', requirePlatformAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const rawFilter = typeof req.query.filter === 'string' ? req.query.filter : 'all';
+      const filter = ['all', 'near_quota', 'over_quota', 'active'].includes(rawFilter)
+        ? (rawFilter as 'all' | 'near_quota' | 'over_quota' | 'active')
+        : 'all';
+      const search = typeof req.query.search === 'string' ? req.query.search.slice(0, 120) : '';
+      const limit = Number(req.query.limit || 25);
+      const offset = Number(req.query.offset || 0);
+      const result = await listAdminStorageUsers({ filter, search, limit, offset });
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to list user storage accounts.') });
+    }
+  });
+
+  app.post('/api/admin/storage/reconcile', requirePlatformAdmin, async (req: AuthenticatedRequest, res) => {
+    const limit = await checkRateLimitShared(
+      `storage-reconcile:${req.authUser!.id}`,
+      10,
+      15 * 60 * 1000,
+      { failClosed: true }
+    );
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many reconciliation requests. Please wait before running again.' });
+      return;
+    }
+    try {
+      const body = (req.body || {}) as {
+        dryRun?: boolean;
+        verifyStorage?: boolean;
+        backfillFromInventory?: boolean;
+        confirmProduction?: boolean;
+      };
+      const report = await reconcileStorageUsage({
+        dryRun: body.dryRun !== false,
+        verifyStorage: body.verifyStorage !== false,
+        backfillFromInventory: body.backfillFromInventory !== false,
+        confirmProduction: body.confirmProduction === true,
+        triggeredBy: req.authUser!.id,
+      });
+      res.json({ report });
+    } catch (err) {
+      res.status(400).json({ error: safeErrorMessage(err, 'Storage reconciliation failed.') });
     }
   });
 

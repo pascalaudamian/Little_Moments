@@ -515,6 +515,7 @@ export function ExperienceDiscoverySection({
                     src={item.image}
                     alt={item.imageAlt}
                     loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300"
                   />

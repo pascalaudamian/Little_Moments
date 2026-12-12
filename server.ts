@@ -4,6 +4,7 @@ import http from 'http';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { createApiApp } from './server/app.ts';
+import { createCompressionMiddleware } from './server/compression.ts';
 import { closeRailwayPgPool } from './server/pgBackend.ts';
 import { injectRobotsMetaIntoHtml, resolveRobotsPolicy } from './server/seoPolicy.ts';
 
@@ -33,6 +34,8 @@ async function startServer(): Promise<void> {
     }
     next();
   });
+
+  rootApp.use(createCompressionMiddleware());
 
   let ready = false;
   let initError: Error | null = null;
@@ -98,6 +101,8 @@ async function startServer(): Promise<void> {
               /-[A-Za-z0-9_-]{8,}\.(?:m?js|css|woff2?|png|svg|jpe?g|webp|avif)$/i.test(filePath);
             if (isHashedAsset) {
               res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+            } else if (/\.(?:webp|avif|png|svg|jpe?g|woff2?)$/i.test(filePath)) {
+              res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=60');
             } else {
               res.setHeader('Cache-Control', 'no-cache, max-age=0');
             }

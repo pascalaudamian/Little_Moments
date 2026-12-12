@@ -1,10 +1,12 @@
 import {
+  AlertTriangle,
   ArrowRight,
   CalendarDays,
   CalendarHeart,
   CalendarPlus,
   Clock,
   ExternalLink,
+  HardDrive,
   ImagePlus,
   Images,
   Layers,
@@ -28,6 +30,7 @@ import type {
 import type { AdminTab } from '../admin/AdminSidebar';
 import { getThemePreset } from '../../lib/themes';
 import { useI18n } from '../../lib/i18n';
+import { formatStorageBytes, getStorageStatusPresentation } from '../../lib/storageFormat';
 import { PWAInstallButton } from '../PWAInstallButton';
 
 interface WorkspaceOverviewProps {
@@ -80,9 +83,6 @@ function formatWorkspaceActivity(action: string, details: Record<string, unknown
   return action.replace(/_/g, ' ');
 }
 
-function formatBytesMb(bytes: number): string {
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 export function WorkspaceOverview({
   user,
@@ -288,21 +288,68 @@ export function WorkspaceOverview({
           </button>
         </div>
 
-        {entitlements && (
-          <div className="text-xs tabular-nums flex flex-wrap items-center gap-3" style={{ color: 'var(--app-muted)' }}>
-            <span className="capitalize font-medium" style={{ color: 'var(--app-text)' }}>
-              {entitlements.plan_tier} tier
-            </span>
-            <span>·</span>
-            <span>
-              Storage {formatBytesMb(entitlements.storage_used_bytes)} / {formatBytesMb(entitlements.storage_limit_bytes)}
-            </span>
-            <span>·</span>
-            <span>
-              PDF Exports {entitlements.exports_this_month}/{entitlements.exports_limit_month}
-            </span>
-          </div>
-        )}
+        {entitlements && (() => {
+          const used = Math.max(0, entitlements.storage_used_bytes || 0);
+          const limit = Math.max(1, entitlements.storage_limit_bytes || 1_073_741_824);
+          const pct = Math.min(100, Math.round((used / limit) * 1000) / 10);
+          const level =
+            pct >= 100 ? 'exceeded' : pct >= 90 ? 'critical' : pct >= 75 ? 'warning' : 'normal';
+          const status = getStorageStatusPresentation(level, Math.max(0, limit - used));
+          return (
+            <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums" style={{ color: 'var(--app-muted)' }}>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('account')}
+                className="flex items-center gap-2.5 text-left hover:opacity-80 transition-opacity"
+                title="View detailed storage breakdown"
+              >
+                <HardDrive className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium" style={{ color: 'var(--app-text)' }}>
+                      {formatStorageBytes(used)} / {formatStorageBytes(limit)}
+                    </span>
+                    {level !== 'normal' && (
+                      <span
+                        className="inline-flex items-center gap-1 font-medium"
+                        style={{ color: status.textColor }}
+                      >
+                        <AlertTriangle className="w-3 h-3 shrink-0" />
+                        <span>{status.label}</span>
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 w-32 h-1.5 rounded-full overflow-hidden bg-black/10">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.min(100, pct)}%`,
+                        backgroundColor: status.barColor,
+                      }}
+                    />
+                  </div>
+                </div>
+              </button>
+              <span aria-hidden="true">·</span>
+              <span>
+                PDF Exports {entitlements.exports_this_month}/{entitlements.exports_limit_month}
+              </span>
+              {user.role === 'admin' && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('admin-storage')}
+                    className="font-medium hover:underline whitespace-nowrap"
+                    style={{ color: 'var(--app-primary)' }}
+                  >
+                    Admin Quotas →
+                  </button>
+                </>
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Upcoming Special Dates & Recently Opened */}
@@ -550,7 +597,7 @@ export function WorkspaceOverview({
                         }}
                       >
                         {cal.cover_url ? (
-                          <img src={cal.cover_url} alt={cal.calendar_title} className="w-full h-full object-cover" />
+                          <img src={cal.cover_url} alt={cal.calendar_title} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                         ) : (
                           <CalendarDays className="w-4 h-4" style={{ color: preset.swatches[2] }} />
                         )}
@@ -645,7 +692,7 @@ export function WorkspaceOverview({
                         }}
                       >
                         {wall.cover_url ? (
-                          <img src={wall.cover_url} alt={wall.title} className="w-full h-full object-cover" />
+                          <img src={wall.cover_url} alt={wall.title} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                         ) : (
                           <Images className="w-4 h-4" style={{ color: preset.swatches[2] }} />
                         )}

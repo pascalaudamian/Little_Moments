@@ -85,6 +85,34 @@ export default defineConfig(({mode}) => {
         },
       },
     ],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) {
+              return 'vendor-react';
+            }
+            if (id.includes('/motion/') || id.includes('/framer-motion/')) {
+              return 'vendor-motion';
+            }
+            if (id.includes('/lucide-react/')) {
+              return 'vendor-icons';
+            }
+            if (id.includes('/@supabase/')) {
+              return 'vendor-supabase';
+            }
+            if (id.includes('/pdf-lib/') || id.includes('/@pdf-lib/') || id.includes('/pdfjs-dist/')) {
+              return 'vendor-pdf';
+            }
+            if (id.includes('/heic-decode/') || id.includes('/bmp-js/') || id.includes('/qrcode/')) {
+              return 'vendor-media';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

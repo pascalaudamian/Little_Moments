@@ -49,6 +49,11 @@ import type {
   TemplateCategory,
   ThemeId,
   UserProfile,
+  AdminStorageOverview,
+  AdminStorageUserRow,
+  StorageReconciliationReport,
+  StorageUsageBreakdown,
+  StorageUsageSnapshot,
   WeddingAllowedImageFormat,
   WeddingGuestContributionRecord,
   WeddingGuestModerationStats,
@@ -59,10 +64,20 @@ import type {
   WorkspaceOverviewResponse,
 } from '../types/calendar';
 
+import {
+  clearAllClientQueryCaches,
+  getScopedCachedQuery,
+  invalidateClientQueryPrefix,
+  setClientQueryCacheScope,
+} from './queryCache';
+
 let adminTokenInMemory: string | null = null;
 let familyTokenInMemory: string | null = null;
 
 export function setAdminToken(token: string | null): void {
+  if (token !== adminTokenInMemory) {
+    clearAllClientQueryCaches();
+  }
   adminTokenInMemory = token;
 }
 
@@ -71,12 +86,18 @@ export function getAdminToken(): string | null {
 }
 
 export function setFamilyToken(token: string | null): void {
+  if (token !== familyTokenInMemory) {
+    invalidateClientQueryPrefix('workspace:');
+    invalidateClientQueryPrefix('calendars:');
+  }
   familyTokenInMemory = token;
 }
 
 export function getFamilyToken(): string | null {
   return familyTokenInMemory;
 }
+
+export { clearAllClientQueryCaches, invalidateClientQueryPrefix, setClientQueryCacheScope };
 
 function withCalendarId(path: string, calendarId?: string): string {
   if (!calendarId) return path;
@@ -97,6 +118,46 @@ function withResourceQuery(
   if (params.length === 0) return path;
   const sep = path.includes('?') ? '&' : '?';
   return `${path}${sep}${params.join('&')}`;
+}
+
+export interface ApiQuotaDetails {
+  code?: string;
+  usedBytes?: number;
+  quotaBytes?: number;
+  requestedBytes?: number;
+  availableBytes?: number;
+}
+
+export type ApiRequestError = Error & {
+  status?: number;
+  code?: string;
+  quotaDetails?: ApiQuotaDetails;
+};
+
+function buildApiError(
+  status: number,
+  parsed: Record<string, unknown>,
+  fallbackMessage: string
+): ApiRequestError {
+  const message =
+    typeof parsed.error === 'string' && parsed.error.trim()
+      ? parsed.error
+      : fallbackMessage;
+  const err = new Error(message) as ApiRequestError;
+  err.status = status;
+  if (typeof parsed.code === 'string') {
+    err.code = parsed.code;
+  }
+  if (parsed.code === 'STORAGE_QUOTA_EXCEEDED' || status === 413) {
+    err.quotaDetails = {
+      code: typeof parsed.code === 'string' ? parsed.code : 'STORAGE_QUOTA_EXCEEDED',
+      usedBytes: typeof parsed.usedBytes === 'number' ? parsed.usedBytes : undefined,
+      quotaBytes: typeof parsed.quotaBytes === 'number' ? parsed.quotaBytes : undefined,
+      requestedBytes: typeof parsed.requestedBytes === 'number' ? parsed.requestedBytes : undefined,
+      availableBytes: typeof parsed.availableBytes === 'number' ? parsed.availableBytes : undefined,
+    };
+  }
+  return err;
 }
 
 async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
@@ -120,17 +181,29 @@ async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
     credentials: 'include',
   });
 
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string; code?: string };
+  const data = (await res.json().catch(() => ({}))) as T & Record<string, unknown>;
   if (!res.ok) {
-    const err = new Error(data.error || `Request failed (${res.status})`) as Error & {
-      status?: number;
-      code?: string;
-    };
-    err.status = res.status;
-    err.code = data.code;
-    throw err;
+    throw buildApiError(res.status, data, `Request failed (${res.status})`);
+  }
+  const method = (options.method || 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') {
+    if (url.startsWith('/api/admin/global-appearance')) {
+      invalidateClientQueryPrefix('global-appearance', 'public');
+    } else if (!url.startsWith('/api/privacy/consent')) {
+      invalidateMutationCaches();
+    }
   }
   return data;
+}
+
+function invalidateMutationCaches(): void {
+  invalidateClientQueryPrefix('workspace:');
+  invalidateClientQueryPrefix('calendars:');
+  invalidateClientQueryPrefix('adminOverview:');
+  invalidateClientQueryPrefix('storage:');
+  invalidateClientQueryPrefix('entitlements:');
+  invalidateClientQueryPrefix('templates:');
+  invalidateClientQueryPrefix('recentlyOpened:');
 }
 
 // -----------------------------------------------------------------------------
@@ -199,11 +272,15 @@ export async function verifyFamilyInvite(inviteToken: string): Promise<string> {
 // Personal Workspace, Multi-Calendar Lifecycle & Ownership Transfer
 // -----------------------------------------------------------------------------
 export function fetchWorkspaceOverview(): Promise<WorkspaceOverviewResponse> {
-  return apiFetch('/api/workspace');
+  return getScopedCachedQuery('workspace:overview', () => apiFetch('/api/workspace'), {
+    ttlMs: 10_000,
+  });
 }
 
 export function fetchCalendars(): Promise<{ calendars: CalendarSummary[] }> {
-  return apiFetch('/api/calendars');
+  return getScopedCachedQuery('calendars:list', () => apiFetch('/api/calendars'), {
+    ttlMs: 10_000,
+  });
 }
 
 export function createCalendar(payload: {
@@ -373,10 +450,11 @@ export function uploadMemoryWallEntry(
       try {
         const parsed = JSON.parse(xhr.responseText || '{}');
         if (xhr.status >= 200 && xhr.status < 300) {
+          invalidateMutationCaches();
           onProgress?.(100);
           resolve(parsed);
         } else {
-          reject(new Error(parsed.error || 'Failed to upload memory'));
+          reject(buildApiError(xhr.status, parsed, 'Failed to upload memory'));
         }
       } catch {
         reject(new Error('Unexpected server response during memory upload'));
@@ -464,10 +542,11 @@ export function uploadMemoryWallBackground(
       try {
         const parsed = JSON.parse(xhr.responseText || '{}');
         if (xhr.status >= 200 && xhr.status < 300) {
+          invalidateMutationCaches();
           onProgress?.(100);
           resolve(parsed);
         } else {
-          reject(new Error(parsed.error || 'Background upload failed'));
+          reject(buildApiError(xhr.status, parsed, 'Background upload failed'));
         }
       } catch {
         reject(new Error('Unexpected server response during background upload'));
@@ -610,8 +689,10 @@ export async function logoutAdmin(): Promise<void> {
   try {
     await apiFetch<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
   } finally {
-    setAdminToken(null);
-    setFamilyToken(null);
+    adminTokenInMemory = null;
+    familyTokenInMemory = null;
+    setClientQueryCacheScope('anon');
+    clearAllClientQueryCaches();
   }
 }
 
@@ -680,7 +761,11 @@ export function fetchAdminOverview(calendarId?: string): Promise<{
   canCustomizeTheme?: boolean;
   serverToday: string;
 }> {
-  return apiFetch(withCalendarId('/api/admin/overview', calendarId));
+  return getScopedCachedQuery(
+    `adminOverview:${calendarId || 'default'}`,
+    () => apiFetch(withCalendarId('/api/admin/overview', calendarId)),
+    { ttlMs: 8_000 }
+  );
 }
 
 export function updateAdminDay(
@@ -779,16 +864,11 @@ export function uploadAdminDayPhoto(
       try {
         const parsed = JSON.parse(xhr.responseText || '{}');
         if (xhr.status >= 200 && xhr.status < 300) {
+          invalidateMutationCaches();
           onProgress?.(100);
           resolve(parsed);
         } else {
-          const err = new Error(parsed.error || 'Upload failed') as Error & {
-            status?: number;
-            code?: string;
-          };
-          err.status = xhr.status;
-          err.code = parsed.code;
-          reject(err);
+          reject(buildApiError(xhr.status, parsed, 'Upload failed'));
         }
       } catch {
         reject(new Error('Unexpected server response during upload'));
@@ -855,10 +935,11 @@ export function uploadCalendarBackgroundAudio(
       try {
         const parsed = JSON.parse(xhr.responseText || '{}');
         if (xhr.status >= 200 && xhr.status < 300) {
+          invalidateMutationCaches();
           onProgress?.(100);
           resolve(parsed);
         } else {
-          reject(new Error(parsed.error || 'Failed to upload calendar audio'));
+          reject(buildApiError(xhr.status, parsed, 'Failed to upload calendar audio'));
         }
       } catch {
         reject(new Error('Unexpected server response during audio upload'));
@@ -928,10 +1009,11 @@ export function uploadThemeBackground(
       try {
         const parsed = JSON.parse(xhr.responseText || '{}');
         if (xhr.status >= 200 && xhr.status < 300) {
+          invalidateMutationCaches();
           onProgress?.(100);
           resolve(parsed);
         } else {
-          reject(new Error(parsed.error || 'Background upload failed'));
+          reject(buildApiError(xhr.status, parsed, 'Background upload failed'));
         }
       } catch {
         reject(new Error('Unexpected server response during background upload'));
@@ -1087,7 +1169,11 @@ export function fetchGlobalAppearance(): Promise<{
   appearance: GlobalAppearanceConfig;
   hasPrevious: boolean;
 }> {
-  return apiFetch('/api/global-appearance');
+  return getScopedCachedQuery(
+    'global-appearance',
+    () => apiFetch('/api/global-appearance'),
+    { ttlMs: 60_000, scope: 'public' }
+  );
 }
 
 export function fetchAdminGlobalAppearance(): Promise<{
@@ -1396,6 +1482,7 @@ export async function uploadMediaAsset(
         directUpload: boolean;
         signedUrl?: string;
         storagePath?: string;
+        reservationId?: string;
       }>('/api/media/presign-upload', {
         method: 'POST',
         body: JSON.stringify({
@@ -1428,6 +1515,7 @@ export async function uploadMediaAsset(
           method: 'POST',
           body: JSON.stringify({
             storagePath: presign.storagePath,
+            reservationId: presign.reservationId,
             resourceType: params.resourceType,
             resourceId: params.resourceId,
             mediaKind: params.expectedKind,
@@ -1442,7 +1530,11 @@ export async function uploadMediaAsset(
         onProgress?.(100);
         return completed;
       }
-    } catch {
+    } catch (err) {
+      const apiErr = err as ApiRequestError;
+      if (apiErr?.status === 413 || apiErr?.code === 'STORAGE_QUOTA_EXCEEDED') {
+        throw apiErr;
+      }
       // Fall back transparently to multipart backend upload
     }
   }
@@ -1475,10 +1567,11 @@ export async function uploadMediaAsset(
       try {
         const parsed = JSON.parse(xhr.responseText || '{}');
         if (xhr.status >= 200 && xhr.status < 300) {
+          invalidateMutationCaches();
           onProgress?.(100);
           resolve(parsed);
         } else {
-          reject(new Error(parsed.error || 'Media upload failed'));
+          reject(buildApiError(xhr.status, parsed, 'Media upload failed'));
         }
       } catch {
         reject(new Error('Unexpected server response during media upload'));
@@ -1517,7 +1610,9 @@ export function deleteMediaAsset(assetId: string): Promise<{ ok: boolean }> {
 // Templates, Favorites, Permission-Gated Search & Recently Opened
 // -----------------------------------------------------------------------------
 export function fetchTemplates(): Promise<{ templates: PlatformTemplate[] }> {
-  return apiFetch('/api/templates');
+  return getScopedCachedQuery('templates:list', () => apiFetch('/api/templates'), {
+    ttlMs: 30_000,
+  });
 }
 
 export function createCustomTemplate(payload: {
@@ -1580,7 +1675,9 @@ export function fetchRecentlyOpened(): Promise<{
     opened_at: string;
   }>;
 }> {
-  return apiFetch('/api/recently-opened');
+  return getScopedCachedQuery('recentlyOpened:list', () => apiFetch('/api/recently-opened'), {
+    ttlMs: 15_000,
+  });
 }
 
 export function recordRecentlyOpened(payload: {
@@ -1781,7 +1878,9 @@ export function fetchQrCodeDataUrl(shareUrl: string): Promise<{ dataUrl: string 
 }
 
 export function fetchEntitlements(): Promise<{ entitlements: EntitlementSnapshot }> {
-  return apiFetch('/api/entitlements');
+  return getScopedCachedQuery('entitlements:me', () => apiFetch('/api/entitlements'), {
+    ttlMs: 30_000,
+  });
 }
 
 export function fetchReferrals(): Promise<{ referral_code: string; total_claims: number }> {
@@ -1870,9 +1969,10 @@ export async function uploadWeddingShareCover(
   const data = (await res.json().catch(() => ({}))) as {
     settings?: WeddingGuestShareSettings;
     error?: string;
-  };
+    code?: string;
+  } & Record<string, unknown>;
   if (!res.ok || !data.settings) {
-    throw new Error(data.error || 'Failed to upload cover photograph.');
+    throw buildApiError(res.status, data, 'Failed to upload cover photograph.');
   }
   return { settings: data.settings };
 }
@@ -2022,7 +2122,13 @@ export function submitPublicWeddingGuestContribution(
           onProgress?.(100);
           resolve(parsed);
         } else {
-          reject(new Error(parsed.error || 'Upload failed. Please check your photos and try again.'));
+          reject(
+            buildApiError(
+              xhr.status,
+              parsed,
+              'Upload failed. Please check your photos and try again.'
+            )
+          );
         }
       } catch {
         reject(new Error('Unexpected server response during upload.'));
@@ -2032,6 +2138,54 @@ export function submitPublicWeddingGuestContribution(
     xhr.send(formData);
   });
 }
+
+// -----------------------------------------------------------------------------
+// Storage Usage Counter & Admin Quota Governance APIs
+// -----------------------------------------------------------------------------
+export function fetchUserStorageUsage(): Promise<{ usage: StorageUsageSnapshot }> {
+  return getScopedCachedQuery('storage:usage', () => apiFetch('/api/storage/usage'), {
+    ttlMs: 15_000,
+  });
+}
+
+export function fetchUserStorageBreakdown(): Promise<{ breakdown: StorageUsageBreakdown }> {
+  return apiFetch('/api/storage/usage/breakdown');
+}
+
+export function fetchAdminStorageOverview(): Promise<{ overview: AdminStorageOverview }> {
+  return apiFetch('/api/admin/storage/overview');
+}
+
+export function fetchAdminStorageUsers(params?: {
+  filter?: 'all' | 'near_quota' | 'over_quota' | 'active';
+  search?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<{ users: AdminStorageUserRow[]; total: number }> {
+  const qs = new URLSearchParams();
+  if (params?.filter) qs.set('filter', params.filter);
+  if (params?.search) qs.set('search', params.search);
+  if (params?.limit !== undefined) qs.set('limit', String(params.limit));
+  if (params?.offset !== undefined) qs.set('offset', String(params.offset));
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return apiFetch(`/api/admin/storage/users${suffix}`);
+}
+
+export function triggerAdminStorageReconcile(params?: {
+  dryRun?: boolean;
+  verifyStorage?: boolean;
+  backfillFromInventory?: boolean;
+}): Promise<{ report: StorageReconciliationReport }> {
+  return apiFetch('/api/admin/storage/reconcile', {
+    method: 'POST',
+    body: JSON.stringify({
+      dryRun: params?.dryRun ?? true,
+      verifyStorage: params?.verifyStorage ?? true,
+      backfillFromInventory: params?.backfillFromInventory ?? true,
+    }),
+  });
+}
+
 
 
 

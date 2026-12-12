@@ -99,6 +99,8 @@ export function KeepsakeBooksSection({
           <img
             src={spreadImage}
             alt={activeCase.digitalLabel}
+            loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"
           />
@@ -273,6 +275,8 @@ export function KeepsakeBooksSection({
                   <img
                     src={spreadImage}
                     alt={activeCase.spreadHeading}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover rounded-xs"
                   />
@@ -316,6 +320,8 @@ export function KeepsakeBooksSection({
                   <img
                     src={spreadImage}
                     alt={activeCase.chapterHeading}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover rounded-xs"
                   />
@@ -550,6 +556,8 @@ export function KeepsakeBooksSection({
                       <img
                         src={spreadImage}
                         alt={activeCase.bookTitle}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover rounded-xs"
                       />
@@ -586,6 +594,8 @@ export function KeepsakeBooksSection({
                   <img
                     src={spreadImage}
                     alt={activeCase.digitalLabel}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />

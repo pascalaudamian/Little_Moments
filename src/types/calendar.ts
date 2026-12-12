@@ -1223,6 +1223,89 @@ export interface WeddingGuestModerationStats {
   featured_count: number;
 }
 
+export type MediaStorageObjectType = 'image' | 'video' | 'audio' | 'document' | 'other';
 
+export type StorageWarningLevel = 'normal' | 'warning' | 'critical' | 'exceeded';
 
+export interface StorageMediaBreakdownBytes {
+  imagesBytes: number;
+  videosBytes: number;
+  audioBytes: number;
+  documentsBytes: number;
+  otherBytes: number;
+}
 
+export interface StorageUsageSnapshot {
+  userId: string;
+  usedBytes: number;
+  reservedBytes: number;
+  quotaBytes: number;
+  remainingBytes: number;
+  availableForUploadBytes: number;
+  percentUsed: number;
+  isOverQuota: boolean;
+  warningLevel: StorageWarningLevel;
+  lastReconciledAt: string | null;
+  breakdown: StorageMediaBreakdownBytes;
+}
+
+export interface StorageUsageBreakdown {
+  usage: StorageUsageSnapshot;
+  byResourceType: Record<string, number>;
+  activeObjectCount: number;
+}
+
+export interface AdminStorageReconciliationSummary {
+  id: string;
+  mode: 'dry_run' | 'apply' | 'backfill';
+  dryRun: boolean;
+  scannedObjects: number;
+  usersUpdated: number;
+  missingObjectsCount: number;
+  untrackedObjectsCount: number;
+  sizeMismatchesCount: number;
+  unknownOwnerCount: number;
+  createdAt: string;
+}
+
+export interface AdminStorageOverview {
+  totalStorageUsedBytes: number;
+  totalAccounts: number;
+  averageUsedBytes: number;
+  defaultQuotaBytes: number;
+  nearQuotaUsersCount: number;
+  overQuotaUsersCount: number;
+  activeTrackedObjectsCount: number;
+  breakdown: StorageMediaBreakdownBytes;
+  lastReconciliation: AdminStorageReconciliationSummary | null;
+}
+
+export interface AdminStorageUserRow {
+  userId: string;
+  fullName: string;
+  email: string;
+  role: UserRole;
+  usedBytes: number;
+  reservedBytes: number;
+  quotaBytes: number;
+  remainingBytes: number;
+  percentUsed: number;
+  isOverQuota: boolean;
+  warningLevel: StorageWarningLevel;
+  lastReconciledAt: string | null;
+  breakdown: StorageMediaBreakdownBytes;
+}
+
+export interface StorageReconciliationReport {
+  runId: string;
+  mode: 'dry_run' | 'apply' | 'backfill';
+  dryRun: boolean;
+  scannedObjects: number;
+  usersUpdated: number;
+  missingObjectsCount: number;
+  untrackedObjectsCount: number;
+  sizeMismatchesCount: number;
+  unknownOwnerCount: number;
+  createdAt: string;
+  sampleIssues: string[];
+}

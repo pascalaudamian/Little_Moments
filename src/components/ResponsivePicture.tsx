@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { SignedImageVariantsMap } from '../types/calendar';
 import {
   getViewportMetrics,
@@ -25,27 +25,60 @@ interface ResponsivePictureProps {
   onClick?: (e: React.MouseEvent) => void;
 }
 
+let cachedMetricsSnapshot: ViewportMetrics = getViewportMetrics();
+const metricSubscribers = new Set<() => void>();
+let resizeListenerAttached = false;
+let sharedResizeTimer: number | null = null;
+
+function handleSharedViewportChange(): void {
+  if (sharedResizeTimer) window.clearTimeout(sharedResizeTimer);
+  sharedResizeTimer = window.setTimeout(() => {
+    const next = getViewportMetrics();
+    if (
+      next.width !== cachedMetricsSnapshot.width ||
+      next.dpr !== cachedMetricsSnapshot.dpr ||
+      next.effectiveType !== cachedMetricsSnapshot.effectiveType ||
+      next.saveData !== cachedMetricsSnapshot.saveData
+    ) {
+      cachedMetricsSnapshot = next;
+      for (const listener of metricSubscribers) {
+        listener();
+      }
+    }
+  }, 150);
+}
+
+function subscribeViewportMetrics(listener: () => void): () => void {
+  metricSubscribers.add(listener);
+  if (typeof window !== 'undefined' && !resizeListenerAttached) {
+    resizeListenerAttached = true;
+    window.addEventListener('resize', handleSharedViewportChange, { passive: true });
+    window.addEventListener('orientationchange', handleSharedViewportChange, { passive: true });
+  }
+  return () => {
+    metricSubscribers.delete(listener);
+    if (typeof window !== 'undefined' && metricSubscribers.size === 0 && resizeListenerAttached) {
+      resizeListenerAttached = false;
+      if (sharedResizeTimer) {
+        window.clearTimeout(sharedResizeTimer);
+        sharedResizeTimer = null;
+      }
+      window.removeEventListener('resize', handleSharedViewportChange);
+      window.removeEventListener('orientationchange', handleSharedViewportChange);
+    }
+  };
+}
+
+function getViewportMetricsSnapshot(): ViewportMetrics {
+  return cachedMetricsSnapshot;
+}
+
 export function useViewportMetrics(): ViewportMetrics {
-  const [metrics, setMetrics] = useState<ViewportMetrics>(() => getViewportMetrics());
-
-  useEffect(() => {
-    let timer: number | null = null;
-    const handleResize = () => {
-      if (timer) window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        setMetrics(getViewportMetrics());
-      }, 150);
-    };
-    window.addEventListener('resize', handleResize);
-    window.addEventListener('orientationchange', handleResize);
-    return () => {
-      if (timer) window.clearTimeout(timer);
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('orientationchange', handleResize);
-    };
-  }, []);
-
-  return metrics;
+  return useSyncExternalStore(
+    subscribeViewportMetrics,
+    getViewportMetricsSnapshot,
+    getViewportMetricsSnapshot
+  );
 }
 
 export function ResponsivePicture({

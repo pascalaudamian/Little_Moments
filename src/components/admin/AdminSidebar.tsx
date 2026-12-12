@@ -23,6 +23,7 @@ import {
   Layers,
   Bell,
   CalendarHeart,
+  HardDrive,
 } from 'lucide-react';
 import type { CalendarSummary, UserProfile } from '../../types/calendar';
 import { useOverlayBack } from '../../lib/overlayHistory';
@@ -48,6 +49,7 @@ export type AdminTab =
   | 'messages'
   | 'design'
   | 'brand-studio'
+  | 'admin-storage'
   | 'invitations'
   | 'family'
   | 'gallery'
@@ -169,6 +171,11 @@ export function AdminSidebar({
             id: 'brand-studio' as AdminTab,
             label: 'Appearance & Brand Studio',
             icon: Paintbrush,
+          },
+          {
+            id: 'admin-storage' as AdminTab,
+            label: 'Storage & Quotas',
+            icon: HardDrive,
           },
         ]
       : []),

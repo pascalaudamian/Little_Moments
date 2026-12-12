@@ -334,6 +334,12 @@ html.a11y-strong-focus *:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+/* Skip offscreen layout & paint work on long timelines/galleries */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 640px;
+}
+
 /* Subtle custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;

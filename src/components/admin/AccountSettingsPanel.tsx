@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Copy, Gift, Globe, KeyRound, Layers, LogOut, ShieldCheck } from 'lucide-react';
+import { Check, Cookie, Copy, Gift, Globe, KeyRound, Layers, LogOut, ShieldCheck } from 'lucide-react';
 import {
   claimReferralCode,
   fetchAccountDetails,
@@ -9,8 +9,18 @@ import {
   updateAccountProfile,
 } from '../../lib/api';
 import { LANGUAGE_OPTIONS, useI18n, type SupportedLanguage } from '../../lib/i18n';
+import {
+  fetchServerPrivacyConsent,
+  openCookieSettings,
+  PRIVACY_POLICY_VERSION,
+  readStoredConsent,
+  subscribeConsentChange,
+  type PrivacyConsentRecord,
+} from '../../lib/privacyConsent';
+import { formatStorageBytes } from '../../lib/storageFormat';
 import type { EntitlementSnapshot, UserProfile } from '../../types/calendar';
 import { useToast } from '../ToastContext';
+import { StorageUsageSection } from './StorageUsageSection';
 
 interface AccountSettingsPanelProps {
   user: UserProfile;
@@ -44,6 +54,17 @@ export function AccountSettingsPanel({
   const [totalReferralClaims, setTotalReferralClaims] = useState(0);
   const [claimInput, setClaimInput] = useState('');
   const [claiming, setClaiming] = useState(false);
+  const [privacyRecord, setPrivacyRecord] = useState<PrivacyConsentRecord | null>(() => {
+    const local = readStoredConsent();
+    if (!local) return null;
+    return {
+      consentId: null,
+      ...local,
+      policyVersion: PRIVACY_POLICY_VERSION,
+      updatedAt: null,
+      withdrawnAt: null,
+    };
+  });
 
   useEffect(() => {
     setFullName(user.full_name || '');
@@ -63,6 +84,14 @@ export function AccountSettingsPanel({
         setTotalReferralClaims(res.total_claims || 0);
       })
       .catch(() => {});
+    fetchServerPrivacyConsent()
+      .then((record) => {
+        if (record) setPrivacyRecord(record);
+      })
+      .catch(() => {});
+    return subscribeConsentChange((record) => {
+      setPrivacyRecord(record);
+    });
   }, []);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -234,8 +263,8 @@ export function AccountSettingsPanel({
                 {entitlements.plan_tier} Plan · All Experience Builders Included
               </p>
               <p>
-                Storage: {(entitlements.storage_used_bytes / (1024 * 1024)).toFixed(1)} MB /{' '}
-                {(entitlements.storage_limit_bytes / (1024 * 1024)).toFixed(0)} MB
+                Storage: {formatStorageBytes(entitlements.storage_used_bytes)} /{' '}
+                {formatStorageBytes(entitlements.storage_limit_bytes)}
               </p>
               <p>
                 PDF Exports This Month: {entitlements.exports_this_month} /{' '}
@@ -248,6 +277,76 @@ export function AccountSettingsPanel({
             </p>
           )}
         </div>
+      </div>
+
+      {/* Detailed Storage Quota & Breakdown */}
+      <StorageUsageSection />
+
+      {/* Privacy & Cookie Preferences Card */}
+      <div className="app-card p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Cookie className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+              <h2 className="font-serif-display text-2xl" style={{ color: 'var(--app-text)' }}>
+                Privacy &amp; Cookie Preferences
+              </h2>
+            </div>
+            <p className="mt-1 text-xs" style={{ color: 'var(--app-muted)' }}>
+              Policy {privacyRecord?.policyVersion || PRIVACY_POLICY_VERSION} · Analytics &amp; marketing trackers remain inactive unless enabled.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => openCookieSettings()}
+            className="app-btn-secondary min-h-[40px] px-4 py-2 text-xs font-medium self-start sm:self-auto"
+          >
+            Manage Cookie Settings
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div
+            className="rounded-xl border p-3"
+            style={{ backgroundColor: 'var(--app-background)', borderColor: 'var(--app-border)' }}
+          >
+            <p style={{ color: 'var(--app-muted)' }}>Necessary</p>
+            <p className="mt-1 font-medium" style={{ color: 'var(--app-text)' }}>Always active</p>
+          </div>
+          <div
+            className="rounded-xl border p-3"
+            style={{ backgroundColor: 'var(--app-background)', borderColor: 'var(--app-border)' }}
+          >
+            <p style={{ color: 'var(--app-muted)' }}>Preferences</p>
+            <p className="mt-1 font-medium" style={{ color: 'var(--app-text)' }}>
+              {privacyRecord?.preferences ? 'Allowed' : 'Off'}
+            </p>
+          </div>
+          <div
+            className="rounded-xl border p-3"
+            style={{ backgroundColor: 'var(--app-background)', borderColor: 'var(--app-border)' }}
+          >
+            <p style={{ color: 'var(--app-muted)' }}>Analytics</p>
+            <p className="mt-1 font-medium" style={{ color: 'var(--app-text)' }}>
+              {privacyRecord?.analytics ? 'Allowed (none active)' : 'Off'}
+            </p>
+          </div>
+          <div
+            className="rounded-xl border p-3"
+            style={{ backgroundColor: 'var(--app-background)', borderColor: 'var(--app-border)' }}
+          >
+            <p style={{ color: 'var(--app-muted)' }}>Marketing</p>
+            <p className="mt-1 font-medium" style={{ color: 'var(--app-text)' }}>
+              {privacyRecord?.marketing ? 'Allowed (none active)' : 'Off'}
+            </p>
+          </div>
+        </div>
+
+        {privacyRecord?.withdrawnAt && (
+          <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
+            Optional consent withdrawn on {new Date(privacyRecord.withdrawnAt).toLocaleDateString()}.
+          </p>
+        )}
       </div>
 
       {/* Referral Card */}

@@ -127,6 +127,11 @@ const ALLOWED_TABLES = new Set([
   'wedding_guest_contributions',
   'wedding_guest_photos',
   'rate_limit_buckets',
+  'user_storage_usage',
+  'media_storage_objects',
+  'storage_upload_reservations',
+  'storage_reconciliation_runs',
+  'privacy_consent_preferences',
 ]);
 
 const IDENTIFIER_RE = /^[a-z_][a-z0-9_]*$/i;
@@ -694,12 +699,20 @@ export function getRailwayPgPool(): Pool | null {
   if (cachedPool && cachedPool.connStr === connStr) {
     return cachedPool.pool;
   }
+  const poolMax = Math.min(50, Math.max(2, Number(process.env.PG_POOL_MAX || 12) || 12));
+  const statementTimeoutMs = Math.min(
+    60000,
+    Math.max(2000, Number(process.env.PG_STATEMENT_TIMEOUT_MS || 15000) || 15000)
+  );
   const pool = new Pool({
     connectionString: connStr,
     ssl: resolvePostgresSslOption(connStr),
-    max: 12,
+    max: poolMax,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 8000,
+    keepAlive: true,
+    statement_timeout: statementTimeoutMs,
+    query_timeout: statementTimeoutMs,
   });
   pool.on('error', (err) => {
     console.error('[pgBackend] Unexpected idle pool client error:', (err as Error).message);

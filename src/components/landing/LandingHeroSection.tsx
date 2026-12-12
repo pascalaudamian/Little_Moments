@@ -191,6 +191,7 @@ export function LandingHeroSection({
                     height={896}
                     loading="eager"
                     fetchPriority="high"
+                    decoding="async"
                     alt="Warm multi-generational family laughing together on a sunlit linen sofa"
                     referrerPolicy="no-referrer"
                     onError={() => setHeroImgError(true)}
@@ -309,6 +310,8 @@ export function LandingHeroSection({
                       <img
                         src={DEMO_EXPERIENCE_LIST[1].image}
                         alt=""
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />
@@ -317,6 +320,8 @@ export function LandingHeroSection({
                       <img
                         src={DEMO_EXPERIENCE_LIST[5].image}
                         alt=""
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />
@@ -368,6 +373,8 @@ export function LandingHeroSection({
                       <img
                         src={DEMO_EXPERIENCE_LIST[2].image}
                         alt=""
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />

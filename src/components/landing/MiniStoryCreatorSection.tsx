@@ -526,6 +526,8 @@ export function MiniStoryCreatorSection({
                   <img
                     src={activePhoto.src}
                     alt={activePhoto.label}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
@@ -594,6 +596,8 @@ export function MiniStoryCreatorSection({
                     <img
                       src={activePhoto.src}
                       alt={activePhoto.label}
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />

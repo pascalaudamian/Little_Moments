@@ -45,6 +45,14 @@ import {
   resolveSafeUploadPath,
   writeLocalDb,
 } from './store.ts';
+import {
+  commitStorageReservation,
+  releaseStorageReservation,
+  removeStoragePathsWithQuotaAccount,
+  reserveStorageQuota,
+  resolveResourceOwnerUserId,
+  type StorageLedgerObjectInput,
+} from './storageQuota.ts';
 
 const ALL_WEDDING_FORMATS: WeddingAllowedImageFormat[] = [
   'jpeg',
@@ -451,7 +459,12 @@ export class WeddingGuestSharingService {
       nextPatch.qr_paper_format = normalizePaperFormat(updates.qr_paper_format);
     }
     if (updates.remove_cover_photo && current.cover_storage_path) {
-      await deletePrivateStoragePaths([current.cover_storage_path]);
+      const ownerUserIdHint =
+        exp.owner_user_id || (await resolveResourceOwnerUserId('experience', experienceId, actor.id));
+      await removeStoragePathsWithQuotaAccount({
+        paths: [current.cover_storage_path],
+        ownerUserIdHint,
+      });
       nextPatch.cover_storage_path = null;
     }
 
@@ -577,33 +590,79 @@ export class WeddingGuestSharingService {
     const finalMime = top.webp ? 'image/webp' : top.fallbackMime;
     const ext = top.webp ? 'webp' : top.fallbackExt;
     const storagePath = `assets/experience/${experienceId}/wedding-cover-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
+    const ownerUserId =
+      exp.owner_user_id || (await resolveResourceOwnerUserId('experience', experienceId, actor.id));
 
-    await storePrivateBytes(storagePath, finalBuffer, finalMime);
-    if (current.cover_storage_path) {
-      await deletePrivateStoragePaths([current.cover_storage_path]);
+    const reservation = await reserveStorageQuota({
+      ownerUserId,
+      uploadedByUserId: actor.id,
+      expectedBytes: finalBuffer.length,
+    });
+
+    let uploaded = false;
+    try {
+      await storePrivateBytes(storagePath, finalBuffer, finalMime);
+      uploaded = true;
+
+      const now = new Date().toISOString();
+      const sb = getSupabaseAdminClient();
+      let responseSettings: WeddingGuestShareSettings;
+      if (sb) {
+        const { data, error } = await sb
+          .from('wedding_guest_share_settings')
+          .update({ cover_storage_path: storagePath, show_cover_photo: true, updated_at: now })
+          .eq('experience_id', experienceId)
+          .select('*')
+          .single();
+        if (error || !data) throw new Error(error?.message || 'Failed to save cover photograph.');
+        responseSettings = this.toAdminSettingsResponse(data as InternalWeddingShareRow, exp);
+      } else {
+        const db = readLocalDb();
+        const list = (db.weddingShareSettings || []) as unknown as InternalWeddingShareRow[];
+        const idx = list.findIndex((r) => r.experience_id === experienceId);
+        const updated = { ...current, cover_storage_path: storagePath, show_cover_photo: true, updated_at: now };
+        if (idx >= 0) list[idx] = updated;
+        db.weddingShareSettings = list as unknown as Array<Record<string, unknown>>;
+        writeLocalDb(db);
+        responseSettings = this.toAdminSettingsResponse(updated, exp);
+      }
+
+      await commitStorageReservation({
+        reservationId: reservation.reservationId,
+        ownerUserId,
+        uploadedByUserId: actor.id,
+        resourceType: 'wedding_guest_share',
+        resourceId: experienceId,
+        objects: [
+          {
+            objectKey: storagePath,
+            objectType: 'image',
+            variantRole: 'cover',
+            mimeType: finalMime,
+            sizeBytes: finalBuffer.length,
+            isOriginal: true,
+            isDerivative: false,
+            parentObjectKey: null,
+          },
+        ],
+        enforceHardLimitOnCommit: true,
+      });
+
+      if (current.cover_storage_path && current.cover_storage_path !== storagePath) {
+        await removeStoragePathsWithQuotaAccount({
+          paths: [current.cover_storage_path],
+          ownerUserIdHint: ownerUserId,
+        }).catch(() => {});
+      }
+
+      return responseSettings;
+    } catch (err) {
+      if (uploaded) {
+        await deletePrivateStoragePaths([storagePath]).catch(() => {});
+      }
+      await releaseStorageReservation(reservation.reservationId, ownerUserId).catch(() => {});
+      throw err;
     }
-
-    const now = new Date().toISOString();
-    const sb = getSupabaseAdminClient();
-    if (sb) {
-      const { data, error } = await sb
-        .from('wedding_guest_share_settings')
-        .update({ cover_storage_path: storagePath, show_cover_photo: true, updated_at: now })
-        .eq('experience_id', experienceId)
-        .select('*')
-        .single();
-      if (error || !data) throw new Error(error?.message || 'Failed to save cover photograph.');
-      return this.toAdminSettingsResponse(data as InternalWeddingShareRow, exp);
-    }
-
-    const db = readLocalDb();
-    const list = (db.weddingShareSettings || []) as unknown as InternalWeddingShareRow[];
-    const idx = list.findIndex((r) => r.experience_id === experienceId);
-    const updated = { ...current, cover_storage_path: storagePath, show_cover_photo: true, updated_at: now };
-    if (idx >= 0) list[idx] = updated;
-    db.weddingShareSettings = list as unknown as Array<Record<string, unknown>>;
-    writeLocalDb(db);
-    return this.toAdminSettingsResponse(updated, exp);
   }
 
   async getActiveShareContextForQrCard(
@@ -874,13 +933,31 @@ export class WeddingGuestSharingService {
     };
 
     const photoRows: InternalGuestPhotoRow[] = [];
+    const pendingWrites: Array<{
+      objectKey: string;
+      buffer: Buffer;
+      contentType: string;
+      variantRole: string;
+      isOriginal: boolean;
+      isDerivative: boolean;
+      parentObjectKey: string | null;
+    }> = [];
+
     for (let i = 0; i < validatedImages.length; i++) {
       const item = validatedImages[i];
       const photoId = crypto.randomUUID();
       const baseDir = `assets/experience/${exp.id}/wedding-guest/${contributionId}/${photoId}`;
 
       const originalPath = `${baseDir}/original.${item.processed.originalExt}`;
-      await storePrivateBytes(originalPath, item.processed.originalBuffer, item.processed.originalMime);
+      pendingWrites.push({
+        objectKey: originalPath,
+        buffer: item.processed.originalBuffer,
+        contentType: item.processed.originalMime,
+        variantRole: 'original',
+        isOriginal: true,
+        isDerivative: false,
+        parentObjectKey: null,
+      });
 
       let primaryStoragePath = originalPath;
       if (
@@ -890,11 +967,15 @@ export class WeddingGuestSharingService {
         item.processed.fullResBrowserExt
       ) {
         primaryStoragePath = `${baseDir}/full.${item.processed.fullResBrowserExt}`;
-        await storePrivateBytes(
-          primaryStoragePath,
-          item.processed.fullResBrowserBuffer,
-          item.processed.fullResBrowserMime
-        );
+        pendingWrites.push({
+          objectKey: primaryStoragePath,
+          buffer: item.processed.fullResBrowserBuffer,
+          contentType: item.processed.fullResBrowserMime,
+          variantRole: 'full',
+          isOriginal: false,
+          isDerivative: true,
+          parentObjectKey: originalPath,
+        });
       }
 
       const imageVariants: StoredImageVariantsMap = {};
@@ -907,16 +988,40 @@ export class WeddingGuestSharingService {
           height: v.height,
           fallback_path: fallbackPath,
         };
-        await storePrivateBytes(fallbackPath, v.fallback, v.fallbackMime);
+        pendingWrites.push({
+          objectKey: fallbackPath,
+          buffer: v.fallback,
+          contentType: v.fallbackMime,
+          variantRole: `${v.tier}:fallback`,
+          isOriginal: false,
+          isDerivative: true,
+          parentObjectKey: originalPath,
+        });
         if (v.webp) {
           const webpPath = `${baseDir}/${v.tier}.webp`;
           entry.webp_path = webpPath;
-          await storePrivateBytes(webpPath, v.webp, 'image/webp');
+          pendingWrites.push({
+            objectKey: webpPath,
+            buffer: v.webp,
+            contentType: 'image/webp',
+            variantRole: `${v.tier}:webp`,
+            isOriginal: false,
+            isDerivative: true,
+            parentObjectKey: originalPath,
+          });
         }
         if (v.avif) {
           const avifPath = `${baseDir}/${v.tier}.avif`;
           entry.avif_path = avifPath;
-          await storePrivateBytes(avifPath, v.avif, 'image/avif');
+          pendingWrites.push({
+            objectKey: avifPath,
+            buffer: v.avif,
+            contentType: 'image/avif',
+            variantRole: `${v.tier}:avif`,
+            isOriginal: false,
+            isDerivative: true,
+            parentObjectKey: originalPath,
+          });
         }
         imageVariants[v.tier] = entry;
         if (v.tier === 'thumb_320') {
@@ -941,55 +1046,124 @@ export class WeddingGuestSharingService {
       });
     }
 
-    const sb = getSupabaseAdminClient();
-    if (sb) {
-      const { error: cErr } = await sb.from('wedding_guest_contributions').insert({
-        id: contribRow.id,
-        experience_id: contribRow.experience_id,
-        share_token_id: contribRow.share_token_id,
-        guest_name: contribRow.guest_name,
-        is_anonymous: contribRow.is_anonymous,
-        message: contribRow.message,
-        source: contribRow.source,
-        approval_status: contribRow.approval_status,
-        is_hidden: false,
-        is_featured: false,
-        moderation_note: '',
-        submitted_ip_hash: contribRow.submitted_ip_hash,
-      });
-      if (cErr) throw new Error(cErr.message);
+    const totalBytesToStore = pendingWrites.reduce((sum, w) => sum + w.buffer.length, 0);
+    const ownerUserId =
+      exp.owner_user_id || (await resolveResourceOwnerUserId('experience', exp.id, null));
+    const reservation =
+      totalBytesToStore > 0
+        ? await reserveStorageQuota({
+            ownerUserId,
+            uploadedByUserId: null,
+            expectedBytes: totalBytesToStore,
+          })
+        : null;
 
-      if (photoRows.length > 0) {
-        const { error: pErr } = await sb.from('wedding_guest_photos').insert(
-          photoRows.map((p) => ({
-            id: p.id,
-            contribution_id: p.contribution_id,
-            experience_id: p.experience_id,
-            storage_path: p.storage_path,
-            original_path: p.original_path,
-            thumbnail_path: p.thumbnail_path,
-            image_variants: p.image_variants,
-            mime_type: p.mime_type,
-            size_bytes: p.size_bytes,
-            caption: p.caption,
-            sort_order: p.sort_order,
-          }))
-        );
-        if (pErr) throw new Error(pErr.message);
+    const sb = getSupabaseAdminClient();
+    const writtenKeys: string[] = [];
+    let dbInserted = false;
+
+    try {
+      for (const w of pendingWrites) {
+        await storePrivateBytes(w.objectKey, w.buffer, w.contentType);
+        writtenKeys.push(w.objectKey);
       }
-    } else {
-      const db = readLocalDb();
-      db.weddingGuestContributions = [
-        contribRow as unknown as Record<string, unknown>,
-        ...(db.weddingGuestContributions || []),
-      ];
-      if (photoRows.length > 0) {
-        db.weddingGuestPhotos = [
-          ...photoRows.map((p) => p as unknown as Record<string, unknown>),
-          ...(db.weddingGuestPhotos || []),
+
+      if (sb) {
+        const { error: cErr } = await sb.from('wedding_guest_contributions').insert({
+          id: contribRow.id,
+          experience_id: contribRow.experience_id,
+          share_token_id: contribRow.share_token_id,
+          guest_name: contribRow.guest_name,
+          is_anonymous: contribRow.is_anonymous,
+          message: contribRow.message,
+          source: contribRow.source,
+          approval_status: contribRow.approval_status,
+          is_hidden: false,
+          is_featured: false,
+          moderation_note: '',
+          submitted_ip_hash: contribRow.submitted_ip_hash,
+        });
+        if (cErr) throw new Error(cErr.message);
+        dbInserted = true;
+
+        if (photoRows.length > 0) {
+          const { error: pErr } = await sb.from('wedding_guest_photos').insert(
+            photoRows.map((p) => ({
+              id: p.id,
+              contribution_id: p.contribution_id,
+              experience_id: p.experience_id,
+              storage_path: p.storage_path,
+              original_path: p.original_path,
+              thumbnail_path: p.thumbnail_path,
+              image_variants: p.image_variants,
+              mime_type: p.mime_type,
+              size_bytes: p.size_bytes,
+              caption: p.caption,
+              sort_order: p.sort_order,
+            }))
+          );
+          if (pErr) throw new Error(pErr.message);
+        }
+      } else {
+        const db = readLocalDb();
+        db.weddingGuestContributions = [
+          contribRow as unknown as Record<string, unknown>,
+          ...(db.weddingGuestContributions || []),
         ];
+        if (photoRows.length > 0) {
+          db.weddingGuestPhotos = [
+            ...photoRows.map((p) => p as unknown as Record<string, unknown>),
+            ...(db.weddingGuestPhotos || []),
+          ];
+        }
+        writeLocalDb(db);
+        dbInserted = true;
       }
-      writeLocalDb(db);
+
+      if (reservation && pendingWrites.length > 0) {
+        const ledgerObjects: StorageLedgerObjectInput[] = pendingWrites.map((w) => ({
+          objectKey: w.objectKey,
+          objectType: 'image',
+          variantRole: w.variantRole,
+          mimeType: w.contentType,
+          sizeBytes: w.buffer.length,
+          isOriginal: w.isOriginal,
+          isDerivative: w.isDerivative,
+          parentObjectKey: w.parentObjectKey,
+        }));
+        await commitStorageReservation({
+          reservationId: reservation.reservationId,
+          ownerUserId,
+          uploadedByUserId: null,
+          resourceType: 'wedding_guest_share',
+          resourceId: exp.id,
+          objects: ledgerObjects,
+          enforceHardLimitOnCommit: true,
+        });
+      }
+    } catch (err) {
+      if (dbInserted) {
+        if (sb) {
+          await sb.from('wedding_guest_photos').delete().eq('contribution_id', contributionId).catch(() => {});
+          await sb.from('wedding_guest_contributions').delete().eq('id', contributionId).catch(() => {});
+        } else {
+          const db = readLocalDb();
+          db.weddingGuestPhotos = (db.weddingGuestPhotos || []).filter(
+            (p) => p.contribution_id !== contributionId
+          );
+          db.weddingGuestContributions = (db.weddingGuestContributions || []).filter(
+            (c) => c.id !== contributionId
+          );
+          writeLocalDb(db);
+        }
+      }
+      if (writtenKeys.length > 0) {
+        await deletePrivateStoragePaths(writtenKeys).catch(() => {});
+      }
+      if (reservation) {
+        await releaseStorageReservation(reservation.reservationId, ownerUserId).catch(() => {});
+      }
+      throw err;
     }
 
     if (exp.owner_user_id) {
@@ -1266,7 +1440,7 @@ export class WeddingGuestSharingService {
     },
     actor: UserProfile
   ): Promise<WeddingGuestContributionRecord> {
-    await this.assertOwnerOrEditor(experienceId, actor);
+    const exp = await this.assertOwnerOrEditor(experienceId, actor);
     const { contribs, photosByContrib } = await this.fetchRawContributionsAndPhotos(experienceId);
     const target = contribs.find((c) => c.id === contributionId);
     if (!target) throw new Error('NOT_FOUND: Guest contribution not found.');
@@ -1285,10 +1459,15 @@ export class WeddingGuestSharingService {
       patch.is_featured = false;
       patch.moderated_by = actorUuid;
       patch.moderated_at = now;
-      // Cleanly remove rejected photo binaries & variants from private storage!
+      // Cleanly remove rejected photo binaries & variants from private storage and credit quota!
       const photosToPurge = photosByContrib.get(contributionId) || [];
       const paths = photosToPurge.flatMap(collectPhotoStoragePaths);
-      await deletePrivateStoragePaths(paths);
+      const ownerUserIdHint =
+        exp.owner_user_id || (await resolveResourceOwnerUserId('experience', experienceId, actor.id));
+      await removeStoragePathsWithQuotaAccount({
+        paths,
+        ownerUserIdHint,
+      });
       await this.deletePhotoRowsForContribution(contributionId);
       photosByContrib.set(contributionId, []);
     } else if (updates.action === 'hide') {
@@ -1429,13 +1608,18 @@ export class WeddingGuestSharingService {
     contributionId: string,
     actor: UserProfile
   ): Promise<void> {
-    await this.assertOwnerOrEditor(experienceId, actor);
+    const exp = await this.assertOwnerOrEditor(experienceId, actor);
     const { contribs, photosByContrib } = await this.fetchRawContributionsAndPhotos(experienceId);
     const target = contribs.find((c) => c.id === contributionId);
     if (!target) throw new Error('NOT_FOUND: Guest contribution not found.');
 
     const photos = photosByContrib.get(contributionId) || [];
-    await deletePrivateStoragePaths(photos.flatMap(collectPhotoStoragePaths));
+    const ownerUserIdHint =
+      exp.owner_user_id || (await resolveResourceOwnerUserId('experience', experienceId, actor.id));
+    await removeStoragePathsWithQuotaAccount({
+      paths: photos.flatMap(collectPhotoStoragePaths),
+      ownerUserIdHint,
+    });
     await this.deletePhotoRowsForContribution(contributionId);
 
     const sb = getSupabaseAdminClient();

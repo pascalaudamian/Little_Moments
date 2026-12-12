@@ -5,7 +5,15 @@ import { BRAND } from '../../lib/brand';
 import { LANGUAGE_OPTIONS, useI18n, type SupportedLanguage } from '../../lib/i18n';
 import { getLandingCopy } from '../../lib/landingI18n';
 import { getLandingV2Copy } from '../../lib/landingV2I18n';
+import { openCookieSettings } from '../../lib/privacyConsent';
 import { BrandMark } from '../BrandMark';
+
+const COOKIE_SETTINGS_LABEL: Record<SupportedLanguage, string> = {
+  en: 'Cookie settings',
+  ro: 'Setări cookie',
+  es: 'Ajustes de cookies',
+  fr: 'Réglages des cookies',
+};
 
 interface FaqAndFinalSectionsProps {
   isAuthenticated: boolean;
@@ -233,6 +241,13 @@ export function FaqAndFinalSections({
                 className="hover:underline whitespace-nowrap shrink-0"
               >
                 {copy.footer.privacyLink}
+              </button>
+              <button
+                type="button"
+                onClick={() => openCookieSettings()}
+                className="hover:underline whitespace-nowrap shrink-0"
+              >
+                {COOKIE_SETTINGS_LABEL[language]}
               </button>
               <button
                 type="button"

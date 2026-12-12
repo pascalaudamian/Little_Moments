@@ -1,12 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../lib/i18n';
+import {
+  clearOptionalConsentStorage,
+  CONSENT_ID_COOKIE,
+  CONSENT_STATE_COOKIE,
+  COOKIE_INVENTORY_HEADERS,
+  emitConsentUpdated,
+  fetchServerPrivacyConsent,
+  getCookieInventoryRows,
+  PRIVACY_POLICY_VERSION,
+  readBrowserCookie,
+  readStoredConsent,
+  subscribeOpenCookieSettings,
+  writeBrowserCookie,
+  type ConsentPreferences,
+} from '../lib/privacyConsent';
 
-type Consent = { necessary: true; preferences: boolean; analytics: boolean; marketing: boolean };
 type Language = 'en' | 'ro' | 'es' | 'fr';
 
-const POLICY_VERSION = '2026-01';
-const STATE_COOKIE = 'storynora_consent';
-const ID_COOKIE = 'storynora_consent_id';
+const POLICY_VERSION = PRIVACY_POLICY_VERSION;
+const STATE_COOKIE = CONSENT_STATE_COOKIE;
+const ID_COOKIE = CONSENT_ID_COOKIE;
 const COPY: Record<Language, Record<string, string>> = {
   en: {
     title: 'Your privacy matters.',
@@ -16,8 +30,10 @@ const COPY: Record<Language, Record<string, string>> = {
     preferences: 'Preferences', preferencesHelp: 'Remember optional interface and personalization choices.',
     analytics: 'Analytics', analyticsHelp: 'Optional, privacy-conscious usage measurement. No analytics service is active.',
     marketing: 'Marketing', marketingHelp: 'Optional campaign measurement. No marketing tracker is active.',
-    inventory: 'Cookie inventory', inventoryText: 'lm_admin_session and lm_family_session: essential authentication and access cookies. storynora_consent_id: essential anonymous preference record key. storynora_consent: your optional-category choices. No analytics or marketing cookies are currently set by STORYNORA.',
+    inventory: 'Cookie & storage inventory',
+    inventoryText: 'lm_admin_session and lm_family_session: essential authentication and access cookies. storynora_consent_id: essential anonymous preference record key. storynora_consent: your optional-category choices. No analytics or marketing cookies are currently set by STORYNORA.',
     settings: 'Cookie settings', localOnly: 'Saved on this device. Server-side consent storage is unavailable right now.',
+    policyLabel: 'Policy version', withdrawnNote: 'Optional categories withdrawn — only strictly necessary cookies are active.',
   },
   ro: {
     title: 'Confidențialitatea ta contează.',
@@ -27,8 +43,10 @@ const COPY: Record<Language, Record<string, string>> = {
     preferences: 'Preferințe', preferencesHelp: 'Rețin preferințele opționale ale interfeței.',
     analytics: 'Analiză', analyticsHelp: 'Măsurare opțională și discretă. Nu este activ niciun serviciu de analiză.',
     marketing: 'Marketing', marketingHelp: 'Măsurarea opțională a campaniilor. Nu este activ niciun instrument de marketing.',
-    inventory: 'Lista cookie-urilor', inventoryText: 'lm_admin_session și lm_family_session: cookie-uri esențiale pentru autentificare și acces. storynora_consent_id: cheie anonimă pentru preferințe. storynora_consent: alegerile tale opționale. STORYNORA nu setează cookie-uri de analiză sau marketing.',
+    inventory: 'Inventar cookie-uri și stocare',
+    inventoryText: 'lm_admin_session și lm_family_session: cookie-uri esențiale pentru autentificare și acces. storynora_consent_id: cheie anonimă pentru preferințe. storynora_consent: alegerile tale opționale. STORYNORA nu setează cookie-uri de analiză sau marketing.',
     settings: 'Setări cookie', localOnly: 'Salvat pe acest dispozitiv. Salvarea pe server nu este disponibilă acum.',
+    policyLabel: 'Versiune politică', withdrawnNote: 'Categoriile opționale sunt retrase — sunt active doar cookie-urile strict necesare.',
   },
   es: {
     title: 'Tu privacidad importa.',
@@ -38,8 +56,10 @@ const COPY: Record<Language, Record<string, string>> = {
     preferences: 'Preferencias', preferencesHelp: 'Recordar opciones opcionales de interfaz y personalización.',
     analytics: 'Analítica', analyticsHelp: 'Medición opcional y respetuosa. No hay ningún servicio de analítica activo.',
     marketing: 'Marketing', marketingHelp: 'Medición opcional de campañas. No hay ningún rastreador de marketing activo.',
-    inventory: 'Inventario de cookies', inventoryText: 'lm_admin_session y lm_family_session: cookies esenciales de autenticación y acceso. storynora_consent_id: clave anónima para preferencias. storynora_consent: tus opciones opcionales. STORYNORA no establece cookies de analítica ni marketing.',
+    inventory: 'Inventario de cookies y almacenamiento',
+    inventoryText: 'lm_admin_session y lm_family_session: cookies esenciales de autenticación y acceso. storynora_consent_id: clave anónima para preferencias. storynora_consent: tus opciones opcionales. STORYNORA no establece cookies de analítica ni marketing.',
     settings: 'Ajustes de cookies', localOnly: 'Guardado en este dispositivo. El almacenamiento en servidor no está disponible ahora.',
+    policyLabel: 'Versión de política', withdrawnNote: 'Categorías opcionales retiradas — solo permanecen activas las cookies necesarias.',
   },
   fr: {
     title: 'Votre vie privée compte.',
@@ -49,58 +69,116 @@ const COPY: Record<Language, Record<string, string>> = {
     preferences: 'Préférences', preferencesHelp: 'Mémoriser les choix facultatifs de l’interface.',
     analytics: 'Analytique', analyticsHelp: 'Mesure facultative et respectueuse. Aucun service analytique n’est actif.',
     marketing: 'Marketing', marketingHelp: 'Mesure facultative des campagnes. Aucun traceur marketing n’est actif.',
-    inventory: 'Inventaire des cookies', inventoryText: 'lm_admin_session et lm_family_session : cookies essentiels d’authentification et d’accès. storynora_consent_id : identifiant anonyme de préférences. storynora_consent : vos choix facultatifs. STORYNORA ne dépose actuellement aucun cookie analytique ou marketing.',
+    inventory: 'Inventaire des cookies et du stockage',
+    inventoryText: 'lm_admin_session et lm_family_session : cookies essentiels d’authentification et d’accès. storynora_consent_id : identifiant anonyme de préférences. storynora_consent : vos choix facultatifs. STORYNORA ne dépose actuellement aucun cookie analytique ou marketing.',
     settings: 'Réglages des cookies', localOnly: 'Enregistré sur cet appareil. Le stockage serveur est indisponible pour le moment.',
+    policyLabel: 'Version de politique', withdrawnNote: 'Catégories facultatives retirées — seuls les cookies nécessaires restent actifs.',
   },
 };
 
-function readCookie(name: string): string | null {
-  const prefix = `${name}=`;
-  const value = document.cookie.split('; ').find((part) => part.startsWith(prefix));
-  return value ? decodeURIComponent(value.slice(prefix.length)) : null;
-}
-
-function writeCookie(name: string, value: string): void {
-  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-  document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
-}
-
-function initialConsent(): Consent | null {
-  try {
-    const value = readCookie(STATE_COOKIE);
-    if (!value) return null;
-    const parsed = JSON.parse(value) as Partial<Consent>;
-    if (typeof parsed.preferences !== 'boolean' || typeof parsed.analytics !== 'boolean' || typeof parsed.marketing !== 'boolean') return null;
-    return { necessary: true, preferences: parsed.preferences, analytics: parsed.analytics, marketing: parsed.marketing };
-  } catch {
-    return null;
-  }
-}
-
 export function CookieConsentManager() {
   const { language } = useI18n();
-  const [consent, setConsent] = useState<Consent | null>(null);
+  const [consent, setConsent] = useState<ConsentPreferences | null>(null);
   const [open, setOpen] = useState(false);
   const [customize, setCustomize] = useState(false);
-  const [draft, setDraft] = useState<Consent>({ necessary: true, preferences: false, analytics: false, marketing: false });
+  const [draft, setDraft] = useState<ConsentPreferences>({
+    necessary: true,
+    preferences: false,
+    analytics: false,
+    marketing: false,
+  });
+  const [withdrawnAt, setWithdrawnAt] = useState<string | null>(null);
   const [serverUnavailable, setServerUnavailable] = useState(false);
+  const userInteractedRef = useRef(false);
   const copy = COPY[language];
+  const inventoryHeaders = COOKIE_INVENTORY_HEADERS[language] || COOKIE_INVENTORY_HEADERS.en;
+  const inventoryRows = getCookieInventoryRows(language);
 
   useEffect(() => {
-    const saved = initialConsent();
-    setConsent(saved);
-    if (saved) setDraft(saved);
+    const saved = readStoredConsent();
+    if (saved) {
+      setConsent(saved);
+      setDraft(saved);
+      if (!saved.preferences && !saved.analytics && !saved.marketing) {
+        clearOptionalConsentStorage(saved);
+      }
+    }
+
+    let cancelled = false;
+    void fetchServerPrivacyConsent().then((serverRecord) => {
+      if (cancelled || !serverRecord || userInteractedRef.current) return;
+      if (serverRecord.consentId && !readBrowserCookie(ID_COOKIE)) {
+        writeBrowserCookie(ID_COOKIE, serverRecord.consentId);
+      }
+      const next: ConsentPreferences = {
+        necessary: true,
+        preferences: serverRecord.preferences,
+        analytics: serverRecord.analytics,
+        marketing: serverRecord.marketing,
+      };
+      if (!readStoredConsent()) {
+        writeBrowserCookie(STATE_COOKIE, JSON.stringify(next));
+      }
+      setConsent(next);
+      setDraft(next);
+      setWithdrawnAt(serverRecord.withdrawnAt);
+      emitConsentUpdated(serverRecord);
+    });
+
+    const unsubscribeOpen = subscribeOpenCookieSettings(() => {
+      const current = readStoredConsent() ?? {
+        necessary: true,
+        preferences: false,
+        analytics: false,
+        marketing: false,
+      };
+      setDraft(current);
+      setOpen(true);
+      setCustomize(true);
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribeOpen();
+    };
   }, []);
 
-  const save = async (next: Consent, source: 'banner' | 'settings') => {
-    const consentId = readCookie(ID_COOKIE) || crypto.randomUUID();
-    writeCookie(ID_COOKIE, consentId);
-    writeCookie(STATE_COOKIE, JSON.stringify(next));
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
+  const save = async (next: ConsentPreferences, source: 'banner' | 'settings') => {
+    userInteractedRef.current = true;
+    const consentId = readBrowserCookie(ID_COOKIE) || crypto.randomUUID();
+    writeBrowserCookie(ID_COOKIE, consentId);
+    writeBrowserCookie(STATE_COOKIE, JSON.stringify(next));
+    clearOptionalConsentStorage(next);
     setConsent(next);
     setDraft(next);
     setOpen(false);
     setCustomize(false);
     setServerUnavailable(false);
+
+    const allOptionalOff = !next.preferences && !next.analytics && !next.marketing;
+    const nowIso = new Date().toISOString();
+    const optimisticWithdrawn = allOptionalOff ? nowIso : null;
+    setWithdrawnAt(optimisticWithdrawn);
+
+    emitConsentUpdated({
+      consentId,
+      ...next,
+      policyVersion: POLICY_VERSION,
+      updatedAt: nowIso,
+      withdrawnAt: optimisticWithdrawn,
+    });
+
     try {
       const response = await fetch('/api/privacy/consent', {
         method: 'POST',
@@ -108,7 +186,22 @@ export function CookieConsentManager() {
         headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         body: JSON.stringify({ consentId, ...next, policyVersion: POLICY_VERSION, source }),
       });
-      if (!response.ok) setServerUnavailable(true);
+      if (!response.ok) {
+        setServerUnavailable(true);
+        return;
+      }
+      const data = (await response.json().catch(() => null)) as {
+        consent?: { updatedAt?: string | null; withdrawnAt?: string | null };
+      } | null;
+      const confirmedWithdrawn = data?.consent?.withdrawnAt ?? optimisticWithdrawn;
+      setWithdrawnAt(confirmedWithdrawn);
+      emitConsentUpdated({
+        consentId,
+        ...next,
+        policyVersion: POLICY_VERSION,
+        updatedAt: data?.consent?.updatedAt ?? nowIso,
+        withdrawnAt: confirmedWithdrawn,
+      });
     } catch {
       setServerUnavailable(true);
     }
@@ -117,52 +210,201 @@ export function CookieConsentManager() {
   if (consent && !open) {
     return (
       <div className="fixed bottom-4 right-4 z-[100] flex flex-col items-end gap-2">
-        {serverUnavailable && <span className="max-w-xs rounded-md border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-xs text-[var(--app-muted)]" role="status">{copy.localOnly}</span>}
-        <button type="button" onClick={() => { setDraft(consent); setOpen(true); setCustomize(true); }} className="rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-2 text-sm font-medium text-[var(--app-text)] shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" aria-label={copy.settings}>{copy.settings}</button>
+        {serverUnavailable && (
+          <span
+            className="max-w-xs rounded-md border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-xs text-[var(--app-muted)] shadow-md"
+            role="status"
+          >
+            {copy.localOnly}
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            setDraft(consent);
+            setOpen(true);
+            setCustomize(true);
+          }}
+          className="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--app-text)] shadow-md hover:border-[var(--app-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          aria-label={copy.settings}
+        >
+          {copy.settings}
+        </button>
       </div>
     );
   }
 
   return (
-    <section className="fixed inset-x-0 bottom-0 z-[100] border-t border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text)] shadow-[0_-12px_40px_rgba(40,30,25,0.16)]" aria-labelledby="cookie-consent-title">
+    <section
+      className="fixed inset-x-0 bottom-0 z-[100] border-t border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text)] shadow-[0_-12px_40px_rgba(40,30,25,0.16)]"
+      aria-labelledby="cookie-consent-title"
+      role="dialog"
+      aria-modal={open ? 'true' : 'false'}
+    >
       <div className="mx-auto flex max-h-[88vh] max-w-6xl flex-col gap-4 overflow-y-auto px-5 py-5 sm:px-8 sm:py-6">
         <div className="flex items-start justify-between gap-4">
           <div className="max-w-3xl">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--app-primary)]">STORYNORA · PRIVACY</p>
-            <h2 id="cookie-consent-title" className="font-serif-display text-2xl sm:text-3xl">{copy.title}</h2>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--app-primary)]">
+              STORYNORA · PRIVACY · {copy.policyLabel}: {POLICY_VERSION}
+            </p>
+            <h2 id="cookie-consent-title" className="font-serif-display text-2xl sm:text-3xl">
+              {copy.title}
+            </h2>
             <p className="mt-2 text-sm leading-relaxed text-[var(--app-muted)]">{copy.intro}</p>
+            {withdrawnAt && (
+              <p className="mt-1.5 text-xs font-medium text-[var(--app-primary)]">
+                {copy.withdrawnNote}
+              </p>
+            )}
           </div>
-          {open && <button type="button" onClick={() => setOpen(false)} className="rounded-md px-3 py-2 text-sm underline underline-offset-4 focus-visible:outline focus-visible:outline-2">{copy.close}</button>}
+          {open && (
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="rounded-md px-3 py-2 text-sm underline underline-offset-4 focus-visible:outline focus-visible:outline-2"
+            >
+              {copy.close}
+            </button>
+          )}
         </div>
 
         {customize && (
           <div className="grid gap-3 sm:grid-cols-2">
             {(['necessary', 'preferences', 'analytics', 'marketing'] as const).map((key) => {
               const disabled = key === 'necessary';
-              const descriptions = { necessary: copy.necessaryHelp, preferences: copy.preferencesHelp, analytics: copy.analyticsHelp, marketing: copy.marketingHelp };
-              return <label key={key} className="flex items-start gap-3 rounded-lg border border-[var(--app-border)] p-3">
-                <input type="checkbox" className="mt-1 size-4 accent-[var(--app-primary)]" checked={draft[key]} disabled={disabled} onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.checked }))} />
-                <span><span className="block text-sm font-semibold">{copy[key]}</span><span className="mt-1 block text-xs leading-relaxed text-[var(--app-muted)]">{descriptions[key]}</span></span>
-              </label>;
+              const descriptions = {
+                necessary: copy.necessaryHelp,
+                preferences: copy.preferencesHelp,
+                analytics: copy.analyticsHelp,
+                marketing: copy.marketingHelp,
+              };
+              return (
+                <label
+                  key={key}
+                  className="flex items-start gap-3 rounded-lg border border-[var(--app-border)] p-3"
+                >
+                  <input
+                    type="checkbox"
+                    className="mt-1 size-4 accent-[var(--app-primary)]"
+                    checked={draft[key]}
+                    disabled={disabled}
+                    onChange={(event) =>
+                      setDraft((current) => ({ ...current, [key]: event.target.checked }))
+                    }
+                  />
+                  <span>
+                    <span className="block text-sm font-semibold">{copy[key]}</span>
+                    <span className="mt-1 block text-xs leading-relaxed text-[var(--app-muted)]">
+                      {descriptions[key]}
+                    </span>
+                  </span>
+                </label>
+              );
             })}
           </div>
         )}
 
         <details className="text-sm">
-          <summary className="w-fit cursor-pointer underline underline-offset-4">{copy.inventory}</summary>
-          <p className="mt-2 max-w-4xl text-xs leading-relaxed text-[var(--app-muted)]">{copy.inventoryText}</p>
+          <summary className="w-fit cursor-pointer font-medium underline underline-offset-4">
+            {copy.inventory}
+          </summary>
+          <p className="mt-2 max-w-4xl text-xs leading-relaxed text-[var(--app-muted)]">
+            {copy.inventoryText}
+          </p>
+          <div className="mt-3 overflow-x-auto rounded-lg border border-[var(--app-border)]">
+            <table className="w-full min-w-[640px] text-left text-xs">
+              <thead className="border-b border-[var(--app-border)] bg-[var(--app-background)] text-[var(--app-text)]">
+                <tr>
+                  <th className="px-3 py-2 font-semibold">{inventoryHeaders.name}</th>
+                  <th className="px-3 py-2 font-semibold">{inventoryHeaders.provider}</th>
+                  <th className="px-3 py-2 font-semibold">{inventoryHeaders.purpose}</th>
+                  <th className="px-3 py-2 font-semibold">{inventoryHeaders.category}</th>
+                  <th className="px-3 py-2 font-semibold">{inventoryHeaders.expiration}</th>
+                  <th className="px-3 py-2 font-semibold">{inventoryHeaders.party}</th>
+                  <th className="px-3 py-2 font-semibold">{inventoryHeaders.consentRequired}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--app-border)] text-[var(--app-muted)]">
+                {inventoryRows.map((row) => (
+                  <tr key={row.name}>
+                    <td className="px-3 py-2 font-mono text-[11px] font-medium text-[var(--app-text)]">
+                      {row.name}
+                    </td>
+                    <td className="px-3 py-2">{row.provider}</td>
+                    <td className="px-3 py-2">{row.purpose}</td>
+                    <td className="px-3 py-2">{row.category}</td>
+                    <td className="px-3 py-2">{row.expiration}</td>
+                    <td className="px-3 py-2">{row.party}</td>
+                    <td className="px-3 py-2">{row.consentRequired}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </details>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-          {!customize && <>
-            <button type="button" onClick={() => void save({ necessary: true, preferences: true, analytics: true, marketing: true }, 'banner')} className="min-h-11 rounded-md bg-[var(--app-primary)] px-5 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">{copy.accept}</button>
-            <button type="button" onClick={() => void save({ necessary: true, preferences: false, analytics: false, marketing: false }, 'banner')} className="min-h-11 rounded-md border border-[var(--app-border)] px-5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">{copy.reject}</button>
-            <button type="button" onClick={() => { setCustomize(true); setOpen(true); }} className="min-h-11 rounded-md border border-[var(--app-border)] px-5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">{copy.customize}</button>
-          </>}
-          {customize && <>
-            <button type="button" onClick={() => void save(draft, 'settings')} className="min-h-11 rounded-md bg-[var(--app-primary)] px-5 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">{copy.save}</button>
-            <button type="button" onClick={() => void save({ necessary: true, preferences: false, analytics: false, marketing: false }, 'settings')} className="min-h-11 rounded-md border border-[var(--app-border)] px-5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">{copy.reject}</button>
-          </>}
+          {!customize && (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  void save(
+                    { necessary: true, preferences: true, analytics: true, marketing: true },
+                    'banner'
+                  )
+                }
+                className="min-h-11 rounded-md bg-[var(--app-primary)] px-5 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                {copy.accept}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  void save(
+                    { necessary: true, preferences: false, analytics: false, marketing: false },
+                    'banner'
+                  )
+                }
+                className="min-h-11 rounded-md border border-[var(--app-border)] px-5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                {copy.reject}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomize(true);
+                  setOpen(true);
+                }}
+                className="min-h-11 rounded-md border border-[var(--app-border)] px-5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                {copy.customize}
+              </button>
+            </>
+          )}
+          {customize && (
+            <>
+              <button
+                type="button"
+                onClick={() => void save(draft, 'settings')}
+                className="min-h-11 rounded-md bg-[var(--app-primary)] px-5 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                {copy.save}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  void save(
+                    { necessary: true, preferences: false, analytics: false, marketing: false },
+                    'settings'
+                  )
+                }
+                className="min-h-11 rounded-md border border-[var(--app-border)] px-5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                {copy.reject}
+              </button>
+            </>
+          )}
         </div>
       </div>
     </section>

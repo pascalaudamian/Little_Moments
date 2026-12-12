@@ -59,6 +59,17 @@ import {
 } from './store.ts';
 import { SYSTEM_TEMPLATES, findSystemTemplateById } from './templatesCatalog.ts';
 import { isDateUnlocked } from './timezone.ts';
+import {
+  commitStorageReservation,
+  getStorageQuotaBytes,
+  getTrackedActiveKeysForResource,
+  getUserStorageUsage,
+  releaseStorageReservation,
+  removeStoragePathsWithQuotaAccount,
+  reserveStorageQuota,
+  resolveResourceOwnerUserId,
+  type StorageLedgerObjectInput,
+} from './storageQuota.ts';
 
 const BABY_CHAPTER_TITLES = [
   'Month 1 — Welcome to the World',
@@ -140,13 +151,14 @@ function computeEntitlementFeatures(tier: PlanTier): EntitlementSnapshot['featur
 }
 
 function getTierLimits(tier: PlanTier): { storageLimit: number; exportLimit: number } {
+  const storageLimit = getStorageQuotaBytes();
   if (tier === 'family') {
-    return { storageLimit: 25 * 1024 * 1024 * 1024, exportLimit: 100 };
+    return { storageLimit, exportLimit: 100 };
   }
   if (tier === 'premium') {
-    return { storageLimit: 5 * 1024 * 1024 * 1024, exportLimit: 30 };
+    return { storageLimit, exportLimit: 30 };
   }
-  return { storageLimit: 500 * 1024 * 1024, exportLimit: 10 };
+  return { storageLimit, exportLimit: 10 };
 }
 
 export class PlatformStore {
@@ -792,35 +804,82 @@ export class PlatformStore {
 
     if (sb) {
       try {
-        const [{ data: exps, error }, { data: myMems }, { data: allMems }, { data: allEntries }, { data: allChapters }, { data: profiles }] =
-          await Promise.all([
-            sb.from('experiences').select('*').order('updated_at', { ascending: false }),
-            user.id === 'env-admin'
-              ? Promise.resolve({ data: [] as ExperienceMemberRecord[] })
-              : sb
-                  .from('experience_members')
-                  .select('*')
-                  .eq('user_id', user.id)
-                  .eq('access_status', 'active')
-                  .is('revoked_at', null),
-            sb
-              .from('experience_members')
-              .select('experience_id')
-              .eq('access_status', 'active')
-              .is('revoked_at', null),
-            sb.from('experience_entries').select('id, experience_id'),
-            sb.from('experience_chapters').select('id, experience_id'),
-            sb.from('profiles').select('id, full_name, email'),
-          ]);
-
-        if (error) {
-          if (isMissingTableOrCol(error)) return { owned: [], shared: [] };
-          throw new Error(error.message);
-        }
+        const { data: myMems } =
+          user.id === 'env-admin'
+            ? { data: [] as ExperienceMemberRecord[] }
+            : await sb
+                .from('experience_members')
+                .select('*')
+                .eq('user_id', user.id)
+                .eq('access_status', 'active')
+                .is('revoked_at', null);
 
         const memByExp = new Map(
           ((myMems || []) as ExperienceMemberRecord[]).map((m) => [m.experience_id, m])
         );
+        const memberExpIds = Array.from(memByExp.keys());
+
+        let exps: ExperienceRecord[] = [];
+        if (isPlatformAdmin) {
+          const { data, error } = await sb
+            .from('experiences')
+            .select('*')
+            .order('updated_at', { ascending: false });
+          if (error) {
+            if (isMissingTableOrCol(error)) return { owned: [], shared: [] };
+            throw new Error(error.message);
+          }
+          exps = (data || []) as ExperienceRecord[];
+        } else {
+          const [ownedRes, memberExpsRes] = await Promise.all([
+            isUuidString(user.id)
+              ? sb.from('experiences').select('*').eq('owner_user_id', user.id)
+              : Promise.resolve({ data: [] as ExperienceRecord[], error: null }),
+            memberExpIds.length > 0
+              ? sb.from('experiences').select('*').in('id', memberExpIds)
+              : Promise.resolve({ data: [] as ExperienceRecord[], error: null }),
+          ]);
+          const firstErr = ownedRes.error || memberExpsRes.error;
+          if (firstErr) {
+            if (isMissingTableOrCol(firstErr)) return { owned: [], shared: [] };
+            throw new Error(firstErr.message);
+          }
+          const dedup = new Map<string, ExperienceRecord>();
+          for (const e of [
+            ...((ownedRes.data || []) as ExperienceRecord[]),
+            ...((memberExpsRes.data || []) as ExperienceRecord[]),
+          ]) {
+            dedup.set(e.id, e);
+          }
+          exps = Array.from(dedup.values()).sort((a, b) =>
+            String(b.updated_at || '').localeCompare(String(a.updated_at || ''))
+          );
+        }
+
+        if (exps.length === 0) {
+          return { owned: [], shared: [] };
+        }
+
+        const expIds = exps.map((e) => e.id);
+        const ownerIds = Array.from(
+          new Set(exps.map((e) => e.owner_user_id || '').filter((id) => Boolean(id) && isUuidString(id)))
+        );
+
+        const [{ data: allMems }, { data: allEntries }, { data: allChapters }, { data: profiles }] =
+          await Promise.all([
+            sb
+              .from('experience_members')
+              .select('experience_id')
+              .in('experience_id', expIds)
+              .eq('access_status', 'active')
+              .is('revoked_at', null),
+            sb.from('experience_entries').select('id, experience_id').in('experience_id', expIds),
+            sb.from('experience_chapters').select('id, experience_id').in('experience_id', expIds),
+            ownerIds.length > 0
+              ? sb.from('profiles').select('id, full_name, email').in('id', ownerIds)
+              : Promise.resolve({ data: [] as Array<{ id: string; full_name?: string; email?: string }> }),
+          ]);
+
         const memberCount = new Map<string, number>();
         for (const m of (allMems || []) as Array<{ experience_id: string }>) {
           memberCount.set(m.experience_id, (memberCount.get(m.experience_id) || 0) + 1);
@@ -842,7 +901,7 @@ export class PlatformStore {
         const owned: ExperienceSummary[] = [];
         const shared: ExperienceSummary[] = [];
 
-        for (const exp of (exps || []) as ExperienceRecord[]) {
+        for (const exp of exps) {
           const mem = memByExp.get(exp.id);
           const isDirectOwner = exp.owner_user_id === user.id || (isPlatformAdmin && !exp.owner_user_id);
           const isMemberOwner = Boolean(mem && mem.resource_role === 'owner');
@@ -1182,19 +1241,150 @@ export class PlatformStore {
   }
 
   async deleteExperience(id: string): Promise<void> {
+    const exp = await this.getInternalExperience(id).catch(() => null);
+    const pathsToDelete: string[] = [];
+
     const sb = getSupabaseAdminClient();
     if (sb) {
+      try {
+        const [{ data: assets }, { data: guestPhotos }, { data: shareSettings }] = await Promise.all([
+          sb
+            .from('media_assets')
+            .select('storage_path, thumbnail_path, original_path, image_variants')
+            .eq('resource_type', 'experience')
+            .eq('resource_id', id),
+          sb
+            .from('wedding_guest_photos')
+            .select('storage_path, thumbnail_path, original_path, image_variants')
+            .eq('experience_id', id),
+          sb
+            .from('wedding_guest_share_settings')
+            .select('cover_storage_path')
+            .eq('experience_id', id),
+        ]);
+
+        for (const a of (assets || []) as Array<{
+          storage_path?: string | null;
+          thumbnail_path?: string | null;
+          original_path?: string | null;
+          image_variants?: StoredImageVariantsMap | null;
+        }>) {
+          if (a.storage_path) pathsToDelete.push(a.storage_path);
+          if (a.thumbnail_path) pathsToDelete.push(a.thumbnail_path);
+          if (a.original_path) pathsToDelete.push(a.original_path);
+          pathsToDelete.push(...extractVariantPaths(a.image_variants || undefined));
+        }
+
+        for (const p of (guestPhotos || []) as Array<{
+          storage_path?: string | null;
+          thumbnail_path?: string | null;
+          original_path?: string | null;
+          image_variants?: StoredImageVariantsMap | null;
+        }>) {
+          if (p.storage_path) pathsToDelete.push(p.storage_path);
+          if (p.thumbnail_path) pathsToDelete.push(p.thumbnail_path);
+          if (p.original_path) pathsToDelete.push(p.original_path);
+          pathsToDelete.push(...extractVariantPaths(p.image_variants || undefined));
+        }
+
+        for (const s of (shareSettings || []) as Array<{ cover_storage_path?: string | null }>) {
+          if (s.cover_storage_path) pathsToDelete.push(s.cover_storage_path);
+        }
+      } catch {
+        // continue with tracked ledger keys fallback below
+      }
+
+      const [trackedExp, trackedWedding] = await Promise.all([
+        getTrackedActiveKeysForResource('experience', id).catch(() => []),
+        getTrackedActiveKeysForResource('wedding_guest_share', id).catch(() => []),
+      ]);
+      pathsToDelete.push(...trackedExp, ...trackedWedding);
+
+      await sb
+        .from('media_assets')
+        .delete()
+        .eq('resource_type', 'experience')
+        .eq('resource_id', id);
+
       const { error } = await sb.from('experiences').delete().eq('id', id);
       if (error) throw new Error(error.message);
+
+      if (pathsToDelete.length > 0) {
+        await removeStoragePathsWithQuotaAccount({
+          paths: pathsToDelete,
+          ownerUserIdHint: exp?.owner_user_id || null,
+        });
+      }
       return;
     }
+
     const db = readLocalDb();
+    for (const a of (db.mediaAssets || []) as Array<{
+      resource_type?: string;
+      resource_id?: string;
+      storage_path?: string | null;
+      thumbnail_path?: string | null;
+      original_path?: string | null;
+      image_variants?: StoredImageVariantsMap | null;
+    }>) {
+      if (a.resource_type === 'experience' && a.resource_id === id) {
+        if (a.storage_path) pathsToDelete.push(a.storage_path);
+        if (a.thumbnail_path) pathsToDelete.push(a.thumbnail_path);
+        if (a.original_path) pathsToDelete.push(a.original_path);
+        pathsToDelete.push(...extractVariantPaths(a.image_variants || undefined));
+      }
+    }
+    for (const p of (db.weddingGuestPhotos || []) as Array<{
+      experience_id?: string;
+      storage_path?: string | null;
+      thumbnail_path?: string | null;
+      original_path?: string | null;
+      image_variants?: StoredImageVariantsMap | null;
+    }>) {
+      if (p.experience_id === id) {
+        if (p.storage_path) pathsToDelete.push(p.storage_path);
+        if (p.thumbnail_path) pathsToDelete.push(p.thumbnail_path);
+        if (p.original_path) pathsToDelete.push(p.original_path);
+        pathsToDelete.push(...extractVariantPaths(p.image_variants || undefined));
+      }
+    }
+    for (const s of (db.weddingShareSettings || []) as Array<{
+      experience_id?: string;
+      cover_storage_path?: string | null;
+    }>) {
+      if (s.experience_id === id && s.cover_storage_path) {
+        pathsToDelete.push(s.cover_storage_path);
+      }
+    }
+    const [trackedExp, trackedWedding] = await Promise.all([
+      getTrackedActiveKeysForResource('experience', id).catch(() => []),
+      getTrackedActiveKeysForResource('wedding_guest_share', id).catch(() => []),
+    ]);
+    pathsToDelete.push(...trackedExp, ...trackedWedding);
+
     db.experiences = (db.experiences || []).filter((e) => e.id !== id);
     db.experienceChapters = (db.experienceChapters || []).filter((c) => c.experience_id !== id);
     db.experienceEntries = (db.experienceEntries || []).filter((e) => e.experience_id !== id);
     db.experienceMembers = (db.experienceMembers || []).filter((m) => m.experience_id !== id);
     db.familyInvitations = (db.familyInvitations || []).filter((i) => i.experience_id !== id);
+    db.mediaAssets = (db.mediaAssets || []).filter(
+      (a) => !(a.resource_type === 'experience' && a.resource_id === id)
+    );
+    db.weddingGuestContributions = (db.weddingGuestContributions || []).filter(
+      (c) => c.experience_id !== id
+    );
+    db.weddingGuestPhotos = (db.weddingGuestPhotos || []).filter((p) => p.experience_id !== id);
+    db.weddingShareSettings = (db.weddingShareSettings || []).filter(
+      (s) => s.experience_id !== id
+    );
     writeLocalDb(db);
+
+    if (pathsToDelete.length > 0) {
+      await removeStoragePathsWithQuotaAccount({
+        paths: pathsToDelete,
+        ownerUserIdHint: exp?.owner_user_id || null,
+      });
+    }
   }
 
   async duplicateExperience(
@@ -2008,9 +2198,14 @@ export class PlatformStore {
     },
     owner: UserProfile
   ): Promise<MediaAssetRecord> {
-    const kind = input.expectedKind || (input.mimeType.startsWith('image/') ? 'image' : input.mimeType.startsWith('video/') ? 'video' : 'audio');
+    const kind =
+      input.expectedKind ||
+      (input.mimeType.startsWith('image/')
+        ? 'image'
+        : input.mimeType.startsWith('video/')
+        ? 'video'
+        : 'audio');
     const assetId = crypto.randomUUID();
-    const ownerUuid = owner.id !== 'env-admin' ? owner.id : null;
     const now = new Date().toISOString();
     const stamp = Date.now();
     const basePrefix = `assets/${input.resourceType}/${input.resourceId}/${stamp}-${assetId.slice(0, 8)}`;
@@ -2024,10 +2219,17 @@ export class PlatformStore {
     let isAnimated = false;
     let storedVariants: StoredImageVariantsMap | null = null;
     let finalMime = input.mimeType;
-    let finalBuffer = input.buffer;
-    const sizeBytes = input.buffer.length;
 
-    const sb = getSupabaseAdminClient();
+    const pendingWrites: Array<{
+      objectKey: string;
+      buffer: Buffer;
+      contentType: string;
+      objectType: 'image' | 'audio' | 'video';
+      variantRole: string;
+      isOriginal: boolean;
+      isDerivative: boolean;
+      parentObjectKey: string | null;
+    }> = [];
 
     if (kind === 'image') {
       const processed = await processUploadedImage(input.buffer);
@@ -2038,119 +2240,90 @@ export class PlatformStore {
 
       originalPath = `${basePrefix}-original.${processed.originalExt}`;
       storagePath = originalPath;
-      finalBuffer = processed.originalBuffer;
       finalMime = processed.originalMime;
 
-      if (sb) {
-        const bucket = getStorageBucketName();
-        await ensurePrivateStorageBucket(sb, bucket);
-        const { error: uOrig } = await sb.storage
-          .from(bucket)
-          .upload(originalPath, processed.originalBuffer, {
-            contentType: processed.originalMime,
-            upsert: false,
-          });
-        if (uOrig) throw new Error(uOrig.message);
+      pendingWrites.push({
+        objectKey: originalPath,
+        buffer: processed.originalBuffer,
+        contentType: processed.originalMime,
+        objectType: 'image',
+        variantRole: 'original',
+        isOriginal: true,
+        isDerivative: false,
+        parentObjectKey: null,
+      });
 
-        if (
-          !processed.isBrowserDisplayable &&
-          processed.fullResBrowserBuffer &&
-          processed.fullResBrowserMime &&
-          processed.fullResBrowserExt
-        ) {
-          storagePath = `${basePrefix}-full.${processed.fullResBrowserExt}`;
-          finalMime = processed.fullResBrowserMime;
-          const { error: uFull } = await sb.storage
-            .from(bucket)
-            .upload(storagePath, processed.fullResBrowserBuffer, {
-              contentType: processed.fullResBrowserMime,
-              upsert: false,
-            });
-          if (uFull) throw new Error(uFull.message);
-        }
-
-        const variantMap: StoredImageVariantsMap = {};
-        for (const v of processed.variants) {
-          const avifPath = v.avif ? `${basePrefix}-${v.tier}.avif` : null;
-          const webpPath = v.webp ? `${basePrefix}-${v.tier}.webp` : null;
-          const fallbackPath = `${basePrefix}-${v.tier}.${v.fallbackExt}`;
-
-          if (avifPath && v.avif) {
-            const { error: uAvif } = await sb.storage
-              .from(bucket)
-              .upload(avifPath, v.avif, { contentType: 'image/avif', upsert: false });
-            if (uAvif) throw new Error(uAvif.message);
-          }
-          if (webpPath && v.webp) {
-            const { error: uWebp } = await sb.storage
-              .from(bucket)
-              .upload(webpPath, v.webp, { contentType: 'image/webp', upsert: false });
-            if (uWebp) throw new Error(uWebp.message);
-          }
-          const { error: uFb } = await sb.storage
-            .from(bucket)
-            .upload(fallbackPath, v.fallback, { contentType: v.fallbackMime, upsert: false });
-          if (uFb) throw new Error(uFb.message);
-
-          variantMap[v.tier] = {
-            width: v.width,
-            height: v.height,
-            avif_path: avifPath,
-            webp_path: webpPath,
-            fallback_path: fallbackPath,
-          };
-        }
-        storedVariants = variantMap;
-        thumbnailPath = storedVariants[processed.variants[0].tier]?.fallback_path || storagePath;
-      } else {
-        const origAbs = resolveSafeUploadPath(originalPath);
-        fs.mkdirSync(path.dirname(origAbs), { recursive: true });
-        fs.writeFileSync(origAbs, processed.originalBuffer);
-
-        if (
-          !processed.isBrowserDisplayable &&
-          processed.fullResBrowserBuffer &&
-          processed.fullResBrowserMime &&
-          processed.fullResBrowserExt
-        ) {
-          storagePath = `${basePrefix}-full.${processed.fullResBrowserExt}`;
-          finalMime = processed.fullResBrowserMime;
-          const fullAbs = resolveSafeUploadPath(storagePath);
-          fs.mkdirSync(path.dirname(fullAbs), { recursive: true });
-          fs.writeFileSync(fullAbs, processed.fullResBrowserBuffer);
-        }
-
-        const variantMap: StoredImageVariantsMap = {};
-        for (const v of processed.variants) {
-          const avifPath = v.avif ? `${basePrefix}-${v.tier}.avif` : null;
-          const webpPath = v.webp ? `${basePrefix}-${v.tier}.webp` : null;
-          const fallbackPath = `${basePrefix}-${v.tier}.${v.fallbackExt}`;
-
-          if (avifPath && v.avif) {
-            const abs = resolveSafeUploadPath(avifPath);
-            fs.mkdirSync(path.dirname(abs), { recursive: true });
-            fs.writeFileSync(abs, v.avif);
-          }
-          if (webpPath && v.webp) {
-            const abs = resolveSafeUploadPath(webpPath);
-            fs.mkdirSync(path.dirname(abs), { recursive: true });
-            fs.writeFileSync(abs, v.webp);
-          }
-          const fbAbs = resolveSafeUploadPath(fallbackPath);
-          fs.mkdirSync(path.dirname(fbAbs), { recursive: true });
-          fs.writeFileSync(fbAbs, v.fallback);
-
-          variantMap[v.tier] = {
-            width: v.width,
-            height: v.height,
-            avif_path: avifPath,
-            webp_path: webpPath,
-            fallback_path: fallbackPath,
-          };
-        }
-        storedVariants = variantMap;
-        thumbnailPath = storedVariants[processed.variants[0].tier]?.fallback_path || storagePath;
+      if (
+        !processed.isBrowserDisplayable &&
+        processed.fullResBrowserBuffer &&
+        processed.fullResBrowserMime &&
+        processed.fullResBrowserExt
+      ) {
+        storagePath = `${basePrefix}-full.${processed.fullResBrowserExt}`;
+        finalMime = processed.fullResBrowserMime;
+        pendingWrites.push({
+          objectKey: storagePath,
+          buffer: processed.fullResBrowserBuffer,
+          contentType: processed.fullResBrowserMime,
+          objectType: 'image',
+          variantRole: 'full',
+          isOriginal: false,
+          isDerivative: true,
+          parentObjectKey: originalPath,
+        });
       }
+
+      const variantMap: StoredImageVariantsMap = {};
+      for (const v of processed.variants) {
+        const avifPath = v.avif ? `${basePrefix}-${v.tier}.avif` : null;
+        const webpPath = v.webp ? `${basePrefix}-${v.tier}.webp` : null;
+        const fallbackPath = `${basePrefix}-${v.tier}.${v.fallbackExt}`;
+
+        if (avifPath && v.avif) {
+          pendingWrites.push({
+            objectKey: avifPath,
+            buffer: v.avif,
+            contentType: 'image/avif',
+            objectType: 'image',
+            variantRole: `${v.tier}:avif`,
+            isOriginal: false,
+            isDerivative: true,
+            parentObjectKey: originalPath,
+          });
+        }
+        if (webpPath && v.webp) {
+          pendingWrites.push({
+            objectKey: webpPath,
+            buffer: v.webp,
+            contentType: 'image/webp',
+            objectType: 'image',
+            variantRole: `${v.tier}:webp`,
+            isOriginal: false,
+            isDerivative: true,
+            parentObjectKey: originalPath,
+          });
+        }
+        pendingWrites.push({
+          objectKey: fallbackPath,
+          buffer: v.fallback,
+          contentType: v.fallbackMime,
+          objectType: 'image',
+          variantRole: `${v.tier}:fallback`,
+          isOriginal: false,
+          isDerivative: true,
+          parentObjectKey: originalPath,
+        });
+
+        variantMap[v.tier] = {
+          width: v.width,
+          height: v.height,
+          avif_path: avifPath,
+          webp_path: webpPath,
+          fallback_path: fallbackPath,
+        };
+      }
+      storedVariants = variantMap;
+      thumbnailPath = storedVariants[processed.variants[0].tier]?.fallback_path || storagePath;
     } else {
       const detected = detectAudioOrVideoSignature(
         input.buffer,
@@ -2171,115 +2344,235 @@ export class PlatformStore {
       }
       finalMime = detected.mimeType;
       storagePath = `${basePrefix}.${detected.extension}`;
+      pendingWrites.push({
+        objectKey: storagePath,
+        buffer: input.buffer,
+        contentType: finalMime,
+        objectType: detected.mediaKind,
+        variantRole: 'primary',
+        isOriginal: true,
+        isDerivative: false,
+        parentObjectKey: null,
+      });
+    }
 
+    const totalStoredBytes = pendingWrites.reduce((sum, w) => sum + w.buffer.length, 0);
+    const ownerUserId = await resolveResourceOwnerUserId(
+      input.resourceType,
+      input.resourceId,
+      owner.id
+    );
+    const ownerUuid = isUuidString(ownerUserId)
+      ? ownerUserId
+      : owner.id !== 'env-admin'
+      ? owner.id
+      : null;
+
+    const reservation = await reserveStorageQuota({
+      ownerUserId,
+      uploadedByUserId: owner.id,
+      expectedBytes: totalStoredBytes,
+    });
+
+    const sb = getSupabaseAdminClient();
+    const writtenKeys: string[] = [];
+    let insertedInDb = false;
+
+    const cleanupPartialFiles = async () => {
+      if (writtenKeys.length === 0) return;
+      if (sb) {
+        await sb.storage.from(getStorageBucketName()).remove(writtenKeys).catch(() => {});
+      } else {
+        for (const rel of writtenKeys) {
+          try {
+            const abs = resolveSafeUploadPath(rel);
+            if (fs.existsSync(abs)) fs.unlinkSync(abs);
+          } catch {
+            // ignore
+          }
+        }
+      }
+    };
+
+    try {
       if (sb) {
         const bucket = getStorageBucketName();
         await ensurePrivateStorageBucket(sb, bucket);
-        const { error: uErr } = await sb.storage
-          .from(bucket)
-          .upload(storagePath, finalBuffer, { contentType: finalMime, upsert: false });
-        if (uErr) throw new Error(uErr.message);
-      } else {
-        const abs = resolveSafeUploadPath(storagePath);
-        fs.mkdirSync(path.dirname(abs), { recursive: true });
-        fs.writeFileSync(abs, finalBuffer);
-      }
-    }
+        for (const item of pendingWrites) {
+          const { error: uErr } = await sb.storage.from(bucket).upload(item.objectKey, item.buffer, {
+            contentType: item.contentType,
+            upsert: false,
+          });
+          if (uErr) throw new Error(uErr.message);
+          writtenKeys.push(item.objectKey);
+        }
 
-    if (sb) {
-      const baseRecord = {
+        const baseRecord = {
+          id: assetId,
+          owner_user_id: ownerUuid,
+          resource_type: input.resourceType,
+          resource_id: input.resourceId,
+          media_kind: kind,
+          storage_path: storagePath,
+          thumbnail_path: thumbnailPath,
+          mime_type: finalMime,
+          size_bytes: totalStoredBytes,
+          duration_seconds: input.durationSeconds ?? null,
+          title: (input.title || '').trim(),
+          description: (input.description || '').trim(),
+        };
+        const extendedRecord = {
+          ...baseRecord,
+          original_path: originalPath,
+          original_mime: originalMime,
+          image_width: imageWidth,
+          image_height: imageHeight,
+          is_animated: isAnimated,
+          image_variants: storedVariants,
+        };
+        let insRes = await sb.from('media_assets').insert(extendedRecord).select('*').single();
+        if (
+          insRes.error &&
+          (isMissingColumnError(insRes.error, 'image_variants') ||
+            isMissingColumnError(insRes.error, 'original_path') ||
+            isMissingColumnError(insRes.error, 'original_mime'))
+        ) {
+          insRes = await sb.from('media_assets').insert(baseRecord).select('*').single();
+        }
+        if (insRes.error || !insRes.data) {
+          throw new Error(insRes.error?.message || 'Failed to save media record');
+        }
+        insertedInDb = true;
+
+        const ledgerObjects: StorageLedgerObjectInput[] = pendingWrites.map((w) => ({
+          objectKey: w.objectKey,
+          objectType: w.objectType,
+          variantRole: w.variantRole,
+          mimeType: w.contentType,
+          sizeBytes: w.buffer.length,
+          isOriginal: w.isOriginal,
+          isDerivative: w.isDerivative,
+          parentObjectKey: w.parentObjectKey,
+        }));
+
+        await commitStorageReservation({
+          reservationId: reservation.reservationId,
+          ownerUserId,
+          uploadedByUserId: owner.id,
+          resourceType: input.resourceType,
+          resourceId: input.resourceId,
+          mediaAssetId: assetId,
+          objects: ledgerObjects,
+          enforceHardLimitOnCommit: true,
+        });
+
+        const insertedAsset = insRes.data as MediaAssetRecord & { storage_path: string };
+        const urls = await this.getSignedMediaAssetUrls(insertedAsset, 'admin');
+        return { ...insertedAsset, ...urls };
+      }
+
+      for (const item of pendingWrites) {
+        const abs = resolveSafeUploadPath(item.objectKey);
+        fs.mkdirSync(path.dirname(abs), { recursive: true });
+        fs.writeFileSync(abs, item.buffer);
+        writtenKeys.push(item.objectKey);
+      }
+
+      const record = {
         id: assetId,
         owner_user_id: ownerUuid,
         resource_type: input.resourceType,
         resource_id: input.resourceId,
+        entry_id: null,
         media_kind: kind,
         storage_path: storagePath,
         thumbnail_path: thumbnailPath,
-        mime_type: finalMime,
-        size_bytes: sizeBytes,
-        duration_seconds: input.durationSeconds ?? null,
-        title: (input.title || '').trim(),
-        description: (input.description || '').trim(),
-      };
-      const extendedRecord = {
-        ...baseRecord,
         original_path: originalPath,
         original_mime: originalMime,
         image_width: imageWidth,
         image_height: imageHeight,
         is_animated: isAnimated,
         image_variants: storedVariants,
+        mime_type: finalMime,
+        size_bytes: totalStoredBytes,
+        duration_seconds: input.durationSeconds ?? null,
+        title: (input.title || '').trim(),
+        description: (input.description || '').trim(),
+        created_at: now,
       };
-      let insRes = await sb.from('media_assets').insert(extendedRecord).select('*').single();
-      if (
-        insRes.error &&
-        (isMissingColumnError(insRes.error, 'image_variants') ||
-          isMissingColumnError(insRes.error, 'original_path') ||
-          isMissingColumnError(insRes.error, 'original_mime'))
-      ) {
-        insRes = await sb.from('media_assets').insert(baseRecord).select('*').single();
+      const db = readLocalDb();
+      db.mediaAssets = [record, ...(db.mediaAssets || [])];
+      writeLocalDb(db);
+      insertedInDb = true;
+
+      const ledgerObjects: StorageLedgerObjectInput[] = pendingWrites.map((w) => ({
+        objectKey: w.objectKey,
+        objectType: w.objectType,
+        variantRole: w.variantRole,
+        mimeType: w.contentType,
+        sizeBytes: w.buffer.length,
+        isOriginal: w.isOriginal,
+        isDerivative: w.isDerivative,
+        parentObjectKey: w.parentObjectKey,
+      }));
+
+      await commitStorageReservation({
+        reservationId: reservation.reservationId,
+        ownerUserId,
+        uploadedByUserId: owner.id,
+        resourceType: input.resourceType,
+        resourceId: input.resourceId,
+        mediaAssetId: assetId,
+        objects: ledgerObjects,
+        enforceHardLimitOnCommit: true,
+      });
+
+      const urls = await this.getSignedMediaAssetUrls(
+        record as MediaAssetRecord & { storage_path: string },
+        'admin'
+      );
+      return {
+        ...record,
+        ...urls,
+      };
+    } catch (err) {
+      if (insertedInDb) {
+        if (sb) {
+          await sb.from('media_assets').delete().eq('id', assetId).catch(() => {});
+        } else {
+          const db = readLocalDb();
+          db.mediaAssets = (db.mediaAssets || []).filter((a) => a.id !== assetId);
+          writeLocalDb(db);
+        }
       }
-      if (insRes.error || !insRes.data) {
-        throw new Error(insRes.error?.message || 'Failed to save media record');
-      }
-      await this.incrementStorageUsage(owner.id, sizeBytes);
-      const insertedAsset = insRes.data as MediaAssetRecord & { storage_path: string };
-      const urls = await this.getSignedMediaAssetUrls(insertedAsset, 'admin');
-      return { ...insertedAsset, ...urls };
+      await cleanupPartialFiles();
+      await releaseStorageReservation(reservation.reservationId, ownerUserId).catch(() => {});
+      throw err;
     }
-
-    const record = {
-      id: assetId,
-      owner_user_id: ownerUuid,
-      resource_type: input.resourceType,
-      resource_id: input.resourceId,
-      entry_id: null,
-      media_kind: kind,
-      storage_path: storagePath,
-      thumbnail_path: thumbnailPath,
-      original_path: originalPath,
-      original_mime: originalMime,
-      image_width: imageWidth,
-      image_height: imageHeight,
-      is_animated: isAnimated,
-      image_variants: storedVariants,
-      mime_type: finalMime,
-      size_bytes: sizeBytes,
-      duration_seconds: input.durationSeconds ?? null,
-      title: (input.title || '').trim(),
-      description: (input.description || '').trim(),
-      created_at: now,
-    };
-    const db = readLocalDb();
-    db.mediaAssets = [record, ...(db.mediaAssets || [])];
-    writeLocalDb(db);
-    await this.incrementStorageUsage(owner.id, sizeBytes);
-
-    const urls = await this.getSignedMediaAssetUrls(
-      record as MediaAssetRecord & { storage_path: string },
-      'admin'
-    );
-    return {
-      ...record,
-      ...urls,
-    };
   }
 
-  async presignDirectMediaUpload(input: {
-    resourceType: ResourceType;
-    resourceId: string;
-    mediaKind: 'audio' | 'video';
-    extension: string;
-    sizeBytes: number;
-  }): Promise<{
+  async presignDirectMediaUpload(
+    input: {
+      resourceType: ResourceType;
+      resourceId: string;
+      mediaKind: 'audio' | 'video';
+      extension: string;
+      sizeBytes: number;
+    },
+    actor?: UserProfile | null
+  ): Promise<{
     directUpload: boolean;
     directUploadSupported: boolean;
     storagePath: string;
     signedUrl?: string;
     token?: string;
+    reservationId?: string;
   }> {
     if (!['calendar', 'memory_wall', 'experience'].includes(input.resourceType) || !isUuidString(input.resourceId)) {
       throw new Error('Invalid resource target for upload.');
+    }
+    if (!Number.isFinite(input.sizeBytes) || input.sizeBytes <= 0) {
+      throw new Error('Upload file size must be a positive number of bytes.');
     }
     if (input.mediaKind === 'audio' && input.sizeBytes > MAX_AUDIO_BYTES) {
       throw new Error('Audio file exceeds 25 MB limit.');
@@ -2287,24 +2580,45 @@ export class PlatformStore {
     if (input.mediaKind === 'video' && input.sizeBytes > MAX_VIDEO_BYTES) {
       throw new Error('Video file exceeds 50 MB limit.');
     }
-    const safeExt = input.extension.replace(/[^a-z0-9]/gi, '').toLowerCase() || (input.mediaKind === 'video' ? 'mp4' : 'webm');
+
+    const ownerUserId = await resolveResourceOwnerUserId(
+      input.resourceType,
+      input.resourceId,
+      actor?.id || null
+    );
+    const reservation = await reserveStorageQuota({
+      ownerUserId,
+      uploadedByUserId: actor?.id || null,
+      expectedBytes: input.sizeBytes,
+    });
+
+    const safeExt =
+      input.extension.replace(/[^a-z0-9]/gi, '').toLowerCase() ||
+      (input.mediaKind === 'video' ? 'mp4' : 'webm');
     const storagePath = `assets/${input.resourceType}/${input.resourceId}/${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${safeExt}`;
 
     const sb = getSupabaseAdminClient();
     if (!sb) {
+      await releaseStorageReservation(reservation.reservationId, ownerUserId).catch(() => {});
       return { directUpload: false, directUploadSupported: false, storagePath };
     }
-    const bucket = getStorageBucketName();
-    await ensurePrivateStorageBucket(sb, bucket);
-    const { data, error } = await sb.storage.from(bucket).createSignedUploadUrl(storagePath);
-    if (error || !data) throw new Error(error?.message || 'Could not create signed upload URL');
-    return {
-      directUpload: true,
-      directUploadSupported: true,
-      storagePath,
-      signedUrl: data.signedUrl,
-      token: data.token,
-    };
+    try {
+      const bucket = getStorageBucketName();
+      await ensurePrivateStorageBucket(sb, bucket);
+      const { data, error } = await sb.storage.from(bucket).createSignedUploadUrl(storagePath);
+      if (error || !data) throw new Error(error?.message || 'Could not create signed upload URL');
+      return {
+        directUpload: true,
+        directUploadSupported: true,
+        storagePath,
+        signedUrl: data.signedUrl,
+        token: data.token,
+        reservationId: reservation.reservationId,
+      };
+    } catch (err) {
+      await releaseStorageReservation(reservation.reservationId, ownerUserId).catch(() => {});
+      throw err;
+    }
   }
 
   validateDirectUploadStoragePath(
@@ -2333,6 +2647,7 @@ export class PlatformStore {
       mimeType: string;
       originalName: string;
       sizeBytes: number;
+      reservationId?: string;
       durationSeconds?: number | null;
       title?: string;
       description?: string;
@@ -2343,27 +2658,104 @@ export class PlatformStore {
       throw new Error('FORBIDDEN: Invalid storage path for the target resource.');
     }
     const sb = getSupabaseAdminClient();
-    if (!sb) throw new Error('Direct upload completion requires Supabase storage.');
     const bucket = getStorageBucketName();
-    const { data: blob, error: dlErr } = await sb.storage.from(bucket).download(input.storagePath);
-    if (dlErr || !blob) throw new Error('Uploaded file could not be verified in storage.');
+    const ownerUserId = await resolveResourceOwnerUserId(
+      input.resourceType,
+      input.resourceId,
+      owner.id
+    );
 
-    const actualSizeBytes = blob.size;
-    if (actualSizeBytes <= 0) {
-      await sb.storage.from(bucket).remove([input.storagePath]).catch(() => {});
+    let actualSizeBytes = 0;
+    let headerBuf: Buffer | null = null;
+    let localAbsPath: string | null = null;
+
+    if (!sb) {
+      localAbsPath = resolveSafeUploadPath(input.storagePath);
+      if (!fs.existsSync(localAbsPath)) {
+        await releaseStorageReservation(input.reservationId, ownerUserId).catch(() => {});
+        throw new Error('Uploaded file could not be verified in storage.');
+      }
+      const stat = fs.statSync(localAbsPath);
+      actualSizeBytes = stat.size;
+      if (actualSizeBytes > 0) {
+        const fd = fs.openSync(localAbsPath, 'r');
+        try {
+          const buf = Buffer.alloc(Math.min(64, actualSizeBytes));
+          const bytesRead = fs.readSync(fd, buf, 0, buf.length, 0);
+          headerBuf = buf.subarray(0, bytesRead);
+        } finally {
+          fs.closeSync(fd);
+        }
+      }
+    } else {
+      const bucketApi = sb.storage.from(bucket) as unknown as {
+        headObject?: (
+          p: string
+        ) => Promise<{ data: { exists: boolean; sizeBytes: number } | null; error: { message: string } | null }>;
+        downloadRange?: (
+          p: string,
+          start?: number,
+          end?: number
+        ) => Promise<{ data: Buffer | null; error: { message: string } | null }>;
+        download: (p: string) => Promise<{ data: Blob | null; error: { message: string } | null }>;
+        remove: (paths: string[]) => Promise<unknown>;
+      };
+
+      if (typeof bucketApi.headObject === 'function' && typeof bucketApi.downloadRange === 'function') {
+        const head = await bucketApi.headObject(input.storagePath);
+        if (head.error || !head.data?.exists) {
+          await releaseStorageReservation(input.reservationId, ownerUserId).catch(() => {});
+          throw new Error('Uploaded file could not be verified in storage.');
+        }
+        actualSizeBytes = head.data.sizeBytes;
+        if (actualSizeBytes > 0) {
+          const rangeRes = await bucketApi.downloadRange(input.storagePath, 0, 63);
+          if (!rangeRes.error && rangeRes.data) {
+            headerBuf = rangeRes.data;
+          }
+        }
+      } else {
+        const { data: blob, error: dlErr } = await bucketApi.download(input.storagePath);
+        if (dlErr || !blob) {
+          await releaseStorageReservation(input.reservationId, ownerUserId).catch(() => {});
+          throw new Error('Uploaded file could not be verified in storage.');
+        }
+        actualSizeBytes = blob.size;
+        if (actualSizeBytes > 0) {
+          const arrBuf = await blob.slice(0, 64).arrayBuffer();
+          headerBuf = Buffer.from(arrBuf);
+        }
+      }
+    }
+
+    const cleanupStoredObject = async () => {
+      if (sb) {
+        await sb.storage.from(bucket).remove([input.storagePath]).catch(() => {});
+      } else if (localAbsPath && fs.existsSync(localAbsPath)) {
+        try {
+          fs.unlinkSync(localAbsPath);
+        } catch {
+          // ignore
+        }
+      }
+    };
+
+    if (actualSizeBytes <= 0 || !headerBuf) {
+      await cleanupStoredObject();
+      await releaseStorageReservation(input.reservationId, ownerUserId).catch(() => {});
       throw new Error('Uploaded file is empty.');
     }
     if (input.mediaKind === 'audio' && actualSizeBytes > MAX_AUDIO_BYTES) {
-      await sb.storage.from(bucket).remove([input.storagePath]).catch(() => {});
+      await cleanupStoredObject();
+      await releaseStorageReservation(input.reservationId, ownerUserId).catch(() => {});
       throw new Error('Audio recording exceeds the 25 MB maximum size.');
     }
     if (input.mediaKind === 'video' && actualSizeBytes > MAX_VIDEO_BYTES) {
-      await sb.storage.from(bucket).remove([input.storagePath]).catch(() => {});
+      await cleanupStoredObject();
+      await releaseStorageReservation(input.reservationId, ownerUserId).catch(() => {});
       throw new Error('Video memory exceeds the 50 MB maximum size.');
     }
 
-    const arrBuf = await blob.slice(0, 64).arrayBuffer();
-    const headerBuf = Buffer.from(arrBuf);
     const detected = detectAudioOrVideoSignature(
       headerBuf,
       input.mimeType,
@@ -2371,15 +2763,21 @@ export class PlatformStore {
       input.mediaKind
     );
     if (!detected) {
-      await sb.storage.from(bucket).remove([input.storagePath]).catch(() => {});
+      await cleanupStoredObject();
+      await releaseStorageReservation(input.reservationId, ownerUserId).catch(() => {});
       throw new Error('Uploaded file failed audio/video magic-byte verification and was removed.');
     }
 
     const assetId = crypto.randomUUID();
-    const ownerUuid = owner.id !== 'env-admin' ? owner.id : null;
-    const { data: inserted, error } = await sb
-      .from('media_assets')
-      .insert({
+    const ownerUuid = isUuidString(ownerUserId)
+      ? ownerUserId
+      : owner.id !== 'env-admin'
+      ? owner.id
+      : null;
+
+    if (!sb) {
+      const now = new Date().toISOString();
+      const row: MediaAssetRecord & { storage_path: string } = {
         id: assetId,
         owner_user_id: ownerUuid,
         resource_type: input.resourceType,
@@ -2391,16 +2789,109 @@ export class PlatformStore {
         duration_seconds: input.durationSeconds ?? null,
         title: (input.title || '').trim(),
         description: (input.description || '').trim(),
-      })
-      .select('*')
-      .single();
-    if (error || !inserted) throw new Error(error?.message || 'Failed to register uploaded media');
-    await this.incrementStorageUsage(owner.id, actualSizeBytes);
-    const signed_url = await this.getSignedUrlForMediaAsset(
-      inserted as MediaAssetRecord & { storage_path: string },
-      'admin'
-    );
-    return { ...(inserted as MediaAssetRecord), signed_url };
+        created_at: now,
+        updated_at: now,
+      };
+      const db = readLocalDb();
+      db.mediaAssets = db.mediaAssets || [];
+      db.mediaAssets.push(row as unknown as Record<string, unknown>);
+      writeLocalDb(db);
+
+      try {
+        await commitStorageReservation({
+          reservationId: input.reservationId || null,
+          ownerUserId,
+          uploadedByUserId: owner.id,
+          resourceType: input.resourceType,
+          resourceId: input.resourceId,
+          mediaAssetId: assetId,
+          objects: [
+            {
+              objectKey: input.storagePath,
+              objectType: detected.mediaKind,
+              variantRole: 'primary',
+              mimeType: detected.mimeType,
+              sizeBytes: actualSizeBytes,
+              isOriginal: true,
+              isDerivative: false,
+              parentObjectKey: null,
+            },
+          ],
+          verifyStoredSizes: true,
+          enforceHardLimitOnCommit: true,
+        });
+        const signed_url = await this.getSignedUrlForMediaAsset(row, 'admin');
+        return { ...row, signed_url };
+      } catch (err) {
+        const rollbackDb = readLocalDb();
+        rollbackDb.mediaAssets = (rollbackDb.mediaAssets || []).filter(
+          (a) => (a as { id?: string }).id !== assetId
+        );
+        writeLocalDb(rollbackDb);
+        await cleanupStoredObject();
+        await releaseStorageReservation(input.reservationId, ownerUserId).catch(() => {});
+        throw err;
+      }
+    }
+
+    let insertedRow: MediaAssetRecord | null = null;
+    try {
+      const { data: inserted, error } = await sb
+        .from('media_assets')
+        .insert({
+          id: assetId,
+          owner_user_id: ownerUuid,
+          resource_type: input.resourceType,
+          resource_id: input.resourceId,
+          media_kind: detected.mediaKind,
+          storage_path: input.storagePath,
+          mime_type: detected.mimeType,
+          size_bytes: actualSizeBytes,
+          duration_seconds: input.durationSeconds ?? null,
+          title: (input.title || '').trim(),
+          description: (input.description || '').trim(),
+        })
+        .select('*')
+        .single();
+      if (error || !inserted) throw new Error(error?.message || 'Failed to register uploaded media');
+      insertedRow = inserted as MediaAssetRecord;
+
+      await commitStorageReservation({
+        reservationId: input.reservationId || null,
+        ownerUserId,
+        uploadedByUserId: owner.id,
+        resourceType: input.resourceType,
+        resourceId: input.resourceId,
+        mediaAssetId: assetId,
+        objects: [
+          {
+            objectKey: input.storagePath,
+            objectType: detected.mediaKind,
+            variantRole: 'primary',
+            mimeType: detected.mimeType,
+            sizeBytes: actualSizeBytes,
+            isOriginal: true,
+            isDerivative: false,
+            parentObjectKey: null,
+          },
+        ],
+        verifyStoredSizes: true,
+        enforceHardLimitOnCommit: true,
+      });
+
+      const signed_url = await this.getSignedUrlForMediaAsset(
+        insertedRow as MediaAssetRecord & { storage_path: string },
+        'admin'
+      );
+      return { ...insertedRow, signed_url };
+    } catch (err) {
+      if (insertedRow) {
+        await sb.from('media_assets').delete().eq('id', assetId).catch(() => {});
+      }
+      await cleanupStoredObject();
+      await releaseStorageReservation(input.reservationId, ownerUserId).catch(() => {});
+      throw err;
+    }
   }
 
   async resolveAuthorizedMediaAssetFile(
@@ -2677,48 +3168,58 @@ export class PlatformStore {
         ].filter(Boolean) as string[]
       )
     );
+    const ownerUserIdHint = await resolveResourceOwnerUserId(
+      existing.resource_type,
+      existing.resource_id,
+      existing.owner_user_id || actor.id
+    );
 
     const sb = getSupabaseAdminClient();
     if (sb) {
-      if (paths.length > 0) {
-        await sb.storage.from(getStorageBucketName()).remove(paths).catch(() => {});
-      }
       const { error } = await sb.from('media_assets').delete().eq('id', assetId);
       if (error) throw new Error(error.message);
+      if (paths.length > 0) {
+        await removeStoragePathsWithQuotaAccount({
+          paths,
+          ownerUserIdHint,
+        });
+      }
       return;
     }
 
-    for (const p of paths) {
-      try {
-        const abs = resolveSafeUploadPath(p);
-        if (fs.existsSync(abs)) fs.unlinkSync(abs);
-      } catch {
-        // ignore safely
-      }
-    }
     const db = readLocalDb();
     db.mediaAssets = (db.mediaAssets || []).filter((a) => a.id !== assetId);
     writeLocalDb(db);
+    if (paths.length > 0) {
+      await removeStoragePathsWithQuotaAccount({
+        paths,
+        ownerUserIdHint,
+      });
+    }
   }
 
   // ---------------------------------------------------------------------------
   // Templates, Favorites, Search & Recently Opened
   // ---------------------------------------------------------------------------
   async listTemplates(userId?: string): Promise<PlatformTemplate[]> {
+    if (!userId) {
+      return SYSTEM_TEMPLATES;
+    }
     const sb = getSupabaseAdminClient();
     let custom: PlatformTemplate[] = [];
-    if (sb && userId && isUuidString(userId)) {
+    if (sb && isUuidString(userId)) {
       try {
         const { data } = await sb
           .from('platform_templates')
           .select('*')
-          .or(`is_system.eq.true,owner_user_id.eq.${userId}`)
+          .eq('owner_user_id', userId)
+          .eq('is_system', false)
           .order('created_at', { ascending: false });
-        custom = ((data || []) as PlatformTemplate[]).filter((t) => !t.is_system);
+        custom = (data || []) as PlatformTemplate[];
       } catch {
         custom = [];
       }
-    } else if (!sb && userId) {
+    } else if (!sb) {
       const db = readLocalDb();
       custom = ((db.customTemplates || []) as unknown as PlatformTemplate[]).filter(
         (t) => t.owner_user_id === userId
@@ -3893,6 +4394,7 @@ export class PlatformStore {
   // ---------------------------------------------------------------------------
   async getEntitlements(userId: string): Promise<EntitlementSnapshot> {
     const tier: PlanTier = 'free';
+    const quotaSnap = await getUserStorageUsage(userId).catch(() => null);
     const sb = getSupabaseAdminClient();
     if (sb && userId !== 'env-admin') {
       try {
@@ -3901,13 +4403,13 @@ export class PlatformStore {
           .select('*')
           .eq('user_id', userId)
           .maybeSingle();
-        const planTier = ((data?.plan_tier as PlanTier) || tier);
+        const planTier = (data?.plan_tier as PlanTier) || tier;
         const limits = getTierLimits(planTier);
         return {
           user_id: userId,
           plan_tier: planTier,
-          storage_used_bytes: Number(data?.storage_used_bytes || 0),
-          storage_limit_bytes: Number(data?.storage_limit_bytes || limits.storageLimit),
+          storage_used_bytes: quotaSnap ? quotaSnap.usedBytes : Number(data?.storage_used_bytes || 0),
+          storage_limit_bytes: quotaSnap ? quotaSnap.quotaBytes : limits.storageLimit,
           exports_this_month: Number(data?.exports_this_month || 0),
           exports_limit_month: Number(data?.exports_limit_month || limits.exportLimit),
           features: computeEntitlementFeatures(planTier),
@@ -3925,44 +4427,13 @@ export class PlatformStore {
     return {
       user_id: userId,
       plan_tier: planTier,
-      storage_used_bytes: Number(row?.storage_used_bytes || 0),
-      storage_limit_bytes: Number(row?.storage_limit_bytes || limits.storageLimit),
+      storage_used_bytes: quotaSnap ? quotaSnap.usedBytes : Number(row?.storage_used_bytes || 0),
+      storage_limit_bytes: quotaSnap ? quotaSnap.quotaBytes : limits.storageLimit,
       exports_this_month: Number(row?.exports_this_month || 0),
       exports_limit_month: Number(row?.exports_limit_month || limits.exportLimit),
       features: computeEntitlementFeatures(planTier),
       billingActive: false,
     };
-  }
-
-  private async incrementStorageUsage(userId: string, deltaBytes: number): Promise<void> {
-    if (!userId || deltaBytes <= 0) return;
-    const current = await this.getEntitlements(userId);
-    const nextUsed = Math.max(0, current.storage_used_bytes + deltaBytes);
-    const sb = getSupabaseAdminClient();
-    if (sb && userId !== 'env-admin') {
-      try {
-        await sb.from('user_entitlements').upsert(
-          {
-            user_id: userId,
-            plan_tier: current.plan_tier,
-            storage_used_bytes: nextUsed,
-            storage_limit_bytes: current.storage_limit_bytes,
-            exports_this_month: current.exports_this_month,
-            exports_limit_month: current.exports_limit_month,
-          },
-          { onConflict: 'user_id' }
-        );
-      } catch {
-        // ignore
-      }
-      return;
-    }
-    const db = readLocalDb();
-    db.entitlements = {
-      ...(db.entitlements || {}),
-      [userId]: { ...current, storage_used_bytes: nextUsed },
-    };
-    writeLocalDb(db);
   }
 
   async recordExportUsage(userId: string): Promise<EntitlementSnapshot> {

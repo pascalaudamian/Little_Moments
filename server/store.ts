@@ -58,6 +58,7 @@ import {
   getContentTypeFromPath,
   processUploadedImage,
 } from './images.ts';
+import { publicResponseCache } from './cache.ts';
 import {
   hashSecret,
   sha256Hex,
@@ -84,6 +85,15 @@ import {
   resolveSupabaseUrl,
 } from './env.ts';
 import { createRailwayPgClient } from './pgBackend.ts';
+import {
+  commitStorageReservation,
+  releaseStorageReservation,
+  removeStoragePathsWithQuotaAccount,
+  reserveStorageQuota,
+  resolveResourceOwnerUserId,
+  transferResourceStorageOwner,
+  type StorageLedgerObjectInput,
+} from './storageQuota.ts';
 
 interface InternalUserRecord extends UserProfile {
   password_hash: string;
@@ -205,6 +215,10 @@ export interface LocalDatabase {
   }>;
   userSessionControls?: Record<string, number>;
   revokedTokens?: Record<string, number>;
+  userStorageUsage?: Record<string, Record<string, unknown>>;
+  mediaStorageObjects?: Array<Record<string, unknown>>;
+  storageUploadReservations?: Array<Record<string, unknown>>;
+  storageReconciliationRuns?: Array<Record<string, unknown>>;
 }
 
 const MAX_PASSWORD_LENGTH = 512;
@@ -867,6 +881,22 @@ export function readLocalDb(): LocalDatabase {
     parsed.activityLogs = [];
     migrated = true;
   }
+  if (!parsed.userStorageUsage || typeof parsed.userStorageUsage !== 'object') {
+    parsed.userStorageUsage = {};
+    migrated = true;
+  }
+  if (!Array.isArray(parsed.mediaStorageObjects)) {
+    parsed.mediaStorageObjects = [];
+    migrated = true;
+  }
+  if (!Array.isArray(parsed.storageUploadReservations)) {
+    parsed.storageUploadReservations = [];
+    migrated = true;
+  }
+  if (!Array.isArray(parsed.storageReconciliationRuns)) {
+    parsed.storageReconciliationRuns = [];
+    migrated = true;
+  }
 
   if (migrated) {
     writeLocalDb(parsed);
@@ -882,6 +912,7 @@ export function writeLocalDb(db: LocalDatabase): void {
   const tmpFile = `${DB_FILE}.tmp`;
   fs.writeFileSync(tmpFile, JSON.stringify(db, null, 2), 'utf8');
   fs.renameSync(tmpFile, DB_FILE);
+  publicResponseCache.delete('public:global-appearance');
 }
 
 export function resolveSafeUploadPath(storagePath: string): string {
@@ -1037,6 +1068,11 @@ export class CalendarRepository {
     db.admin = admin;
     db.users = [...(db.users || []), admin];
     writeLocalDb(db);
+    await transferResourceStorageOwner({
+      resourceType: 'calendar',
+      resourceId: cal.id,
+      newOwnerUserId: targetUser.id,
+    }).catch(() => {});
     return {
       id: admin.id,
       full_name: admin.full_name,
@@ -2144,13 +2180,7 @@ export class CalendarRepository {
     const sb = getSupabaseAdminClient();
     if (sb) {
       await this.ensureSupabaseCalendarSeeded(sb);
-      const { data: allCals, error } = await sb
-        .from('calendars')
-        .select('*')
-        .or('is_active.eq.true,is_active.is.null')
-        .order('created_at', { ascending: false });
-      if (error) throw new Error(error.message);
-
+      const isPlatformAdmin = user.role === 'admin' || user.id === 'env-admin';
       const { data: memberships } =
         user.id === 'env-admin'
           ? { data: [] as CalendarMemberRecord[] }
@@ -2164,40 +2194,93 @@ export class CalendarRepository {
       const memberByCal = new Map(
         ((memberships || []) as CalendarMemberRecord[]).map((m) => [m.calendar_id, m])
       );
+      const memberCalIds = Array.from(memberByCal.keys());
 
-      let themeByCal = new Map<string, ThemeId>();
-      const themeRes = await sb.from('calendar_settings').select('calendar_id, theme_id');
+      let scopedCals: InternalCalendarRecord[] = [];
+      if (isPlatformAdmin) {
+        const { data: allCals, error } = await sb
+          .from('calendars')
+          .select('*')
+          .or('is_active.eq.true,is_active.is.null')
+          .order('created_at', { ascending: false });
+        if (error) throw new Error(error.message);
+        scopedCals = (allCals || []) as InternalCalendarRecord[];
+      } else {
+        const [ownedByUserIdRes, ownedLegacyRes, memberCalsRes, unownedParentRes] = await Promise.all([
+          isUuidString(user.id)
+            ? sb.from('calendars').select('*').eq('owner_user_id', user.id)
+            : Promise.resolve({ data: [] as InternalCalendarRecord[], error: null }),
+          isUuidString(user.id)
+            ? sb.from('calendars').select('*').eq('owner_id', user.id)
+            : Promise.resolve({ data: [] as InternalCalendarRecord[], error: null }),
+          memberCalIds.length > 0
+            ? sb.from('calendars').select('*').in('id', memberCalIds)
+            : Promise.resolve({ data: [] as InternalCalendarRecord[], error: null }),
+          user.role === 'parent'
+            ? sb.from('calendars').select('*').is('owner_user_id', null)
+            : Promise.resolve({ data: [] as InternalCalendarRecord[], error: null }),
+        ]);
+        const firstErr =
+          ownedByUserIdRes.error || ownedLegacyRes.error || memberCalsRes.error || unownedParentRes.error;
+        if (firstErr) throw new Error(firstErr.message);
+
+        const dedup = new Map<string, InternalCalendarRecord>();
+        for (const list of [
+          ownedByUserIdRes.data,
+          ownedLegacyRes.data,
+          memberCalsRes.data,
+          unownedParentRes.data,
+        ]) {
+          for (const c of (list || []) as InternalCalendarRecord[]) {
+            if (c.is_active !== false) {
+              dedup.set(c.id, c);
+            }
+          }
+        }
+        scopedCals = Array.from(dedup.values()).sort((a, b) =>
+          String(b.created_at || '').localeCompare(String(a.created_at || ''))
+        );
+      }
+
+      if (scopedCals.length === 0) {
+        return [];
+      }
+
+      const calIds = scopedCals.map((c) => c.id);
+      const ownerIds = Array.from(
+        new Set(
+          scopedCals
+            .map((c) => c.owner_user_id || c.owner_id || '')
+            .filter((id) => Boolean(id) && isUuidString(id))
+        )
+      );
+
+      const [themeRes, { data: allMembers }, { data: allDays }, { data: ownerProfiles }] = await Promise.all([
+        sb
+          .from('calendar_settings')
+          .select('calendar_id, theme_id')
+          .in('calendar_id', calIds),
+        sb
+          .from('calendar_members')
+          .select('calendar_id, access_status, revoked_at')
+          .in('calendar_id', calIds)
+          .eq('access_status', 'active')
+          .is('revoked_at', null),
+        sb
+          .from('calendar_days')
+          .select('id, calendar_id, storage_path, thumbnail_path')
+          .in('calendar_id', calIds),
+        ownerIds.length > 0
+          ? sb.from('profiles').select('id, full_name, email').in('id', ownerIds)
+          : Promise.resolve({ data: [] as Array<{ id: string; full_name?: string; email?: string }> }),
+      ]);
+
+      const themeByCal = new Map<string, ThemeId>();
       if (!themeRes.error && themeRes.data) {
         for (const row of themeRes.data as Array<{ calendar_id: string; theme_id: string }>) {
           themeByCal.set(row.calendar_id, getThemePreset(row.theme_id).id);
         }
       }
-
-      const calIds = ((allCals || []) as InternalCalendarRecord[]).map((c) => c.id);
-      const [{ data: allMembers }, { data: allDays }, { data: ownerProfiles }] = await Promise.all([
-        calIds.length > 0
-          ? sb
-              .from('calendar_members')
-              .select('calendar_id, access_status, revoked_at')
-              .in('calendar_id', calIds)
-              .eq('access_status', 'active')
-              .is('revoked_at', null)
-          : Promise.resolve({ data: [] as Array<{ calendar_id: string }> }),
-        calIds.length > 0
-          ? sb
-              .from('calendar_days')
-              .select('id, calendar_id, storage_path, thumbnail_path')
-              .in('calendar_id', calIds)
-          : Promise.resolve({
-              data: [] as Array<{
-                id: string;
-                calendar_id: string;
-                storage_path: string | null;
-                thumbnail_path: string | null;
-              }>,
-            }),
-        sb.from('profiles').select('id, full_name, email'),
-      ]);
 
       const memberCountByCal = new Map<string, number>();
       for (const m of (allMembers || []) as Array<{ calendar_id: string }>) {
@@ -2228,14 +2311,24 @@ export class CalendarRepository {
       }
 
       const bucket = getStorageBucketName();
-      const summaries: CalendarSummary[] = [];
-      for (const cal of (allCals || []) as InternalCalendarRecord[]) {
+      const eligibleCals: Array<{
+        cal: InternalCalendarRecord;
+        ownerUid: string | null;
+        isOwner: boolean;
+        resourceRole: ResourceRole;
+        canEditContent: boolean;
+        canCustomizeTheme: boolean;
+        sharedMembersCount: number;
+        sharingStatus: CalendarSummary['sharing_status'];
+        targetPath: string | null;
+      }> = [];
+
+      for (const cal of scopedCals) {
         const mem = memberByCal.get(cal.id);
         const ownerUid = cal.owner_user_id || cal.owner_id || null;
         const isDirectOwner = Boolean(ownerUid && ownerUid === user.id);
         const isUnownedParentOrAdmin =
           !ownerUid && (user.role === 'admin' || user.role === 'parent');
-        const isPlatformAdmin = user.role === 'admin' || user.id === 'env-admin';
         const isMemberOwner = Boolean(mem && mem.resource_role === 'owner');
         const hasEditorRole = Boolean(
           mem &&
@@ -2270,17 +2363,33 @@ export class CalendarRepository {
             ? 'shared'
             : 'private';
 
-        let coverUrl: string | null = null;
         const coverDay = coverDayByCal.get(cal.id);
-        if (coverDay) {
-          const targetPath = coverDay.thumbnail_path || coverDay.storage_path;
-          if (targetPath) {
-            const { data: signed } = await sb.storage.from(bucket).createSignedUrl(targetPath, 900);
-            coverUrl = signed?.signedUrl || null;
-          }
-        }
+        const targetPath = coverDay ? coverDay.thumbnail_path || coverDay.storage_path : null;
 
-        summaries.push({
+        eligibleCals.push({
+          cal,
+          ownerUid,
+          isOwner,
+          resourceRole,
+          canEditContent,
+          canCustomizeTheme,
+          sharedMembersCount,
+          sharingStatus,
+          targetPath,
+        });
+      }
+
+      const coverUrls = await Promise.all(
+        eligibleCals.map(async (item) => {
+          if (!item.targetPath) return null;
+          const { data: signed } = await sb.storage.from(bucket).createSignedUrl(item.targetPath, 900);
+          return signed?.signedUrl || null;
+        })
+      );
+
+      const summaries: CalendarSummary[] = eligibleCals.map((item, idx) => {
+        const { cal, ownerUid } = item;
+        return {
           id: cal.id,
           owner_id: ownerUid,
           owner_user_id: ownerUid,
@@ -2291,13 +2400,13 @@ export class CalendarRepository {
           calendar_year: cal.calendar_year,
           theme_id: themeByCal.get(cal.id) || 'elegant-christmas',
           access_mode: cal.access_mode,
-          cover_url: coverUrl,
-          can_customize_theme: canCustomizeTheme,
-          can_edit_content: canEditContent,
-          is_owner: isOwner,
-          resource_role: resourceRole,
-          sharing_status: sharingStatus,
-          shared_members_count: sharedMembersCount,
+          cover_url: coverUrls[idx] || null,
+          can_customize_theme: item.canCustomizeTheme,
+          can_edit_content: item.canEditContent,
+          is_owner: item.isOwner,
+          resource_role: item.resourceRole,
+          sharing_status: item.sharingStatus,
+          shared_members_count: item.sharedMembersCount,
           days_count: daysCountByCal.get(cal.id) || cal.total_days,
           photos_count: photosCountByCal.get(cal.id) || 0,
           is_archived: Boolean(cal.is_archived),
@@ -2309,8 +2418,8 @@ export class CalendarRepository {
             (cal.updated_at as unknown) instanceof Date
               ? (cal.updated_at as unknown as Date).toISOString()
               : String(cal.updated_at || cal.created_at || ''),
-        });
-      }
+        };
+      });
       return summaries;
     }
 
@@ -2610,6 +2719,7 @@ export class CalendarRepository {
   }
 
   async deleteCalendar(calendarId: string, actorUserId?: string): Promise<void> {
+    const ownerUserId = await resolveResourceOwnerUserId('calendar', calendarId, actorUserId);
     const sb = getSupabaseAdminClient();
     if (sb) {
       const cal = await this.ensureSupabaseCalendarSeeded(sb, calendarId);
@@ -2631,6 +2741,7 @@ export class CalendarRepository {
       }
       const { record: themeRec } = await this.getInternalThemeRecord(cal.id);
       for (const p of [
+        cal.background_audio_path,
         themeRec.background_image_path,
         themeRec.background_image_fallback_path,
         themeRec.background_image_mobile_variant_path,
@@ -2639,11 +2750,28 @@ export class CalendarRepository {
       ]) {
         if (p) paths.push(p);
       }
-      if (paths.length > 0) {
-        await sb.storage.from(getStorageBucketName()).remove(paths).catch(() => {});
+      const { data: calMediaAssets } = await sb
+        .from('media_assets')
+        .select('storage_path, thumbnail_path, original_path, image_variants')
+        .eq('resource_type', 'calendar')
+        .eq('resource_id', cal.id);
+      for (const ma of (calMediaAssets || []) as Array<{
+        storage_path?: string | null;
+        thumbnail_path?: string | null;
+        original_path?: string | null;
+        image_variants?: StoredImageVariantsMap | null;
+      }>) {
+        if (ma.storage_path) paths.push(ma.storage_path);
+        if (ma.thumbnail_path) paths.push(ma.thumbnail_path);
+        if (ma.original_path) paths.push(ma.original_path);
+        paths.push(...extractVariantPaths(ma.image_variants));
       }
       const { error } = await sb.from('calendars').delete().eq('id', cal.id);
       if (error) throw new Error(error.message);
+      await sb.from('media_assets').delete().eq('resource_type', 'calendar').eq('resource_id', cal.id);
+      if (paths.length > 0) {
+        await removeStoragePathsWithQuotaAccount({ paths, ownerUserIdHint: ownerUserId });
+      }
       return;
     }
 
@@ -2655,33 +2783,54 @@ export class CalendarRepository {
       throw new Error('Cannot delete the only remaining calendar. Archive it or create another first.');
     }
 
+    const paths: string[] = [];
+    if (target.background_audio_path) paths.push(target.background_audio_path);
+    const themeSettings = db.calendarSettings?.[calendarId];
+    if (themeSettings) {
+      for (const p of [
+        themeSettings.background_image_path,
+        themeSettings.background_image_fallback_path,
+        themeSettings.background_image_mobile_variant_path,
+        themeSettings.mobile_background_image_path,
+        themeSettings.mobile_background_image_fallback_path,
+      ]) {
+        if (p) paths.push(p);
+      }
+    }
     const calDays = db.days.filter((d) => d.calendar_id === calendarId);
     for (const d of calDays) {
-      const dayPaths = [
+      for (const p of [
         d.storage_path,
         d.thumbnail_path,
         d.original_path,
         ...extractVariantPaths(d.image_variants),
-      ];
-      for (const p of dayPaths) {
-        if (p) {
-          try {
-            const abs = resolveSafeUploadPath(p);
-            if (fs.existsSync(abs)) fs.unlinkSync(abs);
-          } catch {
-            // ignore
-          }
-        }
+      ]) {
+        if (p) paths.push(p);
       }
+    }
+    for (const ma of (db.mediaAssets || []).filter(
+      (a) => a.resource_type === 'calendar' && a.resource_id === calendarId
+    )) {
+      if (ma.storage_path) paths.push(String(ma.storage_path));
+      if (ma.thumbnail_path) paths.push(String(ma.thumbnail_path));
+      if (ma.original_path) paths.push(String(ma.original_path));
+      paths.push(...extractVariantPaths(ma.image_variants as StoredImageVariantsMap | undefined));
     }
 
     db.calendars = list.filter((c) => c.id !== calendarId);
     db.days = db.days.filter((d) => d.calendar_id !== calendarId);
     if (db.calendarSettings) delete db.calendarSettings[calendarId];
+    db.mediaAssets = (db.mediaAssets || []).filter(
+      (a) => !(a.resource_type === 'calendar' && a.resource_id === calendarId)
+    );
     db.familyInvitations = (db.familyInvitations || []).filter((i) => i.calendar_id !== calendarId);
     db.members = (db.members || []).filter((m) => m.calendar_id !== calendarId);
     db.activityLogs = (db.activityLogs || []).filter((a) => a.calendar_id !== calendarId);
     writeLocalDb(db);
+
+    if (paths.length > 0) {
+      await removeStoragePathsWithQuotaAccount({ paths, ownerUserIdHint: ownerUserId });
+    }
   }
 
   async transferCalendarOwnership(
@@ -2751,6 +2900,12 @@ export class CalendarRepository {
           await sb.from('calendar_members').insert(prevOwnerFields);
         }
       }
+
+      await transferResourceStorageOwner({
+        resourceType: 'calendar',
+        resourceId: cal.id,
+        newOwnerUserId: targetProfile.id,
+      }).catch(() => {});
 
       await this.logActivity(cal.id, actorUser.id, 'calendar_ownership_transferred', {
         newOwnerId: targetProfile.id,
@@ -3209,6 +3364,7 @@ export class CalendarRepository {
     actorUserId?: string
   ): Promise<CalendarThemeConfig> {
     const { cal, record } = await this.getInternalThemeRecord(calendarId);
+    const ownerUserId = await resolveResourceOwnerUserId('calendar', cal.id, actorUserId);
     const { webpBuffer, fallbackBuffer, mobileVariantBuffer } =
       await processBackgroundImageBuffers(rawBuffer, device);
 
@@ -3223,45 +3379,174 @@ export class CalendarRepository {
         ? `${baseDir}/desktop-mobile-${uniqueSuffix}.webp`
         : null;
 
-    const oldPaths =
+    const oldPaths = (
       device === 'desktop'
         ? [
             record.background_image_path,
             record.background_image_fallback_path,
             record.background_image_mobile_variant_path,
-          ].filter(Boolean)
+          ]
         : [
             record.mobile_background_image_path,
             record.mobile_background_image_fallback_path,
-          ].filter(Boolean);
+          ]
+    ).filter(Boolean) as string[];
 
+    const newObjects: StorageLedgerObjectInput[] = [
+      {
+        objectKey: webpPath,
+        objectType: 'image',
+        variantRole: `background_${device}_webp`,
+        mimeType: 'image/webp',
+        sizeBytes: webpBuffer.length,
+        isOriginal: true,
+        isDerivative: false,
+      },
+      {
+        objectKey: fallbackPath,
+        objectType: 'image',
+        variantRole: `background_${device}_fallback`,
+        mimeType: 'image/jpeg',
+        sizeBytes: fallbackBuffer.length,
+        isOriginal: false,
+        isDerivative: true,
+        parentObjectKey: webpPath,
+      },
+    ];
+    if (mobileVariantPath && mobileVariantBuffer) {
+      newObjects.push({
+        objectKey: mobileVariantPath,
+        objectType: 'image',
+        variantRole: 'background_desktop_mobile_variant',
+        mimeType: 'image/webp',
+        sizeBytes: mobileVariantBuffer.length,
+        isOriginal: false,
+        isDerivative: true,
+        parentObjectKey: webpPath,
+      });
+    }
+    const expectedBytes = newObjects.reduce((acc, o) => acc + o.sizeBytes, 0);
+    const reservation = await reserveStorageQuota({
+      ownerUserId,
+      uploadedByUserId: actorUserId || ownerUserId,
+      expectedBytes,
+    });
+
+    const uploadedKeys: string[] = [];
     const sb = getSupabaseAdminClient();
-    if (sb) {
-      const bucket = getStorageBucketName();
-      await ensurePrivateStorageBucket(sb, bucket);
+    try {
+      if (sb) {
+        const bucket = getStorageBucketName();
+        await ensurePrivateStorageBucket(sb, bucket);
 
-      const { error: e1 } = await sb.storage
-        .from(bucket)
-        .upload(webpPath, webpBuffer, { contentType: 'image/webp', upsert: false });
-      if (e1) throw new Error(e1.message);
-
-      const { error: e2 } = await sb.storage
-        .from(bucket)
-        .upload(fallbackPath, fallbackBuffer, { contentType: 'image/jpeg', upsert: false });
-      if (e2) throw new Error(e2.message);
-
-      if (mobileVariantPath && mobileVariantBuffer) {
-        await sb.storage
+        const { error: e1 } = await sb.storage
           .from(bucket)
-          .upload(mobileVariantPath, mobileVariantBuffer, { contentType: 'image/webp', upsert: false });
+          .upload(webpPath, webpBuffer, { contentType: 'image/webp', upsert: false });
+        if (e1) throw new Error(e1.message);
+        uploadedKeys.push(webpPath);
+
+        const { error: e2 } = await sb.storage
+          .from(bucket)
+          .upload(fallbackPath, fallbackBuffer, { contentType: 'image/jpeg', upsert: false });
+        if (e2) throw new Error(e2.message);
+        uploadedKeys.push(fallbackPath);
+
+        if (mobileVariantPath && mobileVariantBuffer) {
+          const { error: e3 } = await sb.storage
+            .from(bucket)
+            .upload(mobileVariantPath, mobileVariantBuffer, { contentType: 'image/webp', upsert: false });
+          if (e3) throw new Error(e3.message);
+          uploadedKeys.push(mobileVariantPath);
+        }
+
+        const nextRecord: InternalThemeRecord = {
+          ...record,
+          background_type: 'image',
+          ...(device === 'desktop'
+            ? {
+                background_image_path: webpPath,
+                background_image_fallback_path: fallbackPath,
+                background_image_mobile_variant_path: mobileVariantPath,
+              }
+            : {
+                mobile_background_image_path: webpPath,
+                mobile_background_image_fallback_path: fallbackPath,
+                use_same_background_on_mobile: false,
+              }),
+          updated_at: new Date().toISOString(),
+        };
+
+        const patchFields =
+          device === 'desktop'
+            ? {
+                background_type: 'image',
+                background_image_path: webpPath,
+                background_image_fallback_path: fallbackPath,
+                background_image_mobile_variant_path: mobileVariantPath,
+              }
+            : {
+                background_type: 'image',
+                mobile_background_image_path: webpPath,
+                mobile_background_image_fallback_path: fallbackPath,
+                use_same_background_on_mobile: false,
+              };
+
+        const res = await sb
+          .from('calendar_settings')
+          .upsert({ calendar_id: cal.id, owner_id: cal.owner_id ?? null, ...patchFields }, { onConflict: 'calendar_id' })
+          .select('*')
+          .single();
+
+        if (res.error && isMissingRelationError(res.error)) {
+          await sb.from('settings').upsert(
+            {
+              calendar_id: cal.id,
+              setting_key: 'theme_config',
+              setting_value: nextRecord,
+            },
+            { onConflict: 'calendar_id,setting_key' }
+          );
+        } else if (res.error) {
+          throw new Error(res.error.message);
+        } else if (res.data) {
+          Object.assign(nextRecord, res.data);
+        }
+
+        await commitStorageReservation({
+          reservationId: reservation.reservationId,
+          ownerUserId,
+          uploadedByUserId: actorUserId || ownerUserId,
+          resourceType: 'calendar',
+          resourceId: cal.id,
+          objects: newObjects,
+          verifyStoredSizes: true,
+        });
+
+        if (oldPaths.length > 0) {
+          await removeStoragePathsWithQuotaAccount({ paths: oldPaths, ownerUserIdHint: ownerUserId });
+        }
+
+        await this.logActivity(cal.id, actorUserId || null, 'background_uploaded', { device });
+        return this.signThemeRecord(nextRecord, 'admin');
       }
 
-      if (oldPaths.length > 0) {
-        await sb.storage.from(bucket).remove(oldPaths as string[]).catch(() => {});
+      const writeFileRel = (rel: string, buf: Buffer) => {
+        const abs = resolveSafeUploadPath(rel);
+        fs.mkdirSync(path.dirname(abs), { recursive: true });
+        fs.writeFileSync(abs, buf);
+        uploadedKeys.push(rel);
+      };
+
+      writeFileRel(webpPath, webpBuffer);
+      writeFileRel(fallbackPath, fallbackBuffer);
+      if (mobileVariantPath && mobileVariantBuffer) {
+        writeFileRel(mobileVariantPath, mobileVariantBuffer);
       }
 
-      const nextRecord: InternalThemeRecord = {
-        ...record,
+      const db = readLocalDb();
+      const current = db.calendarSettings?.[cal.id] || record;
+      const updatedRecord: InternalThemeRecord = {
+        ...current,
         background_type: 'image',
         ...(device === 'desktop'
           ? {
@@ -3276,94 +3561,32 @@ export class CalendarRepository {
             }),
         updated_at: new Date().toISOString(),
       };
+      db.calendarSettings = { ...(db.calendarSettings || {}), [cal.id]: updatedRecord };
+      writeLocalDb(db);
 
-      const patchFields =
-        device === 'desktop'
-          ? {
-              background_type: 'image',
-              background_image_path: webpPath,
-              background_image_fallback_path: fallbackPath,
-              background_image_mobile_variant_path: mobileVariantPath,
-            }
-          : {
-              background_type: 'image',
-              mobile_background_image_path: webpPath,
-              mobile_background_image_fallback_path: fallbackPath,
-              use_same_background_on_mobile: false,
-            };
+      await commitStorageReservation({
+        reservationId: reservation.reservationId,
+        ownerUserId,
+        uploadedByUserId: actorUserId || ownerUserId,
+        resourceType: 'calendar',
+        resourceId: cal.id,
+        objects: newObjects,
+        verifyStoredSizes: true,
+      });
 
-      const res = await sb
-        .from('calendar_settings')
-        .upsert({ calendar_id: cal.id, owner_id: cal.owner_id ?? null, ...patchFields }, { onConflict: 'calendar_id' })
-        .select('*')
-        .single();
-
-      if (res.error && isMissingRelationError(res.error)) {
-        await sb.from('settings').upsert(
-          {
-            calendar_id: cal.id,
-            setting_key: 'theme_config',
-            setting_value: nextRecord,
-          },
-          { onConflict: 'calendar_id,setting_key' }
-        );
-      } else if (res.error) {
-        throw new Error(res.error.message);
-      } else if (res.data) {
-        Object.assign(nextRecord, res.data);
+      if (oldPaths.length > 0) {
+        await removeStoragePathsWithQuotaAccount({ paths: oldPaths, ownerUserIdHint: ownerUserId });
       }
 
       await this.logActivity(cal.id, actorUserId || null, 'background_uploaded', { device });
-      return this.signThemeRecord(nextRecord, 'admin');
-    }
-
-    // Local storage write
-    const writeFileRel = (rel: string, buf: Buffer) => {
-      const abs = resolveSafeUploadPath(rel);
-      fs.mkdirSync(path.dirname(abs), { recursive: true });
-      fs.writeFileSync(abs, buf);
-    };
-
-    writeFileRel(webpPath, webpBuffer);
-    writeFileRel(fallbackPath, fallbackBuffer);
-    if (mobileVariantPath && mobileVariantBuffer) {
-      writeFileRel(mobileVariantPath, mobileVariantBuffer);
-    }
-
-    for (const oldRel of oldPaths) {
-      if (oldRel) {
-        try {
-          const oldAbs = resolveSafeUploadPath(oldRel);
-          if (fs.existsSync(oldAbs)) fs.unlinkSync(oldAbs);
-        } catch {
-          // ignore cleanup failure
-        }
+      return this.signThemeRecord(updatedRecord, 'admin');
+    } catch (err) {
+      if (uploadedKeys.length > 0) {
+        await removeStoragePathsWithQuotaAccount({ paths: uploadedKeys, ownerUserIdHint: ownerUserId }).catch(() => {});
       }
+      await releaseStorageReservation(reservation.reservationId, ownerUserId).catch(() => {});
+      throw err;
     }
-
-    const db = readLocalDb();
-    const current = db.calendarSettings?.[cal.id] || record;
-    const updatedRecord: InternalThemeRecord = {
-      ...current,
-      background_type: 'image',
-      ...(device === 'desktop'
-        ? {
-            background_image_path: webpPath,
-            background_image_fallback_path: fallbackPath,
-            background_image_mobile_variant_path: mobileVariantPath,
-          }
-        : {
-            mobile_background_image_path: webpPath,
-            mobile_background_image_fallback_path: fallbackPath,
-            use_same_background_on_mobile: false,
-          }),
-      updated_at: new Date().toISOString(),
-    };
-    db.calendarSettings = { ...(db.calendarSettings || {}), [cal.id]: updatedRecord };
-    writeLocalDb(db);
-
-    await this.logActivity(cal.id, actorUserId || null, 'background_uploaded', { device });
-    return this.signThemeRecord(updatedRecord, 'admin');
   }
 
   async deleteCalendarBackground(
@@ -3372,23 +3595,22 @@ export class CalendarRepository {
     actorUserId?: string
   ): Promise<CalendarThemeConfig> {
     const { cal, record } = await this.getInternalThemeRecord(calendarId);
-    const oldPaths =
+    const ownerUserId = await resolveResourceOwnerUserId('calendar', cal.id, actorUserId);
+    const oldPaths = (
       device === 'desktop'
         ? [
             record.background_image_path,
             record.background_image_fallback_path,
             record.background_image_mobile_variant_path,
-          ].filter(Boolean)
+          ]
         : [
             record.mobile_background_image_path,
             record.mobile_background_image_fallback_path,
-          ].filter(Boolean);
+          ]
+    ).filter(Boolean) as string[];
 
     const sb = getSupabaseAdminClient();
     if (sb) {
-      if (oldPaths.length > 0) {
-        await sb.storage.from(getStorageBucketName()).remove(oldPaths as string[]).catch(() => {});
-      }
       const nextRecord: InternalThemeRecord = {
         ...record,
         ...(device === 'desktop'
@@ -3440,18 +3662,10 @@ export class CalendarRepository {
       } else if (res.data) {
         Object.assign(nextRecord, res.data);
       }
-      return this.signThemeRecord(nextRecord, 'admin');
-    }
-
-    for (const oldRel of oldPaths) {
-      if (oldRel) {
-        try {
-          const oldAbs = resolveSafeUploadPath(oldRel);
-          if (fs.existsSync(oldAbs)) fs.unlinkSync(oldAbs);
-        } catch {
-          // ignore
-        }
+      if (oldPaths.length > 0) {
+        await removeStoragePathsWithQuotaAccount({ paths: oldPaths, ownerUserIdHint: ownerUserId });
       }
+      return this.signThemeRecord(nextRecord, 'admin');
     }
 
     const db = readLocalDb();
@@ -3475,6 +3689,9 @@ export class CalendarRepository {
     };
     db.calendarSettings = { ...(db.calendarSettings || {}), [cal.id]: nextRecord };
     writeLocalDb(db);
+    if (oldPaths.length > 0) {
+      await removeStoragePathsWithQuotaAccount({ paths: oldPaths, ownerUserIdHint: ownerUserId });
+    }
     await this.logActivity(cal.id, actorUserId || null, 'background_deleted', { device });
     return this.signThemeRecord(nextRecord, 'admin');
   }
@@ -5000,41 +5217,113 @@ export class CalendarRepository {
     mimeType: string,
     actorUserId?: string
   ): Promise<CalendarSettings> {
+    const ownerUserId = await resolveResourceOwnerUserId('calendar', calendarId, actorUserId);
     const relPath = `calendars/${calendarId}/bg-audio-${Date.now()}.${ext}`;
-    const sb = getSupabaseAdminClient();
-    if (sb) {
-      const cal = await this.ensureSupabaseCalendarSeeded(sb, calendarId);
-      const bucket = getStorageBucketName();
-      await ensurePrivateStorageBucket(sb, bucket);
-      const { error: uErr } = await sb.storage
-        .from(bucket)
-        .upload(relPath, rawBuffer, { contentType: mimeType, upsert: false });
-      if (uErr) throw new Error(uErr.message);
-      if (cal.background_audio_path) {
-        await sb.storage.from(bucket).remove([cal.background_audio_path]).catch(() => {});
-      }
-      await sb.from('calendars').update({ background_audio_path: relPath }).eq('id', cal.id);
-      await this.logActivity(cal.id, actorUserId || null, 'background_audio_uploaded', {});
-      return this.getCalendarSettings(cal.id);
-    }
+    const reservation = await reserveStorageQuota({
+      ownerUserId,
+      uploadedByUserId: actorUserId || ownerUserId,
+      expectedBytes: rawBuffer.length,
+    });
 
-    const abs = resolveSafeUploadPath(relPath);
-    fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, rawBuffer);
-    const db = readLocalDb();
-    const cal = this.resolveLocalCalendar(db, calendarId);
-    if (cal.background_audio_path) {
-      try {
-        const oldAbs = resolveSafeUploadPath(cal.background_audio_path);
-        if (fs.existsSync(oldAbs)) fs.unlinkSync(oldAbs);
-      } catch {
-        // ignore
+    let uploaded = false;
+    const sb = getSupabaseAdminClient();
+    try {
+      if (sb) {
+        const cal = await this.ensureSupabaseCalendarSeeded(sb, calendarId);
+        const oldAudioPath = cal.background_audio_path || null;
+        const bucket = getStorageBucketName();
+        await ensurePrivateStorageBucket(sb, bucket);
+        const { error: uErr } = await sb.storage
+          .from(bucket)
+          .upload(relPath, rawBuffer, { contentType: mimeType, upsert: false });
+        if (uErr) throw new Error(uErr.message);
+        uploaded = true;
+
+        const { error: upDbErr } = await sb
+          .from('calendars')
+          .update({ background_audio_path: relPath })
+          .eq('id', cal.id);
+        if (upDbErr) throw new Error(upDbErr.message);
+
+        await commitStorageReservation({
+          reservationId: reservation.reservationId,
+          ownerUserId,
+          uploadedByUserId: actorUserId || ownerUserId,
+          resourceType: 'calendar',
+          resourceId: cal.id,
+          objects: [
+            {
+              objectKey: relPath,
+              objectType: 'audio',
+              variantRole: 'background_audio',
+              mimeType,
+              sizeBytes: rawBuffer.length,
+              isOriginal: true,
+              isDerivative: false,
+            },
+          ],
+          verifyStoredSizes: true,
+        });
+
+        if (oldAudioPath) {
+          await removeStoragePathsWithQuotaAccount({
+            paths: [oldAudioPath],
+            ownerUserIdHint: ownerUserId,
+          });
+        }
+        await this.logActivity(cal.id, actorUserId || null, 'background_audio_uploaded', {});
+        return this.getCalendarSettings(cal.id);
       }
+
+      const abs = resolveSafeUploadPath(relPath);
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, rawBuffer);
+      uploaded = true;
+
+      const db = readLocalDb();
+      const cal = this.resolveLocalCalendar(db, calendarId);
+      const oldAudioPath = cal.background_audio_path || null;
+      cal.background_audio_path = relPath;
+      cal.updated_at = new Date().toISOString();
+      writeLocalDb(db);
+
+      await commitStorageReservation({
+        reservationId: reservation.reservationId,
+        ownerUserId,
+        uploadedByUserId: actorUserId || ownerUserId,
+        resourceType: 'calendar',
+        resourceId: cal.id,
+        objects: [
+          {
+            objectKey: relPath,
+            objectType: 'audio',
+            variantRole: 'background_audio',
+            mimeType,
+            sizeBytes: rawBuffer.length,
+            isOriginal: true,
+            isDerivative: false,
+          },
+        ],
+        verifyStoredSizes: true,
+      });
+
+      if (oldAudioPath) {
+        await removeStoragePathsWithQuotaAccount({
+          paths: [oldAudioPath],
+          ownerUserIdHint: ownerUserId,
+        });
+      }
+      return this.getCalendarSettings(cal.id);
+    } catch (err) {
+      if (uploaded) {
+        await removeStoragePathsWithQuotaAccount({
+          paths: [relPath],
+          ownerUserIdHint: ownerUserId,
+        }).catch(() => {});
+      }
+      await releaseStorageReservation(reservation.reservationId, ownerUserId).catch(() => {});
+      throw err;
     }
-    cal.background_audio_path = relPath;
-    cal.updated_at = new Date().toISOString();
-    writeLocalDb(db);
-    return this.getCalendarSettings(cal.id);
   }
 
   async uploadDayPhoto(
@@ -5054,12 +5343,12 @@ export class CalendarRepository {
     const now = new Date().toISOString();
     const uniqueSuffix = crypto.randomBytes(6).toString('hex');
     const stamp = Date.now();
-    const topVariant = processed.variants[processed.variants.length - 1];
     const thumbVariant = processed.variants[0];
 
     const sb = getSupabaseAdminClient();
     if (sb) {
       const cal = await this.ensureSupabaseCalendarSeeded(sb, calendarId);
+      const ownerUserId = await resolveResourceOwnerUserId('calendar', cal.id, actorUserId);
       const dayDir = `${cal.id}/day-${String(dayNumber).padStart(2, '0')}/${stamp}-${uniqueSuffix}`;
 
       const { data: allDays } = await sb
@@ -5079,19 +5368,19 @@ export class CalendarRepository {
         | undefined;
       if (!target) throw new Error('Calendar day not found');
 
-      const bucket = getStorageBucketName();
-      await ensurePrivateStorageBucket(sb, bucket);
-
       const originalStoragePath = `${dayDir}-original.${processed.originalExt}`;
-      const { error: origErr } = await sb.storage
-        .from(bucket)
-        .upload(originalStoragePath, processed.originalBuffer, {
-          contentType: processed.originalMime,
-          upsert: false,
-        });
-      if (origErr) throw new Error(origErr.message);
-
       let fullStoragePath = originalStoragePath;
+      const newObjects: StorageLedgerObjectInput[] = [
+        {
+          objectKey: originalStoragePath,
+          objectType: 'image',
+          variantRole: 'original',
+          mimeType: processed.originalMime,
+          sizeBytes: processed.originalBuffer.length,
+          isOriginal: true,
+          isDerivative: false,
+        },
+      ];
       if (
         !processed.isBrowserDisplayable &&
         processed.fullResBrowserBuffer &&
@@ -5099,13 +5388,325 @@ export class CalendarRepository {
         processed.fullResBrowserExt
       ) {
         fullStoragePath = `${dayDir}-full.${processed.fullResBrowserExt}`;
-        const { error: fullErr } = await sb.storage
+        newObjects.push({
+          objectKey: fullStoragePath,
+          objectType: 'image',
+          variantRole: 'full',
+          mimeType: processed.fullResBrowserMime,
+          sizeBytes: processed.fullResBrowserBuffer.length,
+          isOriginal: false,
+          isDerivative: true,
+          parentObjectKey: originalStoragePath,
+        });
+      }
+      for (const v of processed.variants) {
+        if (v.avif) {
+          newObjects.push({
+            objectKey: `${dayDir}-${v.tier}.avif`,
+            objectType: 'image',
+            variantRole: `${v.tier}:avif`,
+            mimeType: 'image/avif',
+            sizeBytes: v.avif.length,
+            isOriginal: false,
+            isDerivative: true,
+            parentObjectKey: originalStoragePath,
+          });
+        }
+        if (v.webp) {
+          newObjects.push({
+            objectKey: `${dayDir}-${v.tier}.webp`,
+            objectType: 'image',
+            variantRole: `${v.tier}:webp`,
+            mimeType: 'image/webp',
+            sizeBytes: v.webp.length,
+            isOriginal: false,
+            isDerivative: true,
+            parentObjectKey: originalStoragePath,
+          });
+        }
+        newObjects.push({
+          objectKey: `${dayDir}-${v.tier}.${v.fallbackExt}`,
+          objectType: 'image',
+          variantRole: `${v.tier}:fallback`,
+          mimeType: v.fallbackMime,
+          sizeBytes: v.fallback.length,
+          isOriginal: false,
+          isDerivative: true,
+          parentObjectKey: originalStoragePath,
+        });
+      }
+
+      const expectedBytes = newObjects.reduce((acc, o) => acc + o.sizeBytes, 0);
+      const reservation = await reserveStorageQuota({
+        ownerUserId,
+        uploadedByUserId: actorUserId || ownerUserId,
+        expectedBytes,
+      });
+
+      const uploadedKeys: string[] = [];
+      try {
+        const bucket = getStorageBucketName();
+        await ensurePrivateStorageBucket(sb, bucket);
+
+        const { error: origErr } = await sb.storage
           .from(bucket)
-          .upload(fullStoragePath, processed.fullResBrowserBuffer, {
-            contentType: processed.fullResBrowserMime,
+          .upload(originalStoragePath, processed.originalBuffer, {
+            contentType: processed.originalMime,
             upsert: false,
           });
-        if (fullErr) throw new Error(fullErr.message);
+        if (origErr) throw new Error(origErr.message);
+        uploadedKeys.push(originalStoragePath);
+
+        if (
+          fullStoragePath !== originalStoragePath &&
+          processed.fullResBrowserBuffer &&
+          processed.fullResBrowserMime
+        ) {
+          const { error: fullErr } = await sb.storage
+            .from(bucket)
+            .upload(fullStoragePath, processed.fullResBrowserBuffer, {
+              contentType: processed.fullResBrowserMime,
+              upsert: false,
+            });
+          if (fullErr) throw new Error(fullErr.message);
+          uploadedKeys.push(fullStoragePath);
+        }
+
+        const storedVariants: StoredImageVariantsMap = {};
+        for (const v of processed.variants) {
+          const avifPath = v.avif ? `${dayDir}-${v.tier}.avif` : null;
+          const webpPath = v.webp ? `${dayDir}-${v.tier}.webp` : null;
+          const fallbackPath = `${dayDir}-${v.tier}.${v.fallbackExt}`;
+
+          if (avifPath && v.avif) {
+            const { error: uErr } = await sb.storage
+              .from(bucket)
+              .upload(avifPath, v.avif, { contentType: 'image/avif', upsert: false });
+            if (uErr) throw new Error(uErr.message);
+            uploadedKeys.push(avifPath);
+          }
+          if (webpPath && v.webp) {
+            const { error: uErr } = await sb.storage
+              .from(bucket)
+              .upload(webpPath, v.webp, { contentType: 'image/webp', upsert: false });
+            if (uErr) throw new Error(uErr.message);
+            uploadedKeys.push(webpPath);
+          }
+          const { error: fErr } = await sb.storage
+            .from(bucket)
+            .upload(fallbackPath, v.fallback, { contentType: v.fallbackMime, upsert: false });
+          if (fErr) throw new Error(fErr.message);
+          uploadedKeys.push(fallbackPath);
+
+          storedVariants[v.tier] = {
+            width: v.width,
+            height: v.height,
+            avif_path: avifPath,
+            webp_path: webpPath,
+            fallback_path: fallbackPath,
+          };
+        }
+
+        const thumbStoragePath = storedVariants[thumbVariant.tier]!.fallback_path;
+        const keepPaths = new Set<string>([
+          originalStoragePath,
+          fullStoragePath,
+          thumbStoragePath,
+          ...extractVariantPaths(storedVariants),
+        ]);
+
+        const nextStatus: DayStatus =
+          metadata?.status || (target.status === 'empty' ? 'draft' : (target.status as DayStatus));
+        const baseUpdatePayload: Record<string, unknown> = {
+          storage_path: fullStoragePath,
+          thumbnail_path: thumbStoragePath,
+          file_hash: processed.fileHash,
+          status: nextStatus,
+          published_at: nextStatus === 'published' ? target.published_at || now : target.published_at,
+        };
+        if (metadata?.photo_title !== undefined) baseUpdatePayload.photo_title = metadata.photo_title;
+        if (metadata?.message !== undefined) baseUpdatePayload.message = metadata.message;
+        if (metadata?.caption !== undefined) baseUpdatePayload.caption = metadata.caption;
+
+        const fullUpdatePayload: Record<string, unknown> = {
+          ...baseUpdatePayload,
+          original_path: originalStoragePath,
+          original_mime: processed.originalMime,
+          image_width: processed.width,
+          image_height: processed.height,
+          is_animated: processed.isAnimated,
+          image_variants: storedVariants,
+        };
+
+        let updateRes = await sb
+          .from('calendar_days')
+          .update(fullUpdatePayload)
+          .eq('id', target.id)
+          .select('*')
+          .single();
+
+        if (
+          updateRes.error &&
+          (isMissingColumnError(updateRes.error, 'image_variants') ||
+            isMissingColumnError(updateRes.error, 'original_path') ||
+            isMissingColumnError(updateRes.error, 'original_mime'))
+        ) {
+          updateRes = await sb
+            .from('calendar_days')
+            .update(baseUpdatePayload)
+            .eq('id', target.id)
+            .select('*')
+            .single();
+        }
+
+        if (updateRes.error || !updateRes.data) {
+          throw new Error(updateRes.error?.message || 'Failed to save photo record');
+        }
+
+        await commitStorageReservation({
+          reservationId: reservation.reservationId,
+          ownerUserId,
+          uploadedByUserId: actorUserId || ownerUserId,
+          resourceType: 'calendar',
+          resourceId: cal.id,
+          objects: newObjects,
+          verifyStoredSizes: true,
+        });
+
+        const toRemove = [
+          target.storage_path,
+          target.thumbnail_path,
+          target.original_path,
+          ...extractVariantPaths(target.image_variants),
+        ].filter(Boolean) as string[];
+        const uniqueRemove = Array.from(new Set(toRemove)).filter((p) => !keepPaths.has(p));
+        if (uniqueRemove.length > 0) {
+          await removeStoragePathsWithQuotaAccount({
+            paths: uniqueRemove,
+            ownerUserIdHint: ownerUserId,
+          });
+        }
+
+        await this.logActivity(cal.id, actorUserId || null, 'photo_uploaded', {
+          dayNumber,
+          status: nextStatus,
+        });
+
+        const urls = await this.getSignedUrlForDay(updateRes.data as CalendarDayAdmin, 'admin');
+        return {
+          day: { ...(updateRes.data as CalendarDayAdmin), ...urls },
+          duplicateOfDay: dup ? dup.day_number : null,
+        };
+      } catch (err) {
+        if (uploadedKeys.length > 0) {
+          await removeStoragePathsWithQuotaAccount({
+            paths: uploadedKeys,
+            ownerUserIdHint: ownerUserId,
+          }).catch(() => {});
+        }
+        await releaseStorageReservation(reservation.reservationId, ownerUserId).catch(() => {});
+        throw err;
+      }
+    }
+
+    const dbSnapshot = readLocalDb();
+    const cal = this.resolveLocalCalendar(dbSnapshot, calendarId);
+    const ownerUserId = await resolveResourceOwnerUserId('calendar', cal.id, actorUserId);
+    const dayDir = `${cal.id}/day-${String(dayNumber).padStart(2, '0')}/${stamp}-${uniqueSuffix}`;
+
+    const calDaysSnapshot = dbSnapshot.days.filter((d) => d.calendar_id === cal.id);
+    const dup = calDaysSnapshot.find(
+      (d) => d.file_hash === processed.fileHash && d.day_number !== dayNumber
+    );
+    if (dup && !metadata?.allowDuplicate) {
+      throw new Error(`DUPLICATE_PHOTO:This photo is already assigned to Day ${dup.day_number}`);
+    }
+    if (!calDaysSnapshot.some((d) => d.day_number === dayNumber)) {
+      throw new Error('Calendar day not found');
+    }
+
+    const originalStoragePath = `${dayDir}-original.${processed.originalExt}`;
+    let fullStoragePath = originalStoragePath;
+    const newObjects: StorageLedgerObjectInput[] = [
+      {
+        objectKey: originalStoragePath,
+        objectType: 'image',
+        variantRole: 'original',
+        mimeType: processed.originalMime,
+        sizeBytes: processed.originalBuffer.length,
+        isOriginal: true,
+        isDerivative: false,
+      },
+    ];
+    if (!processed.isBrowserDisplayable && processed.fullResBrowserBuffer && processed.fullResBrowserExt) {
+      fullStoragePath = `${dayDir}-full.${processed.fullResBrowserExt}`;
+      newObjects.push({
+        objectKey: fullStoragePath,
+        objectType: 'image',
+        variantRole: 'full',
+        mimeType: processed.fullResBrowserMime || 'image/jpeg',
+        sizeBytes: processed.fullResBrowserBuffer.length,
+        isOriginal: false,
+        isDerivative: true,
+        parentObjectKey: originalStoragePath,
+      });
+    }
+    for (const v of processed.variants) {
+      if (v.avif) {
+        newObjects.push({
+          objectKey: `${dayDir}-${v.tier}.avif`,
+          objectType: 'image',
+          variantRole: `${v.tier}:avif`,
+          mimeType: 'image/avif',
+          sizeBytes: v.avif.length,
+          isOriginal: false,
+          isDerivative: true,
+          parentObjectKey: originalStoragePath,
+        });
+      }
+      if (v.webp) {
+        newObjects.push({
+          objectKey: `${dayDir}-${v.tier}.webp`,
+          objectType: 'image',
+          variantRole: `${v.tier}:webp`,
+          mimeType: 'image/webp',
+          sizeBytes: v.webp.length,
+          isOriginal: false,
+          isDerivative: true,
+          parentObjectKey: originalStoragePath,
+        });
+      }
+      newObjects.push({
+        objectKey: `${dayDir}-${v.tier}.${v.fallbackExt}`,
+        objectType: 'image',
+        variantRole: `${v.tier}:fallback`,
+        mimeType: v.fallbackMime,
+        sizeBytes: v.fallback.length,
+        isOriginal: false,
+        isDerivative: true,
+        parentObjectKey: originalStoragePath,
+      });
+    }
+
+    const expectedBytes = newObjects.reduce((acc, o) => acc + o.sizeBytes, 0);
+    const reservation = await reserveStorageQuota({
+      ownerUserId,
+      uploadedByUserId: actorUserId || ownerUserId,
+      expectedBytes,
+    });
+
+    const uploadedKeys: string[] = [];
+    try {
+      const writeLocalRel = (rel: string, buf: Buffer) => {
+        const abs = resolveSafeUploadPath(rel);
+        fs.mkdirSync(path.dirname(abs), { recursive: true });
+        fs.writeFileSync(abs, buf);
+        uploadedKeys.push(rel);
+      };
+
+      writeLocalRel(originalStoragePath, processed.originalBuffer);
+      if (fullStoragePath !== originalStoragePath && processed.fullResBrowserBuffer) {
+        writeLocalRel(fullStoragePath, processed.fullResBrowserBuffer);
       }
 
       const storedVariants: StoredImageVariantsMap = {};
@@ -5114,22 +5715,9 @@ export class CalendarRepository {
         const webpPath = v.webp ? `${dayDir}-${v.tier}.webp` : null;
         const fallbackPath = `${dayDir}-${v.tier}.${v.fallbackExt}`;
 
-        if (avifPath && v.avif) {
-          const { error: uErr } = await sb.storage
-            .from(bucket)
-            .upload(avifPath, v.avif, { contentType: 'image/avif', upsert: false });
-          if (uErr) throw new Error(uErr.message);
-        }
-        if (webpPath && v.webp) {
-          const { error: uErr } = await sb.storage
-            .from(bucket)
-            .upload(webpPath, v.webp, { contentType: 'image/webp', upsert: false });
-          if (uErr) throw new Error(uErr.message);
-        }
-        const { error: fErr } = await sb.storage
-          .from(bucket)
-          .upload(fallbackPath, v.fallback, { contentType: v.fallbackMime, upsert: false });
-        if (fErr) throw new Error(fErr.message);
+        if (avifPath && v.avif) writeLocalRel(avifPath, v.avif);
+        if (webpPath && v.webp) writeLocalRel(webpPath, v.webp);
+        writeLocalRel(fallbackPath, v.fallback);
 
         storedVariants[v.tier] = {
           width: v.width,
@@ -5141,193 +5729,81 @@ export class CalendarRepository {
       }
 
       const thumbStoragePath = storedVariants[thumbVariant.tier]!.fallback_path;
-      const keepPaths = new Set<string>([
-        originalStoragePath,
-        fullStoragePath,
-        thumbStoragePath,
-        ...extractVariantPaths(storedVariants),
-      ]);
 
-      const toRemove = [
-        target.storage_path,
-        target.thumbnail_path,
-        target.original_path,
-        ...extractVariantPaths(target.image_variants),
+      const db = readLocalDb();
+      const calLive = this.resolveLocalCalendar(db, cal.id);
+      const day = db.days.find((d) => d.calendar_id === calLive.id && d.day_number === dayNumber);
+      if (!day) throw new Error('Calendar day not found');
+
+      const oldPaths = [
+        day.storage_path,
+        day.thumbnail_path,
+        day.original_path,
+        ...extractVariantPaths(day.image_variants),
       ].filter(Boolean) as string[];
-      const uniqueRemove = Array.from(new Set(toRemove)).filter((p) => !keepPaths.has(p));
-      if (uniqueRemove.length > 0) {
-        await sb.storage.from(bucket).remove(uniqueRemove).catch(() => {});
-      }
+
+      day.storage_path = fullStoragePath;
+      day.thumbnail_path = thumbStoragePath;
+      day.original_path = originalStoragePath;
+      day.original_mime = processed.originalMime;
+      day.image_width = processed.width;
+      day.image_height = processed.height;
+      day.is_animated = processed.isAnimated;
+      day.image_variants = storedVariants;
+      day.file_hash = processed.fileHash;
+      if (metadata?.photo_title !== undefined) day.photo_title = metadata.photo_title;
+      if (metadata?.message !== undefined) day.message = metadata.message;
+      if (metadata?.caption !== undefined) day.caption = metadata.caption;
 
       const nextStatus: DayStatus =
-        metadata?.status || (target.status === 'empty' ? 'draft' : (target.status as DayStatus));
-      const baseUpdatePayload: Record<string, unknown> = {
-        storage_path: fullStoragePath,
-        thumbnail_path: thumbStoragePath,
-        file_hash: processed.fileHash,
-        status: nextStatus,
-        published_at: nextStatus === 'published' ? target.published_at || now : target.published_at,
-      };
-      if (metadata?.photo_title !== undefined) baseUpdatePayload.photo_title = metadata.photo_title;
-      if (metadata?.message !== undefined) baseUpdatePayload.message = metadata.message;
-      if (metadata?.caption !== undefined) baseUpdatePayload.caption = metadata.caption;
-
-      const fullUpdatePayload: Record<string, unknown> = {
-        ...baseUpdatePayload,
-        original_path: originalStoragePath,
-        original_mime: processed.originalMime,
-        image_width: processed.width,
-        image_height: processed.height,
-        is_animated: processed.isAnimated,
-        image_variants: storedVariants,
-      };
-
-      let updateRes = await sb
-        .from('calendar_days')
-        .update(fullUpdatePayload)
-        .eq('id', target.id)
-        .select('*')
-        .single();
-
-      if (
-        updateRes.error &&
-        (isMissingColumnError(updateRes.error, 'image_variants') ||
-          isMissingColumnError(updateRes.error, 'original_path') ||
-          isMissingColumnError(updateRes.error, 'original_mime'))
-      ) {
-        updateRes = await sb
-          .from('calendar_days')
-          .update(baseUpdatePayload)
-          .eq('id', target.id)
-          .select('*')
-          .single();
+        metadata?.status || (day.status === 'empty' ? 'draft' : day.status);
+      day.status = nextStatus;
+      if (nextStatus === 'published' && !day.published_at) {
+        day.published_at = now;
       }
+      day.updated_at = now;
+      db.activityLogs = [
+        {
+          id: crypto.randomUUID(),
+          user_id: actorUserId || null,
+          calendar_id: calLive.id,
+          action: 'photo_uploaded',
+          details: { dayNumber, status: nextStatus },
+          created_at: now,
+        },
+        ...(db.activityLogs || []),
+      ].slice(0, 100);
+      writeLocalDb(db);
 
-      if (updateRes.error || !updateRes.data) {
-        throw new Error(updateRes.error?.message || 'Failed to save photo record');
-      }
-
-      await this.logActivity(cal.id, actorUserId || null, 'photo_uploaded', {
-        dayNumber,
-        status: nextStatus,
+      await commitStorageReservation({
+        reservationId: reservation.reservationId,
+        ownerUserId,
+        uploadedByUserId: actorUserId || ownerUserId,
+        resourceType: 'calendar',
+        resourceId: calLive.id,
+        objects: newObjects,
+        verifyStoredSizes: true,
       });
 
-      const urls = await this.getSignedUrlForDay(updateRes.data as CalendarDayAdmin, 'admin');
-      return {
-        day: { ...(updateRes.data as CalendarDayAdmin), ...urls },
-        duplicateOfDay: dup ? dup.day_number : null,
-      };
-    }
-
-    const db = readLocalDb();
-    const cal = this.resolveLocalCalendar(db, calendarId);
-    const dayDir = `${cal.id}/day-${String(dayNumber).padStart(2, '0')}/${stamp}-${uniqueSuffix}`;
-
-    const calDays = db.days.filter((d) => d.calendar_id === cal.id);
-    const dup = calDays.find((d) => d.file_hash === processed.fileHash && d.day_number !== dayNumber);
-    if (dup && !metadata?.allowDuplicate) {
-      throw new Error(`DUPLICATE_PHOTO:This photo is already assigned to Day ${dup.day_number}`);
-    }
-
-    const day = calDays.find((d) => d.day_number === dayNumber);
-    if (!day) throw new Error('Calendar day not found');
-
-    const originalStoragePath = `${dayDir}-original.${processed.originalExt}`;
-    const origAbs = resolveSafeUploadPath(originalStoragePath);
-    fs.mkdirSync(path.dirname(origAbs), { recursive: true });
-    fs.writeFileSync(origAbs, processed.originalBuffer);
-
-    let fullStoragePath = originalStoragePath;
-    if (!processed.isBrowserDisplayable && processed.fullResBrowserBuffer && processed.fullResBrowserExt) {
-      fullStoragePath = `${dayDir}-full.${processed.fullResBrowserExt}`;
-      const fullAbs = resolveSafeUploadPath(fullStoragePath);
-      fs.mkdirSync(path.dirname(fullAbs), { recursive: true });
-      fs.writeFileSync(fullAbs, processed.fullResBrowserBuffer);
-    }
-
-    const storedVariants: StoredImageVariantsMap = {};
-    for (const v of processed.variants) {
-      const avifPath = v.avif ? `${dayDir}-${v.tier}.avif` : null;
-      const webpPath = v.webp ? `${dayDir}-${v.tier}.webp` : null;
-      const fallbackPath = `${dayDir}-${v.tier}.${v.fallbackExt}`;
-
-      if (avifPath && v.avif) {
-        const avifAbs = resolveSafeUploadPath(avifPath);
-        fs.mkdirSync(path.dirname(avifAbs), { recursive: true });
-        fs.writeFileSync(avifAbs, v.avif);
+      if (oldPaths.length > 0) {
+        await removeStoragePathsWithQuotaAccount({
+          paths: oldPaths,
+          ownerUserIdHint: ownerUserId,
+        });
       }
-      if (webpPath && v.webp) {
-        const webpAbs = resolveSafeUploadPath(webpPath);
-        fs.mkdirSync(path.dirname(webpAbs), { recursive: true });
-        fs.writeFileSync(webpAbs, v.webp);
+
+      const urls = await this.getSignedUrlForDay(day, 'admin');
+      return { day: { ...day, ...urls }, duplicateOfDay: dup ? dup.day_number : null };
+    } catch (err) {
+      if (uploadedKeys.length > 0) {
+        await removeStoragePathsWithQuotaAccount({
+          paths: uploadedKeys,
+          ownerUserIdHint: ownerUserId,
+        }).catch(() => {});
       }
-      const fallbackAbs = resolveSafeUploadPath(fallbackPath);
-      fs.mkdirSync(path.dirname(fallbackAbs), { recursive: true });
-      fs.writeFileSync(fallbackAbs, v.fallback);
-
-      storedVariants[v.tier] = {
-        width: v.width,
-        height: v.height,
-        avif_path: avifPath,
-        webp_path: webpPath,
-        fallback_path: fallbackPath,
-      };
+      await releaseStorageReservation(reservation.reservationId, ownerUserId).catch(() => {});
+      throw err;
     }
-
-    const thumbStoragePath = storedVariants[thumbVariant.tier]!.fallback_path;
-
-    const oldPaths = [
-      day.storage_path,
-      day.thumbnail_path,
-      day.original_path,
-      ...extractVariantPaths(day.image_variants),
-    ];
-    for (const oldPath of oldPaths) {
-      if (oldPath) {
-        try {
-          const oldAbs = resolveSafeUploadPath(oldPath);
-          if (fs.existsSync(oldAbs)) fs.unlinkSync(oldAbs);
-        } catch {
-          // ignore
-        }
-      }
-    }
-
-    day.storage_path = fullStoragePath;
-    day.thumbnail_path = thumbStoragePath;
-    day.original_path = originalStoragePath;
-    day.original_mime = processed.originalMime;
-    day.image_width = processed.width;
-    day.image_height = processed.height;
-    day.is_animated = processed.isAnimated;
-    day.image_variants = storedVariants;
-    day.file_hash = processed.fileHash;
-    if (metadata?.photo_title !== undefined) day.photo_title = metadata.photo_title;
-    if (metadata?.message !== undefined) day.message = metadata.message;
-    if (metadata?.caption !== undefined) day.caption = metadata.caption;
-
-    const nextStatus: DayStatus =
-      metadata?.status || (day.status === 'empty' ? 'draft' : day.status);
-    day.status = nextStatus;
-    if (nextStatus === 'published' && !day.published_at) {
-      day.published_at = now;
-    }
-    day.updated_at = now;
-    db.activityLogs = [
-      {
-        id: crypto.randomUUID(),
-        user_id: actorUserId || null,
-        calendar_id: cal.id,
-        action: 'photo_uploaded',
-        details: { dayNumber, status: nextStatus },
-        created_at: now,
-      },
-      ...(db.activityLogs || []),
-    ].slice(0, 100);
-    writeLocalDb(db);
-
-    const urls = await this.getSignedUrlForDay(day, 'admin');
-    return { day: { ...day, ...urls }, duplicateOfDay: dup ? dup.day_number : null };
   }
 
   async deleteDayPhoto(
@@ -5340,6 +5816,7 @@ export class CalendarRepository {
 
     if (sb) {
       const cal = await this.ensureSupabaseCalendarSeeded(sb, calendarId);
+      const ownerUserId = await resolveResourceOwnerUserId('calendar', cal.id, actorUserId);
       const { data: day } = await sb
         .from('calendar_days')
         .select('*')
@@ -5358,9 +5835,6 @@ export class CalendarRepository {
           ].filter(Boolean) as string[]
         )
       );
-      if (toRemove.length > 0) {
-        await sb.storage.from(getStorageBucketName()).remove(toRemove).catch(() => {});
-      }
 
       const nextStatus: DayStatus = day.message?.trim() ? 'draft' : 'empty';
       const baseReset = {
@@ -5391,6 +5865,14 @@ export class CalendarRepository {
         res = await sb.from('calendar_days').update(baseReset).eq('id', day.id).select('*').single();
       }
       if (res.error || !res.data) throw new Error(res.error?.message || 'Failed to delete photo');
+
+      if (toRemove.length > 0) {
+        await removeStoragePathsWithQuotaAccount({
+          paths: toRemove,
+          ownerUserIdHint: ownerUserId,
+        });
+      }
+
       await this.logActivity(cal.id, actorUserId || null, 'photo_deleted', { dayNumber });
       return {
         ...(res.data as CalendarDayAdmin),
@@ -5402,6 +5884,7 @@ export class CalendarRepository {
 
     const db = readLocalDb();
     const cal = this.resolveLocalCalendar(db, calendarId);
+    const ownerUserId = await resolveResourceOwnerUserId('calendar', cal.id, actorUserId);
     const day = db.days.find((d) => d.calendar_id === cal.id && d.day_number === dayNumber);
     if (!day) throw new Error('Calendar day not found');
 
@@ -5410,17 +5893,7 @@ export class CalendarRepository {
       day.thumbnail_path,
       day.original_path,
       ...extractVariantPaths(day.image_variants),
-    ];
-    for (const oldPath of oldPaths) {
-      if (oldPath) {
-        try {
-          const oldAbs = resolveSafeUploadPath(oldPath);
-          if (fs.existsSync(oldAbs)) fs.unlinkSync(oldAbs);
-        } catch {
-          // ignore
-        }
-      }
-    }
+    ].filter(Boolean) as string[];
 
     day.storage_path = null;
     day.thumbnail_path = null;
@@ -5437,6 +5910,13 @@ export class CalendarRepository {
     day.status = day.message.trim() ? 'draft' : 'empty';
     day.updated_at = now;
     writeLocalDb(db);
+
+    if (oldPaths.length > 0) {
+      await removeStoragePathsWithQuotaAccount({
+        paths: oldPaths,
+        ownerUserIdHint: ownerUserId,
+      });
+    }
     return { ...day };
   }
 
@@ -6471,6 +6951,14 @@ export class CalendarRepository {
     appearance: GlobalAppearanceConfig;
     hasPrevious: boolean;
   }> {
+    const cached = publicResponseCache.get<{
+      appearance: GlobalAppearanceConfig;
+      hasPrevious: boolean;
+    }>('public:global-appearance');
+    if (cached) {
+      return cached;
+    }
+
     const sb = getSupabaseAdminClient();
     if (sb) {
       try {
@@ -6488,10 +6976,12 @@ export class CalendarRepository {
         ]);
 
         if (!error && row) {
-          return {
+          const result = {
             appearance: mergeGlobalAppearance(row as Partial<GlobalAppearanceConfig>),
             hasPrevious: (count || 0) > 0,
           };
+          publicResponseCache.set('public:global-appearance', result, 60_000);
+          return result;
         }
 
         if (error && !isMissingRelationError(error)) {
@@ -6505,17 +6995,21 @@ export class CalendarRepository {
 
       // Safe fallback when migration 007 hasn't run yet
       const db = readLocalDb();
-      return {
+      const result = {
         appearance: mergeGlobalAppearance(db.globalAppearance),
         hasPrevious: (db.globalAppearanceHistory || []).length > 0,
       };
+      publicResponseCache.set('public:global-appearance', result, 60_000);
+      return result;
     }
 
     const db = readLocalDb();
-    return {
+    const result = {
       appearance: mergeGlobalAppearance(db.globalAppearance),
       hasPrevious: (db.globalAppearanceHistory || []).length > 0,
     };
+    publicResponseCache.set('public:global-appearance', result, 60_000);
+    return result;
   }
 
   async getAdminGlobalAppearance(): Promise<{
@@ -6632,6 +7126,7 @@ export class CalendarRepository {
             changed_by_email: actorEmail,
             changed_at: now,
           });
+          publicResponseCache.delete('public:global-appearance');
           return this.getAdminGlobalAppearance();
         }
         if (error && !isMissingRelationError(error)) {
@@ -7064,54 +7559,84 @@ export class CalendarRepository {
 
     if (sb) {
       try {
-        const { data: allWalls, error } = await sb
-          .from('memory_walls')
-          .select('*')
-          .order('updated_at', { ascending: false });
-        if (error) {
-          if (isMissingRelationError(error)) return { owned: [], shared: [] };
-          throw new Error(error.message);
-        }
-        const walls = (allWalls || []) as InternalMemoryWallRecord[];
-        const wallIds = walls.map((w) => w.id);
-        const [{ data: memberships }, { data: allMembers }, { data: allEntries }, { data: profiles }] =
-          await Promise.all([
-            user.id === 'env-admin'
-              ? Promise.resolve({ data: [] as MemoryWallMemberRecord[] })
-              : sb
-                  .from('memory_wall_members')
-                  .select('*')
-                  .eq('user_id', user.id)
-                  .eq('access_status', 'active')
-                  .is('revoked_at', null),
-            wallIds.length > 0
-              ? sb
-                  .from('memory_wall_members')
-                  .select('memory_wall_id')
-                  .in('memory_wall_id', wallIds)
-                  .eq('access_status', 'active')
-                  .is('revoked_at', null)
-              : Promise.resolve({ data: [] as Array<{ memory_wall_id: string }> }),
-            wallIds.length > 0
-              ? sb
-                  .from('memory_wall_entries')
-                  .select('id, memory_wall_id, thumbnail_path, storage_path')
-                  .in('memory_wall_id', wallIds)
-                  .order('created_at', { ascending: false })
-              : Promise.resolve({
-                  data: [] as Array<{
-                    id: string;
-                    memory_wall_id: string;
-                    thumbnail_path: string | null;
-                    storage_path: string | null;
-                  }>,
-                }),
-            sb.from('profiles').select('id, full_name, email'),
-          ]);
+        const { data: memberships } =
+          user.id === 'env-admin'
+            ? { data: [] as MemoryWallMemberRecord[] }
+            : await sb
+                .from('memory_wall_members')
+                .select('*')
+                .eq('user_id', user.id)
+                .eq('access_status', 'active')
+                .is('revoked_at', null);
 
         const memByWall = new Map(
           ((memberships || []) as MemoryWallMemberRecord[]).map((m) => [m.memory_wall_id, m])
         );
+        const memberWallIds = Array.from(memByWall.keys());
+
+        let walls: InternalMemoryWallRecord[] = [];
+        if (isPlatformAdmin) {
+          const { data: allWalls, error } = await sb
+            .from('memory_walls')
+            .select('*')
+            .order('updated_at', { ascending: false });
+          if (error) {
+            if (isMissingRelationError(error)) return { owned: [], shared: [] };
+            throw new Error(error.message);
+          }
+          walls = (allWalls || []) as InternalMemoryWallRecord[];
+        } else {
+          const [ownedWallsRes, memberWallsRes] = await Promise.all([
+            isUuidString(user.id)
+              ? sb.from('memory_walls').select('*').eq('owner_user_id', user.id)
+              : Promise.resolve({ data: [] as InternalMemoryWallRecord[], error: null }),
+            memberWallIds.length > 0
+              ? sb.from('memory_walls').select('*').in('id', memberWallIds)
+              : Promise.resolve({ data: [] as InternalMemoryWallRecord[], error: null }),
+          ]);
+          const firstErr = ownedWallsRes.error || memberWallsRes.error;
+          if (firstErr) {
+            if (isMissingRelationError(firstErr)) return { owned: [], shared: [] };
+            throw new Error(firstErr.message);
+          }
+          const dedup = new Map<string, InternalMemoryWallRecord>();
+          for (const w of [
+            ...((ownedWallsRes.data || []) as InternalMemoryWallRecord[]),
+            ...((memberWallsRes.data || []) as InternalMemoryWallRecord[]),
+          ]) {
+            dedup.set(w.id, w);
+          }
+          walls = Array.from(dedup.values()).sort((a, b) =>
+            String(b.updated_at || '').localeCompare(String(a.updated_at || ''))
+          );
+        }
+
+        if (walls.length === 0) {
+          return { owned: [], shared: [] };
+        }
+
+        const wallIds = walls.map((w) => w.id);
+        const ownerIds = Array.from(
+          new Set(walls.map((w) => w.owner_user_id || '').filter((id) => Boolean(id) && isUuidString(id)))
+        );
+
+        const [{ data: allMembers }, { data: allEntries }, { data: profiles }] = await Promise.all([
+          sb
+            .from('memory_wall_members')
+            .select('memory_wall_id')
+            .in('memory_wall_id', wallIds)
+            .eq('access_status', 'active')
+            .is('revoked_at', null),
+          sb
+            .from('memory_wall_entries')
+            .select('id, memory_wall_id, thumbnail_path, storage_path')
+            .in('memory_wall_id', wallIds)
+            .order('created_at', { ascending: false }),
+          ownerIds.length > 0
+            ? sb.from('profiles').select('id, full_name, email').in('id', ownerIds)
+            : Promise.resolve({ data: [] as Array<{ id: string; full_name?: string; email?: string }> }),
+        ]);
+
         const memberCountByWall = new Map<string, number>();
         for (const m of (allMembers || []) as Array<{ memory_wall_id: string }>) {
           memberCountByWall.set(m.memory_wall_id, (memberCountByWall.get(m.memory_wall_id) || 0) + 1);
@@ -7134,8 +7659,16 @@ export class CalendarRepository {
         }
 
         const bucket = getStorageBucketName();
-        const owned: MemoryWallSummary[] = [];
-        const shared: MemoryWallSummary[] = [];
+        const eligible: Array<{
+          wall: InternalMemoryWallRecord;
+          isOwner: boolean;
+          resourceRole: ResourceRole;
+          canEditContent: boolean;
+          canCustomizeTheme: boolean;
+          sharedCount: number;
+          sharingStatus: MemoryWallSummary['sharing_status'];
+          targetPath: string | null;
+        }> = [];
 
         for (const wall of walls) {
           const mem = memByWall.get(wall.id);
@@ -7156,14 +7689,33 @@ export class CalendarRepository {
           const sharingStatus: MemoryWallSummary['sharing_status'] =
             wall.access_mode === 'public' ? 'public' : sharedCount > 0 ? 'shared' : 'private';
 
-          let coverUrl: string | null = null;
           const cover = coverByWall.get(wall.id);
-          const targetPath = cover?.thumbnail_path || cover?.storage_path;
-          if (targetPath) {
-            const { data: signed } = await sb.storage.from(bucket).createSignedUrl(targetPath, 900);
-            coverUrl = signed?.signedUrl || null;
-          }
+          const targetPath = cover?.thumbnail_path || cover?.storage_path || null;
+          eligible.push({
+            wall,
+            isOwner,
+            resourceRole,
+            canEditContent,
+            canCustomizeTheme,
+            sharedCount,
+            sharingStatus,
+            targetPath,
+          });
+        }
 
+        const coverUrls = await Promise.all(
+          eligible.map(async (item) => {
+            if (!item.targetPath) return null;
+            const { data: signed } = await sb.storage.from(bucket).createSignedUrl(item.targetPath, 900);
+            return signed?.signedUrl || null;
+          })
+        );
+
+        const owned: MemoryWallSummary[] = [];
+        const shared: MemoryWallSummary[] = [];
+
+        eligible.forEach((item, idx) => {
+          const { wall } = item;
           const summary: MemoryWallSummary = {
             id: wall.id,
             owner_user_id: wall.owner_user_id,
@@ -7175,23 +7727,23 @@ export class CalendarRepository {
             theme_id: getThemePreset(wall.theme_id).id,
             layout_style: (wall.layout_style || 'masonry') as MemoryWallLayout,
             access_mode: wall.access_mode,
-            cover_url: coverUrl,
+            cover_url: coverUrls[idx] || null,
             entries_count: entriesCountByWall.get(wall.id) || 0,
-            shared_members_count: sharedCount,
-            sharing_status: sharingStatus,
-            is_owner: isOwner,
-            resource_role: resourceRole,
-            can_edit_content: canEditContent,
-            can_upload_photos: canEditContent,
-            can_customize_theme: canCustomizeTheme,
+            shared_members_count: item.sharedCount,
+            sharing_status: item.sharingStatus,
+            is_owner: item.isOwner,
+            resource_role: item.resourceRole,
+            can_edit_content: item.canEditContent,
+            can_upload_photos: item.canEditContent,
+            can_customize_theme: item.canCustomizeTheme,
             is_archived: Boolean(wall.is_archived),
             created_at: wall.created_at,
             updated_at: wall.updated_at,
           };
 
-          if (isOwner) owned.push(summary);
+          if (item.isOwner) owned.push(summary);
           else shared.push(summary);
-        }
+        });
 
         return { owned, shared };
       } catch (err) {
@@ -7797,6 +8349,7 @@ export class CalendarRepository {
   }
 
   async deleteMemoryWall(wallId: string): Promise<void> {
+    const ownerUserId = await resolveResourceOwnerUserId('memory_wall', wallId);
     const sb = getSupabaseAdminClient();
     if (sb) {
       const wall = await this.getInternalMemoryWallRecord(wallId);
@@ -7820,11 +8373,28 @@ export class CalendarRepository {
       ]) {
         if (p) paths.push(p);
       }
-      if (paths.length > 0) {
-        await sb.storage.from(getStorageBucketName()).remove(Array.from(new Set(paths))).catch(() => {});
+      const { data: wallMediaAssets } = await sb
+        .from('media_assets')
+        .select('storage_path, thumbnail_path, original_path, image_variants')
+        .eq('resource_type', 'memory_wall')
+        .eq('resource_id', wallId);
+      for (const ma of (wallMediaAssets || []) as Array<{
+        storage_path?: string | null;
+        thumbnail_path?: string | null;
+        original_path?: string | null;
+        image_variants?: StoredImageVariantsMap | null;
+      }>) {
+        if (ma.storage_path) paths.push(ma.storage_path);
+        if (ma.thumbnail_path) paths.push(ma.thumbnail_path);
+        if (ma.original_path) paths.push(ma.original_path);
+        paths.push(...extractVariantPaths(ma.image_variants));
       }
       const { error } = await sb.from('memory_walls').delete().eq('id', wallId);
       if (error) throw new Error(error.message);
+      await sb.from('media_assets').delete().eq('resource_type', 'memory_wall').eq('resource_id', wallId);
+      if (paths.length > 0) {
+        await removeStoragePathsWithQuotaAccount({ paths, ownerUserIdHint: ownerUserId });
+      }
       return;
     }
 
@@ -7832,6 +8402,16 @@ export class CalendarRepository {
     const wall = (db.memoryWalls || []).find((w) => w.id === wallId);
     if (!wall) throw new Error('Memory Wall not found.');
 
+    const paths: string[] = [];
+    for (const p of [
+      wall.background_image_path,
+      wall.background_image_fallback_path,
+      wall.background_image_mobile_variant_path,
+      wall.mobile_background_image_path,
+      wall.mobile_background_image_fallback_path,
+    ]) {
+      if (p) paths.push(p);
+    }
     for (const e of (db.memoryWallEntries || []).filter((x) => x.memory_wall_id === wallId)) {
       for (const p of [
         e.storage_path,
@@ -7839,22 +8419,31 @@ export class CalendarRepository {
         e.original_path,
         ...extractVariantPaths(e.image_variants),
       ]) {
-        if (p) {
-          try {
-            const abs = resolveSafeUploadPath(p);
-            if (fs.existsSync(abs)) fs.unlinkSync(abs);
-          } catch {
-            // ignore
-          }
-        }
+        if (p) paths.push(p);
       }
     }
+    for (const ma of (db.mediaAssets || []).filter(
+      (a) => a.resource_type === 'memory_wall' && a.resource_id === wallId
+    )) {
+      if (ma.storage_path) paths.push(String(ma.storage_path));
+      if (ma.thumbnail_path) paths.push(String(ma.thumbnail_path));
+      if (ma.original_path) paths.push(String(ma.original_path));
+      paths.push(...extractVariantPaths(ma.image_variants as StoredImageVariantsMap | undefined));
+    }
+
     db.memoryWalls = (db.memoryWalls || []).filter((w) => w.id !== wallId);
     db.memoryWallEntries = (db.memoryWallEntries || []).filter((e) => e.memory_wall_id !== wallId);
     db.memoryWallMembers = (db.memoryWallMembers || []).filter((m) => m.memory_wall_id !== wallId);
+    db.mediaAssets = (db.mediaAssets || []).filter(
+      (a) => !(a.resource_type === 'memory_wall' && a.resource_id === wallId)
+    );
     db.familyInvitations = (db.familyInvitations || []).filter((i) => i.memory_wall_id !== wallId);
     db.activityLogs = (db.activityLogs || []).filter((a) => a.memory_wall_id !== wallId);
     writeLocalDb(db);
+
+    if (paths.length > 0) {
+      await removeStoragePathsWithQuotaAccount({ paths, ownerUserIdHint: ownerUserId });
+    }
   }
 
   async transferMemoryWallOwnership(
@@ -7917,6 +8506,11 @@ export class CalendarRepository {
           await sb.from('memory_wall_members').insert(prevOwnerFields);
         }
       }
+      await transferResourceStorageOwner({
+        resourceType: 'memory_wall',
+        resourceId: wallId,
+        newOwnerUserId: targetProfile.id,
+      }).catch(() => {});
       await this.logActivity(null, actorUser.id, 'memory_wall_ownership_transferred', {
         newOwnerId: targetProfile.id,
         newOwnerEmail: targetProfile.email,
@@ -7967,6 +8561,11 @@ export class CalendarRepository {
       (m) => !(m.memory_wall_id === wallId && m.user_id === targetUser.id)
     );
     writeLocalDb(db);
+    await transferResourceStorageOwner({
+      resourceType: 'memory_wall',
+      resourceId: wallId,
+      newOwnerUserId: targetUser.id,
+    }).catch(() => {});
     return this.signMemoryWallRecord(wall, 'admin');
   }
 
@@ -7977,6 +8576,7 @@ export class CalendarRepository {
     actorUserId?: string
   ): Promise<MemoryWallRecord> {
     const wall = await this.getInternalMemoryWallRecord(wallId);
+    const ownerUserId = await resolveResourceOwnerUserId('memory_wall', wall.id, actorUserId);
     const { webpBuffer, fallbackBuffer, mobileVariantBuffer } =
       await processBackgroundImageBuffers(rawBuffer, device);
     const uniqueSuffix = crypto.randomBytes(6).toString('hex');
@@ -7986,97 +8586,169 @@ export class CalendarRepository {
     const fallbackPath = `${prefix}.jpg`;
     const mobileVariantPath = mobileVariantBuffer ? `${prefix}-mobile.webp` : null;
 
-    const oldPaths =
+    const oldPaths = (
       device === 'desktop'
         ? [
             wall.background_image_path,
             wall.background_image_fallback_path,
             wall.background_image_mobile_variant_path,
-          ].filter(Boolean)
-        : [wall.mobile_background_image_path, wall.mobile_background_image_fallback_path].filter(Boolean);
+          ]
+        : [wall.mobile_background_image_path, wall.mobile_background_image_fallback_path]
+    ).filter(Boolean) as string[];
 
-    const sb = getSupabaseAdminClient();
-    if (sb) {
-      const bucket = getStorageBucketName();
-      await ensurePrivateStorageBucket(sb, bucket);
-      const { error: u1 } = await sb.storage
-        .from(bucket)
-        .upload(webpPath, webpBuffer, { contentType: 'image/webp', upsert: false });
-      if (u1) throw new Error(u1.message);
-      const { error: u2 } = await sb.storage
-        .from(bucket)
-        .upload(fallbackPath, fallbackBuffer, { contentType: 'image/jpeg', upsert: false });
-      if (u2) throw new Error(u2.message);
-      if (mobileVariantPath && mobileVariantBuffer) {
-        await sb.storage
-          .from(bucket)
-          .upload(mobileVariantPath, mobileVariantBuffer, { contentType: 'image/webp', upsert: false });
-      }
-      if (oldPaths.length > 0) {
-        await sb.storage.from(bucket).remove(oldPaths as string[]).catch(() => {});
-      }
-
-      const patch =
-        device === 'desktop'
-          ? {
-              background_type: 'image',
-              background_image_path: webpPath,
-              background_image_fallback_path: fallbackPath,
-              background_image_mobile_variant_path: mobileVariantPath,
-            }
-          : {
-              background_type: 'image',
-              mobile_background_image_path: webpPath,
-              mobile_background_image_fallback_path: fallbackPath,
-              use_same_background_on_mobile: false,
-            };
-      const { data: updated, error } = await sb
-        .from('memory_walls')
-        .update(patch)
-        .eq('id', wall.id)
-        .select('*')
-        .single();
-      if (error || !updated) throw new Error(error?.message || 'Failed to update wall background');
-      await this.logActivity(null, actorUserId || null, 'memory_wall_background_uploaded', { device }, wall.id);
-      return this.signMemoryWallRecord(updated as InternalMemoryWallRecord, 'admin');
-    }
-
-    const writeFileRel = (rel: string, buf: Buffer) => {
-      const abs = resolveSafeUploadPath(rel);
-      fs.mkdirSync(path.dirname(abs), { recursive: true });
-      fs.writeFileSync(abs, buf);
-    };
-    writeFileRel(webpPath, webpBuffer);
-    writeFileRel(fallbackPath, fallbackBuffer);
+    const newObjects: StorageLedgerObjectInput[] = [
+      {
+        objectKey: webpPath,
+        objectType: 'image',
+        variantRole: `background_${device}_webp`,
+        mimeType: 'image/webp',
+        sizeBytes: webpBuffer.length,
+        isOriginal: true,
+        isDerivative: false,
+      },
+      {
+        objectKey: fallbackPath,
+        objectType: 'image',
+        variantRole: `background_${device}_fallback`,
+        mimeType: 'image/jpeg',
+        sizeBytes: fallbackBuffer.length,
+        isOriginal: false,
+        isDerivative: true,
+        parentObjectKey: webpPath,
+      },
+    ];
     if (mobileVariantPath && mobileVariantBuffer) {
-      writeFileRel(mobileVariantPath, mobileVariantBuffer);
+      newObjects.push({
+        objectKey: mobileVariantPath,
+        objectType: 'image',
+        variantRole: 'background_desktop_mobile_variant',
+        mimeType: 'image/webp',
+        sizeBytes: mobileVariantBuffer.length,
+        isOriginal: false,
+        isDerivative: true,
+        parentObjectKey: webpPath,
+      });
     }
-    for (const oldRel of oldPaths) {
-      if (oldRel) {
-        try {
-          const oldAbs = resolveSafeUploadPath(oldRel);
-          if (fs.existsSync(oldAbs)) fs.unlinkSync(oldAbs);
-        } catch {
-          // ignore
+    const expectedBytes = newObjects.reduce((acc, o) => acc + o.sizeBytes, 0);
+    const reservation = await reserveStorageQuota({
+      ownerUserId,
+      uploadedByUserId: actorUserId || ownerUserId,
+      expectedBytes,
+    });
+
+    const uploadedKeys: string[] = [];
+    const sb = getSupabaseAdminClient();
+    try {
+      if (sb) {
+        const bucket = getStorageBucketName();
+        await ensurePrivateStorageBucket(sb, bucket);
+        const { error: u1 } = await sb.storage
+          .from(bucket)
+          .upload(webpPath, webpBuffer, { contentType: 'image/webp', upsert: false });
+        if (u1) throw new Error(u1.message);
+        uploadedKeys.push(webpPath);
+        const { error: u2 } = await sb.storage
+          .from(bucket)
+          .upload(fallbackPath, fallbackBuffer, { contentType: 'image/jpeg', upsert: false });
+        if (u2) throw new Error(u2.message);
+        uploadedKeys.push(fallbackPath);
+        if (mobileVariantPath && mobileVariantBuffer) {
+          const { error: u3 } = await sb.storage
+            .from(bucket)
+            .upload(mobileVariantPath, mobileVariantBuffer, { contentType: 'image/webp', upsert: false });
+          if (u3) throw new Error(u3.message);
+          uploadedKeys.push(mobileVariantPath);
         }
+
+        const patch =
+          device === 'desktop'
+            ? {
+                background_type: 'image',
+                background_image_path: webpPath,
+                background_image_fallback_path: fallbackPath,
+                background_image_mobile_variant_path: mobileVariantPath,
+              }
+            : {
+                background_type: 'image',
+                mobile_background_image_path: webpPath,
+                mobile_background_image_fallback_path: fallbackPath,
+                use_same_background_on_mobile: false,
+              };
+        const { data: updated, error } = await sb
+          .from('memory_walls')
+          .update(patch)
+          .eq('id', wall.id)
+          .select('*')
+          .single();
+        if (error || !updated) throw new Error(error?.message || 'Failed to update wall background');
+
+        await commitStorageReservation({
+          reservationId: reservation.reservationId,
+          ownerUserId,
+          uploadedByUserId: actorUserId || ownerUserId,
+          resourceType: 'memory_wall',
+          resourceId: wall.id,
+          objects: newObjects,
+          verifyStoredSizes: true,
+        });
+
+        if (oldPaths.length > 0) {
+          await removeStoragePathsWithQuotaAccount({ paths: oldPaths, ownerUserIdHint: ownerUserId });
+        }
+
+        await this.logActivity(null, actorUserId || null, 'memory_wall_background_uploaded', { device }, wall.id);
+        return this.signMemoryWallRecord(updated as InternalMemoryWallRecord, 'admin');
       }
+
+      const writeFileRel = (rel: string, buf: Buffer) => {
+        const abs = resolveSafeUploadPath(rel);
+        fs.mkdirSync(path.dirname(abs), { recursive: true });
+        fs.writeFileSync(abs, buf);
+        uploadedKeys.push(rel);
+      };
+      writeFileRel(webpPath, webpBuffer);
+      writeFileRel(fallbackPath, fallbackBuffer);
+      if (mobileVariantPath && mobileVariantBuffer) {
+        writeFileRel(mobileVariantPath, mobileVariantBuffer);
+      }
+
+      const db = readLocalDb();
+      const target = (db.memoryWalls || []).find((w) => w.id === wall.id);
+      if (!target) throw new Error('Memory Wall not found.');
+      target.background_type = 'image';
+      if (device === 'desktop') {
+        target.background_image_path = webpPath;
+        target.background_image_fallback_path = fallbackPath;
+        target.background_image_mobile_variant_path = mobileVariantPath;
+      } else {
+        target.mobile_background_image_path = webpPath;
+        target.mobile_background_image_fallback_path = fallbackPath;
+        target.use_same_background_on_mobile = false;
+      }
+      target.updated_at = new Date().toISOString();
+      writeLocalDb(db);
+
+      await commitStorageReservation({
+        reservationId: reservation.reservationId,
+        ownerUserId,
+        uploadedByUserId: actorUserId || ownerUserId,
+        resourceType: 'memory_wall',
+        resourceId: wall.id,
+        objects: newObjects,
+        verifyStoredSizes: true,
+      });
+
+      if (oldPaths.length > 0) {
+        await removeStoragePathsWithQuotaAccount({ paths: oldPaths, ownerUserIdHint: ownerUserId });
+      }
+      return this.signMemoryWallRecord(target, 'admin');
+    } catch (err) {
+      if (uploadedKeys.length > 0) {
+        await removeStoragePathsWithQuotaAccount({ paths: uploadedKeys, ownerUserIdHint: ownerUserId }).catch(() => {});
+      }
+      await releaseStorageReservation(reservation.reservationId, ownerUserId).catch(() => {});
+      throw err;
     }
-    const db = readLocalDb();
-    const target = (db.memoryWalls || []).find((w) => w.id === wall.id);
-    if (!target) throw new Error('Memory Wall not found.');
-    target.background_type = 'image';
-    if (device === 'desktop') {
-      target.background_image_path = webpPath;
-      target.background_image_fallback_path = fallbackPath;
-      target.background_image_mobile_variant_path = mobileVariantPath;
-    } else {
-      target.mobile_background_image_path = webpPath;
-      target.mobile_background_image_fallback_path = fallbackPath;
-      target.use_same_background_on_mobile = false;
-    }
-    target.updated_at = new Date().toISOString();
-    writeLocalDb(db);
-    return this.signMemoryWallRecord(target, 'admin');
   }
 
   async deleteMemoryWallBackground(
@@ -8084,20 +8756,19 @@ export class CalendarRepository {
     device: 'desktop' | 'mobile'
   ): Promise<MemoryWallRecord> {
     const wall = await this.getInternalMemoryWallRecord(wallId);
-    const oldPaths =
+    const ownerUserId = await resolveResourceOwnerUserId('memory_wall', wall.id);
+    const oldPaths = (
       device === 'desktop'
         ? [
             wall.background_image_path,
             wall.background_image_fallback_path,
             wall.background_image_mobile_variant_path,
-          ].filter(Boolean)
-        : [wall.mobile_background_image_path, wall.mobile_background_image_fallback_path].filter(Boolean);
+          ]
+        : [wall.mobile_background_image_path, wall.mobile_background_image_fallback_path]
+    ).filter(Boolean) as string[];
 
     const sb = getSupabaseAdminClient();
     if (sb) {
-      if (oldPaths.length > 0) {
-        await sb.storage.from(getStorageBucketName()).remove(oldPaths as string[]).catch(() => {});
-      }
       const patch =
         device === 'desktop'
           ? {
@@ -8118,19 +8789,12 @@ export class CalendarRepository {
         .select('*')
         .single();
       if (error || !updated) throw new Error(error?.message || 'Failed to delete background');
+      if (oldPaths.length > 0) {
+        await removeStoragePathsWithQuotaAccount({ paths: oldPaths, ownerUserIdHint: ownerUserId });
+      }
       return this.signMemoryWallRecord(updated as InternalMemoryWallRecord, 'admin');
     }
 
-    for (const oldRel of oldPaths) {
-      if (oldRel) {
-        try {
-          const oldAbs = resolveSafeUploadPath(oldRel);
-          if (fs.existsSync(oldAbs)) fs.unlinkSync(oldAbs);
-        } catch {
-          // ignore
-        }
-      }
-    }
     const db = readLocalDb();
     const target = (db.memoryWalls || []).find((w) => w.id === wall.id);
     if (!target) throw new Error('Memory Wall not found.');
@@ -8146,6 +8810,9 @@ export class CalendarRepository {
     }
     target.updated_at = new Date().toISOString();
     writeLocalDb(db);
+    if (oldPaths.length > 0) {
+      await removeStoragePathsWithQuotaAccount({ paths: oldPaths, ownerUserIdHint: ownerUserId });
+    }
     return this.signMemoryWallRecord(target, 'admin');
   }
 
@@ -8189,6 +8856,7 @@ export class CalendarRepository {
     actorUser: UserProfile
   ): Promise<MemoryWallEntryRecord> {
     const wall = await this.getInternalMemoryWallRecord(wallId);
+    const ownerUserId = await resolveResourceOwnerUserId('memory_wall', wall.id, actorUser.id);
     const now = new Date().toISOString();
     const authorId = actorUser.id !== 'env-admin' ? actorUser.id : null;
     const authorName = actorUser.full_name?.trim() || actorUser.email;
@@ -8209,230 +8877,340 @@ export class CalendarRepository {
     let storedVariants: StoredImageVariantsMap | null = null;
     let fileHash: string | null = null;
 
-    if (rawBuffer) {
-      const processed = await processUploadedImage(rawBuffer);
-      fileHash = processed.fileHash;
-      originalMime = processed.originalMime;
-      imageWidth = processed.width;
-      imageHeight = processed.height;
-      isAnimated = processed.isAnimated;
+    let reservationId: string | null = null;
+    const uploadedKeys: string[] = [];
+    const ledgerObjects: StorageLedgerObjectInput[] = [];
 
-      const uniqueSuffix = crypto.randomBytes(6).toString('hex');
-      const stamp = Date.now();
-      const basePrefix = `memory-walls/${wall.owner_user_id}/${wall.id}/${stamp}-${uniqueSuffix}`;
-      originalStoragePath = `${basePrefix}-original.${processed.originalExt}`;
-      fullStoragePath = originalStoragePath;
+    try {
+      if (rawBuffer) {
+        const processed = await processUploadedImage(rawBuffer);
+        fileHash = processed.fileHash;
+        originalMime = processed.originalMime;
+        imageWidth = processed.width;
+        imageHeight = processed.height;
+        isAnimated = processed.isAnimated;
 
-      const sb = getSupabaseAdminClient();
-      if (sb) {
-        const bucket = getStorageBucketName();
-        await ensurePrivateStorageBucket(sb, bucket);
-        const { error: uOrig } = await sb.storage
-          .from(bucket)
-          .upload(originalStoragePath, processed.originalBuffer, {
-            contentType: processed.originalMime,
-            upsert: false,
-          });
-        if (uOrig) throw new Error(uOrig.message);
+        const uniqueSuffix = crypto.randomBytes(6).toString('hex');
+        const stamp = Date.now();
+        const basePrefix = `memory-walls/${wall.owner_user_id}/${wall.id}/${stamp}-${uniqueSuffix}`;
+        originalStoragePath = `${basePrefix}-original.${processed.originalExt}`;
+        fullStoragePath = originalStoragePath;
 
-        if (
+        ledgerObjects.push({
+          objectKey: originalStoragePath,
+          objectType: 'image',
+          variantRole: 'original',
+          mimeType: processed.originalMime,
+          sizeBytes: processed.originalBuffer.length,
+          isOriginal: true,
+          isDerivative: false,
+        });
+
+        const hasSeparateFull =
           !processed.isBrowserDisplayable &&
-          processed.fullResBrowserBuffer &&
-          processed.fullResBrowserMime &&
-          processed.fullResBrowserExt
-        ) {
+          Boolean(processed.fullResBrowserBuffer) &&
+          Boolean(processed.fullResBrowserMime) &&
+          Boolean(processed.fullResBrowserExt);
+        if (hasSeparateFull && processed.fullResBrowserBuffer && processed.fullResBrowserExt) {
           fullStoragePath = `${basePrefix}-full.${processed.fullResBrowserExt}`;
-          const { error: uFull } = await sb.storage
+          ledgerObjects.push({
+            objectKey: fullStoragePath,
+            objectType: 'image',
+            variantRole: 'full',
+            mimeType: processed.fullResBrowserMime || 'image/jpeg',
+            sizeBytes: processed.fullResBrowserBuffer.length,
+            isOriginal: false,
+            isDerivative: true,
+            parentObjectKey: originalStoragePath,
+          });
+        }
+
+        for (const v of processed.variants) {
+          if (v.avif) {
+            ledgerObjects.push({
+              objectKey: `${basePrefix}-${v.tier}.avif`,
+              objectType: 'image',
+              variantRole: `${v.tier}:avif`,
+              mimeType: 'image/avif',
+              sizeBytes: v.avif.length,
+              isOriginal: false,
+              isDerivative: true,
+              parentObjectKey: originalStoragePath,
+            });
+          }
+          if (v.webp) {
+            ledgerObjects.push({
+              objectKey: `${basePrefix}-${v.tier}.webp`,
+              objectType: 'image',
+              variantRole: `${v.tier}:webp`,
+              mimeType: 'image/webp',
+              sizeBytes: v.webp.length,
+              isOriginal: false,
+              isDerivative: true,
+              parentObjectKey: originalStoragePath,
+            });
+          }
+          ledgerObjects.push({
+            objectKey: `${basePrefix}-${v.tier}.${v.fallbackExt}`,
+            objectType: 'image',
+            variantRole: `${v.tier}:fallback`,
+            mimeType: v.fallbackMime,
+            sizeBytes: v.fallback.length,
+            isOriginal: false,
+            isDerivative: true,
+            parentObjectKey: originalStoragePath,
+          });
+        }
+
+        const expectedBytes = ledgerObjects.reduce((acc, o) => acc + o.sizeBytes, 0);
+        const reservation = await reserveStorageQuota({
+          ownerUserId,
+          uploadedByUserId: actorUser.id,
+          expectedBytes,
+        });
+        reservationId = reservation.reservationId;
+
+        const sb = getSupabaseAdminClient();
+        if (sb) {
+          const bucket = getStorageBucketName();
+          await ensurePrivateStorageBucket(sb, bucket);
+          const { error: uOrig } = await sb.storage
             .from(bucket)
-            .upload(fullStoragePath, processed.fullResBrowserBuffer, {
-              contentType: processed.fullResBrowserMime,
+            .upload(originalStoragePath, processed.originalBuffer, {
+              contentType: processed.originalMime,
               upsert: false,
             });
-          if (uFull) throw new Error(uFull.message);
-        }
+          if (uOrig) throw new Error(uOrig.message);
+          uploadedKeys.push(originalStoragePath);
 
-        const variantMap: StoredImageVariantsMap = {};
-        for (const v of processed.variants) {
-          const avifPath = v.avif ? `${basePrefix}-${v.tier}.avif` : null;
-          const webpPath = v.webp ? `${basePrefix}-${v.tier}.webp` : null;
-          const fallbackPath = `${basePrefix}-${v.tier}.${v.fallbackExt}`;
-
-          if (avifPath && v.avif) {
-            const { error: uAvif } = await sb.storage
+          if (
+            hasSeparateFull &&
+            fullStoragePath !== originalStoragePath &&
+            processed.fullResBrowserBuffer &&
+            processed.fullResBrowserMime
+          ) {
+            const { error: uFull } = await sb.storage
               .from(bucket)
-              .upload(avifPath, v.avif, { contentType: 'image/avif', upsert: false });
-            if (uAvif) throw new Error(uAvif.message);
+              .upload(fullStoragePath, processed.fullResBrowserBuffer, {
+                contentType: processed.fullResBrowserMime,
+                upsert: false,
+              });
+            if (uFull) throw new Error(uFull.message);
+            uploadedKeys.push(fullStoragePath);
           }
-          if (webpPath && v.webp) {
-            const { error: uWebp } = await sb.storage
+
+          const variantMap: StoredImageVariantsMap = {};
+          for (const v of processed.variants) {
+            const avifPath = v.avif ? `${basePrefix}-${v.tier}.avif` : null;
+            const webpPath = v.webp ? `${basePrefix}-${v.tier}.webp` : null;
+            const fallbackPath = `${basePrefix}-${v.tier}.${v.fallbackExt}`;
+
+            if (avifPath && v.avif) {
+              const { error: uAvif } = await sb.storage
+                .from(bucket)
+                .upload(avifPath, v.avif, { contentType: 'image/avif', upsert: false });
+              if (uAvif) throw new Error(uAvif.message);
+              uploadedKeys.push(avifPath);
+            }
+            if (webpPath && v.webp) {
+              const { error: uWebp } = await sb.storage
+                .from(bucket)
+                .upload(webpPath, v.webp, { contentType: 'image/webp', upsert: false });
+              if (uWebp) throw new Error(uWebp.message);
+              uploadedKeys.push(webpPath);
+            }
+            const { error: uFb } = await sb.storage
               .from(bucket)
-              .upload(webpPath, v.webp, { contentType: 'image/webp', upsert: false });
-            if (uWebp) throw new Error(uWebp.message);
+              .upload(fallbackPath, v.fallback, { contentType: v.fallbackMime, upsert: false });
+            if (uFb) throw new Error(uFb.message);
+            uploadedKeys.push(fallbackPath);
+
+            variantMap[v.tier] = {
+              width: v.width,
+              height: v.height,
+              avif_path: avifPath,
+              webp_path: webpPath,
+              fallback_path: fallbackPath,
+            };
           }
-          const { error: uFb } = await sb.storage
-            .from(bucket)
-            .upload(fallbackPath, v.fallback, { contentType: v.fallbackMime, upsert: false });
-          if (uFb) throw new Error(uFb.message);
-
-          variantMap[v.tier] = {
-            width: v.width,
-            height: v.height,
-            avif_path: avifPath,
-            webp_path: webpPath,
-            fallback_path: fallbackPath,
-          };
-        }
-        storedVariants = variantMap;
-        thumbStoragePath =
-          storedVariants[processed.variants[0].tier]?.fallback_path || fullStoragePath;
-      } else {
-        const origAbs = resolveSafeUploadPath(originalStoragePath);
-        fs.mkdirSync(path.dirname(origAbs), { recursive: true });
-        fs.writeFileSync(origAbs, processed.originalBuffer);
-
-        if (
-          !processed.isBrowserDisplayable &&
-          processed.fullResBrowserBuffer &&
-          processed.fullResBrowserExt
-        ) {
-          fullStoragePath = `${basePrefix}-full.${processed.fullResBrowserExt}`;
-          const fullAbs = resolveSafeUploadPath(fullStoragePath);
-          fs.mkdirSync(path.dirname(fullAbs), { recursive: true });
-          fs.writeFileSync(fullAbs, processed.fullResBrowserBuffer);
-        }
-
-        const variantMap: StoredImageVariantsMap = {};
-        for (const v of processed.variants) {
-          const avifPath = v.avif ? `${basePrefix}-${v.tier}.avif` : null;
-          const webpPath = v.webp ? `${basePrefix}-${v.tier}.webp` : null;
-          const fallbackPath = `${basePrefix}-${v.tier}.${v.fallbackExt}`;
-
-          if (avifPath && v.avif) {
-            const abs = resolveSafeUploadPath(avifPath);
+          storedVariants = variantMap;
+          thumbStoragePath =
+            storedVariants[processed.variants[0].tier]?.fallback_path || fullStoragePath;
+        } else {
+          const writeLocalRel = (rel: string, buf: Buffer) => {
+            const abs = resolveSafeUploadPath(rel);
             fs.mkdirSync(path.dirname(abs), { recursive: true });
-            fs.writeFileSync(abs, v.avif);
-          }
-          if (webpPath && v.webp) {
-            const abs = resolveSafeUploadPath(webpPath);
-            fs.mkdirSync(path.dirname(abs), { recursive: true });
-            fs.writeFileSync(abs, v.webp);
-          }
-          const fbAbs = resolveSafeUploadPath(fallbackPath);
-          fs.mkdirSync(path.dirname(fbAbs), { recursive: true });
-          fs.writeFileSync(fbAbs, v.fallback);
-
-          variantMap[v.tier] = {
-            width: v.width,
-            height: v.height,
-            avif_path: avifPath,
-            webp_path: webpPath,
-            fallback_path: fallbackPath,
+            fs.writeFileSync(abs, buf);
+            uploadedKeys.push(rel);
           };
+
+          writeLocalRel(originalStoragePath, processed.originalBuffer);
+
+          if (
+            hasSeparateFull &&
+            fullStoragePath !== originalStoragePath &&
+            processed.fullResBrowserBuffer
+          ) {
+            writeLocalRel(fullStoragePath, processed.fullResBrowserBuffer);
+          }
+
+          const variantMap: StoredImageVariantsMap = {};
+          for (const v of processed.variants) {
+            const avifPath = v.avif ? `${basePrefix}-${v.tier}.avif` : null;
+            const webpPath = v.webp ? `${basePrefix}-${v.tier}.webp` : null;
+            const fallbackPath = `${basePrefix}-${v.tier}.${v.fallbackExt}`;
+
+            if (avifPath && v.avif) writeLocalRel(avifPath, v.avif);
+            if (webpPath && v.webp) writeLocalRel(webpPath, v.webp);
+            writeLocalRel(fallbackPath, v.fallback);
+
+            variantMap[v.tier] = {
+              width: v.width,
+              height: v.height,
+              avif_path: avifPath,
+              webp_path: webpPath,
+              fallback_path: fallbackPath,
+            };
+          }
+          storedVariants = variantMap;
+          thumbStoragePath =
+            storedVariants[processed.variants[0].tier]?.fallback_path || fullStoragePath;
         }
-        storedVariants = variantMap;
-        thumbStoragePath =
-          storedVariants[processed.variants[0].tier]?.fallback_path || fullStoragePath;
       }
-    }
 
-    const sb = getSupabaseAdminClient();
-    const resolvedEntryDate = metadata.entry_date?.trim() || now.slice(0, 10);
-    if (sb) {
-      const baseInsert = {
+      const sb = getSupabaseAdminClient();
+      const resolvedEntryDate = metadata.entry_date?.trim() || now.slice(0, 10);
+      if (sb) {
+        const baseInsert = {
+          memory_wall_id: wall.id,
+          author_user_id: authorId,
+          storage_path: fullStoragePath,
+          thumbnail_path: thumbStoragePath,
+          file_hash: fileHash,
+          title: (metadata.title || '').trim(),
+          caption: (metadata.caption || '').trim(),
+          description: (metadata.description || '').trim(),
+          entry_date: resolvedEntryDate,
+          sort_order: 0,
+        };
+        const extendedNoVariantsInsert = {
+          ...baseInsert,
+          location: (metadata.location || '').trim(),
+          categories: Array.isArray(metadata.categories) ? metadata.categories : [],
+          people_tags: Array.isArray(metadata.people_tags) ? metadata.people_tags : [],
+          media_items: Array.isArray(metadata.media_items) ? metadata.media_items : [],
+          approval_status: approvalStatus,
+        };
+        const fullInsert = {
+          ...extendedNoVariantsInsert,
+          original_path: originalStoragePath,
+          original_mime: originalMime,
+          image_width: imageWidth,
+          image_height: imageHeight,
+          is_animated: isAnimated,
+          image_variants: storedVariants,
+        };
+        let insRes = await sb.from('memory_wall_entries').insert(fullInsert).select('*').single();
+        if (
+          insRes.error &&
+          (isMissingColumnError(insRes.error, 'image_variants') ||
+            isMissingColumnError(insRes.error, 'original_path') ||
+            isMissingColumnError(insRes.error, 'original_mime'))
+        ) {
+          insRes = await sb
+            .from('memory_wall_entries')
+            .insert(extendedNoVariantsInsert)
+            .select('*')
+            .single();
+        }
+        if (insRes.error && isMissingColumnError(insRes.error, 'location')) {
+          insRes = await sb.from('memory_wall_entries').insert(baseInsert).select('*').single();
+        }
+        if (insRes.error || !insRes.data) {
+          throw new Error(insRes.error?.message || 'Failed to add memory entry');
+        }
+        if (reservationId) {
+          await commitStorageReservation({
+            reservationId,
+            ownerUserId,
+            uploadedByUserId: actorUser.id,
+            resourceType: 'memory_wall',
+            resourceId: wall.id,
+            objects: ledgerObjects,
+            verifyStoredSizes: true,
+          });
+        }
+        await sb.from('memory_walls').update({ updated_at: now }).eq('id', wall.id);
+        await this.logActivity(null, authorId, 'memory_wall_entry_created', {
+          title: insRes.data.title,
+          approvalStatus,
+        }, wall.id);
+        return this.signMemoryWallEntry(insRes.data as MemoryWallEntryRecord, 'admin');
+      }
+
+      const db = readLocalDb();
+      const entry: MemoryWallEntryRecord = {
+        id: crypto.randomUUID(),
         memory_wall_id: wall.id,
         author_user_id: authorId,
+        author_name: authorName,
         storage_path: fullStoragePath,
         thumbnail_path: thumbStoragePath,
-        file_hash: fileHash,
-        title: (metadata.title || '').trim(),
-        caption: (metadata.caption || '').trim(),
-        description: (metadata.description || '').trim(),
-        entry_date: resolvedEntryDate,
-        sort_order: 0,
-      };
-      const extendedNoVariantsInsert = {
-        ...baseInsert,
-        location: (metadata.location || '').trim(),
-        categories: Array.isArray(metadata.categories) ? metadata.categories : [],
-        people_tags: Array.isArray(metadata.people_tags) ? metadata.people_tags : [],
-        media_items: Array.isArray(metadata.media_items) ? metadata.media_items : [],
-        approval_status: approvalStatus,
-      };
-      const fullInsert = {
-        ...extendedNoVariantsInsert,
         original_path: originalStoragePath,
         original_mime: originalMime,
         image_width: imageWidth,
         image_height: imageHeight,
         is_animated: isAnimated,
         image_variants: storedVariants,
+        file_hash: fileHash,
+        photo_url: null,
+        thumbnail_url: null,
+        original_url: null,
+        variants: null,
+        title: (metadata.title || '').trim(),
+        caption: (metadata.caption || '').trim(),
+        description: (metadata.description || '').trim(),
+        entry_date: resolvedEntryDate,
+        location: (metadata.location || '').trim(),
+        categories: Array.isArray(metadata.categories) ? metadata.categories : [],
+        people_tags: Array.isArray(metadata.people_tags) ? metadata.people_tags : [],
+        media_items: Array.isArray(metadata.media_items) ? metadata.media_items : [],
+        audio_url: metadata.audio_url || null,
+        video_url: metadata.video_url || null,
+        approval_status: approvalStatus,
+        sort_order: 0,
+        created_at: now,
+        updated_at: now,
       };
-      let insRes = await sb.from('memory_wall_entries').insert(fullInsert).select('*').single();
-      if (
-        insRes.error &&
-        (isMissingColumnError(insRes.error, 'image_variants') ||
-          isMissingColumnError(insRes.error, 'original_path') ||
-          isMissingColumnError(insRes.error, 'original_mime'))
-      ) {
-        insRes = await sb
-          .from('memory_wall_entries')
-          .insert(extendedNoVariantsInsert)
-          .select('*')
-          .single();
-      }
-      if (insRes.error && isMissingColumnError(insRes.error, 'location')) {
-        insRes = await sb.from('memory_wall_entries').insert(baseInsert).select('*').single();
-      }
-      if (insRes.error || !insRes.data) {
-        throw new Error(insRes.error?.message || 'Failed to add memory entry');
-      }
-      await sb.from('memory_walls').update({ updated_at: now }).eq('id', wall.id);
-      await this.logActivity(null, authorId, 'memory_wall_entry_created', {
-        title: insRes.data.title,
-        approvalStatus,
-      }, wall.id);
-      return this.signMemoryWallEntry(insRes.data as MemoryWallEntryRecord, 'admin');
-    }
+      db.memoryWallEntries = [entry, ...(db.memoryWallEntries || [])];
+      const targetWall = (db.memoryWalls || []).find((w) => w.id === wall.id);
+      if (targetWall) targetWall.updated_at = now;
+      writeLocalDb(db);
 
-    const db = readLocalDb();
-    const entry: MemoryWallEntryRecord = {
-      id: crypto.randomUUID(),
-      memory_wall_id: wall.id,
-      author_user_id: authorId,
-      author_name: authorName,
-      storage_path: fullStoragePath,
-      thumbnail_path: thumbStoragePath,
-      original_path: originalStoragePath,
-      original_mime: originalMime,
-      image_width: imageWidth,
-      image_height: imageHeight,
-      is_animated: isAnimated,
-      image_variants: storedVariants,
-      file_hash: fileHash,
-      photo_url: null,
-      thumbnail_url: null,
-      original_url: null,
-      variants: null,
-      title: (metadata.title || '').trim(),
-      caption: (metadata.caption || '').trim(),
-      description: (metadata.description || '').trim(),
-      entry_date: resolvedEntryDate,
-      location: (metadata.location || '').trim(),
-      categories: Array.isArray(metadata.categories) ? metadata.categories : [],
-      people_tags: Array.isArray(metadata.people_tags) ? metadata.people_tags : [],
-      media_items: Array.isArray(metadata.media_items) ? metadata.media_items : [],
-      audio_url: metadata.audio_url || null,
-      video_url: metadata.video_url || null,
-      approval_status: approvalStatus,
-      sort_order: 0,
-      created_at: now,
-      updated_at: now,
-    };
-    db.memoryWallEntries = [entry, ...(db.memoryWallEntries || [])];
-    const targetWall = (db.memoryWalls || []).find((w) => w.id === wall.id);
-    if (targetWall) targetWall.updated_at = now;
-    writeLocalDb(db);
-    return this.signMemoryWallEntry(entry, 'admin');
+      if (reservationId) {
+        await commitStorageReservation({
+          reservationId,
+          ownerUserId,
+          uploadedByUserId: actorUser.id,
+          resourceType: 'memory_wall',
+          resourceId: wall.id,
+          objects: ledgerObjects,
+          verifyStoredSizes: true,
+        });
+      }
+      return this.signMemoryWallEntry(entry, 'admin');
+    } catch (err) {
+      if (uploadedKeys.length > 0) {
+        await removeStoragePathsWithQuotaAccount({
+          paths: uploadedKeys,
+          ownerUserIdHint: ownerUserId,
+        }).catch(() => {});
+      }
+      if (reservationId) {
+        await releaseStorageReservation(reservationId, ownerUserId).catch(() => {});
+      }
+      throw err;
+    }
   }
 
   async getMemoryWallEntryById(wallId: string, entryId: string): Promise<MemoryWallEntryRecord | null> {
@@ -8537,6 +9315,7 @@ export class CalendarRepository {
     actorUserId?: string
   ): Promise<void> {
     const now = new Date().toISOString();
+    const ownerUserId = await resolveResourceOwnerUserId('memory_wall', wallId, actorUserId);
     const sb = getSupabaseAdminClient();
     if (sb) {
       const { data: entry } = await sb
@@ -8553,10 +9332,18 @@ export class CalendarRepository {
         typed.original_path,
         ...extractVariantPaths(typed.image_variants),
       ].filter(Boolean) as string[];
+      const { error: delErr } = await sb
+        .from('memory_wall_entries')
+        .delete()
+        .eq('id', entryId)
+        .eq('memory_wall_id', wallId);
+      if (delErr) throw new Error(delErr.message);
       if (paths.length > 0) {
-        await sb.storage.from(getStorageBucketName()).remove(Array.from(new Set(paths))).catch(() => {});
+        await removeStoragePathsWithQuotaAccount({
+          paths,
+          ownerUserIdHint: ownerUserId,
+        });
       }
-      await sb.from('memory_wall_entries').delete().eq('id', entryId).eq('memory_wall_id', wallId);
       await sb.from('memory_walls').update({ updated_at: now }).eq('id', wallId);
       await this.logActivity(null, actorUserId || null, 'memory_wall_entry_deleted', { entryId }, wallId);
       return;
@@ -8567,25 +9354,24 @@ export class CalendarRepository {
       (e) => e.memory_wall_id === wallId && e.id === entryId
     );
     if (!entry) throw new Error('Memory entry not found');
-    for (const p of [
+    const paths = [
       entry.storage_path,
       entry.thumbnail_path,
       entry.original_path,
       ...extractVariantPaths(entry.image_variants),
-    ]) {
-      if (p) {
-        try {
-          const abs = resolveSafeUploadPath(p);
-          if (fs.existsSync(abs)) fs.unlinkSync(abs);
-        } catch {
-          // ignore
-        }
-      }
-    }
+    ].filter(Boolean) as string[];
+
     db.memoryWallEntries = (db.memoryWallEntries || []).filter((e) => e.id !== entryId);
     const wall = (db.memoryWalls || []).find((w) => w.id === wallId);
     if (wall) wall.updated_at = now;
     writeLocalDb(db);
+
+    if (paths.length > 0) {
+      await removeStoragePathsWithQuotaAccount({
+        paths,
+        ownerUserIdHint: ownerUserId,
+      });
+    }
   }
 
   async listMemoryWallMembers(wallId: string): Promise<MemoryWallMemberRecord[]> {

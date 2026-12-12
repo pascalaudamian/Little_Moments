@@ -31,9 +31,12 @@ Set these variables independently in Railway `staging` and `production` environm
 - `AUTO_MIGRATE_ON_BOOT=false` (migrations run deterministically via `railway.toml` `preDeployCommand` and CI/CD)
 - `DATABASE_URL=${{Postgres.DATABASE_URL}}`
 - `SESSION_SECRET=<64 random hex chars>` (`openssl rand -hex 32`)
+- `COOKIE_SAME_SITE=lax` *(recommended when hosting exclusively on your custom domain without iframe embedding; see `docs/PERFORMANCE_AND_PRIVACY.md`)*
+- `PG_POOL_MAX=12` & `PG_STATEMENT_TIMEOUT_MS=15000` *(optional PG pool & query timeout tuning)*
 - `RESEND_API_KEY=<optional email API key for forgot-password delivery>`
 - `RESEND_FROM_EMAIL="STORYNORA <noreply@yourdomain.com>"`
 - `GEMINI_API_KEY=<optional server-side key for Writing Studio>`
+- `STORAGE_QUOTA_BYTES=1073741824` *(optional override; defaults to exact 1 GiB per user — see `docs/STORAGE_QUOTA_AND_R2.md`)*
 - Plus **either** `S3_*` credentials **or** `RAILWAY_VOLUME_MOUNT_PATH=/data`.
 
 ---
@@ -44,7 +47,7 @@ Set these variables independently in Railway `staging` and `production` environm
 # 1. Inspect pending migrations cleanly
 npm run db:status
 
-# 2. Bootstrap Railway PG auth/storage compatibility schemas + run all numbered SQL migrations (including additive 021 consent preferences) transactionally
+# 2. Bootstrap Railway PG auth/storage compatibility schemas + run all numbered SQL migrations (including 022 storage quota ledger) transactionally
 npm run db:migrate
 
 # 3. Verify critical tables, RLS policies, triggers, and S3/Volume storage
@@ -53,7 +56,10 @@ npm run db:verify
 # 4. Probe private S3 bucket upload, 120s presigned GET, HTTP 206 Range streaming, and unsigned denial
 npm run storage:verify
 
-# 5. Run live staging HTTP smoke verification
+# 5. Dry-run storage reconciliation and verify quota consistency
+npm run storage:reconcile -- --dry-run
+
+# 6. Run live staging HTTP smoke verification
 STAGING_APP_URL=https://staging.yourdomain.com bash scripts/verify-staging.sh
 ```
 

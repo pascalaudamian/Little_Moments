@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import type { DemoRouteKey } from '../data/demoExperiences';
 import { BRAND } from '../lib/brand';
@@ -6,14 +6,15 @@ import { useI18n } from '../lib/i18n';
 import { getLandingV2Copy } from '../lib/landingV2I18n';
 import { LandingHeroSection } from './landing/LandingHeroSection';
 import { ExperienceDiscoverySection } from './landing/ExperienceDiscoverySection';
-import { ThemeGallerySection } from './landing/ThemeGallerySection';
-import { InteractiveExplorerModal } from './landing/InteractiveExplorerModal';
-import { MiniStoryCreatorSection } from './landing/MiniStoryCreatorSection';
-import { StorySequenceSection } from './landing/StorySequenceSection';
-import { FamilyTimelineSection } from './landing/FamilyTimelineSection';
-import { KeepsakeBooksSection } from './landing/KeepsakeBooksSection';
-import { CollaborationPrivacyWhySections } from './landing/CollaborationPrivacyWhySections';
-import { FaqAndFinalSections } from './landing/FaqAndFinalSections';
+
+const ThemeGallerySection = lazy(() => import('./landing/ThemeGallerySection').then((m) => ({ default: m.ThemeGallerySection })));
+const InteractiveExplorerModal = lazy(() => import('./landing/InteractiveExplorerModal').then((m) => ({ default: m.InteractiveExplorerModal })));
+const MiniStoryCreatorSection = lazy(() => import('./landing/MiniStoryCreatorSection').then((m) => ({ default: m.MiniStoryCreatorSection })));
+const StorySequenceSection = lazy(() => import('./landing/StorySequenceSection').then((m) => ({ default: m.StorySequenceSection })));
+const FamilyTimelineSection = lazy(() => import('./landing/FamilyTimelineSection').then((m) => ({ default: m.FamilyTimelineSection })));
+const KeepsakeBooksSection = lazy(() => import('./landing/KeepsakeBooksSection').then((m) => ({ default: m.KeepsakeBooksSection })));
+const CollaborationPrivacyWhySections = lazy(() => import('./landing/CollaborationPrivacyWhySections').then((m) => ({ default: m.CollaborationPrivacyWhySections })));
+const FaqAndFinalSections = lazy(() => import('./landing/FaqAndFinalSections').then((m) => ({ default: m.FaqAndFinalSections })));
 
 interface PlatformLandingPageProps {
   isAuthenticated: boolean;
@@ -98,44 +99,68 @@ export function PlatformLandingPage({
         onCreateYours={handleCreateAction}
       />
 
-      {/* 3. Interactive Theme Gallery Across 5 Storytelling Categories */}
-      <ThemeGallerySection
-        isAuthenticated={isAuthenticated}
-        onOpenExplorer={handleOpenExplorer}
-        onCreateAction={handleCreateAction}
-      />
+      {/* 3–9. Below-the-fold sections & Interactive Explorer loaded progressively */}
+      <Suspense fallback={<div className="min-h-[240px]" aria-hidden="true" />}>
+        <div className="cv-auto">
+          <ThemeGallerySection
+            isAuthenticated={isAuthenticated}
+            onOpenExplorer={handleOpenExplorer}
+            onCreateAction={handleCreateAction}
+          />
+        </div>
 
-      {/* 4. Create Something Beautiful — 4-Step Client-Side Mini Creator */}
-      <MiniStoryCreatorSection
-        isAuthenticated={isAuthenticated}
-        onCreateOwnStory={handleCreateAction}
-        onOpenExplorer={handleOpenExplorer}
-      />
+        <div className="cv-auto">
+          <MiniStoryCreatorSection
+            isAuthenticated={isAuthenticated}
+            onCreateOwnStory={handleCreateAction}
+            onOpenExplorer={handleOpenExplorer}
+          />
+        </div>
 
-      {/* 5. A Family Story in 30 Seconds (Playable / Pausable 7-Beat Sequence) */}
-      <StorySequenceSection />
+        <div className="cv-auto">
+          <StorySequenceSection />
+        </div>
 
-      {/* 6. Interactive Family Timeline Across 7 Life Chapters */}
-      <FamilyTimelineSection />
+        <div className="cv-auto">
+          <FamilyTimelineSection />
+        </div>
 
-      {/* 7. Digital-to-Keepsake Showcase (Interactive Spreads & PDF Slider) */}
-      <KeepsakeBooksSection
-        onOpenKeepsakesDemo={handleOpenExplorer}
-        onJumpToCreator={() => scrollToSection('mini-creator')}
-      />
+        <div className="cv-auto">
+          <KeepsakeBooksSection
+            onOpenKeepsakesDemo={handleOpenExplorer}
+            onJumpToCreator={() => scrollToSection('mini-creator')}
+          />
+        </div>
 
-      {/* 8. Made for the Whole Family + Privacy & Security + Why STORYNORA */}
-      <CollaborationPrivacyWhySections />
+        <CollaborationPrivacyWhySections />
 
-      {/* 9. Interactive 10-Item FAQ Accordion + Final CTA + Editorial Footer */}
-      <FaqAndFinalSections
-        isAuthenticated={isAuthenticated}
-        onSignIn={onSignIn}
-        onSignUp={onSignUp}
-        onOpenWorkspace={onOpenWorkspace}
-        onExploreDemo={() => handleOpenExplorer('demo-advent')}
-        onScrollToSection={scrollToSection}
-      />
+        <FaqAndFinalSections
+          isAuthenticated={isAuthenticated}
+          onSignIn={onSignIn}
+          onSignUp={onSignUp}
+          onOpenWorkspace={onOpenWorkspace}
+          onExploreDemo={() => handleOpenExplorer('demo-advent')}
+          onScrollToSection={scrollToSection}
+        />
+
+        {explorerOpen && (
+          <InteractiveExplorerModal
+            open={explorerOpen}
+            activeRoute={explorerRoute}
+            isAuthenticated={isAuthenticated}
+            onSelectRoute={setExplorerRoute}
+            onOpenStandaloneDemo={(route) => {
+              setExplorerOpen(false);
+              onOpenDemo(route);
+            }}
+            onCreateReal={() => {
+              setExplorerOpen(false);
+              handleCreateAction();
+            }}
+            onClose={() => setExplorerOpen(false)}
+          />
+        )}
+      </Suspense>
 
       {/* 10. Unobtrusive Mobile Sticky CTA (scroll-triggered, hidden near final CTA & short screens) */}
       {showStickyMobileCta && !explorerOpen && (
@@ -157,23 +182,6 @@ export function PlatformLandingPage({
           </div>
         </div>
       )}
-
-      {/* 11. Interactive Experience Explorer Modal (All 6 Live Demos In-Place) */}
-      <InteractiveExplorerModal
-        open={explorerOpen}
-        activeRoute={explorerRoute}
-        isAuthenticated={isAuthenticated}
-        onSelectRoute={setExplorerRoute}
-        onOpenStandaloneDemo={(route) => {
-          setExplorerOpen(false);
-          onOpenDemo(route);
-        }}
-        onCreateReal={() => {
-          setExplorerOpen(false);
-          handleCreateAction();
-        }}
-        onClose={() => setExplorerOpen(false)}
-      />
     </div>
   );
 }

@@ -105,6 +105,98 @@ async function streamBodyToBuffer(body: unknown): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
+export interface StorageObjectHeadInfo {
+  exists: boolean;
+  sizeBytes: number;
+  contentType?: string;
+  etag?: string;
+}
+
+export interface StorageRecursiveObjectItem {
+  path: string;
+  sizeBytes: number;
+  contentType?: string;
+  etag?: string;
+}
+
+export function resolveSafeLegacyUploadPath(relPath: string): string {
+  const safeKey = sanitizeObjectKey(relPath);
+  const rootDir = path.resolve(resolvePersistentDataDir(), 'uploads');
+  const abs = path.resolve(rootDir, safeKey);
+  if (abs !== rootDir && !abs.startsWith(rootDir + path.sep)) {
+    throw new Error('Invalid local upload path.');
+  }
+  return abs;
+}
+
+function walkDirectoryRecursive(
+  baseDir: string,
+  subDir: string,
+  out: StorageRecursiveObjectItem[],
+  maxObjects = 100000
+): void {
+  if (out.length >= maxObjects) return;
+  const currentDir = subDir ? path.join(baseDir, subDir) : baseDir;
+  if (!fs.existsSync(currentDir)) return;
+  const entries = fs.readdirSync(currentDir, { withFileTypes: true });
+  for (const ent of entries) {
+    if (out.length >= maxObjects) break;
+    if (ent.isSymbolicLink()) continue;
+    const rel = subDir ? `${subDir}/${ent.name}` : ent.name;
+    const fullPath = path.join(baseDir, rel);
+    if (ent.isDirectory()) {
+      walkDirectoryRecursive(baseDir, rel, out, maxObjects);
+    } else if (ent.isFile()) {
+      const stat = fs.statSync(fullPath);
+      out.push({
+        path: rel.replace(/\\/g, '/'),
+        sizeBytes: stat.size,
+        contentType: getContentTypeFromPath(rel),
+      });
+    }
+  }
+}
+
+export function listLocalUploadFallbackObjects(prefix = ''): StorageRecursiveObjectItem[] {
+  const uploadsRoot = path.resolve(resolvePersistentDataDir(), 'uploads');
+  if (!fs.existsSync(uploadsRoot)) return [];
+  const cleanPrefix = prefix ? sanitizeObjectKey(prefix) : '';
+  const all: StorageRecursiveObjectItem[] = [];
+  walkDirectoryRecursive(uploadsRoot, cleanPrefix, all);
+  return all;
+}
+
+export async function statStoredObjectBytes(
+  bucket: string,
+  objectPath: string
+): Promise<StorageObjectHeadInfo> {
+  const safeKey = sanitizeObjectKey(objectPath);
+  const adapter = createRailwayObjectStorageAdapter();
+  const head = await adapter.from(bucket).headObject(safeKey);
+  if (head.data?.exists) {
+    return head.data;
+  }
+  // Check local fallback uploads directory in non-S3 local mode
+  if (!getS3Client()) {
+    try {
+      const legacyPath = resolveSafeLegacyUploadPath(safeKey);
+      if (fs.existsSync(legacyPath)) {
+        const st = fs.statSync(legacyPath);
+        if (st.isFile()) {
+          return {
+            exists: true,
+            sizeBytes: st.size,
+            contentType: getContentTypeFromPath(safeKey),
+          };
+        }
+      }
+    } catch {
+      // ignore invalid legacy paths
+    }
+  }
+  return { exists: false, sizeBytes: 0 };
+}
+
 export function createRailwayObjectStorageAdapter() {
   return {
     async getBucket(bucket: string): Promise<{ data: StorageBucketInfo | null; error: { message: string } | null }> {
@@ -230,6 +322,101 @@ export function createRailwayObjectStorageAdapter() {
           }
         },
 
+        async headObject(
+          objectPath: string
+        ): Promise<{ data: StorageObjectHeadInfo | null; error: { message: string } | null }> {
+          try {
+            const safeKey = sanitizeObjectKey(objectPath);
+            const s3 = getS3Client();
+            if (s3) {
+              const key = buildS3Key(bucket, safeKey, s3.config.bucket);
+              try {
+                const res = await s3.client.send(
+                  new HeadObjectCommand({ Bucket: s3.config.bucket, Key: key })
+                );
+                return {
+                  data: {
+                    exists: true,
+                    sizeBytes: Number(res.ContentLength || 0),
+                    contentType: res.ContentType || getContentTypeFromPath(safeKey),
+                    etag: res.ETag || undefined,
+                  },
+                  error: null,
+                };
+              } catch (err) {
+                const meta = err as { $metadata?: { httpStatusCode?: number }; name?: string };
+                if (meta?.$metadata?.httpStatusCode === 404 || meta?.name === 'NotFound') {
+                  return { data: { exists: false, sizeBytes: 0 }, error: null };
+                }
+                return { data: null, error: { message: (err as Error).message } };
+              }
+            }
+
+            const abs = resolveSafeVolumeStoragePath(bucket, safeKey);
+            if (!fs.existsSync(abs)) {
+              return { data: { exists: false, sizeBytes: 0 }, error: null };
+            }
+            const stat = fs.statSync(abs);
+            if (!stat.isFile()) {
+              return { data: { exists: false, sizeBytes: 0 }, error: null };
+            }
+            return {
+              data: {
+                exists: true,
+                sizeBytes: stat.size,
+                contentType: getContentTypeFromPath(safeKey),
+              },
+              error: null,
+            };
+          } catch (err) {
+            return { data: null, error: { message: (err as Error).message } };
+          }
+        },
+
+        async downloadRange(
+          objectPath: string,
+          start = 0,
+          end = 65535
+        ): Promise<{ data: Buffer | null; error: { message: string } | null }> {
+          try {
+            const safeKey = sanitizeObjectKey(objectPath);
+            const safeStart = Math.max(0, Math.floor(start));
+            const safeEnd = Math.max(safeStart, Math.floor(end));
+            const s3 = getS3Client();
+            if (s3) {
+              const key = buildS3Key(bucket, safeKey, s3.config.bucket);
+              const res = await s3.client.send(
+                new GetObjectCommand({
+                  Bucket: s3.config.bucket,
+                  Key: key,
+                  Range: `bytes=${safeStart}-${safeEnd}`,
+                })
+              );
+              const buf = await streamBodyToBuffer(res.Body);
+              return { data: buf, error: null };
+            }
+
+            const abs = resolveSafeVolumeStoragePath(bucket, safeKey);
+            if (!fs.existsSync(abs)) {
+              return { data: null, error: { message: 'Object not found' } };
+            }
+            const fd = fs.openSync(abs, 'r');
+            try {
+              const stat = fs.fstatSync(fd);
+              const length = Math.max(0, Math.min(safeEnd - safeStart + 1, stat.size - safeStart));
+              const buf = Buffer.alloc(length);
+              if (length > 0) {
+                fs.readSync(fd, buf, 0, length, safeStart);
+              }
+              return { data: buf, error: null };
+            } finally {
+              fs.closeSync(fd);
+            }
+          } catch (err) {
+            return { data: null, error: { message: (err as Error).message } };
+          }
+        },
+
         async download(
           objectPath: string
         ): Promise<{ data: Blob | null; error: { message: string } | null }> {
@@ -350,6 +537,62 @@ export function createRailwayObjectStorageAdapter() {
               }),
               error: null,
             };
+          } catch (err) {
+            return { data: null, error: { message: (err as Error).message } };
+          }
+        },
+
+        async listAllObjects(
+          prefix = '',
+          opts?: { maxObjects?: number }
+        ): Promise<{ data: StorageRecursiveObjectItem[] | null; error: { message: string } | null }> {
+          try {
+            const cleanPrefix = prefix ? sanitizeObjectKey(prefix) : '';
+            const maxObjects = Math.min(Math.max(opts?.maxObjects ?? 100000, 1), 500000);
+            const s3 = getS3Client();
+            if (s3) {
+              const basePrefix =
+                bucket && bucket !== s3.config.bucket ? `${sanitizeObjectKey(bucket)}/` : '';
+              const fullPrefix = `${basePrefix}${cleanPrefix ? `${cleanPrefix.replace(/\/$/, '')}/` : ''}`;
+              const outItems: StorageRecursiveObjectItem[] = [];
+              let continuationToken: string | undefined = undefined;
+              do {
+                const res = await s3.client.send(
+                  new ListObjectsV2Command({
+                    Bucket: s3.config.bucket,
+                    Prefix: fullPrefix || undefined,
+                    MaxKeys: Math.min(1000, maxObjects - outItems.length),
+                    ...(continuationToken ? { ContinuationToken: continuationToken } : {}),
+                  })
+                );
+                for (const obj of res.Contents || []) {
+                  const key = obj.Key || '';
+                  if (!key || key.endsWith('/')) continue;
+                  const relPath = basePrefix && key.startsWith(basePrefix) ? key.slice(basePrefix.length) : key;
+                  outItems.push({
+                    path: relPath,
+                    sizeBytes: Number(obj.Size || 0),
+                    contentType: getContentTypeFromPath(relPath),
+                    etag: obj.ETag || undefined,
+                  });
+                  if (outItems.length >= maxObjects) break;
+                }
+                continuationToken =
+                  res.IsTruncated && res.NextContinuationToken && outItems.length < maxObjects
+                    ? res.NextContinuationToken
+                    : undefined;
+              } while (continuationToken);
+              return { data: outItems, error: null };
+            }
+
+            const bucketRoot = path.resolve(
+              resolvePersistentDataDir(),
+              'storage',
+              sanitizeObjectKey(bucket).replace(/\//g, '_')
+            );
+            const allItems: StorageRecursiveObjectItem[] = [];
+            walkDirectoryRecursive(bucketRoot, cleanPrefix, allItems, maxObjects);
+            return { data: allItems, error: null };
           } catch (err) {
             return { data: null, error: { message: (err as Error).message } };
           }
