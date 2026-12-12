@@ -7,6 +7,7 @@ import {
   HeadBucketCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
+  type ListObjectsV2CommandOutput,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
@@ -557,7 +558,7 @@ export function createRailwayObjectStorageAdapter() {
               const outItems: StorageRecursiveObjectItem[] = [];
               let continuationToken: string | undefined = undefined;
               do {
-                const res = await s3.client.send(
+                const res: ListObjectsV2CommandOutput = await s3.client.send(
                   new ListObjectsV2Command({
                     Bucket: s3.config.bucket,
                     Prefix: fullPrefix || undefined,
