@@ -404,6 +404,25 @@ export function MemoryWallViewerPage({
     }
   };
 
+  useEffect(() => {
+    if (lightboxIndex === null || sortedEntries.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setLightboxIndex(null);
+      } else if (e.key === 'ArrowLeft' && sortedEntries.length > 1) {
+        setLightboxPhotoIndex(0);
+        setLightboxIndex((i) =>
+          i === null ? 0 : (i - 1 + sortedEntries.length) % sortedEntries.length
+        );
+      } else if (e.key === 'ArrowRight' && sortedEntries.length > 1) {
+        setLightboxPhotoIndex(0);
+        setLightboxIndex((i) => (i === null ? 0 : (i + 1) % sortedEntries.length));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxIndex, sortedEntries.length]);
+
   if (loading) {
     return (
       <div
@@ -572,25 +591,6 @@ export function MemoryWallViewerPage({
       }
     }
   };
-
-  useEffect(() => {
-    if (lightboxIndex === null || sortedEntries.length === 0) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setLightboxIndex(null);
-      } else if (e.key === 'ArrowLeft' && sortedEntries.length > 1) {
-        setLightboxPhotoIndex(0);
-        setLightboxIndex((i) =>
-          i === null ? 0 : (i - 1 + sortedEntries.length) % sortedEntries.length
-        );
-      } else if (e.key === 'ArrowRight' && sortedEntries.length > 1) {
-        setLightboxPhotoIndex(0);
-        setLightboxIndex((i) => (i === null ? 0 : (i + 1) % sortedEntries.length));
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [lightboxIndex, sortedEntries.length]);
 
   const activeLightbox = lightboxIndex !== null ? sortedEntries[lightboxIndex] : null;
   const activeLightboxPhotos = activeLightbox ? getEntryPhotos(activeLightbox) : [];
