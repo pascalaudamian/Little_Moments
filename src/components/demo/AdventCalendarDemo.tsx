@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { DEMO_ADVENT_DOORS, type DemoAdventDoor } from '../../data/demoExperiences';
 import { musicBox } from '../../lib/audio';
+import { useAccessibility } from '../../lib/accessibility';
+import { useCanHover } from '../../lib/motion';
 import { Snowfall } from '../Snowfall';
 
 const MOTIF_ACCENTS: Record<
@@ -33,6 +35,9 @@ const MOTIF_ACCENTS: Record<
 
 export function AdventCalendarDemo() {
   const prefersReducedMotion = useReducedMotion();
+  const { effectiveReducedMotion } = useAccessibility();
+  const canHover = useCanHover();
+  const skipMotion = Boolean(prefersReducedMotion || effectiveReducedMotion);
   const [openedDays, setOpenedDays] = useState<number[]>([1, 4]);
   const [activeDoor, setActiveDoor] = useState<DemoAdventDoor | null>(null);
   const [openingDay, setOpeningDay] = useState<number | null>(null);
@@ -96,7 +101,7 @@ export function AdventCalendarDemo() {
       flipTimerRef.current = null;
     }
 
-    if (skipFlip || prefersReducedMotion) {
+    if (skipFlip || skipMotion) {
       setOpeningDay(null);
       setActiveDoor(door);
       return;
@@ -241,48 +246,60 @@ export function AdventCalendarDemo() {
 
       {/* 24 Interactive Doors Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3.5 sm:gap-4 relative z-10">
-        {DEMO_ADVENT_DOORS.map((door) => {
+        {DEMO_ADVENT_DOORS.map((door, idx) => {
           const isOpened = openedDays.includes(door.day);
           const isAnimating = openingDay === door.day;
           const motif = MOTIF_ACCENTS[door.motif];
           const isWaxSeal = door.motif === 'seal';
 
           return (
-            <button
+            <motion.div
               key={door.day}
-              type="button"
-              onClick={() => handleSelectDoor(door)}
-              className="group relative block w-full text-left rounded-2xl min-h-[144px] sm:min-h-[164px] [perspective:1100px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D243B] focus-visible:ring-offset-2"
+              initial={skipMotion ? false : { opacity: 0, y: 14, scale: 0.96 }}
+              animate={skipMotion ? { opacity: 1, y: 0, scale: 1 } : undefined}
+              whileInView={skipMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, amount: 0.05 }}
+              transition={{
+                duration: skipMotion ? 0 : 0.38,
+                ease: [0.16, 1, 0.3, 1],
+                delay: skipMotion ? 0 : Math.min(idx * 0.025, 0.42),
+              }}
+              style={skipMotion ? undefined : { willChange: 'transform, opacity' }}
             >
-              <motion.div
-                initial={false}
-                animate={
-                  prefersReducedMotion
-                    ? { rotateY: 0, scale: 1 }
-                    : isAnimating
-                    ? { rotateY: 180, scale: 1.03, y: -4 }
-                    : { rotateY: 0, scale: 1, y: 0 }
-                }
-                whileHover={
-                  !prefersReducedMotion && !isAnimating
-                    ? { y: -4, rotateY: -6 }
-                    : undefined
-                }
-                whileTap={
-                  !prefersReducedMotion && !isAnimating
-                    ? { scale: 0.97 }
-                    : undefined
-                }
-                transition={{
-                  duration: prefersReducedMotion ? 0 : isAnimating ? 0.52 : 0.22,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className="relative w-full h-full min-h-[144px] sm:min-h-[164px]"
-                style={{
-                  transformStyle: 'preserve-3d',
-                  willChange: 'transform',
-                }}
+              <button
+                type="button"
+                onClick={() => handleSelectDoor(door)}
+                className="group relative block w-full text-left rounded-2xl min-h-[144px] sm:min-h-[164px] [perspective:1100px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D243B] focus-visible:ring-offset-2"
               >
+                <motion.div
+                  initial={false}
+                  animate={
+                    skipMotion
+                      ? { rotateY: 0, scale: 1, y: 0 }
+                      : isAnimating
+                      ? { rotateY: 180, scale: 1.03, y: -4 }
+                      : { rotateY: 0, scale: 1, y: 0 }
+                  }
+                  whileHover={
+                    !skipMotion && canHover && !isAnimating
+                      ? { y: -4, scale: 1.03, rotateY: -6 }
+                      : undefined
+                  }
+                  whileTap={
+                    !skipMotion && !isAnimating
+                      ? { scale: 0.97 }
+                      : undefined
+                  }
+                  transition={{
+                    duration: skipMotion ? 0 : isAnimating ? 0.52 : 0.18,
+                    ease: isAnimating ? [0.22, 1, 0.36, 1] : [0.16, 1, 0.3, 1],
+                  }}
+                  className="relative w-full h-full min-h-[144px] sm:min-h-[164px]"
+                  style={{
+                    transformStyle: 'preserve-3d',
+                    willChange: skipMotion ? undefined : 'transform',
+                  }}
+                >
                 {/* Front Face: Numbered Door Cover */}
                 <div
                   className="relative w-full h-full min-h-[144px] sm:min-h-[164px] rounded-2xl border p-4 flex flex-col justify-between overflow-hidden transition-shadow duration-200 group-hover:shadow-lg"
@@ -380,6 +397,7 @@ export function AdventCalendarDemo() {
                 </div>
               </motion.div>
             </button>
+          </motion.div>
           );
         })}
       </div>

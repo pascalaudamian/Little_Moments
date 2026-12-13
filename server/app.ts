@@ -1349,11 +1349,54 @@ export async function createApiApp(): Promise<Express> {
         return;
       }
 
+      const configuredAppUrl = cleanEnv(process.env.APP_URL);
+      let appOrigin = '';
+      if (configuredAppUrl && (configuredAppUrl.startsWith('https://') || configuredAppUrl.startsWith('http://'))) {
+        try {
+          appOrigin = new URL(configuredAppUrl).origin;
+        } catch {
+          appOrigin = '';
+        }
+      }
+      if (!appOrigin) {
+        const rawHost = String(req.get('host') || '').split(',')[0].trim();
+        const isSafeHostSyntax =
+          /^(?:localhost|127\.0\.0\.1|\[::1\]|[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+)(?::\d{1,5})?$/i.test(
+            rawHost
+          );
+        const hostOnly = rawHost.replace(/:\d+$/, '').toLowerCase();
+        let originMatches = true;
+        if (typeof req.headers.origin === 'string' && req.headers.origin.trim()) {
+          try {
+            originMatches = new URL(req.headers.origin).host.toLowerCase() === rawHost.toLowerCase();
+          } catch {
+            originMatches = false;
+          }
+        }
+        const isTrustedPreviewOrLocalHost =
+          hostOnly === 'localhost' ||
+          hostOnly === '127.0.0.1' ||
+          hostOnly === '[::1]' ||
+          hostOnly.endsWith('.up.railway.app') ||
+          hostOnly.endsWith('.run.app') ||
+          hostOnly.endsWith('.vercel.app');
+        if (
+          isSafeHostSyntax &&
+          originMatches &&
+          (process.env.NODE_ENV !== 'production' || isTrustedPreviewOrLocalHost)
+        ) {
+          appOrigin = `${req.protocol}://${rawHost}`;
+        }
+      }
+      if (!appOrigin) {
+        res.status(503).json({
+          error: 'Application URL is not configured safely for password recovery links.',
+        });
+        return;
+      }
+
       const issued = await repository.createPasswordResetToken(email);
       if (issued.issued && issued.rawToken && resendKey) {
-        const appOrigin =
-          cleanEnv(process.env.APP_URL).replace(/\/+$/, '') ||
-          `${req.protocol}://${req.get('host')}`;
         const resetUrl = `${appOrigin}/reset-password?recoveryToken=${encodeURIComponent(issued.rawToken)}`;
         const fromEmail = cleanEnv(process.env.RESEND_FROM_EMAIL) || 'STORYNORA <noreply@storynora.app>';
 
@@ -1501,7 +1544,7 @@ export async function createApiApp(): Promise<Express> {
 
     try {
       const preview = await repository.previewInvitation(req.params.token || '');
-      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
       res.json(preview);
     } catch (err) {
       res.status(500).json({ error: (err as Error).message });
@@ -1766,7 +1809,7 @@ export async function createApiApp(): Promise<Express> {
         platformStore.listNotifications(req.authUser!.id),
         platformStore.getEntitlements(req.authUser!.id),
       ]);
-      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
       res.json({
         ...overview,
         ownedExperiences: exps.owned,
@@ -1789,7 +1832,7 @@ export async function createApiApp(): Promise<Express> {
   app.get('/api/calendars', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const calendars = await repository.listUserCalendars(req.authUser!);
-      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
       res.json({ calendars });
     } catch (err) {
       res.status(500).json({ error: (err as Error).message });
@@ -1908,7 +1951,7 @@ export async function createApiApp(): Promise<Express> {
   app.get('/api/memory-walls', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const result = await repository.listUserMemoryWalls(req.authUser!);
-      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
       res.json(result);
     } catch (err) {
       res.status(500).json({ error: (err as Error).message });
@@ -1965,7 +2008,7 @@ export async function createApiApp(): Promise<Express> {
         hasInviteSession = famCheck.valid;
       }
       const detail = await repository.getMemoryWallDetail(wallId, authUser, hasInviteSession);
-      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
       res.json(detail);
     } catch (err) {
       const msg = (err as Error).message || '';
@@ -3474,7 +3517,7 @@ export async function createApiApp(): Promise<Express> {
   app.get('/api/admin/global-appearance', requirePlatformAdmin, async (_req, res) => {
     try {
       const data = await repository.getAdminGlobalAppearance();
-      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
       res.json(data);
     } catch (err) {
       res.status(500).json({ error: (err as Error).message });
@@ -5674,7 +5717,7 @@ export async function createApiApp(): Promise<Express> {
         .replace(/[^a-z0-9-_]+/gi, '-')
         .toLowerCase();
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Cache-Control', 'no-store, private');
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
       res.setHeader(
         'Content-Disposition',
         `${body.previewMode ? 'inline' : 'attachment'}; filename="${safeFilename || 'memory-book'}.pdf"`

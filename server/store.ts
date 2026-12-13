@@ -918,6 +918,9 @@ export function writeLocalDb(db: LocalDatabase): void {
 
 export function resolveSafeUploadPath(storagePath: string): string {
   ensureLocalDirs();
+  if (!storagePath || storagePath.includes('\0')) {
+    throw new Error('Invalid storage path');
+  }
   const cleanRel = storagePath.replace(/^\/+/, '');
   const resolved = path.resolve(UPLOADS_DIR, cleanRel);
   if (!resolved.startsWith(UPLOADS_DIR + path.sep)) {

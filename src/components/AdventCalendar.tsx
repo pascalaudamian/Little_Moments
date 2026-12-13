@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import type { CalendarThemeConfig, PublicCalendarDay } from '../types/calendar';
 import { FONT_FAMILY_MAP, getRadiusPx } from '../lib/themes';
 import { useAccessibility } from '../lib/accessibility';
@@ -99,15 +99,28 @@ export function AdventCalendar({
         </div>
       ) : (
         <div className="mt-6 sm:mt-8 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-4 lg:gap-5">
-          {days.map((day) => (
-            <CalendarDoor
+          {days.map((day, idx) => (
+            <motion.div
               key={day.day_number}
-              day={day}
-              isOpenedLocally={openedDayNumbers.includes(day.day_number)}
-              isFlipping={flippingDay === day.day_number}
-              onSelect={handleDoorSelect}
-              theme={theme}
-            />
+              initial={skipMotion ? false : { opacity: 0, y: 14, scale: 0.96 }}
+              animate={skipMotion ? { opacity: 1, y: 0, scale: 1 } : undefined}
+              whileInView={skipMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, amount: 0.05 }}
+              transition={{
+                duration: skipMotion ? 0 : 0.38,
+                ease: [0.16, 1, 0.3, 1],
+                delay: skipMotion ? 0 : Math.min(idx * 0.025, 0.42),
+              }}
+              style={skipMotion ? undefined : { willChange: 'transform, opacity' }}
+            >
+              <CalendarDoor
+                day={day}
+                isOpenedLocally={openedDayNumbers.includes(day.day_number)}
+                isFlipping={flippingDay === day.day_number}
+                onSelect={handleDoorSelect}
+                theme={theme}
+              />
+            </motion.div>
           ))}
         </div>
       )}

@@ -6,6 +6,8 @@ import type {
   PublicCalendarDay,
 } from '../types/calendar';
 import { FONT_FAMILY_MAP, getRadiusPx, getShadowStyle } from '../lib/themes';
+import { useAccessibility } from '../lib/accessibility';
+import { useCanHover } from '../lib/motion';
 import { ResponsivePicture } from './ResponsivePicture';
 
 interface CalendarDoorProps {
@@ -206,6 +208,9 @@ export function CalendarDoor({
   theme,
 }: CalendarDoorProps) {
   const prefersReducedMotion = useReducedMotion();
+  const { effectiveReducedMotion } = useAccessibility();
+  const canHover = useCanHover();
+  const skipMotion = Boolean(prefersReducedMotion || effectiveReducedMotion);
   const isLockedFuture = !day.is_unlocked;
   const isToday = day.is_today;
   const isAvailable = day.is_available;
@@ -257,30 +262,30 @@ export function CalendarDoor({
       <motion.div
         initial={false}
         animate={
-          prefersReducedMotion
-            ? { rotateY: 0, scale: 1 }
+          skipMotion
+            ? { rotateY: 0, scale: 1, y: 0 }
             : isFlipping
             ? { rotateY: 180, scale: 1.03, y: -4 }
             : { rotateY: 0, scale: 1, y: 0 }
         }
         whileHover={
-          !prefersReducedMotion && !isLockedFuture && !isFlipping
-            ? { y: -4, rotateY: -6 }
+          !skipMotion && canHover && !isLockedFuture && !isFlipping
+            ? { y: -4, scale: 1.03, rotateY: -6 }
             : undefined
         }
         whileTap={
-          !prefersReducedMotion && !isLockedFuture && !isFlipping
+          !skipMotion && !isLockedFuture && !isFlipping
             ? { scale: 0.97 }
             : undefined
         }
         transition={{
-          duration: prefersReducedMotion ? 0 : isFlipping ? 0.52 : 0.22,
-          ease: [0.22, 1, 0.36, 1],
+          duration: skipMotion ? 0 : isFlipping ? 0.52 : 0.18,
+          ease: isFlipping ? [0.22, 1, 0.36, 1] : [0.16, 1, 0.3, 1],
         }}
         className="relative w-full h-full min-h-[108px] sm:min-h-[148px]"
         style={{
           transformStyle: 'preserve-3d',
-          willChange: 'transform',
+          willChange: skipMotion ? undefined : 'transform',
         }}
       >
         {/* Front Face: Numbered Advent Door Cover */}
@@ -300,6 +305,17 @@ export function CalendarDoor({
             transform: 'rotateY(0deg) translateZ(1px)',
           }}
         >
+          {/* Subtle warm hover sheen on unlocked doors */}
+          {!isLockedFuture && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+              style={{
+                background: `radial-gradient(circle at 50% 0%, ${accentColor}1f, transparent 70%)`,
+              }}
+            />
+          )}
+
           {/* Delicate theme ribbon hairline */}
           {!isLockedFuture && showHairline && (
             <span
