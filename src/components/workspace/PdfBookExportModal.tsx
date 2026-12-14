@@ -35,6 +35,8 @@ interface PdfBookExportModalProps {
   onClose: () => void;
 }
 
+const NO_GUEST_CONTRIBUTIONS: WeddingGuestContributionRecord[] = [];
+
 export function PdfBookExportModal({
   open,
   resourceType,
@@ -43,7 +45,7 @@ export function PdfBookExportModal({
   defaultTitle,
   defaultSubtitle = '',
   isWedding = false,
-  approvedGuestContributions = [],
+  approvedGuestContributions = NO_GUEST_CONTRIBUTIONS,
   onClose,
 }: PdfBookExportModalProps) {
   const { notify } = useToast();
@@ -80,6 +82,8 @@ export function PdfBookExportModal({
   const [includeGuestContributions, setIncludeGuestContributions] = useState(true);
   const [selectedGuestIds, setSelectedGuestIds] = useState<string[]>([]);
   const [showAdvancedColors, setShowAdvancedColors] = useState(false);
+  // True once the user edits a color; template clicks then keep those colors.
+  const [colorsCustomized, setColorsCustomized] = useState(false);
   const [livePreviewOpen, setLivePreviewOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
 
@@ -87,9 +91,11 @@ export function PdfBookExportModal({
     setSelectedTemplateId(tpl.id);
     setFontChoice(tpl.defaultFont);
     setPhotoLayout(tpl.defaultPhotoLayout);
-    setBackgroundColor(tpl.palette.paper);
-    setTextColor(tpl.palette.ink);
-    setAccentColor(tpl.palette.primaryAccent);
+    if (!colorsCustomized) {
+      setBackgroundColor(tpl.palette.paper);
+      setTextColor(tpl.palette.ink);
+      setAccentColor(tpl.palette.primaryAccent);
+    }
   };
 
   useEffect(() => {
@@ -108,10 +114,14 @@ export function PdfBookExportModal({
     setAccentColor(defTpl.palette.primaryAccent);
     setCoverTitle(defaultTitle);
     setCoverSubtitle(defaultSubtitle);
+    setColorsCustomized(false);
     const hasApproved = isWedding && approvedGuestContributions.length > 0;
     setIncludeGuestContributions(hasApproved);
     setSelectedGuestIds(approvedGuestContributions.map((c) => c.id));
-  }, [open, resourceType, experienceType, defaultTitle, defaultSubtitle, isWedding, approvedGuestContributions]);
+    // Reset only when the modal opens. Depending on the props here re-ran this
+    // effect on every render and wiped the user's template, fonts, colors and title.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const currentExportOptions = useMemo<PdfBookExportOptions & { includeDates?: boolean }>(
     () => ({
@@ -483,7 +493,10 @@ export function PdfBookExportModal({
                             <input
                               type="color"
                               value={backgroundColor}
-                              onChange={(e) => setBackgroundColor(e.target.value)}
+                              onChange={(e) => {
+                                setBackgroundColor(e.target.value);
+                                setColorsCustomized(true);
+                              }}
                               className="h-9 w-full rounded border cursor-pointer"
                             />
                           </label>
@@ -492,7 +505,10 @@ export function PdfBookExportModal({
                             <input
                               type="color"
                               value={textColor}
-                              onChange={(e) => setTextColor(e.target.value)}
+                              onChange={(e) => {
+                                setTextColor(e.target.value);
+                                setColorsCustomized(true);
+                              }}
                               className="h-9 w-full rounded border cursor-pointer"
                             />
                           </label>
@@ -501,7 +517,10 @@ export function PdfBookExportModal({
                             <input
                               type="color"
                               value={accentColor}
-                              onChange={(e) => setAccentColor(e.target.value)}
+                              onChange={(e) => {
+                                setAccentColor(e.target.value);
+                                setColorsCustomized(true);
+                              }}
                               className="h-9 w-full rounded border cursor-pointer"
                             />
                           </label>
