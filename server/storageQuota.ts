@@ -1973,20 +1973,25 @@ export async function listAdminStorageUsers(params: {
   const pool = getRailwayPgPool();
   if (pool) {
     const conditions: string[] = [];
-    const values: unknown[] = [quotaBytes];
+    // Bind only the parameters the SQL uses; pg rejects unused values.
+    const values: unknown[] = [];
+    const bind = (value: unknown): string => {
+      values.push(value);
+      return `$${values.length}`;
+    };
 
     if (filter === 'over_quota') {
-      conditions.push(`COALESCE(u.used_bytes, 0) > $1::bigint`);
+      conditions.push(`COALESCE(u.used_bytes, 0) > ${bind(quotaBytes)}::bigint`);
     } else if (filter === 'near_quota') {
-      conditions.push(`COALESCE(u.used_bytes, 0) >= ($1::bigint * 0.75) AND COALESCE(u.used_bytes, 0) <= $1::bigint`);
+      const q = bind(quotaBytes);
+      conditions.push(`COALESCE(u.used_bytes, 0) >= (${q}::bigint * 0.75) AND COALESCE(u.used_bytes, 0) <= ${q}::bigint`);
     } else if (filter === 'active') {
       conditions.push(`COALESCE(u.used_bytes, 0) > 0`);
     }
 
     if (search) {
-      values.push(`%${search}%`);
-      const idx = values.length;
-      conditions.push(`(LOWER(COALESCE(p.email, '')) LIKE $${idx} OR LOWER(COALESCE(p.full_name, '')) LIKE $${idx})`);
+      const s = bind(`%${search}%`);
+      conditions.push(`(LOWER(COALESCE(p.email, '')) LIKE ${s} OR LOWER(COALESCE(p.full_name, '')) LIKE ${s})`);
     }
 
     const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
