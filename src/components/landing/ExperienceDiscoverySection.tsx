@@ -17,10 +17,12 @@ import {
   DEMO_EXPERIENCE_LIST,
   type DemoRouteKey,
 } from '../../data/demoExperiences';
+import { useAccessibility } from '../../lib/accessibility';
 import { BRAND } from '../../lib/brand';
 import { useI18n } from '../../lib/i18n';
 import { getLandingCopy } from '../../lib/landingI18n';
 import { getLandingV2Copy } from '../../lib/landingV2I18n';
+import { ExperienceStagePreview } from './ExperienceStagePreview';
 
 interface ExperienceDiscoverySectionProps {
   isAuthenticated: boolean;
@@ -46,56 +48,119 @@ const EXPERIENCE_TRANSLATION_KEYS: Record<DemoRouteKey, { titleKey: string; desc
   'demo-birthdays': { titleKey: 'exp.birthday.title', descKey: 'exp.birthday.desc' },
 };
 
+const LOCALIZED_INTERACTIVE_CUES: Record<'en' | 'ro' | 'es' | 'fr', Record<DemoRouteKey, string>> = {
+  en: {
+    'demo-advent': 'Open 24 animated doors & quizzes',
+    'demo-memory-wall': 'Switch Gallery, Timeline & Scrapbook',
+    'demo-baby': 'Explore all 12 monthly chapters',
+    'demo-time-capsule': 'Inspect locked vaults & reveal demo',
+    'demo-weddings': 'Toggle Pregnancy & Wedding stories',
+    'demo-birthdays': 'Live countdowns & PDF book preview',
+  },
+  ro: {
+    'demo-advent': 'Deschide 24 de ferestre animate și quiz-uri',
+    'demo-memory-wall': 'Comută Galerie, Cronologie și Scrapbook',
+    'demo-baby': 'Explorează toate cele 12 capitole lunare',
+    'demo-time-capsule': 'Descoperă seiful sigilat și mesajul demo',
+    'demo-weddings': 'Comută poveștile de Nuntă și Sarcină',
+    'demo-birthdays': 'Numărătoare inversă și carte PDF demo',
+  },
+  es: {
+    'demo-advent': 'Abre 24 puertas animadas y trivias',
+    'demo-memory-wall': 'Cambia entre Galería, Cronología y Álbum',
+    'demo-baby': 'Explora los 12 capítulos mensuales',
+    'demo-time-capsule': 'Inspecciona bóvedas selladas y revela notas',
+    'demo-weddings': 'Alterna historias de Boda y Embarazo',
+    'demo-birthdays': 'Cuenta regresiva y vista previa en PDF',
+  },
+  fr: {
+    'demo-advent': 'Ouvrez 24 fenêtres animées et quiz',
+    'demo-memory-wall': 'Alternez Galerie, Chronologie et Polaroïd',
+    'demo-baby': 'Explorez les 12 chapitres mensuels',
+    'demo-time-capsule': 'Découvrez le coffre scellé et le mot démo',
+    'demo-weddings': 'Alternez récits de Mariage et Grossesse',
+    'demo-birthdays': 'Compte à rebours et aperçu du livre PDF',
+  },
+};
+
 interface CategoryVisualTheme {
   cardBg: string;
+  hoverCardBg: string;
   borderColor: string;
+  hoverBorderColor: string;
   accentColor: string;
   microBg: string;
   scrimClass: string;
+  restShadow: string;
+  hoverShadow: string;
 }
 
 const CATEGORY_VISUAL_THEMES: Record<DemoRouteKey, CategoryVisualTheme> = {
   'demo-advent': {
     cardBg: '#FFFFFF',
-    borderColor: 'rgba(125, 36, 59, 0.34)',
+    hoverCardBg: '#FFFDF9',
+    borderColor: 'rgba(125, 36, 59, 0.28)',
+    hoverBorderColor: 'rgba(125, 36, 59, 0.56)',
     accentColor: '#7D243B',
     microBg: '#FAF5EB',
     scrimClass: 'from-[#143322]/90 via-[#143322]/25 to-transparent',
+    restShadow: '0 10px 28px -18px rgba(64, 49, 47, 0.16)',
+    hoverShadow: '0 26px 52px -22px rgba(125, 36, 59, 0.24), 0 12px 24px -16px rgba(185, 145, 98, 0.22)',
   },
   'demo-memory-wall': {
     cardBg: '#FDF9F3',
-    borderColor: 'rgba(185, 145, 98, 0.48)',
+    hoverCardBg: '#FFFFFF',
+    borderColor: 'rgba(185, 145, 98, 0.42)',
+    hoverBorderColor: 'rgba(185, 145, 98, 0.82)',
     accentColor: '#9E784B',
     microBg: '#FFFFFF',
     scrimClass: 'from-[#2A1D1B]/85 via-[#2A1D1B]/22 to-transparent',
+    restShadow: '0 10px 28px -18px rgba(64, 49, 47, 0.16)',
+    hoverShadow: '0 26px 52px -22px rgba(158, 120, 75, 0.26), 0 12px 24px -16px rgba(64, 49, 47, 0.16)',
   },
   'demo-baby': {
     cardBg: '#FAF8FD',
-    borderColor: 'rgba(138, 121, 184, 0.38)',
+    hoverCardBg: '#FFFFFF',
+    borderColor: 'rgba(138, 121, 184, 0.34)',
+    hoverBorderColor: 'rgba(117, 100, 176, 0.65)',
     accentColor: '#7564B0',
     microBg: '#FFFFFF',
     scrimClass: 'from-[#292442]/85 via-[#292442]/20 to-transparent',
+    restShadow: '0 10px 28px -18px rgba(41, 36, 66, 0.14)',
+    hoverShadow: '0 26px 52px -22px rgba(117, 100, 176, 0.24), 0 12px 24px -16px rgba(185, 145, 98, 0.16)',
   },
   'demo-time-capsule': {
     cardBg: '#F9F3EA',
-    borderColor: 'rgba(161, 114, 59, 0.44)',
+    hoverCardBg: '#FDF9F2',
+    borderColor: 'rgba(161, 114, 59, 0.38)',
+    hoverBorderColor: 'rgba(139, 90, 43, 0.72)',
     accentColor: '#8B5A2B',
     microBg: '#FFFFFF',
     scrimClass: 'from-[#281E17]/88 via-[#281E17]/24 to-transparent',
+    restShadow: '0 10px 28px -18px rgba(64, 49, 47, 0.16)',
+    hoverShadow: '0 26px 52px -22px rgba(139, 90, 43, 0.26), 0 12px 24px -16px rgba(185, 145, 98, 0.2)',
   },
   'demo-weddings': {
     cardBg: '#FDF8F9',
-    borderColor: 'rgba(196, 128, 144, 0.42)',
+    hoverCardBg: '#FFFFFF',
+    borderColor: 'rgba(196, 128, 144, 0.38)',
+    hoverBorderColor: 'rgba(181, 91, 115, 0.68)',
     accentColor: '#B55B73',
     microBg: '#FFFFFF',
     scrimClass: 'from-[#36232B]/84 via-[#36232B]/20 to-transparent',
+    restShadow: '0 10px 28px -18px rgba(54, 35, 43, 0.14)',
+    hoverShadow: '0 26px 52px -22px rgba(181, 91, 115, 0.24), 0 12px 24px -16px rgba(185, 145, 98, 0.18)',
   },
   'demo-birthdays': {
     cardBg: '#FFFFFF',
-    borderColor: 'rgba(199, 141, 56, 0.44)',
+    hoverCardBg: '#FFFDF8',
+    borderColor: 'rgba(199, 141, 56, 0.38)',
+    hoverBorderColor: 'rgba(179, 104, 27, 0.72)',
     accentColor: '#B3681B',
     microBg: '#FFFBF2',
     scrimClass: 'from-[#2E2018]/86 via-[#2E2018]/24 to-transparent',
+    restShadow: '0 10px 28px -18px rgba(64, 49, 47, 0.16)',
+    hoverShadow: '0 26px 52px -22px rgba(179, 104, 27, 0.24), 0 12px 24px -16px rgba(185, 145, 98, 0.22)',
   },
 };
 
@@ -108,6 +173,8 @@ export function ExperienceDiscoverySection({
   const copy = getLandingCopy(language);
   const v2 = getLandingV2Copy(language);
   const prefersReducedMotion = useReducedMotion();
+  const { effectiveReducedMotion } = useAccessibility();
+  const skipMotion = Boolean(prefersReducedMotion || effectiveReducedMotion);
 
   // Independent inline micro-demo state for each of the 6 cards
   const [adventDoorOpen, setAdventDoorOpen] = useState(false);
@@ -116,107 +183,31 @@ export function ExperienceDiscoverySection({
   const [capsuleUnlocked, setCapsuleUnlocked] = useState(false);
   const [weddingTab, setWeddingTab] = useState<'wedding' | 'pregnancy'>('wedding');
   const [celebrationTab, setCelebrationTab] = useState<'countdown' | 'pdf'>('countdown');
+  const [tappedPreviewRoutes, setTappedPreviewRoutes] = useState<Partial<Record<DemoRouteKey, boolean>>>({});
+  const [failedImages, setFailedImages] = useState<Partial<Record<DemoRouteKey, boolean>>>({});
 
   const activeBaby = DEMO_BABY_MONTHS[babyMonthIdx] || DEMO_BABY_MONTHS[3];
 
-  const renderCategoryMockupOverlay = (route: DemoRouteKey) => {
+  const markRouteTapped = (route: DemoRouteKey) => {
+    setTappedPreviewRoutes((prev) => (prev[route] ? prev : { ...prev, [route]: true }));
+  };
+
+  const isRoutePreviewActive = (route: DemoRouteKey): boolean => {
     switch (route) {
       case 'demo-advent':
-        return (
-          <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-            <div className="flex items-center gap-1" aria-hidden="true">
-              {[22, 23, 24].map((d) => (
-                <span
-                  key={d}
-                  className="w-6 h-6 rounded-md border text-[10px] font-semibold tabular-nums flex items-center justify-center"
-                  style={{
-                    backgroundColor: d === 24 ? '#7D243B' : 'rgba(24, 74, 50, 0.86)',
-                    borderColor: '#D4A53E',
-                    color: '#FAF5EB',
-                  }}
-                >
-                  {d}
-                </span>
-              ))}
-            </div>
-            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#184A32]/85 text-[#FAF5EB] border border-[#D4A53E]/60">
-              {v2.experienceCards.adventBadge}
-            </span>
-          </div>
-        );
-
-      case 'demo-memory-wall':
-        return (
-          <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-            <div className="flex items-center gap-1" aria-hidden="true">
-              <span className="w-5 h-6 rounded-xs bg-white/95 border border-[#DFCBB9] shadow-xs -rotate-3" />
-              <span className="w-5 h-6 rounded-xs bg-white/95 border border-[#DFCBB9] shadow-xs rotate-2" />
-            </div>
-            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-white/90 text-[#40312F] border border-[#DFCBB9]">
-              {v2.experienceCards.wallBadge}
-            </span>
-          </div>
-        );
-
-      case 'demo-baby':
-        return (
-          <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-            <div className="flex items-center gap-1" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" className="text-[#FAF5EB]">
-                <path
-                  d="M15 4a7 7 0 1 0 5 11.9A8 8 0 0 1 15 4Z"
-                  fill="currentColor"
-                  opacity="0.9"
-                />
-              </svg>
-            </div>
-            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#FAF8FF]/92 text-[#4B3E70] border border-[#C6BBE6]">
-              {v2.experienceCards.babyBadge}
-            </span>
-          </div>
-        );
-
+        return adventDoorOpen;
       case 'demo-time-capsule':
-        return (
-          <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-            <span
-              aria-hidden="true"
-              className="w-7 h-7 rounded-full bg-[#7D243B] border border-[#D4A53E] text-[9px] font-semibold text-[#FAF5EB] flex items-center justify-center tabular-nums shadow-xs"
-            >
-              2044
-            </span>
-            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#281E17]/82 text-[#FBF5EE] border border-[#C99A3B]/60">
-              {v2.experienceCards.capsuleBadge}
-            </span>
-          </div>
-        );
-
+        return capsuleUnlocked;
+      case 'demo-memory-wall':
+        return Boolean(tappedPreviewRoutes[route]) || wallViewMode !== 'Polaroid';
+      case 'demo-baby':
+        return Boolean(tappedPreviewRoutes[route]) || babyMonthIdx !== 3;
       case 'demo-weddings':
-        return (
-          <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" className="text-white/90">
-              <circle cx="9" cy="12" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-              <circle cx="15" cy="12" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-            </svg>
-            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#FDF8F9]/92 text-[#5D2E3B] border border-[#E7B2C0]">
-              {v2.experienceCards.weddingBadge}
-            </span>
-          </div>
-        );
-
+        return Boolean(tappedPreviewRoutes[route]) || weddingTab !== 'wedding';
       case 'demo-birthdays':
-        return (
-          <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-            <svg width="28" height="14" viewBox="0 0 36 16" aria-hidden="true">
-              <polygon points="2,2 10,2 6,11" fill="#E25A4E" />
-              <polygon points="14,2 22,2 18,11" fill="#F4B938" />
-              <polygon points="26,2 34,2 30,11" fill="#33A27D" />
-            </svg>
-            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#FFFBF2]/94 text-[#6B3E10] border border-[#E0B15C]">
-              {v2.experienceCards.birthdayBadge}
-            </span>
-          </div>
-        );
+        return Boolean(tappedPreviewRoutes[route]) || celebrationTab !== 'countdown';
+      default:
+        return false;
     }
   };
 
@@ -225,7 +216,7 @@ export function ExperienceDiscoverySection({
       case 'demo-advent':
         return (
           <div
-            className="rounded-xl border p-3 space-y-2"
+            className="rounded-xl border p-3 space-y-2 transition-colors duration-300"
             style={{
               backgroundColor: themeStyle.microBg,
               borderColor: themeStyle.borderColor,
@@ -233,12 +224,15 @@ export function ExperienceDiscoverySection({
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-medium" style={{ color: themeStyle.accentColor }}>
-                {adventDoorOpen ? copy.experiences.inlineLabels.adventDoorOpen : copy.experiences.inlineLabels.adventDoorClosed}
+                {adventDoorOpen
+                  ? copy.experiences.inlineLabels.adventDoorOpen
+                  : copy.experiences.inlineLabels.adventDoorClosed}
               </span>
               <button
                 type="button"
                 onClick={() => setAdventDoorOpen((v) => !v)}
-                className="min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors whitespace-nowrap"
+                aria-pressed={adventDoorOpen}
+                className="min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2"
                 style={{
                   backgroundColor: adventDoorOpen ? themeStyle.accentColor : BRAND.palette.white,
                   borderColor: adventDoorOpen ? themeStyle.accentColor : 'rgba(185, 145, 98, 0.5)',
@@ -248,7 +242,7 @@ export function ExperienceDiscoverySection({
                 {adventDoorOpen ? v2.experienceCards.closeDoor24 : v2.experienceCards.openDoor24}
               </button>
             </div>
-            <p className="text-xs leading-snug" style={{ color: BRAND.palette.muted }}>
+            <p className="text-xs leading-snug min-h-[34px]" style={{ color: BRAND.palette.muted }}>
               {adventDoorOpen
                 ? '“Everyone gathered by the hearth as Grandma Elena read the final winter note.”'
                 : 'Sample preview: 24 dated doors with voice wishes, quizzes & gentle music.'}
@@ -259,7 +253,7 @@ export function ExperienceDiscoverySection({
       case 'demo-memory-wall':
         return (
           <div
-            className="rounded-xl border p-3 space-y-2"
+            className="rounded-xl border p-3 space-y-2 transition-colors duration-300"
             style={{
               backgroundColor: themeStyle.microBg,
               borderColor: themeStyle.borderColor,
@@ -272,12 +266,24 @@ export function ExperienceDiscoverySection({
                   <button
                     key={mode}
                     type="button"
-                    onClick={() => setWallViewMode(mode)}
-                    className="flex-1 min-h-[30px] px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setWallViewMode(mode);
+                      markRouteTapped('demo-memory-wall');
+                    }}
+                    className="flex-1 min-h-[34px] px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
                     style={
                       active
-                        ? { backgroundColor: BRAND.palette.burgundy, borderColor: BRAND.palette.burgundy, color: '#FFFFFF' }
-                        : { backgroundColor: '#FBF5EE', borderColor: 'rgba(185, 145, 98, 0.35)', color: BRAND.palette.charcoal }
+                        ? {
+                            backgroundColor: BRAND.palette.burgundy,
+                            borderColor: BRAND.palette.burgundy,
+                            color: '#FFFFFF',
+                          }
+                        : {
+                            backgroundColor: '#FBF5EE',
+                            borderColor: 'rgba(185, 145, 98, 0.35)',
+                            color: BRAND.palette.charcoal,
+                          }
                     }
                   >
                     {mode}
@@ -285,7 +291,7 @@ export function ExperienceDiscoverySection({
                 );
               })}
             </div>
-            <p className="text-xs leading-snug" style={{ color: BRAND.palette.muted }}>
+            <p className="text-xs leading-snug min-h-[34px]" style={{ color: BRAND.palette.muted }}>
               {wallViewMode === 'Gallery'
                 ? 'Clean editorial grid across trips, home mornings & celebrations.'
                 : wallViewMode === 'Timeline'
@@ -298,7 +304,7 @@ export function ExperienceDiscoverySection({
       case 'demo-baby':
         return (
           <div
-            className="rounded-xl border p-3 space-y-2"
+            className="rounded-xl border p-3 space-y-2 transition-colors duration-300"
             style={{
               backgroundColor: themeStyle.microBg,
               borderColor: themeStyle.borderColor,
@@ -306,14 +312,18 @@ export function ExperienceDiscoverySection({
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-medium tabular-nums" style={{ color: themeStyle.accentColor }}>
-                {copy.experiences.inlineLabels.babyMonthLabel} {activeBaby.month} · {activeBaby.weightKg} kg · {activeBaby.heightCm} cm
+                {copy.experiences.inlineLabels.babyMonthLabel} {activeBaby.month} · {activeBaby.weightKg} kg ·{' '}
+                {activeBaby.heightCm} cm
               </span>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
                   aria-label="Previous baby month"
-                  onClick={() => setBabyMonthIdx((i) => (i > 0 ? i - 1 : 11))}
-                  className="min-h-[28px] min-w-[28px] rounded-md border text-xs font-medium bg-white"
+                  onClick={() => {
+                    setBabyMonthIdx((i) => (i > 0 ? i - 1 : 11));
+                    markRouteTapped('demo-baby');
+                  }}
+                  className="min-h-[36px] min-w-[36px] rounded-md border text-xs font-medium bg-white focus-visible:outline-none focus-visible:ring-2"
                   style={{ borderColor: themeStyle.borderColor }}
                 >
                   −
@@ -321,15 +331,18 @@ export function ExperienceDiscoverySection({
                 <button
                   type="button"
                   aria-label="Next baby month"
-                  onClick={() => setBabyMonthIdx((i) => (i < 11 ? i + 1 : 0))}
-                  className="min-h-[28px] min-w-[28px] rounded-md border text-xs font-medium bg-white"
+                  onClick={() => {
+                    setBabyMonthIdx((i) => (i < 11 ? i + 1 : 0));
+                    markRouteTapped('demo-baby');
+                  }}
+                  className="min-h-[36px] min-w-[36px] rounded-md border text-xs font-medium bg-white focus-visible:outline-none focus-visible:ring-2"
                   style={{ borderColor: themeStyle.borderColor }}
                 >
                   +
                 </button>
               </div>
             </div>
-            <p className="text-xs truncate" style={{ color: BRAND.palette.charcoal }}>
+            <p className="text-xs leading-snug min-h-[34px] line-clamp-2" style={{ color: BRAND.palette.charcoal }}>
               {activeBaby.milestoneTitle}
             </p>
           </div>
@@ -338,21 +351,25 @@ export function ExperienceDiscoverySection({
       case 'demo-time-capsule':
         return (
           <div
-            className="rounded-xl border p-3 space-y-2"
+            className="rounded-xl border p-3 space-y-2 transition-colors duration-300"
             style={{
               backgroundColor: themeStyle.microBg,
               borderColor: themeStyle.borderColor,
             }}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-medium inline-flex items-center gap-1" style={{ color: themeStyle.accentColor }}>
+              <span
+                className="text-[11px] font-medium inline-flex items-center gap-1"
+                style={{ color: themeStyle.accentColor }}
+              >
                 {capsuleUnlocked ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
                 <span>{capsuleUnlocked ? copy.experiences.inlineLabels.capsuleOpened : '2044 Vault'}</span>
               </span>
               <button
                 type="button"
+                aria-pressed={capsuleUnlocked}
                 onClick={() => setCapsuleUnlocked((v) => !v)}
-                className="min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors"
+                className="min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
                 style={{
                   backgroundColor: capsuleUnlocked ? themeStyle.accentColor : '#FBF5EE',
                   borderColor: 'rgba(185, 145, 98, 0.5)',
@@ -362,7 +379,7 @@ export function ExperienceDiscoverySection({
                 {capsuleUnlocked ? 'Seal Preview' : 'Sample Reveal'}
               </button>
             </div>
-            <p className="text-xs leading-snug" style={{ color: BRAND.palette.muted }}>
+            <p className="text-xs leading-snug min-h-[34px]" style={{ color: BRAND.palette.muted }}>
               {capsuleUnlocked
                 ? '“To the two of you next winter: remember how warm the hearth felt tonight.” — Grandma Elena'
                 : 'Real capsules enforce reveal dates on the server until unlock day.'}
@@ -373,7 +390,7 @@ export function ExperienceDiscoverySection({
       case 'demo-weddings':
         return (
           <div
-            className="rounded-xl border p-3 space-y-2"
+            className="rounded-xl border p-3 space-y-2 transition-colors duration-300"
             style={{
               backgroundColor: themeStyle.microBg,
               borderColor: themeStyle.borderColor,
@@ -382,30 +399,54 @@ export function ExperienceDiscoverySection({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setWeddingTab('wedding')}
-                className="flex-1 min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors"
+                aria-pressed={weddingTab === 'wedding'}
+                onClick={() => {
+                  setWeddingTab('wedding');
+                  markRouteTapped('demo-weddings');
+                }}
+                className="flex-1 min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
                 style={
                   weddingTab === 'wedding'
-                    ? { backgroundColor: themeStyle.accentColor, borderColor: themeStyle.accentColor, color: '#FFFFFF' }
-                    : { backgroundColor: '#FDF8F9', borderColor: themeStyle.borderColor, color: BRAND.palette.charcoal }
+                    ? {
+                        backgroundColor: themeStyle.accentColor,
+                        borderColor: themeStyle.accentColor,
+                        color: '#FFFFFF',
+                      }
+                    : {
+                        backgroundColor: '#FDF8F9',
+                        borderColor: themeStyle.borderColor,
+                        color: BRAND.palette.charcoal,
+                      }
                 }
               >
                 {copy.experiences.inlineLabels.weddingLabel}
               </button>
               <button
                 type="button"
-                onClick={() => setWeddingTab('pregnancy')}
-                className="flex-1 min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors"
+                aria-pressed={weddingTab === 'pregnancy'}
+                onClick={() => {
+                  setWeddingTab('pregnancy');
+                  markRouteTapped('demo-weddings');
+                }}
+                className="flex-1 min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
                 style={
                   weddingTab === 'pregnancy'
-                    ? { backgroundColor: themeStyle.accentColor, borderColor: themeStyle.accentColor, color: '#FFFFFF' }
-                    : { backgroundColor: '#FDF8F9', borderColor: themeStyle.borderColor, color: BRAND.palette.charcoal }
+                    ? {
+                        backgroundColor: themeStyle.accentColor,
+                        borderColor: themeStyle.accentColor,
+                        color: '#FFFFFF',
+                      }
+                    : {
+                        backgroundColor: '#FDF8F9',
+                        borderColor: themeStyle.borderColor,
+                        color: BRAND.palette.charcoal,
+                      }
                 }
               >
                 {copy.experiences.inlineLabels.pregnancyLabel}
               </button>
             </div>
-            <p className="text-xs leading-snug" style={{ color: BRAND.palette.muted }}>
+            <p className="text-xs leading-snug min-h-[34px]" style={{ color: BRAND.palette.muted }}>
               {weddingTab === 'wedding'
                 ? 'Clara & Lucas · Vows, ceremony timeline & moderated QR guest photos.'
                 : 'Trimester 1–3 journal · Quiet ultrasound envelopes & nursery letters.'}
@@ -416,7 +457,7 @@ export function ExperienceDiscoverySection({
       case 'demo-birthdays':
         return (
           <div
-            className="rounded-xl border p-3 space-y-2"
+            className="rounded-xl border p-3 space-y-2 transition-colors duration-300"
             style={{
               backgroundColor: themeStyle.microBg,
               borderColor: themeStyle.borderColor,
@@ -425,30 +466,54 @@ export function ExperienceDiscoverySection({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setCelebrationTab('countdown')}
-                className="flex-1 min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors"
+                aria-pressed={celebrationTab === 'countdown'}
+                onClick={() => {
+                  setCelebrationTab('countdown');
+                  markRouteTapped('demo-birthdays');
+                }}
+                className="flex-1 min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
                 style={
                   celebrationTab === 'countdown'
-                    ? { backgroundColor: themeStyle.accentColor, borderColor: themeStyle.accentColor, color: '#FFFFFF' }
-                    : { backgroundColor: '#FFFFFF', borderColor: themeStyle.borderColor, color: BRAND.palette.charcoal }
+                    ? {
+                        backgroundColor: themeStyle.accentColor,
+                        borderColor: themeStyle.accentColor,
+                        color: '#FFFFFF',
+                      }
+                    : {
+                        backgroundColor: '#FFFFFF',
+                        borderColor: themeStyle.borderColor,
+                        color: BRAND.palette.charcoal,
+                      }
                 }
               >
                 {v2.experienceCards.countdownTab}
               </button>
               <button
                 type="button"
-                onClick={() => setCelebrationTab('pdf')}
-                className="flex-1 min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors"
+                aria-pressed={celebrationTab === 'pdf'}
+                onClick={() => {
+                  setCelebrationTab('pdf');
+                  markRouteTapped('demo-birthdays');
+                }}
+                className="flex-1 min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
                 style={
                   celebrationTab === 'pdf'
-                    ? { backgroundColor: themeStyle.accentColor, borderColor: themeStyle.accentColor, color: '#FFFFFF' }
-                    : { backgroundColor: '#FFFFFF', borderColor: themeStyle.borderColor, color: BRAND.palette.charcoal }
+                    ? {
+                        backgroundColor: themeStyle.accentColor,
+                        borderColor: themeStyle.accentColor,
+                        color: '#FFFFFF',
+                      }
+                    : {
+                        backgroundColor: '#FFFFFF',
+                        borderColor: themeStyle.borderColor,
+                        color: BRAND.palette.charcoal,
+                      }
                 }
               >
                 {v2.experienceCards.pdfBookTab}
               </button>
             </div>
-            <p className="text-xs leading-snug" style={{ color: BRAND.palette.muted }}>
+            <p className="text-xs leading-snug min-h-[34px]" style={{ color: BRAND.palette.muted }}>
               {celebrationTab === 'countdown'
                 ? copy.experiences.inlineLabels.celebrationCountdown
                 : copy.experiences.inlineLabels.celebrationSpread}
@@ -490,38 +555,82 @@ export function ExperienceDiscoverySection({
           const localizedTitle = keys ? t(keys.titleKey) : item.title;
           const localizedDesc = keys ? t(keys.descKey) : item.description;
           const themeStyle = CATEGORY_VISUAL_THEMES[item.route];
+          const previewActive = isRoutePreviewActive(item.route);
 
           return (
             <motion.article
               key={item.route}
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={skipMotion ? false : { opacity: 0, y: 14 }}
+              animate={skipMotion ? { opacity: 1, y: 0 } : undefined}
+              whileInView={skipMotion ? undefined : { opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.14 }}
-              transition={{ duration: 0.32, delay: idx * 0.04 }}
-              className="group rounded-2xl border overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-lg"
+              transition={{ duration: skipMotion ? 0 : 0.34, delay: skipMotion ? 0 : idx * 0.04 }}
+              data-reduced-motion={skipMotion ? 'true' : 'false'}
+              data-preview-active={previewActive ? 'true' : 'false'}
+              className="exp-card group rounded-2xl border overflow-hidden flex flex-col justify-between"
               style={{
                 backgroundColor: themeStyle.cardBg,
                 borderColor: themeStyle.borderColor,
+                ['--exp-shadow-rest' as string]: themeStyle.restShadow,
+                ['--exp-shadow-hover' as string]: themeStyle.hoverShadow,
+                ['--exp-border-hover' as string]: themeStyle.hoverBorderColor,
+                ['--exp-bg-hover' as string]: themeStyle.hoverCardBg,
               }}
             >
               <div>
                 <button
                   type="button"
                   onClick={() => onOpenExplorer(item.route)}
-                  className="relative w-full aspect-[4/3] overflow-hidden block text-left focus-visible:outline-none focus-visible:ring-2"
+                  className="group/stage relative w-full aspect-[4/3] overflow-hidden block text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset"
+                  style={{ ['--tw-ring-color' as string]: BRAND.palette.gold }}
                   aria-label={`${copy.experiences.exploreExperience}: ${localizedTitle}`}
                 >
-                  <img
-                    src={item.image}
-                    alt={item.imageAlt}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300"
-                  />
+                  {!failedImages[item.route] ? (
+                    <img
+                      src={item.image}
+                      alt={item.imageAlt}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      onError={() => setFailedImages((prev) => ({ ...prev, [item.route]: true }))}
+                      className="exp-card-media-img w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div
+                      className="w-full h-full flex items-center justify-center p-6"
+                      style={{
+                        background: `linear-gradient(135deg, ${BRAND.palette.ivory}, ${BRAND.palette.blush})`,
+                      }}
+                    >
+                      <Icon className="w-8 h-8 opacity-60" style={{ color: themeStyle.accentColor }} />
+                    </div>
+                  )}
+
+                  {/* Measured editorial contrast scrim */}
                   <div className={`absolute inset-0 bg-gradient-to-t ${themeStyle.scrimClass}`} />
-                  {renderCategoryMockupOverlay(item.route)}
-                  <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-2 text-white">
+
+                  {/* Subtle champagne-gold diagonal light sweep */}
+                  <span
+                    aria-hidden="true"
+                    className="exp-card-sheen pointer-events-none absolute inset-y-0 left-0 w-2/3"
+                    style={{
+                      background:
+                        'linear-gradient(112deg, transparent 15%, rgba(255,255,255,0.22) 44%, rgba(233,213,197,0.34) 52%, transparent 78%)',
+                    }}
+                  />
+
+                  {/* Per-experience bespoke animated stage preview */}
+                  <ExperienceStagePreview
+                    route={item.route}
+                    v2Cards={v2.experienceCards}
+                    wallViewMode={wallViewMode}
+                    babyMonthIdx={babyMonthIdx}
+                    weddingTab={weddingTab}
+                    celebrationTab={celebrationTab}
+                  />
+
+                  {/* Bottom Editorial Identity */}
+                  <div className="absolute bottom-3.5 left-4 right-4 z-10 pointer-events-none flex items-end justify-between gap-2 text-white">
                     <div>
                       <p className="text-[11px] uppercase tracking-[0.12em] text-[#E9D5C5]">
                         {item.indexLabel} · {item.category}
@@ -530,14 +639,22 @@ export function ExperienceDiscoverySection({
                         {localizedTitle}
                       </h3>
                     </div>
-                    <Icon className="w-4 h-4 shrink-0 text-[#E9D5C5]" />
+                    <Icon className="w-4 h-4 shrink-0 text-[#E9D5C5]" aria-hidden="true" />
                   </div>
                 </button>
 
-                <div className="p-5 space-y-3.5">
-                  <p className="text-sm leading-relaxed" style={{ color: BRAND.palette.muted }}>
-                    {localizedDesc}
-                  </p>
+                <div className="p-5 space-y-3">
+                  <div className="space-y-1.5">
+                    <p className="exp-card-cue text-sm leading-relaxed" style={{ color: BRAND.palette.muted }}>
+                      {localizedDesc}
+                    </p>
+                    <p
+                      className="exp-card-cue text-[11px] font-medium truncate"
+                      style={{ color: themeStyle.accentColor }}
+                    >
+                      {LOCALIZED_INTERACTIVE_CUES[language]?.[item.route] || item.interactiveCue}
+                    </p>
+                  </div>
 
                   {renderInlineMicroDemo(item.route, themeStyle)}
                 </div>
@@ -550,7 +667,7 @@ export function ExperienceDiscoverySection({
                 <button
                   type="button"
                   onClick={onCreateYours}
-                  className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors hover:bg-[#E9D5C5]/40 whitespace-nowrap shrink-0"
+                  className="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors hover:bg-[#E9D5C5]/40 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2"
                   style={{ color: BRAND.palette.charcoal }}
                 >
                   {isAuthenticated ? v2.smartCta.openWorkspace : copy.experiences.createYours}
@@ -559,12 +676,15 @@ export function ExperienceDiscoverySection({
                 <button
                   type="button"
                   onClick={() => onOpenExplorer(item.route)}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 transition-opacity hover:opacity-95 whitespace-nowrap shrink-0"
-                  style={{ backgroundColor: themeStyle.accentColor }}
+                  className="exp-card-cta min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 transition-[opacity,transform,box-shadow] duration-200 hover:opacity-95 hover:-translate-y-0.5 hover:shadow-md whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                  style={{
+                    backgroundColor: themeStyle.accentColor,
+                    ['--tw-ring-color' as string]: themeStyle.accentColor,
+                  }}
                 >
-                  <Play className="w-3 h-3" />
+                  <Play className="exp-card-cta-icon w-3 h-3 shrink-0" aria-hidden="true" />
                   <span>{copy.experiences.exploreExperience}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="exp-card-cta-arrow w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 </button>
               </div>
             </motion.article>

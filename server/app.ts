@@ -54,6 +54,7 @@ import {
   generateWeddingQrCardPng,
 } from './weddingQrCards.ts';
 import { weddingGuestSharing } from './weddingGuestSharing.ts';
+import { socialSharing, type SocialShareVisibility } from './socialSharing.ts';
 import {
   checkRateLimitShared,
   sha256Hex,
@@ -5865,6 +5866,230 @@ export async function createApiApp(): Promise<Express> {
       res.json({ report });
     } catch (err) {
       res.status(400).json({ error: safeErrorMessage(err, 'Storage reconciliation failed.') });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Social Sharing System Endpoints (/api/shares & /api/public/share/:token)
+  // ---------------------------------------------------------------------------
+  const sendShareError = (res: Response, err: unknown, fallback: string) => {
+    const msg = (err as Error)?.message || fallback;
+    if (msg.startsWith('FORBIDDEN:')) {
+      res.status(403).json({ error: msg.replace(/^FORBIDDEN:\s*/, '') });
+      return;
+    }
+    if (msg.startsWith('NOT_FOUND:') || msg.toLowerCase().includes('not found')) {
+      res.status(404).json({ error: msg.replace(/^NOT_FOUND:\s*/, '') });
+      return;
+    }
+    res.status(400).json({ error: safeErrorMessage(err, fallback) });
+  };
+
+  app.get('/api/shares', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const resourceType = String(req.query.resourceType || '').trim() as ResourceType;
+      const resourceId = String(req.query.resourceId || '').trim();
+      const shares = await socialSharing.listShares(resourceType, resourceId, req.authUser!);
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.json({ shares });
+    } catch (err) {
+      sendShareError(res, err, 'Unable to load social share links.');
+    }
+  });
+
+  app.post('/api/shares', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as {
+        resource_type?: ResourceType;
+        resource_id?: string;
+        visibility?: SocialShareVisibility;
+        password?: string | null;
+        expires_at?: string | null;
+        custom_message?: string;
+        show_creator_name?: boolean;
+        show_cover_photo?: boolean;
+        include_comments?: boolean;
+        allow_media_download?: boolean;
+        allowed_platforms?: string[];
+      };
+      const result = await socialSharing.createShare(
+        {
+          resource_type: body.resource_type as ResourceType,
+          resource_id: String(body.resource_id || '').trim(),
+          visibility: body.visibility,
+          password: body.password ?? null,
+          expires_at: body.expires_at ?? null,
+          custom_message: body.custom_message,
+          show_creator_name: body.show_creator_name,
+          show_cover_photo: body.show_cover_photo,
+          include_comments: body.include_comments,
+          allow_media_download: body.allow_media_download,
+          allowed_platforms: body.allowed_platforms,
+        },
+        req.authUser!
+      );
+      res.status(201).json(result);
+    } catch (err) {
+      sendShareError(res, err, 'Unable to create social share link.');
+    }
+  });
+
+  app.patch('/api/shares/:shareId', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as {
+        visibility?: SocialShareVisibility;
+        password?: string | null;
+        clear_password?: boolean;
+        expires_at?: string | null;
+        custom_message?: string;
+        show_creator_name?: boolean;
+        show_cover_photo?: boolean;
+        include_comments?: boolean;
+        allow_media_download?: boolean;
+        allowed_platforms?: string[];
+      };
+      const share = await socialSharing.updateShare(req.params.shareId || '', body, req.authUser!);
+      res.json({ share });
+    } catch (err) {
+      sendShareError(res, err, 'Unable to update social share link.');
+    }
+  });
+
+  app.post(
+    '/api/shares/:shareId/revoke',
+    requireAuthenticated,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const share = await socialSharing.revokeShare(req.params.shareId || '', req.authUser!);
+        res.json({ share });
+      } catch (err) {
+        sendShareError(res, err, 'Unable to revoke social share link.');
+      }
+    }
+  );
+
+  app.get('/api/public/share/:token', async (req, res) => {
+    const ip = getClientIp(req);
+    const limit = await checkRateLimitShared(
+      `social-share-read:${ip}`,
+      90,
+      15 * 60 * 1000,
+      { failClosed: true }
+    );
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many requests. Please wait a moment.' });
+      return;
+    }
+
+    try {
+      const rawToken = (req.params.token || '').trim();
+      const tokenKey = sha256Hex(rawToken).slice(0, 12);
+      const cookieName = `lm_share_unlock_${tokenKey}`;
+      const cookies = (req as Request & { cookies?: Record<string, string> }).cookies;
+      const unlockHeader =
+        typeof req.headers['x-share-unlock'] === 'string'
+          ? req.headers['x-share-unlock'].trim()
+          : '';
+      const passwordCookieToken = unlockHeader || cookies?.[cookieName] || null;
+      const viewerUser = await resolveAuthenticatedUser(req).catch(() => null);
+
+      const result = await socialSharing.getPublicSharePayload(rawToken, {
+        viewerUser,
+        hasInviteSessionForResource: async (resourceType, resourceId) => {
+          const fam = await resolveValidFamilySession(req, res, resourceId, resourceType);
+          return fam.valid;
+        },
+        passwordCookieToken,
+        skipViewIncrement: req.query.skipCount === '1',
+      });
+
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.setHeader('Vary', 'Cookie, Authorization, X-Share-Unlock');
+      res.status(result.httpStatus).json(result.payload);
+    } catch (err) {
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load shared keepsake.') });
+    }
+  });
+
+  app.post('/api/public/share/:token/verify-password', async (req, res) => {
+    const ip = getClientIp(req);
+    const rawToken = (req.params.token || '').trim();
+    const tokenKey = sha256Hex(rawToken).slice(0, 12);
+    const [ipLimit, tokLimit] = await Promise.all([
+      checkRateLimitShared(`social-share-pw-ip:${ip}`, 30, 15 * 60 * 1000, { failClosed: true }),
+      checkRateLimitShared(`social-share-pw-tok:${tokenKey}:${ip}`, 10, 15 * 60 * 1000, {
+        failClosed: true,
+      }),
+    ]);
+    if (!ipLimit.allowed || !tokLimit.allowed) {
+      const retry = Math.max(ipLimit.retryAfterSeconds, tokLimit.retryAfterSeconds);
+      res.setHeader('Retry-After', String(retry));
+      res.status(429).json({ error: 'Too many passphrase attempts. Please try again shortly.' });
+      return;
+    }
+
+    try {
+      const password =
+        typeof (req.body as { password?: unknown } | undefined)?.password === 'string'
+          ? (req.body as { password: string }).password
+          : '';
+      const result = await socialSharing.verifySharePassword(rawToken, password);
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+
+      if (!result.valid) {
+        const status =
+          result.reason === 'not_found'
+            ? 404
+            : result.reason === 'revoked'
+            ? 403
+            : result.reason === 'expired'
+            ? 410
+            : 401;
+        res.status(status).json({
+          ok: false,
+          reason: result.reason,
+          error:
+            result.reason === 'invalid_password'
+              ? 'Incorrect passphrase. Please try again.'
+              : 'This shared link is no longer available.',
+        });
+        return;
+      }
+
+      const cookieName = `lm_share_unlock_${tokenKey}`;
+      if (result.unlockToken) {
+        res.cookie(cookieName, result.unlockToken, cookieOptions(req, 1000 * 60 * 60 * 12));
+      }
+      res.json({ ok: true, unlockToken: result.unlockToken });
+    } catch (err) {
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to verify passphrase.') });
+    }
+  });
+
+  app.get('/api/public/share/:token/og-image', async (req, res) => {
+    const limit = await checkRateLimitShared(
+      `social-share-og:${getClientIp(req)}`,
+      90,
+      15 * 60 * 1000,
+      { failClosed: true }
+    );
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).send('Too many requests');
+      return;
+    }
+
+    try {
+      const pngBuffer = await socialSharing.renderShareOgImage((req.params.token || '').trim());
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      res.setHeader('Cache-Control', 'no-cache, max-age=0, must-revalidate');
+      res.send(pngBuffer);
+    } catch {
+      res.status(500).send('Unable to generate preview card');
     }
   });
 

@@ -7,6 +7,7 @@ const PRIVATE_ROUTE_PREFIXES = [
   '/workspace',
   '/admin',
   '/invite',
+  '/share',
   '/wedding-share',
   '/memory-wall',
   '/experience',

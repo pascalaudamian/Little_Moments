@@ -62,6 +62,9 @@ import type {
   WeddingQrPaperFormat,
   WeddingShareTemplateId,
   WorkspaceOverviewResponse,
+  SocialShareVisibility,
+  SocialShareManagementDto,
+  PublicSocialShareResponse,
 } from '../types/calendar';
 
 import {
@@ -2185,6 +2188,123 @@ export function triggerAdminStorageReconcile(params?: {
     }),
   });
 }
+
+// -----------------------------------------------------------------------------
+// Social Sharing System APIs
+// -----------------------------------------------------------------------------
+export function fetchResourceShares(
+  resourceType: ResourceType,
+  resourceId: string
+): Promise<{ shares: SocialShareManagementDto[] }> {
+  const qs = new URLSearchParams({ resourceType, resourceId });
+  return apiFetch(`/api/shares?${qs.toString()}`);
+}
+
+export function createResourceShare(input: {
+  resource_type: ResourceType;
+  resource_id: string;
+  visibility?: SocialShareVisibility;
+  password?: string | null;
+  expires_at?: string | null;
+  custom_message?: string;
+  show_creator_name?: boolean;
+  show_cover_photo?: boolean;
+  include_comments?: boolean;
+  allow_media_download?: boolean;
+  allowed_platforms?: string[];
+}): Promise<{ share: SocialShareManagementDto; rawToken: string }> {
+  return apiFetch('/api/shares', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateResourceShare(
+  shareId: string,
+  updates: {
+    visibility?: SocialShareVisibility;
+    password?: string | null;
+    clear_password?: boolean;
+    expires_at?: string | null;
+    custom_message?: string;
+    show_creator_name?: boolean;
+    show_cover_photo?: boolean;
+    include_comments?: boolean;
+    allow_media_download?: boolean;
+    allowed_platforms?: string[];
+  }
+): Promise<{ share: SocialShareManagementDto }> {
+  return apiFetch(`/api/shares/${encodeURIComponent(shareId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(updates),
+  });
+}
+
+export function revokeResourceShare(shareId: string): Promise<{ share: SocialShareManagementDto }> {
+  return apiFetch(`/api/shares/${encodeURIComponent(shareId)}/revoke`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
+export async function fetchPublicSocialShare(
+  token: string,
+  options?: { unlockToken?: string | null; skipCount?: boolean }
+): Promise<{ httpStatus: number; data: PublicSocialShareResponse }> {
+  const headers = new Headers();
+  headers.set('X-Requested-With', 'XMLHttpRequest');
+  if (adminTokenInMemory) {
+    headers.set('Authorization', `Bearer ${adminTokenInMemory}`);
+  }
+  if (familyTokenInMemory) {
+    headers.set('X-Family-Token', familyTokenInMemory);
+  }
+  if (options?.unlockToken) {
+    headers.set('X-Share-Unlock', options.unlockToken);
+  }
+  const suffix = options?.skipCount ? '?skipCount=1' : '';
+  const res = await fetch(`/api/public/share/${encodeURIComponent(token)}${suffix}`, {
+    method: 'GET',
+    headers,
+    credentials: 'include',
+  });
+  const data = (await res.json().catch(() => ({
+    status: res.status === 404 ? 'not_found' : 'revoked',
+    error: 'Unable to load shared keepsake.',
+  }))) as PublicSocialShareResponse;
+  return { httpStatus: res.status, data };
+}
+
+export async function verifyPublicSharePassword(
+  token: string,
+  password: string
+): Promise<{ ok: boolean; unlockToken?: string; reason?: string; error?: string }> {
+  const res = await fetch(
+    `/api/public/share/${encodeURIComponent(token)}/verify-password`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ password }),
+    }
+  );
+  const parsed = (await res.json().catch(() => ({ ok: false }))) as {
+    ok?: boolean;
+    unlockToken?: string;
+    reason?: string;
+    error?: string;
+  };
+  return {
+    ok: Boolean(res.ok && parsed.ok),
+    unlockToken: parsed.unlockToken,
+    reason: parsed.reason,
+    error: parsed.error,
+  };
+}
+
 
 
 

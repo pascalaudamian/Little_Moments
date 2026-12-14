@@ -12,12 +12,21 @@ import {
   Lock,
   MailPlus,
   Settings,
+  Share2,
   Sparkles,
   Trash2,
   Users,
 } from 'lucide-react';
-import type { CalendarSummary, ExperienceSummary, MemoryWallSummary } from '../../types/calendar';
+import type {
+  CalendarSummary,
+  ExperienceSummary,
+  MemoryWallSummary,
+  ResourceType,
+} from '../../types/calendar';
 import { getThemePreset } from '../../lib/themes';
+import { useI18n } from '../../lib/i18n';
+import { createShareTranslator } from '../../lib/shareI18n';
+import { ShareExperienceModal } from '../sharing/ShareExperienceModal';
 import { useToast } from '../ToastContext';
 import {
   deleteCalendar,
@@ -70,8 +79,22 @@ export function WorkspaceResourcesView({
   onRefreshWorkspace,
 }: WorkspaceResourcesViewProps) {
   const { notify, confirm } = useToast();
+  const { language } = useI18n();
+  const st = createShareTranslator(language);
   const [archiveFilter, setArchiveFilter] = useState<'active' | 'archived' | 'all'>('active');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [shareTarget, setShareTarget] = useState<{
+    resourceType: ResourceType;
+    resourceId: string;
+    experienceSubtype: string;
+    title: string;
+    subtitle?: string;
+    coverPhotoUrl?: string | null;
+    isCapsuleLocked?: boolean;
+    capsuleOpenAt?: string | null;
+    itemCount?: number;
+    chapterCount?: number;
+  } | null>(null);
 
   const filterArchived = <T extends { is_archived?: boolean }>(items: T[]): T[] => {
     if (archiveFilter === 'all') return items;
@@ -310,6 +333,24 @@ export function WorkspaceResourcesView({
               </button>
               <button
                 type="button"
+                onClick={() =>
+                  setShareTarget({
+                    resourceType: 'calendar',
+                    resourceId: cal.id,
+                    experienceSubtype: 'advent_calendar',
+                    title: cal.calendar_title,
+                    subtitle: cal.description,
+                    coverPhotoUrl: cal.cover_url || null,
+                    itemCount: cal.days_count ?? 24,
+                  })
+                }
+                className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 whitespace-nowrap shrink-0"
+              >
+                <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+                <span>{st('share.button')}</span>
+              </button>
+              <button
+                type="button"
                 disabled={isBusy}
                 onClick={() => void handleDuplicateCalendar(cal)}
                 title="Duplicate calendar"
@@ -472,17 +513,37 @@ export function WorkspaceResourcesView({
             </button>
           )}
           {(wall.is_owner || wall.resource_role === 'editor') && (
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() => void handleDuplicateWall(wall)}
-              title="Duplicate Memory Wall"
-              aria-label={`Duplicate ${wall.title}`}
-              className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
-            >
-              <Copy className="w-3.5 h-3.5" style={{ color: 'var(--app-muted)' }} />
-              <span>Duplicate</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  setShareTarget({
+                    resourceType: 'memory_wall',
+                    resourceId: wall.id,
+                    experienceSubtype: 'memory_wall',
+                    title: wall.title,
+                    subtitle: wall.description,
+                    coverPhotoUrl: wall.cover_url || null,
+                    itemCount: wall.entries_count,
+                  })
+                }
+                className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 whitespace-nowrap shrink-0"
+              >
+                <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+                <span>{st('share.button')}</span>
+              </button>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => void handleDuplicateWall(wall)}
+                title="Duplicate Memory Wall"
+                aria-label={`Duplicate ${wall.title}`}
+                className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
+              >
+                <Copy className="w-3.5 h-3.5" style={{ color: 'var(--app-muted)' }} />
+                <span>Duplicate</span>
+              </button>
+            </>
           )}
 
           {wall.is_owner && (
@@ -536,6 +597,23 @@ export function WorkspaceResourcesView({
       </div>
     );
   };
+
+  const shareModalElement = shareTarget ? (
+    <ShareExperienceModal
+      open={Boolean(shareTarget)}
+      onClose={() => setShareTarget(null)}
+      resourceType={shareTarget.resourceType}
+      resourceId={shareTarget.resourceId}
+      experienceSubtype={shareTarget.experienceSubtype}
+      title={shareTarget.title}
+      subtitle={shareTarget.subtitle}
+      coverPhotoUrl={shareTarget.coverPhotoUrl}
+      isCapsuleLocked={shareTarget.isCapsuleLocked}
+      capsuleOpenAt={shareTarget.capsuleOpenAt}
+      itemCount={shareTarget.itemCount}
+      chapterCount={shareTarget.chapterCount}
+    />
+  ) : null;
 
   if (mode === 'my-calendars') {
     const visibleCalendars = filterArchived(ownedCalendars);
@@ -615,6 +693,7 @@ export function WorkspaceResourcesView({
             {visibleCalendars.map(renderCalendarCard)}
           </div>
         )}
+        {shareModalElement}
       </div>
     );
   }
@@ -697,6 +776,7 @@ export function WorkspaceResourcesView({
             {visibleWalls.map(renderMemoryWallCard)}
           </div>
         )}
+        {shareModalElement}
       </div>
     );
   }
@@ -803,6 +883,28 @@ export function WorkspaceResourcesView({
             {exp.is_capsule_locked && <Lock className="w-3.5 h-3.5" />}
             <span>Open Studio</span>
           </button>
+          {exp.can_edit_content && (
+            <button
+              type="button"
+              onClick={() =>
+                setShareTarget({
+                  resourceType: 'experience',
+                  resourceId: exp.id,
+                  experienceSubtype: exp.experience_type,
+                  title: exp.title,
+                  subtitle: exp.description,
+                  isCapsuleLocked: exp.is_capsule_locked,
+                  capsuleOpenAt: exp.capsule_open_at || null,
+                  itemCount: exp.entries_count,
+                  chapterCount: exp.chapters_count,
+                })
+              }
+              className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 whitespace-nowrap shrink-0"
+            >
+              <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+              <span>{st('share.button')}</span>
+            </button>
+          )}
           {exp.can_edit_content && !exp.is_capsule_locked && (
             <button
               type="button"
@@ -935,6 +1037,7 @@ export function WorkspaceResourcesView({
             {matching.map(renderExperienceCard)}
           </div>
         )}
+        {shareModalElement}
       </div>
     );
   }
@@ -1002,6 +1105,7 @@ export function WorkspaceResourcesView({
           )}
         </div>
       )}
+      {shareModalElement}
     </div>
   );
 }

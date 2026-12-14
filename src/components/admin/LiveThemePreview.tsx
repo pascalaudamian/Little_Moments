@@ -4,6 +4,7 @@ import type { CalendarThemeConfig } from '../../types/calendar';
 import {
   FONT_FAMILY_MAP,
   getButtonRadiusPx,
+  getHoverShadowStyle,
   getPhotoFrameStyles,
   getRadiusPx,
   getShadowStyle,
@@ -327,14 +328,21 @@ export function LiveThemePreview({
                   return (
                     <div
                       key={d.num}
-                      className="p-2.5 min-h-[72px] flex flex-col justify-between transition-all"
+                      className={`p-2.5 min-h-[72px] flex flex-col justify-between calendar-door-face ${
+                        !locked
+                          ? 'calendar-door-face--interactive transition-[transform,box-shadow] duration-200 ease-out hover:scale-[1.03] hover:-translate-y-0.5'
+                          : ''
+                      }`}
                       style={{
                         borderRadius: radius,
                         backgroundColor: locked ? tile.lockedBg : tile.cardBg,
                         borderWidth: `${tile.borderWidth}px`,
                         borderStyle: 'solid',
                         borderColor: today ? typo.accentColor : tile.borderColor,
-                        boxShadow: locked ? 'none' : getShadowStyle(tile.shadow, isDark),
+                        ['--door-shadow' as string]: locked ? 'none' : getShadowStyle(tile.shadow, isDark),
+                        ['--door-shadow-hover' as string]: locked
+                          ? 'none'
+                          : getHoverShadowStyle(tile.shadow, isDark),
                       }}
                     >
                       <div className="flex items-center justify-between">

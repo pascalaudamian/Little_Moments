@@ -80,6 +80,7 @@ const TimeCapsuleDemo = lazy(() => import('./components/demo/TimeCapsuleDemo').t
 const WeddingsPregnancyDemo = lazy(() => import('./components/demo/WeddingsPregnancyDemo').then((m) => ({ default: m.WeddingsPregnancyDemo })));
 const BirthdaysAnniversariesDemo = lazy(() => import('./components/demo/BirthdaysAnniversariesDemo').then((m) => ({ default: m.BirthdaysAnniversariesDemo })));
 const WeddingGuestSharePage = lazy(() => import('./components/wedding/WeddingGuestSharePage').then((m) => ({ default: m.WeddingGuestSharePage })));
+const PublicSharePage = lazy(() => import('./components/sharing/PublicSharePage').then((m) => ({ default: m.PublicSharePage })));
 const CalendarManager = lazy(() => import('./components/admin/CalendarManager').then((m) => ({ default: m.CalendarManager })));
 const DailyContentEditor = lazy(() => import('./components/admin/DailyContentEditor').then((m) => ({ default: m.DailyContentEditor })));
 const PhotoUploader = lazy(() => import('./components/admin/PhotoUploader').then((m) => ({ default: m.PhotoUploader })));
@@ -140,6 +141,7 @@ interface ParsedLocation {
   memoryWallId: string | null;
   experienceId: string | null;
   weddingShareToken: string | null;
+  socialShareToken?: string | null;
 }
 
 const ADMIN_PATH_TO_TAB: Record<string, AdminTab> = {
@@ -207,6 +209,19 @@ function parseRoute(pathname: string): ParsedLocation {
       memoryWallId: null,
       experienceId: null,
       weddingShareToken: tokenPart ? decodeURIComponent(tokenPart) : null,
+      socialShareToken: null,
+    };
+  }
+  if (clean.startsWith('/share/')) {
+    const tokenPart = clean.slice('/share/'.length).split('/')[0] || '';
+    return {
+      route: 'social-share',
+      adminTab: 'overview',
+      inviteToken: null,
+      memoryWallId: null,
+      experienceId: null,
+      weddingShareToken: null,
+      socialShareToken: tokenPart ? decodeURIComponent(tokenPart) : null,
     };
   }
   if (clean.startsWith('/invite/')) {
@@ -310,6 +325,13 @@ function buildPathForRoute(
   if (route === 'wedding-share' && weddingShareToken && weddingShareToken.trim()) {
     return `/wedding-share/${encodeURIComponent(weddingShareToken.trim())}`;
   }
+  if (route === 'social-share') {
+    const existing =
+      typeof window !== 'undefined' && window.location.pathname.startsWith('/share/')
+        ? window.location.pathname
+        : '/';
+    return existing;
+  }
   if (route === 'invite' && inviteToken && inviteToken.trim()) {
     return `/invite/${encodeURIComponent(inviteToken.trim())}`;
   }
@@ -383,6 +405,9 @@ function AppContent() {
   );
   const [weddingShareToken, setWeddingShareToken] = useState<string | null>(
     initialLoc.weddingShareToken
+  );
+  const [socialShareToken, setSocialShareToken] = useState<string | null>(
+    initialLoc.socialShareToken || null
   );
   const [memoryWallStudioSection, setMemoryWallStudioSection] =
     useState<MemoryWallStudioSection>('entries');
@@ -626,6 +651,7 @@ function AppContent() {
       setSelectedMemoryWallId(parsed.memoryWallId);
       setSelectedExperienceId(parsed.experienceId);
       setWeddingShareToken(parsed.weddingShareToken);
+      setSocialShareToken(parsed.socialShareToken || null);
       if (parsed.inviteToken || queryInvite) {
         savePendingInvite(parsed.inviteToken || queryInvite);
       }
@@ -1294,6 +1320,20 @@ function AppContent() {
       <WeddingGuestSharePage
         token={weddingShareToken}
         onNavigateHome={() => void navigate('home', 'overview', undefined, null, null, null, null)}
+      />
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Public Social & Family Keepsake Sharing (/share/:token)
+  // ---------------------------------------------------------------------------
+  if (route === 'social-share' && socialShareToken) {
+    return (
+      <PublicSharePage
+        token={socialShareToken}
+        onNavigateHome={() => void navigate('home', 'overview', undefined, null, null, null, null)}
+        onNavigateSignIn={() => void navigate('login')}
+        onNavigateSignup={() => void navigate('signup')}
       />
     );
   }

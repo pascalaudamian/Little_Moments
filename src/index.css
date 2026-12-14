@@ -198,6 +198,26 @@
   animation: champagneGlow 3.6s ease-in-out infinite;
 }
 
+.calendar-door-face {
+  box-shadow: var(--door-shadow, none);
+  transition: box-shadow 190ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .calendar-door-face--interactive:not(.today-door-glow),
+  .calendar-door-face--interactive:hover:not(.today-door-glow) {
+    box-shadow: var(--door-shadow-hover, var(--door-shadow, none));
+  }
+  .group:hover .calendar-door-face--interactive.today-door-glow,
+  .calendar-door-face--interactive.today-door-glow:hover {
+    box-shadow: 0 16px 36px -6px rgba(185, 145, 98, 0.52), 0 0 0 2px rgba(185, 145, 98, 0.68);
+  }
+}
+
+.group:focus-visible .calendar-door-face--interactive:not(.today-door-glow) {
+  box-shadow: var(--door-shadow-hover, var(--door-shadow, none));
+}
+
 @keyframes ambientTwinkle {
   0%, 100% { opacity: 0.25; transform: scale(0.85); }
   50% { opacity: 0.9; transform: scale(1.15); }
@@ -215,6 +235,9 @@
   .today-door-glow {
     animation: none;
     box-shadow: 0 8px 24px -6px rgba(185, 145, 98, 0.4), 0 0 0 1.5px rgba(185, 145, 98, 0.6);
+  }
+  .calendar-door-face {
+    transition: none;
   }
   .ambient-twinkle,
   .bokeh-drift {
@@ -338,6 +361,438 @@ html.a11y-strong-focus *:focus-visible {
 .cv-auto {
   content-visibility: auto;
   contain-intrinsic-size: 1px 640px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-auto {
+    content-visibility: visible;
+  }
+}
+
+/* ==========================================================================
+   STORYNORA Experience Cards — Shared Editorial Hover & Focus Choreography
+   ========================================================================== */
+.exp-card {
+  position: relative;
+  transform: translate3d(0, 0, 0);
+  box-shadow: var(--exp-shadow-rest, 0 12px 30px -18px rgba(64, 49, 47, 0.16));
+  transition:
+    transform 400ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 360ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.exp-card-media-img {
+  transform: scale(1) translate3d(0, 0, 0);
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.exp-card-sheen {
+  opacity: 0;
+  transform: translate3d(-135%, 0, 0) skewX(-16deg);
+  transition:
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms ease-out;
+}
+
+.exp-card-cue {
+  opacity: 0.84;
+  transform: translate3d(0, 2px, 0);
+  transition:
+    opacity 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 240ms ease;
+}
+
+.exp-card-cta-arrow {
+  transform: translate3d(0, 0, 0);
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.exp-card-cta-icon {
+  transform: scale(1);
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .exp-card:not([data-reduced-motion='true']):hover {
+    transform: translate3d(0, -7px, 0);
+    box-shadow: var(--exp-shadow-hover, 0 26px 50px -22px rgba(64, 49, 47, 0.28));
+    border-color: var(--exp-border-hover, rgba(185, 145, 98, 0.72));
+    background-color: var(--exp-bg-hover, #FFFFFF);
+  }
+
+  .exp-card:not([data-reduced-motion='true']):hover .exp-card-media-img {
+    transform: scale(1.05) translate3d(0, 0, 0);
+  }
+
+  .exp-card:not([data-reduced-motion='true']):hover .exp-card-sheen {
+    opacity: 1;
+    transform: translate3d(145%, 0, 0) skewX(-16deg);
+  }
+
+  .exp-card:not([data-reduced-motion='true']):hover .exp-card-cue {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .exp-card:not([data-reduced-motion='true']):hover .exp-card-cta-arrow,
+  .exp-card-cta:hover .exp-card-cta-arrow {
+    transform: translate3d(3px, 0, 0);
+  }
+
+  .exp-card:not([data-reduced-motion='true']):hover .exp-card-cta-icon {
+    transform: scale(1.08);
+  }
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within {
+  transform: translate3d(0, -7px, 0);
+  box-shadow: var(--exp-shadow-hover, 0 26px 50px -22px rgba(64, 49, 47, 0.28));
+  border-color: var(--exp-border-hover, rgba(185, 145, 98, 0.72));
+  background-color: var(--exp-bg-hover, #FFFFFF);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-card-media-img {
+  transform: scale(1.05) translate3d(0, 0, 0);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-card-sheen {
+  opacity: 1;
+  transform: translate3d(145%, 0, 0) skewX(-16deg);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-card-cue {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-card-cta-arrow,
+.exp-card-cta:focus-visible .exp-card-cta-arrow {
+  transform: translate3d(3px, 0, 0);
+}
+
+/* Signature Stage Micro-Interactions */
+/* 01. Advent Calendar: 3D door hinge swing & restrained gold sparkle */
+.exp-advent-door-leaf {
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 580ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.exp-advent-sparkle {
+  opacity: 0;
+  transform: scale(0.55) translate3d(0, 4px, 0);
+  transition:
+    opacity 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 02. Memory Walls: layered Polaroid fan & focal shift */
+.exp-wall-card-left {
+  transform: translate3d(0, 2px, 0) rotate(-6deg) scale(0.94);
+  transition: transform 560ms cubic-bezier(0.16, 1, 0.3, 1), opacity 420ms ease;
+}
+
+.exp-wall-card-right {
+  transform: translate3d(0, 3px, 0) rotate(5deg) scale(0.94);
+  transition: transform 560ms cubic-bezier(0.16, 1, 0.3, 1), opacity 420ms ease;
+}
+
+.exp-wall-card-center {
+  transform: translate3d(0, 0, 0) rotate(-1deg) scale(1);
+  transition: transform 540ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 420ms ease;
+}
+
+/* 03. Baby's First Year: 12-month progress sweep, progressive markers & floating motifs */
+.exp-baby-timeline {
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform 480ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 420ms ease;
+}
+
+.exp-baby-progress {
+  transform-origin: left center;
+  transition: transform 580ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.exp-baby-marker {
+  transform: scale(1);
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1), background-color 300ms ease;
+}
+
+.exp-baby-cloud {
+  transform: translate3d(0, 0, 0);
+  opacity: 0.88;
+  transition: transform 640ms cubic-bezier(0.16, 1, 0.3, 1), opacity 420ms ease;
+}
+
+.exp-baby-star {
+  transform: scale(1) rotate(0deg);
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 04. Digital Time Capsule: approaching envelope, opening flap & emerging letter */
+.exp-capsule-envelope {
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.exp-capsule-flap {
+  transform-origin: top center;
+  transform: rotateX(0deg);
+  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.exp-capsule-seal {
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+  transition:
+    transform 460ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 360ms ease;
+}
+
+.exp-capsule-letter {
+  transform: translate3d(0, 8px, 0);
+  opacity: 0.78;
+  transition:
+    transform 560ms cubic-bezier(0.16, 1, 0.3, 1) 80ms,
+    opacity 420ms ease 80ms;
+}
+
+/* 05. Weddings & Pregnancy: editorial page-turn reveal */
+.exp-wedding-book {
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.exp-wedding-page-right {
+  transform-origin: left center;
+  transform: rotateY(0deg);
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.exp-wedding-floral {
+  opacity: 0.65;
+  transform: scale(0.95);
+  transition:
+    opacity 540ms ease,
+    transform 580ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 06. Birthdays & Anniversaries: celebration card lift & restrained confetti burst */
+.exp-celebration-card {
+  transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.exp-confetti-piece {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0) scale(0.6) rotate(0deg);
+  transition:
+    opacity 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 660ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .exp-card:not([data-reduced-motion='true']):hover .exp-advent-door-leaf {
+    transform: rotateY(-148deg);
+  }
+  .exp-card:not([data-reduced-motion='true']):hover .exp-advent-sparkle {
+    opacity: 1;
+    transform: scale(1) translate3d(0, -2px, 0);
+  }
+  .exp-card:not([data-reduced-motion='true']):hover .exp-wall-card-left {
+    transform: translate3d(-12px, -1px, 0) rotate(-11deg) scale(0.96);
+  }
+  .exp-card:not([data-reduced-motion='true']):hover .exp-wall-card-right {
+    transform: translate3d(12px, 1px, 0) rotate(10deg) scale(0.96);
+  }
+  .exp-card:not([data-reduced-motion='true']):hover .exp-wall-card-center {
+    transform: translate3d(0, -5px, 0) rotate(-1.5deg) scale(1.07);
+  }
+  .exp-card:not([data-reduced-motion='true']):hover .exp-baby-timeline {
+    transform: translate3d(0, -3px, 0) scale(1.025);
+  }
+  .exp-card:not([data-reduced-motion='true']):hover .exp-baby-marker[data-reached='true'] {
+    transform: scale(1.35);
+  }
+  .exp-card:not([data-reduced-motion='true']):hover .exp-baby-cloud {
+    transform: translate3d(4px, -4px, 0);
+    opacity: 1;
+  }
+  .exp-card:not([data-reduced-motion='true']):hover .exp-baby-star {
+    transform: scale(1.18) rotate(18deg);
+  }
+  .exp-card:not([data-reduced-motion='true']):hover .exp-capsule-envelope {
+    transform: translate3d(0, -4px, 0) scale(1.05);
+  }
+  .exp-card:not([data-reduced-motion='true']):hover .exp-capsule-flap {
+    transform: rotateX(160deg);
+  }
+  .exp-card:not([data-reduced-motion='true']):hover .exp-capsule-seal {
+    transform: translate3d(0, -10px, 0) scale(0.84);
+    opacity: 0.22;
+  }
+  .exp-card:not([data-reduced-motion='true']):hover .exp-capsule-letter {
+    transform: translate3d(0, -5px, 0);
+    opacity: 1;
+  }
+  .exp-card:not([data-reduced-motion='true']):hover .exp-wedding-book {
+    transform: translate3d(0, -3px, 0) scale(1.04);
+  }
+  .exp-card:not([data-reduced-motion='true']):hover .exp-wedding-page-right {
+    transform: rotateY(-26deg);
+  }
+  .exp-card:not([data-reduced-motion='true']):hover .exp-wedding-floral {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  .exp-card:not([data-reduced-motion='true']):hover .exp-celebration-card {
+    transform: translate3d(0, -4px, 0) scale(1.05) rotate(-1.5deg);
+  }
+  .exp-card:not([data-reduced-motion='true']):hover .exp-confetti-piece {
+    opacity: 1;
+    transform: translate3d(var(--cx, 0px), var(--cy, -12px), 0) scale(1) rotate(var(--cr, 18deg));
+  }
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-advent-door-leaf,
+.exp-card[data-preview-active='true'] .exp-advent-door-leaf {
+  transform: rotateY(-148deg);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-advent-sparkle,
+.exp-card[data-preview-active='true'] .exp-advent-sparkle {
+  opacity: 1;
+  transform: scale(1) translate3d(0, -2px, 0);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-wall-card-left,
+.exp-card[data-preview-active='true'] .exp-wall-card-left {
+  transform: translate3d(-12px, -1px, 0) rotate(-11deg) scale(0.96);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-wall-card-right,
+.exp-card[data-preview-active='true'] .exp-wall-card-right {
+  transform: translate3d(12px, 1px, 0) rotate(10deg) scale(0.96);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-wall-card-center,
+.exp-card[data-preview-active='true'] .exp-wall-card-center {
+  transform: translate3d(0, -5px, 0) rotate(-1.5deg) scale(1.07);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-baby-timeline,
+.exp-card[data-preview-active='true'] .exp-baby-timeline {
+  transform: translate3d(0, -3px, 0) scale(1.025);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-baby-marker[data-reached='true'],
+.exp-card[data-preview-active='true'] .exp-baby-marker[data-reached='true'] {
+  transform: scale(1.35);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-baby-cloud,
+.exp-card[data-preview-active='true'] .exp-baby-cloud {
+  transform: translate3d(4px, -4px, 0);
+  opacity: 1;
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-baby-star,
+.exp-card[data-preview-active='true'] .exp-baby-star {
+  transform: scale(1.18) rotate(18deg);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-capsule-envelope,
+.exp-card[data-preview-active='true'] .exp-capsule-envelope {
+  transform: translate3d(0, -4px, 0) scale(1.05);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-capsule-flap,
+.exp-card[data-preview-active='true'] .exp-capsule-flap {
+  transform: rotateX(160deg);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-capsule-seal,
+.exp-card[data-preview-active='true'] .exp-capsule-seal {
+  transform: translate3d(0, -10px, 0) scale(0.84);
+  opacity: 0.22;
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-capsule-letter,
+.exp-card[data-preview-active='true'] .exp-capsule-letter {
+  transform: translate3d(0, -5px, 0);
+  opacity: 1;
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-wedding-book,
+.exp-card[data-preview-active='true'] .exp-wedding-book {
+  transform: translate3d(0, -3px, 0) scale(1.04);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-wedding-page-right,
+.exp-card[data-preview-active='true'] .exp-wedding-page-right {
+  transform: rotateY(-26deg);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-wedding-floral,
+.exp-card[data-preview-active='true'] .exp-wedding-floral {
+  opacity: 1;
+  transform: scale(1.04);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-celebration-card,
+.exp-card[data-preview-active='true'] .exp-celebration-card {
+  transform: translate3d(0, -4px, 0) scale(1.05) rotate(-1.5deg);
+}
+
+.exp-card:not([data-reduced-motion='true']):focus-within .exp-confetti-piece,
+.exp-card[data-preview-active='true'] .exp-confetti-piece {
+  opacity: 1;
+  transform: translate3d(var(--cx, 0px), var(--cy, -12px), 0) scale(1) rotate(var(--cr, 18deg));
+}
+
+/* Simplify non-essential sheen on touch / coarse-pointer devices */
+@media (hover: none) {
+  .exp-card-sheen {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exp-card,
+  .exp-card-media-img,
+  .exp-card-sheen,
+  .exp-card-cue,
+  .exp-card-cta-arrow,
+  .exp-card-cta-icon,
+  .exp-advent-door-leaf,
+  .exp-advent-sparkle,
+  .exp-wall-card-left,
+  .exp-wall-card-right,
+  .exp-wall-card-center,
+  .exp-baby-timeline,
+  .exp-baby-progress,
+  .exp-baby-marker,
+  .exp-baby-cloud,
+  .exp-baby-star,
+  .exp-capsule-envelope,
+  .exp-capsule-flap,
+  .exp-capsule-seal,
+  .exp-capsule-letter,
+  .exp-wedding-book,
+  .exp-wedding-page-right,
+  .exp-wedding-floral,
+  .exp-celebration-card,
+  .exp-confetti-piece {
+    transition: none !important;
+  }
+
+  .exp-card-sheen {
+    display: none;
+  }
 }
 
 /* Subtle custom scrollbar */

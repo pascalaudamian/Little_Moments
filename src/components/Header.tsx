@@ -29,7 +29,8 @@ export type AppRoute =
   | 'forgot-password'
   | 'reset-password'
   | 'invite'
-  | 'wedding-share';
+  | 'wedding-share'
+  | 'social-share';
 
 interface HeaderProps {
   title: string;

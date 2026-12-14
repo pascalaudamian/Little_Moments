@@ -474,6 +474,70 @@ export function decryptWeddingShareToken(ciphertext: string | null | undefined):
   }
 }
 
+function getSocialShareTokenAesKey(): Buffer {
+  return crypto
+    .createHash('sha256')
+    .update(`${getSigningSecret()}:experience-social-share-token-aes-v1`)
+    .digest();
+}
+
+export function encryptSocialShareToken(plainToken: string): string {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getSocialShareTokenAesKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(plainToken, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${iv.toString('base64url')}.${tag.toString('base64url')}.${encrypted.toString('base64url')}`;
+}
+
+export function decryptSocialShareToken(ciphertext: string | null | undefined): string | null {
+  if (!ciphertext || typeof ciphertext !== 'string') return null;
+  const parts = ciphertext.split('.');
+  if (parts.length !== 3) return null;
+  try {
+    const [ivB64, tagB64, dataB64] = parts;
+    const decipher = crypto.createDecipheriv(
+      'aes-256-gcm',
+      getSocialShareTokenAesKey(),
+      Buffer.from(ivB64, 'base64url')
+    );
+    decipher.setAuthTag(Buffer.from(tagB64, 'base64url'));
+    const plain = Buffer.concat([
+      decipher.update(Buffer.from(dataB64, 'base64url')),
+      decipher.final(),
+    ]);
+    return plain.toString('utf8');
+  } catch {
+    return null;
+  }
+}
+
+export function signSocialShareUnlockToken(tokenHash: string, ttlSeconds = 60 * 60 * 12): string {
+  const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
+  const payload = `share-unlock:${tokenHash}:${exp}`;
+  const sig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
+  return `${exp}.${sig}`;
+}
+
+export function verifySocialShareUnlockToken(tokenHash: string, unlockToken: string | null | undefined): boolean {
+  if (!unlockToken || typeof unlockToken !== 'string') return false;
+  const parts = unlockToken.split('.');
+  if (parts.length !== 2) return false;
+  const [expStr, sig] = parts;
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) {
+    return false;
+  }
+  const payload = `share-unlock:${tokenHash}:${exp}`;
+  const expected = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
+  try {
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expected);
+    return sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
+  } catch {
+    return false;
+  }
+}
+
 export function signWeddingGuestPhotoUrl(
   photoId: string,
   storagePath: string,

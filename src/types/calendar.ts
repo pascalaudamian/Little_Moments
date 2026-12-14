@@ -1309,3 +1309,117 @@ export interface StorageReconciliationReport {
   createdAt: string;
   sampleIssues: string[];
 }
+
+// -----------------------------------------------------------------------------
+// Social Sharing System Types
+// -----------------------------------------------------------------------------
+export type SocialShareVisibility = 'link' | 'invite_only';
+
+export type SocialShareStatus = 'active' | 'revoked' | 'expired';
+
+export interface SocialShareManagementDto {
+  id: string;
+  resource_type: ResourceType;
+  resource_id: string;
+  experience_subtype: string;
+  visibility: SocialShareVisibility;
+  is_active: boolean;
+  has_password: boolean;
+  expires_at: string | null;
+  revoked_at: string | null;
+  custom_message: string;
+  show_creator_name: boolean;
+  show_cover_photo: boolean;
+  include_comments: boolean;
+  allow_media_download: boolean;
+  allowed_platforms: string[];
+  view_count: number;
+  last_viewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+  token_prefix: string;
+  share_path: string | null;
+  status: SocialShareStatus;
+}
+
+export interface PublicShareItemDto {
+  id: string;
+  kind: 'calendar_day' | 'memory_wall_entry' | 'experience_entry' | 'wedding_guest';
+  title: string;
+  caption: string;
+  body: string;
+  entry_date: string | null;
+  location: string;
+  author_name: string | null;
+  day_number?: number;
+  chapter_id?: string | null;
+  photo_url: string | null;
+  thumbnail_url: string | null;
+  variants: SignedImageVariantsMap | null;
+  audio_url: string | null;
+  video_url: string | null;
+  extra_photos: Array<{
+    url: string | null;
+    thumbnail_url: string | null;
+    caption?: string;
+  }>;
+  is_featured?: boolean;
+}
+
+export interface PublicShareCommentDto {
+  id: string;
+  author_name: string;
+  body: string;
+  created_at: string;
+}
+
+export interface PublicSocialShareResponse {
+  status:
+    | 'active'
+    | 'revoked'
+    | 'expired'
+    | 'not_found'
+    | 'password_required'
+    | 'invite_required';
+  error?: string;
+  share?: {
+    visibility: SocialShareVisibility;
+    experience_subtype: string;
+    custom_message: string;
+    show_creator_name: boolean;
+    creator_name: string | null;
+    show_cover_photo: boolean;
+    include_comments: boolean;
+    allow_media_download: boolean;
+    expires_at: string | null;
+  };
+  experience?: {
+    title: string;
+    subtitle: string;
+    description: string;
+    experience_type: string;
+    event_date: string | null;
+    theme_id: ThemeId;
+    theme: CalendarThemeConfig;
+    cover_photo_url: string | null;
+    is_capsule_locked: boolean;
+    capsule_open_at: string | null;
+    capsule_status: string | null;
+    stats: {
+      item_count: number;
+      chapter_count: number;
+    };
+  };
+  chapters?: Array<{
+    id: string;
+    chapter_index: number;
+    title: string;
+    subtitle: string;
+    description: string;
+    milestone_date: string | null;
+    measurements?: Record<string, unknown> | null;
+  }>;
+  items?: PublicShareItemDto[];
+  comments?: PublicShareCommentDto[];
+}
+

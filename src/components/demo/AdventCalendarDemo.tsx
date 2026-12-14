@@ -282,7 +282,7 @@ export function AdventCalendarDemo() {
                   }
                   whileHover={
                     !skipMotion && canHover && !isAnimating
-                      ? { y: -4, scale: 1.03, rotateY: -6 }
+                      ? { y: -4, scale: 1.035, rotateY: -5 }
                       : undefined
                   }
                   whileTap={
@@ -302,11 +302,17 @@ export function AdventCalendarDemo() {
                 >
                 {/* Front Face: Numbered Door Cover */}
                 <div
-                  className="relative w-full h-full min-h-[144px] sm:min-h-[164px] rounded-2xl border p-4 flex flex-col justify-between overflow-hidden transition-shadow duration-200 group-hover:shadow-lg"
+                  className={`relative w-full h-full min-h-[144px] sm:min-h-[164px] rounded-2xl border p-4 flex flex-col justify-between overflow-hidden calendar-door-face ${
+                    !skipMotion ? 'calendar-door-face--interactive' : ''
+                  }`}
                   style={{
                     borderColor: isOpened ? '#C6A36B' : motif.border,
                     backgroundColor: isOpened ? '#FFFFFF' : isWaxSeal ? '#7D243B' : '#F5EEE5',
                     color: !isOpened && isWaxSeal ? '#FFFFFF' : '#403632',
+                    ['--door-shadow' as string]: '0 6px 18px -12px rgba(64, 54, 50, 0.16)',
+                    ['--door-shadow-hover' as string]: isWaxSeal && !isOpened
+                      ? '0 16px 34px -12px rgba(125, 36, 59, 0.36)'
+                      : '0 16px 34px -12px rgba(64, 54, 50, 0.24)',
                     backfaceVisibility: 'hidden',
                     WebkitBackfaceVisibility: 'hidden',
                     transform: 'rotateY(0deg) translateZ(1px)',

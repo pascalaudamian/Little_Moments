@@ -5,7 +5,7 @@ import type {
   DecorativeAccentStyle,
   PublicCalendarDay,
 } from '../types/calendar';
-import { FONT_FAMILY_MAP, getRadiusPx, getShadowStyle } from '../lib/themes';
+import { FONT_FAMILY_MAP, getHoverShadowStyle, getRadiusPx, getShadowStyle } from '../lib/themes';
 import { useAccessibility } from '../lib/accessibility';
 import { useCanHover } from '../lib/motion';
 import { ResponsivePicture } from './ResponsivePicture';
@@ -232,6 +232,7 @@ export function CalendarDoor({
   const numberColor = tile?.numberColor || '#51483F';
   const lockedNumberColor = tile?.lockedNumberColor || '#8B7F73';
   const shadow = getShadowStyle(tile?.shadow || 'soft', isDark);
+  const hoverShadow = getHoverShadowStyle(tile?.shadow || 'soft', isDark);
 
   const hasVerticalRibbon = day.day_number % 2 === 1;
   const showHairline = design?.decorativeAccents !== 'minimal';
@@ -270,7 +271,7 @@ export function CalendarDoor({
         }
         whileHover={
           !skipMotion && canHover && !isLockedFuture && !isFlipping
-            ? { y: -4, scale: 1.03, rotateY: -6 }
+            ? { y: -4, scale: 1.035, rotateY: -5 }
             : undefined
         }
         whileTap={
@@ -290,16 +291,17 @@ export function CalendarDoor({
       >
         {/* Front Face: Numbered Advent Door Cover */}
         <div
-          className={`relative w-full h-full min-h-[108px] sm:min-h-[148px] flex flex-col justify-between p-3 sm:p-4 overflow-hidden transition-shadow duration-200 ${
-            !isLockedFuture && isToday && isAvailable ? 'today-door-glow' : ''
-          }`}
+          className={`relative w-full h-full min-h-[108px] sm:min-h-[148px] flex flex-col justify-between p-3 sm:p-4 overflow-hidden calendar-door-face ${
+            !isLockedFuture && !skipMotion ? 'calendar-door-face--interactive' : ''
+          } ${!isLockedFuture && isToday && isAvailable ? 'today-door-glow' : ''}`}
           style={{
             borderRadius: radius,
             backgroundColor: isLockedFuture ? lockedBg : cardBg,
             borderWidth: `${borderWidth}px`,
             borderStyle: !isLockedFuture && !isAvailable ? 'dashed' : 'solid',
             borderColor: isToday && isAvailable ? accentColor : borderColor,
-            boxShadow: isLockedFuture ? 'none' : shadow,
+            ['--door-shadow' as string]: isLockedFuture ? 'none' : shadow,
+            ['--door-shadow-hover' as string]: isLockedFuture ? 'none' : hoverShadow,
             backfaceVisibility: 'hidden',
             WebkitBackfaceVisibility: 'hidden',
             transform: 'rotateY(0deg) translateZ(1px)',

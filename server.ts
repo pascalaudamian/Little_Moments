@@ -7,6 +7,7 @@ import { createApiApp } from './server/app.ts';
 import { createCompressionMiddleware } from './server/compression.ts';
 import { closeRailwayPgPool } from './server/pgBackend.ts';
 import { injectRobotsMetaIntoHtml, resolveRobotsPolicy } from './server/seoPolicy.ts';
+import { renderShareRouteHtml } from './server/shareMeta.ts';
 
 function resolveCliArg(flag: string): string | undefined {
   const idx = process.argv.indexOf(flag);
@@ -87,11 +88,41 @@ async function startServer(): Promise<void> {
         },
         appType: 'spa',
       });
+      rootApp.get('/share/:token', async (req, res, next) => {
+        try {
+          const templatePath = path.resolve(process.cwd(), 'index.html');
+          const rawTemplate = fs.readFileSync(templatePath, 'utf8');
+          await renderShareRouteHtml(req, res, rawTemplate, (url, html) =>
+            vite.transformIndexHtml(url, html)
+          );
+        } catch (err) {
+          next(err);
+        }
+      });
       rootApp.use(vite.middlewares);
     } else {
       const distDir = path.resolve(process.cwd(), 'dist');
       const indexFile = path.join(distDir, 'index.html');
       let cachedIndexHtml: string | null = null;
+      const loadProdIndexHtml = (): string | null => {
+        if (!fs.existsSync(indexFile)) return null;
+        if (cachedIndexHtml === null) {
+          cachedIndexHtml = fs.readFileSync(indexFile, 'utf8');
+        }
+        return cachedIndexHtml;
+      };
+      rootApp.get('/share/:token', async (req, res, next) => {
+        try {
+          const html = loadProdIndexHtml();
+          if (!html) {
+            res.status(500).send('Application bundle missing. Run npm run build first.');
+            return;
+          }
+          await renderShareRouteHtml(req, res, html);
+        } catch (err) {
+          next(err);
+        }
+      });
       rootApp.use(
         express.static(distDir, {
           index: false,
@@ -110,18 +141,16 @@ async function startServer(): Promise<void> {
         })
       );
       rootApp.get('*', (req, res) => {
-        if (!fs.existsSync(indexFile)) {
+        const html = loadProdIndexHtml();
+        if (!html) {
           res.status(500).send('Application bundle missing. Run npm run build first.');
           return;
-        }
-        if (cachedIndexHtml === null) {
-          cachedIndexHtml = fs.readFileSync(indexFile, 'utf8');
         }
         const rawHost = (req.headers['x-forwarded-host'] || req.headers.host || '') as string;
         const robotsPolicy = resolveRobotsPolicy(req.path, rawHost);
         res.setHeader('Cache-Control', 'private, no-store, max-age=0');
         res.setHeader('X-Robots-Tag', robotsPolicy);
-        res.type('html').send(injectRobotsMetaIntoHtml(cachedIndexHtml, robotsPolicy));
+        res.type('html').send(injectRobotsMetaIntoHtml(html, robotsPolicy));
       });
     }
 

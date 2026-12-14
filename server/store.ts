@@ -220,6 +220,7 @@ export interface LocalDatabase {
   mediaStorageObjects?: Array<Record<string, unknown>>;
   storageUploadReservations?: Array<Record<string, unknown>>;
   storageReconciliationRuns?: Array<Record<string, unknown>>;
+  socialShares?: Array<Record<string, unknown>>;
 }
 
 const MAX_PASSWORD_LENGTH = 512;
@@ -7306,7 +7307,7 @@ export class CalendarRepository {
     };
   }
 
-  private async signMemoryWallEntry(
+  async signMemoryWallEntry(
     entry: MemoryWallEntryRecord,
     scope: 'public' | 'admin'
   ): Promise<MemoryWallEntryRecord> {

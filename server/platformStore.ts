@@ -453,7 +453,7 @@ export class PlatformStore {
     return exp;
   }
 
-  private async signMediaItemUrls(
+  async signMediaItemUrls(
     items: MediaAttachmentItem[] | undefined,
     scope: 'public' | 'admin'
   ): Promise<MediaAttachmentItem[]> {
@@ -554,7 +554,7 @@ export class PlatformStore {
     );
   }
 
-  private async signExperienceEntry(
+  async signExperienceEntry(
     entry: ExperienceEntryRecord,
     scope: 'public' | 'admin'
   ): Promise<ExperienceEntryRecord> {

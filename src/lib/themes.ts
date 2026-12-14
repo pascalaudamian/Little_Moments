@@ -2177,6 +2177,28 @@ export function getShadowStyle(shadow: TileSettings['shadow'], isDark = false): 
   }
 }
 
+export function getHoverShadowStyle(shadow: TileSettings['shadow'], isDark = false): string {
+  switch (shadow) {
+    case 'none':
+      return isDark
+        ? '0 12px 28px -12px rgba(0, 0, 0, 0.48)'
+        : '0 10px 24px -12px rgba(81, 72, 63, 0.16)';
+    case 'elevated':
+      return isDark
+        ? '0 22px 44px -12px rgba(0, 0, 0, 0.72)'
+        : '0 20px 40px -12px rgba(45, 38, 30, 0.28)';
+    case 'glow':
+      return isDark
+        ? '0 18px 40px -10px rgba(216, 179, 106, 0.4)'
+        : '0 18px 36px -10px rgba(196, 164, 119, 0.46)';
+    case 'soft':
+    default:
+      return isDark
+        ? '0 16px 34px -12px rgba(0, 0, 0, 0.58)'
+        : '0 16px 34px -12px rgba(81, 72, 63, 0.24)';
+  }
+}
+
 export function getPhotoFrameStyles(
   frame: PhotoFrameStyle,
   tile: TileSettings,

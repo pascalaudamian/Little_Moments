@@ -21,6 +21,7 @@ import {
   QrCode,
   Scale,
   Settings,
+  Share2,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -80,6 +81,10 @@ import { VoiceRecorderCard } from './VoiceRecorderCard';
 import { ThemeGalleryGrid } from '../admin/ThemeGalleryGrid';
 import { WeddingShareSettingsPanel } from '../wedding/WeddingShareSettingsPanel';
 import { WeddingGuestbookPanel } from '../wedding/WeddingGuestbookPanel';
+import { useI18n } from '../../lib/i18n';
+import { createShareTranslator } from '../../lib/shareI18n';
+import { ShareExperienceModal } from '../sharing/ShareExperienceModal';
+import { ShareManagementPanel } from '../sharing/ShareManagementPanel';
 
 const EXPERIENCE_TIMEZONES = [
   'Europe/Bucharest',
@@ -138,6 +143,9 @@ export function ExperienceWorkspaceView({
   onPreviewGuestPage,
 }: ExperienceWorkspaceViewProps) {
   const { notify, confirm } = useToast();
+  const { language } = useI18n();
+  const st = createShareTranslator(language);
+  const [socialShareOpen, setSocialShareOpen] = useState(false);
   const [detail, setDetail] = useState<ExperienceDetailResponse | null>(null);
   const [weddingGuestContributions, setWeddingGuestContributions] = useState<
     WeddingGuestContributionRecord[]
@@ -872,6 +880,16 @@ export function ExperienceWorkspaceView({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+              {can_edit_content && (
+                <button
+                  type="button"
+                  onClick={() => setSocialShareOpen(true)}
+                  className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                >
+                  <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+                  <span>{st('share.buttonExperience')}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => void handleToggleFavExperience()}
@@ -2011,7 +2029,16 @@ export function ExperienceWorkspaceView({
 
       {/* SUB-TAB: SHARING & MEMBERS */}
       {subTab === 'sharing' && isOwner && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="space-y-6">
+          <div className="app-card p-6">
+            <ShareManagementPanel
+              resourceType="experience"
+              resourceId={experience.id}
+              onCreateNewLink={() => setSocialShareOpen(true)}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-6 app-card p-6 space-y-4">
             <div className="flex items-center gap-2">
               <MailPlus className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
@@ -2173,6 +2200,7 @@ export function ExperienceWorkspaceView({
                 ))}
               </div>
             )}
+          </div>
           </div>
         </div>
       )}
@@ -2413,6 +2441,37 @@ export function ExperienceWorkspaceView({
           onClose={() => setSlideshowOpen(false)}
         />
       )}
+
+      <ShareExperienceModal
+        open={socialShareOpen}
+        onClose={() => setSocialShareOpen(false)}
+        resourceType="experience"
+        resourceId={experience.id}
+        experienceSubtype={experience.experience_type}
+        title={experience.title}
+        subtitle={experience.subtitle || experience.description}
+        coverPhotoUrl={
+          !is_capsule_locked
+            ? detail.entries.find((e) => (e.approval_status || 'approved') === 'approved' && e.photo_url)?.photo_url ||
+              approvedWeddingGuestContributions.find((g) => g.photos?.[0]?.signed_url || g.photos?.[0]?.thumbnail_url)
+                ?.photos?.[0]?.signed_url ||
+              approvedWeddingGuestContributions.find((g) => g.photos?.[0]?.thumbnail_url)?.photos?.[0]?.thumbnail_url ||
+              null
+            : null
+        }
+        videoUrl={
+          !is_capsule_locked
+            ? detail.entries.find((e) => (e.approval_status || 'approved') === 'approved' && e.video_url)?.video_url || null
+            : null
+        }
+        isCapsuleLocked={is_capsule_locked}
+        capsuleOpenAt={experience.capsule_open_at || null}
+        itemCount={
+          detail.entries.filter((e) => (e.approval_status || 'approved') === 'approved').length +
+          approvedWeddingGuestContributions.length
+        }
+        chapterCount={chapters.length}
+      />
     </div>
   );
 }

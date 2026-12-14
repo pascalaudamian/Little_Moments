@@ -9,10 +9,14 @@ import {
   GripVertical,
   Image as ImageIcon,
   Play,
+  Share2,
   Trash2,
 } from 'lucide-react';
 import type { CalendarDayAdmin, CalendarSettings, DayStatus } from '../../types/calendar';
 import { duplicateCalendar, reorderCalendarDays } from '../../lib/api';
+import { useI18n } from '../../lib/i18n';
+import { createShareTranslator } from '../../lib/shareI18n';
+import { ShareExperienceModal } from '../sharing/ShareExperienceModal';
 import { useToast } from '../ToastContext';
 
 interface CalendarManagerProps {
@@ -58,6 +62,8 @@ export function CalendarManager({
   onOpenSlideshow,
 }: CalendarManagerProps) {
   const { notify } = useToast();
+  const { language } = useI18n();
+  const st = createShareTranslator(language);
   const [filter, setFilter] = useState<'all' | DayStatus>('all');
   const [deletingDay, setDeletingDay] = useState<number | null>(null);
   const [dragDayNum, setDragDayNum] = useState<number | null>(null);
@@ -66,6 +72,12 @@ export function CalendarManager({
   const [showDuplicateBox, setShowDuplicateBox] = useState(false);
   const [duplicateTitle, setDuplicateTitle] = useState(`${calendarTitle} (Copy)`);
   const [duplicating, setDuplicating] = useState(false);
+  const [socialShareOpen, setSocialShareOpen] = useState(false);
+
+  const firstUnlockedPhoto =
+    days.find((d) => (d.status === 'published' || d.status === 'scheduled') && d.photo_url)?.photo_url ||
+    days.find((d) => d.photo_url)?.photo_url ||
+    null;
 
   const filtered = filter === 'all' ? days : days.filter((d) => d.status === filter);
   const allowReorder = filter === 'all' && canEdit && Boolean(calendarId);
@@ -187,17 +199,27 @@ export function CalendarManager({
             </button>
           )}
           {calendarId && canEdit && (
-            <button
-              type="button"
-              onClick={() => {
-                setDuplicateTitle(`${calendarTitle} (Copy)`);
-                setShowDuplicateBox((v) => !v);
-              }}
-              className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
-            >
-              <Copy className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
-              <span>Duplicate</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setSocialShareOpen(true)}
+                className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+              >
+                <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+                <span>{st('share.buttonExperience')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDuplicateTitle(`${calendarTitle} (Copy)`);
+                  setShowDuplicateBox((v) => !v);
+                }}
+                className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+              >
+                <Copy className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+                <span>Duplicate</span>
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -437,6 +459,18 @@ export function CalendarManager({
             );
           })}
         </div>
+      )}
+      {calendarId && (
+        <ShareExperienceModal
+          open={socialShareOpen}
+          onClose={() => setSocialShareOpen(false)}
+          resourceType="calendar"
+          resourceId={calendarId}
+          experienceSubtype="advent_calendar"
+          title={calendarTitle}
+          coverPhotoUrl={firstUnlockedPhoto}
+          itemCount={days.filter((d) => d.status === 'published' || d.status === 'scheduled').length}
+        />
       )}
     </div>
   );

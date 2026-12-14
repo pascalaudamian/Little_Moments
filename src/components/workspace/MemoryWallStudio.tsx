@@ -19,6 +19,7 @@ import {
   RotateCcw,
   Send,
   Settings,
+  Share2,
   Sparkles,
   Trash2,
   Upload,
@@ -63,6 +64,10 @@ import {
 } from '../../lib/api';
 import { buildDefaultThemeConfig, FONT_LABELS, mergeThemeConfig } from '../../lib/themes';
 import { toDateInputValue } from '../../lib/date';
+import { useI18n } from '../../lib/i18n';
+import { createShareTranslator } from '../../lib/shareI18n';
+import { ShareExperienceModal } from '../sharing/ShareExperienceModal';
+import { ShareManagementPanel } from '../sharing/ShareManagementPanel';
 import { useToast } from '../ToastContext';
 import { ThemeGalleryGrid } from '../admin/ThemeGalleryGrid';
 import { ThemeBackgroundLayer } from '../ThemeBackgroundLayer';
@@ -94,6 +99,9 @@ export function MemoryWallStudio({
   onWorkspaceChanged,
 }: MemoryWallStudioProps) {
   const { notify, confirm } = useToast();
+  const { language } = useI18n();
+  const st = createShareTranslator(language);
+  const [socialShareOpen, setSocialShareOpen] = useState(false);
   const [section, setSection] = useState<MemoryWallStudioSection>(initialSection);
   const [detail, setDetail] = useState<MemoryWallDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -751,6 +759,16 @@ export function MemoryWallStudio({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+          {(isOwner || canEdit) && (
+            <button
+              type="button"
+              onClick={() => setSocialShareOpen(true)}
+              className="app-btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-medium inline-flex items-center gap-1.5"
+            >
+              <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+              <span>{st('share.buttonExperience')}</span>
+            </button>
+          )}
           {detail.entries.length > 0 && (
             <>
               <button
@@ -1749,6 +1767,14 @@ export function MemoryWallStudio({
       {/* SECTION 3: SHARING, INVITATIONS, COLLABORATORS & OWNERSHIP TRANSFER */}
       {section === 'sharing' && isOwner && (
         <div className="space-y-6">
+          <div className="app-card p-6 space-y-4">
+            <ShareManagementPanel
+              resourceType="memory_wall"
+              resourceId={wallId}
+              onCreateNewLink={() => setSocialShareOpen(true)}
+            />
+          </div>
+
           {/* Create Invite */}
           <form onSubmit={handleCreateInvite} className="app-card p-6 space-y-4">
             <div>
@@ -2231,6 +2257,19 @@ export function MemoryWallStudio({
         }))}
         onOpenPdfExport={() => setPdfOpen(true)}
         onClose={() => setSlideshowOpen(false)}
+      />
+
+      <ShareExperienceModal
+        open={socialShareOpen}
+        onClose={() => setSocialShareOpen(false)}
+        resourceType="memory_wall"
+        resourceId={wallId}
+        experienceSubtype="memory_wall"
+        title={wall.title}
+        subtitle={wall.description}
+        coverPhotoUrl={detail.entries.find((e) => e.photo_url)?.photo_url || null}
+        videoUrl={detail.entries.find((e) => e.video_url)?.video_url || null}
+        itemCount={detail.entries.filter((e) => (e.approval_status || 'approved') === 'approved').length}
       />
     </div>
   );

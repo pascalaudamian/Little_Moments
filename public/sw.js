@@ -19,6 +19,7 @@ function isSensitiveOrDynamicRequest(request, url) {
     url.pathname.startsWith('/storage/') ||
     url.pathname.startsWith('/uploads/') ||
     url.pathname.startsWith('/invite/') ||
+    url.pathname.startsWith('/share/') ||
     url.pathname.startsWith('/wedding-share/')
   ) {
     return true;
