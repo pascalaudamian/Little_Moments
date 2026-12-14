@@ -18,6 +18,7 @@ import {
   submitPublicWeddingGuestContribution,
 } from '../../lib/api';
 import { BrandMark } from '../BrandMark';
+import { GoldenMemoryThread } from '../brand/GoldenMemoryThread';
 import { BRAND } from '../../lib/brand';
 import { LanguageDropdown } from '../LanguageDropdown';
 import { AccessibilityTrigger } from '../AccessibilityMenu';
@@ -301,7 +302,7 @@ export function WeddingGuestSharePage({ token, onNavigateHome }: WeddingGuestSha
         }}
       >
         <div className="flex items-center gap-3 min-w-0">
-          <BrandMark variant="compact" tone="burgundy" size="sm" />
+          <BrandMark variant="compact" tone="burgundy" size="sm" allowStacked={false} />
           <span className="hidden sm:inline text-xs truncate" style={{ color: BRAND.palette.muted }}>
             Private Wedding Guestbook
           </span>
@@ -341,6 +342,8 @@ export function WeddingGuestSharePage({ token, onNavigateHome }: WeddingGuestSha
               {info.welcome_message ||
                 'Your photos and wishes help us remember every beautiful moment of this special day.'}
             </p>
+
+            <GoldenMemoryThread variant="divider" opacity={0.55} className="my-2" />
 
             {/* Primary Mobile Quick CTAs */}
             <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">

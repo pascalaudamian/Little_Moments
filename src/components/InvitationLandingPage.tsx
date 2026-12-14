@@ -4,6 +4,7 @@ import { acceptInvitationToken, fetchInvitationPreview } from '../lib/api';
 import type { InvitationPreviewResponse, ResourceType, UserProfile } from '../types/calendar';
 import { useToast } from './ToastContext';
 import { BrandMark } from './BrandMark';
+import { GoldenMemoryThread } from './brand/GoldenMemoryThread';
 import { LanguageDropdown } from './LanguageDropdown';
 import { AccessibilityTrigger } from './AccessibilityMenu';
 
@@ -129,7 +130,7 @@ export function InvitationLandingPage({
       style={{ backgroundColor: 'var(--app-background)' }}
     >
       <header className="max-w-3xl w-full flex items-center justify-between gap-3">
-        <BrandMark variant="wordmark" tone="dark" size="sm" />
+        <BrandMark variant="wordmark" tone="dark" size="sm" allowStacked={false} />
         <div className="flex items-center gap-2">
           <LanguageDropdown id="invite-language-select" compactOnMobile />
           <AccessibilityTrigger compact />
@@ -190,8 +191,10 @@ export function InvitationLandingPage({
                   : "You've been invited to view a private family Advent Calendar."}
               </p>
 
+              <GoldenMemoryThread variant="divider" opacity={0.6} className="my-4" />
+
               <div
-                className="mt-5 rounded-2xl border p-4 space-y-1.5"
+                className="rounded-2xl border p-4 space-y-1.5"
                 style={{
                   backgroundColor: 'var(--app-background)',
                   borderColor: 'var(--app-border)',

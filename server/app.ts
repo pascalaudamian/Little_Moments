@@ -10,6 +10,10 @@ import path from 'path';
 import QRCode from 'qrcode';
 import type {
   AccessMode,
+  BrandBannerConfig,
+  BrandBannerId,
+  BrandLogoConfig,
+  BrandLogoId,
   CalendarContentBlock,
   CalendarSettings,
   CalendarThemeConfig,
@@ -55,6 +59,7 @@ import {
 } from './weddingQrCards.ts';
 import { weddingGuestSharing } from './weddingGuestSharing.ts';
 import { socialSharing, type SocialShareVisibility } from './socialSharing.ts';
+import { brandIdentityService } from './brandIdentity.ts';
 import {
   checkRateLimitShared,
   sha256Hex,
@@ -3576,6 +3581,119 @@ export async function createApiApp(): Promise<Express> {
   });
 
   // ---------------------------------------------------------------------------
+  // Brand Identity Studio Routes (Strictly Independent Banners & Logo Collection)
+  // ---------------------------------------------------------------------------
+  app.get('/api/brand-identity', async (_req, res) => {
+    try {
+      const data = await brandIdentityService.getPublicBrandIdentity();
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=30');
+      res.removeHeader('Pragma');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.json(data);
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/admin/brand/banner', requirePlatformAdmin, async (_req, res) => {
+    try {
+      const data = await brandIdentityService.getAdminBanner();
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.json(data);
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.put('/api/admin/brand/banner', requirePlatformAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as Partial<BrandBannerConfig>;
+      const updated = await brandIdentityService.updateBanner(body, req.authUser!);
+      res.json(updated);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/admin/brand/banner/publish', requirePlatformAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as Partial<BrandBannerConfig>;
+      const updated = await brandIdentityService.updateBanner(body, req.authUser!);
+      res.json(updated);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/admin/brand/banner/restore-previous', requirePlatformAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const updated = await brandIdentityService.restorePreviousBanner(req.authUser!);
+      res.json(updated);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/admin/brand/banner/reset', requirePlatformAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { banner_id } = (req.body || {}) as { banner_id?: BrandBannerId };
+      const updated = await brandIdentityService.resetBanner(banner_id, req.authUser!);
+      res.json(updated);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/admin/brand/logo', requirePlatformAdmin, async (_req, res) => {
+    try {
+      const data = await brandIdentityService.getAdminLogo();
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.json(data);
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.put('/api/admin/brand/logo', requirePlatformAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as Partial<BrandLogoConfig>;
+      const updated = await brandIdentityService.updateLogo(body, req.authUser!);
+      res.json(updated);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/admin/brand/logo/publish', requirePlatformAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as Partial<BrandLogoConfig>;
+      const updated = await brandIdentityService.updateLogo(body, req.authUser!);
+      res.json(updated);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/admin/brand/logo/restore-previous', requirePlatformAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const updated = await brandIdentityService.restorePreviousLogo(req.authUser!);
+      res.json(updated);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/admin/brand/logo/reset', requirePlatformAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { logo_id } = (req.body || {}) as { logo_id?: BrandLogoId };
+      const updated = await brandIdentityService.resetLogo(logo_id, req.authUser!);
+      res.json(updated);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
   // Admin Invitations & Family Members Routes (Calendars, Memory Walls & Experiences)
   // ---------------------------------------------------------------------------
   app.get('/api/admin/invitations', requireAdminOnly, async (req: AuthenticatedRequest, res) => {
@@ -5699,6 +5817,10 @@ export async function createApiApp(): Promise<Express> {
         chapterOrder: body.chapterOrder,
       };
 
+      const { logo: activeLogoConfig } = await brandIdentityService.getLogo().catch(() => ({
+        logo: { active_logo_id: 'primary' as BrandLogoId },
+      }));
+
       const pdfBytes = await generateMemoryBookPdf({
         options: exportOptions,
         entries,
@@ -5709,6 +5831,7 @@ export async function createApiApp(): Promise<Express> {
         dateRangeLabel: dateRangeLabel || undefined,
         adventOverview,
         babyChapters,
+        brandLogoId: activeLogoConfig.active_logo_id,
       });
 
       if (!body.previewMode) {

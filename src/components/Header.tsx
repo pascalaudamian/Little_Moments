@@ -9,6 +9,7 @@ import { getLandingCopy } from '../lib/landingI18n';
 import { getLandingV2Copy } from '../lib/landingV2I18n';
 import { LanguageDropdown } from './LanguageDropdown';
 import { AccessibilityTrigger } from './AccessibilityMenu';
+import { useOptionalGlobalAppearance } from './GlobalAppearanceContext';
 
 export type AppRoute =
   | 'home'
@@ -57,6 +58,8 @@ export function Header({
   theme,
 }: HeaderProps) {
   const { language, t } = useI18n();
+  const appearanceCtx = useOptionalGlobalAppearance();
+  const compactMobileLogo = Boolean(appearanceCtx?.effectiveLogo?.compact_mobile);
   const landingCopy = getLandingCopy(language);
   const v2Copy = getLandingV2Copy(language);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -179,8 +182,17 @@ export function Header({
             <span className="text-xl sm:text-2xl font-medium tracking-tight">
               {title || BRAND.name}
             </span>
+          ) : compactMobileLogo ? (
+            <>
+              <span className="sm:hidden inline-flex items-center">
+                <BrandMark variant="icon" tone="dark" size="sm" allowStacked={false} />
+              </span>
+              <span className="hidden sm:inline-flex items-center">
+                <BrandMark variant="wordmark" tone="dark" size="md" allowStacked={false} />
+              </span>
+            </>
           ) : (
-            <BrandMark variant="wordmark" tone="dark" size="md" />
+            <BrandMark variant="wordmark" tone="dark" size="md" allowStacked={false} />
           )}
         </button>
 

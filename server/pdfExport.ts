@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import sharp from 'sharp';
-import type { PdfBookExportOptions } from '../src/types/calendar.ts';
+import type { BrandLogoId, PdfBookExportOptions } from '../src/types/calendar.ts';
 import {
   getPdfTemplate,
   type PdfBookTemplateDefinition,
@@ -18,9 +18,11 @@ import {
   drawCrescentMoon,
   drawFivePointStar,
   drawFourPointSparkle,
+  drawGoldenMemoryThreadPdf,
   drawInteriorPageChrome,
   drawPineTree,
   drawSnowflake,
+  drawStorynoraBrandCoverSeal,
   hexToRgb,
   mixRgb,
   type PdfResolvedPalette,
@@ -350,6 +352,7 @@ export async function generateMemoryBookPdf(input: {
   dateRangeLabel?: string;
   adventOverview?: PdfAdventOverviewItem[];
   babyChapters?: PdfBabyChapterSection[];
+  brandLogoId?: BrandLogoId;
 }): Promise<Buffer> {
   const {
     options,
@@ -365,6 +368,7 @@ export async function generateMemoryBookPdf(input: {
     dateRangeLabel,
     adventOverview = [],
     babyChapters = [],
+    brandLogoId = 'primary',
   } = input;
 
   const template = getPdfTemplate(options.templateId);
@@ -481,15 +485,23 @@ export async function generateMemoryBookPdf(input: {
     }
   }
 
-  // Ornamental cover divider
-  const divY = Math.max(pageH * 0.22, coverY - 14);
-  coverPage.drawRectangle({
-    x: pageW / 2 - 44,
-    y: divY,
-    width: 88,
-    height: 1.6,
-    color: pal.highlightAccent,
-  });
+  // Ornamental Golden Memory Thread & Brand Seal divider
+  const divY = Math.max(pageH * 0.22, coverY - 16);
+  drawGoldenMemoryThreadPdf(
+    coverPage,
+    pageW / 2,
+    divY,
+    pal.highlightAccent,
+    coverAccent
+  );
+  drawStorynoraBrandCoverSeal(
+    coverPage,
+    pageW / 2,
+    divY - 24,
+    brandLogoId,
+    coverAccent,
+    pal.highlightAccent
+  );
 
   const photoCount =
     bookKind === 'baby_first_year'

@@ -6,6 +6,10 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
   AccessMode,
   ActivityLogRecord,
+  BrandBannerConfig,
+  BrandBannerHistoryRecord,
+  BrandLogoConfig,
+  BrandLogoHistoryRecord,
   CalendarContentBlock,
   CalendarDayAdmin,
   CalendarMemberRecord,
@@ -181,6 +185,10 @@ export interface LocalDatabase {
   activityLogs?: ActivityLogRecord[];
   globalAppearance?: GlobalAppearanceConfig;
   globalAppearanceHistory?: GlobalAppearanceHistoryRecord[];
+  brandBanner?: BrandBannerConfig;
+  brandBannerHistory?: BrandBannerHistoryRecord[];
+  brandLogo?: BrandLogoConfig;
+  brandLogoHistory?: BrandLogoHistoryRecord[];
   experiences?: Array<Record<string, unknown>>;
   experienceChapters?: Array<Record<string, unknown>>;
   experienceEntries?: Array<Record<string, unknown>>;

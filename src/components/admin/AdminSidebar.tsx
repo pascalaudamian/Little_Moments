@@ -235,7 +235,7 @@ export function AdminSidebar({
         style={{ borderColor: 'var(--app-border)' }}
       >
         <div className="min-w-0">
-          <BrandMark variant="compact" tone="dark" size="md" />
+          <BrandMark variant="compact" tone="dark" size="md" allowStacked={false} />
           <p className="mt-1 text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
             Personal Studio
           </p>

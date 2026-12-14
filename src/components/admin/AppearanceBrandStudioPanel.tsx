@@ -14,8 +14,13 @@ import {
   ShieldCheck,
   Undo2,
   Layers,
+  Image as ImageIcon,
+  Stamp,
+  MonitorSmartphone,
 } from 'lucide-react';
 import type {
+  BrandBannerConfig,
+  BrandLogoConfig,
   FontChoice,
   GlobalAppearanceConfig,
   GlobalBorderStyle,
@@ -28,6 +33,12 @@ import type {
   GlobalThemeId,
 } from '../../types/calendar';
 import {
+  BRAND_BANNER_PRESETS,
+  BRAND_LOGO_PRESETS,
+  mergeBrandBannerConfig,
+  mergeBrandLogoConfig,
+} from '../../lib/brandIdentity';
+import {
   GLOBAL_THEMES,
   buildDefaultGlobalAppearance,
   evaluateGlobalContrastIssues,
@@ -37,12 +48,25 @@ import {
   mergeGlobalAppearance,
 } from '../../lib/globalThemes';
 import { FONT_FAMILY_MAP, FONT_LABELS } from '../../lib/themes';
+import { useI18n } from '../../lib/i18n';
+import { getBrandStudioCopy } from '../../lib/brandStudioI18n';
 import { useGlobalAppearance } from '../GlobalAppearanceContext';
 import { useToast } from '../ToastContext';
 import { GlobalThemeInteractivePreview } from './GlobalThemeInteractivePreview';
+import { BrandBannersSection } from './BrandBannersSection';
+import { LogoCollectionSection } from './LogoCollectionSection';
+import { BrandIdentityPreviewStudio } from './BrandIdentityPreviewStudio';
+import { BrandLogoArtwork } from '../brand/BrandLogoArtwork';
+import { GoldenMemoryThread } from '../brand/GoldenMemoryThread';
 
-type StudioSection =
+type BrandPillar =
   | 'overview'
+  | 'banners'
+  | 'logos'
+  | 'global-theme'
+  | 'live-preview';
+
+type ThemeSubSection =
   | 'themes'
   | 'colors'
   | 'typography'
@@ -50,18 +74,17 @@ type StudioSection =
   | 'preview'
   | 'settings';
 
-const STUDIO_TABS: Array<{
-  id: StudioSection;
+const THEME_SUB_TABS: Array<{
+  id: ThemeSubSection;
   label: string;
   icon: typeof Palette;
 }> = [
-  { id: 'overview', label: 'Overview', icon: Layers },
   { id: 'themes', label: 'Global Color Themes', icon: Palette },
   { id: 'colors', label: 'Custom Colors', icon: Sliders },
   { id: 'typography', label: 'Typography', icon: Type },
   { id: 'interface', label: 'Interface Styling', icon: LayoutTemplate },
   { id: 'preview', label: 'Theme Preview', icon: Eye },
-  { id: 'settings', label: 'Appearance Settings', icon: Settings2 },
+  { id: 'settings', label: 'Theme Recovery & Audit', icon: Settings2 },
 ];
 
 const COLOR_TOKEN_FIELDS: Array<{
@@ -95,6 +118,8 @@ const GLOBAL_FONT_CHOICES: FontChoice[] = [
 ];
 
 export function AppearanceBrandStudioPanel() {
+  const { language } = useI18n();
+  const studioCopy = getBrandStudioCopy(language);
   const { notify } = useToast();
   const {
     savedAppearance,
@@ -109,9 +134,23 @@ export function AppearanceBrandStudioPanel() {
     saveCustomAppearance,
     restorePrevious,
     resetAppearance,
+
+    savedBanner,
+    refreshAdminBanner,
+    savedLogo,
+    refreshAdminLogo,
   } = useGlobalAppearance();
 
-  const [section, setSection] = useState<StudioSection>('overview');
+  const [pillar, setPillar] = useState<BrandPillar>('overview');
+  const [section, setSection] = useState<ThemeSubSection>('themes');
+
+  // Strict state isolation between Pillar 1 (Banner), Pillar 2 (Logo), Pillar 3 (Global Theme)
+  const [draftBanner, setDraftBanner] = useState<BrandBannerConfig>(() =>
+    mergeBrandBannerConfig(savedBanner)
+  );
+  const [draftLogo, setDraftLogo] = useState<BrandLogoConfig>(() =>
+    mergeBrandLogoConfig(savedLogo)
+  );
   const [draft, setDraft] = useState<GlobalAppearanceConfig>(() =>
     mergeGlobalAppearance(savedAppearance)
   );
@@ -122,13 +161,23 @@ export function AppearanceBrandStudioPanel() {
 
   useEffect(() => {
     void refreshAdminAppearance();
-  }, [refreshAdminAppearance]);
+    void refreshAdminBanner();
+    void refreshAdminLogo();
+  }, [refreshAdminAppearance, refreshAdminBanner, refreshAdminLogo]);
 
   useEffect(() => {
     const merged = mergeGlobalAppearance(savedAppearance);
     setDraft(merged);
     setHexInputs({ ...merged.custom_color_tokens });
   }, [savedAppearance]);
+
+  useEffect(() => {
+    setDraftBanner(mergeBrandBannerConfig(savedBanner));
+  }, [savedBanner]);
+
+  useEffect(() => {
+    setDraftLogo(mergeBrandLogoConfig(savedLogo));
+  }, [savedLogo]);
 
   const activeThemeDef = useMemo(
     () => getGlobalThemeDefinition(savedAppearance.active_theme_id),
@@ -207,6 +256,26 @@ export function AppearanceBrandStudioPanel() {
     return buildDefaultGlobalAppearance(previewModeTarget);
   }, [draft, previewModeTarget]);
 
+  const openThemeSubsection = (sub: ThemeSubSection) => {
+    setPillar('global-theme');
+    setSection(sub);
+  };
+
+  const activeBannerPreset = BRAND_BANNER_PRESETS[savedBanner.active_banner_id];
+  const activeLogoPreset = BRAND_LOGO_PRESETS[savedLogo.active_logo_id];
+
+  const PILLAR_TABS: Array<{
+    id: BrandPillar;
+    label: string;
+    icon: typeof Layers;
+  }> = [
+    { id: 'overview', label: studioCopy.pillars.overview, icon: Layers },
+    { id: 'banners', label: studioCopy.pillars.banners, icon: ImageIcon },
+    { id: 'logos', label: studioCopy.pillars.logos, icon: Stamp },
+    { id: 'global-theme', label: studioCopy.pillars.themes, icon: Palette },
+    { id: 'live-preview', label: studioCopy.pillars.preview, icon: MonitorSmartphone },
+  ];
+
   return (
     <div className="space-y-6 pb-16">
       {/* Studio Header */}
@@ -220,61 +289,49 @@ export function AppearanceBrandStudioPanel() {
             style={{ color: 'var(--app-primary)' }}
           >
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Platform Admin Exclusive · Global Application Branding</span>
+            <span>{studioCopy.studioBadge}</span>
           </p>
           <h1
             className="mt-1 font-serif-display text-3xl sm:text-4xl font-medium"
             style={{ color: 'var(--app-text)' }}
           >
-            Appearance &amp; Brand Studio
+            {studioCopy.studioTitle}
           </h1>
           <p className="mt-1 text-sm max-w-2xl" style={{ color: 'var(--app-muted)' }}>
-            Configure global color palettes, typography, and interface styling across the dashboard, navigation, authentication screens, and dialogs. Individual Advent Calendars remain completely independent.
+            {studioCopy.studioSubtitle}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {hasPrevious && (
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void restorePrevious()}
-              className="app-btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
-            >
-              <Undo2 className="w-3.5 h-3.5" />
-              <span>Restore Previous</span>
-            </button>
-          )}
           <button
             type="button"
-            disabled={saving}
-            onClick={() => void resetAppearance('all', 'ruby-christmas')}
+            onClick={() => setPillar('live-preview')}
             className="app-btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset to Default</span>
+            <MonitorSmartphone className="w-3.5 h-3.5" />
+            <span>{studioCopy.pillars.preview}</span>
           </button>
         </div>
       </div>
 
-      {/* Studio Sub-Navigation */}
+      {/* Top-Level 3-Pillar Independent Navigation */}
       <nav
-        aria-label="Appearance and Brand Studio sections"
+        aria-label="Brand Identity Management Sections"
         className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl border"
         style={{
           backgroundColor: 'var(--app-surface)',
           borderColor: 'var(--app-border)',
         }}
       >
-        {STUDIO_TABS.map((tab) => {
+        {PILLAR_TABS.map((tab) => {
           const Icon = tab.icon;
-          const active = section === tab.id;
+          const active = pillar === tab.id;
           return (
             <button
               key={tab.id}
               type="button"
-              onClick={() => setSection(tab.id)}
-              className="min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap"
+              onClick={() => setPillar(tab.id)}
+              className="min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap"
               style={{
                 borderRadius: 'var(--app-btn-radius)',
                 backgroundColor: active ? 'var(--app-primary)' : 'transparent',
@@ -289,10 +346,106 @@ export function AppearanceBrandStudioPanel() {
       </nav>
 
       {/* ===================================================================== */}
-      {/* 1. OVERVIEW                                                           */}
+      {/* OVERVIEW: 3 Strictly Independent Pillars Summary                      */}
       {/* ===================================================================== */}
-      {section === 'overview' && (
+      {pillar === 'overview' && (
         <div className="space-y-6">
+          {/* 3 Independent Subsystem Cards */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {/* Pillar 1 Card: Brand Banners */}
+            <div className="app-card p-5 space-y-4 flex flex-col justify-between">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold uppercase tracking-wider" style={{ color: 'var(--app-primary)' }}>
+                    1 · {studioCopy.pillars.banners}
+                  </span>
+                  <span className="font-mono text-[11px]" style={{ color: 'var(--app-muted)' }}>
+                    {activeBannerPreset.indexLabel}
+                  </span>
+                </div>
+                <h2 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
+                  {activeBannerPreset.name}
+                </h2>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
+                  {studioCopy.independenceBannerNote}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPillar('banners')}
+                className="app-btn-secondary w-full min-h-[40px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
+              >
+                <ImageIcon className="w-3.5 h-3.5" />
+                <span>Manage Brand Banners</span>
+              </button>
+            </div>
+
+            {/* Pillar 2 Card: Logo Collection */}
+            <div className="app-card p-5 space-y-4 flex flex-col justify-between">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold uppercase tracking-wider" style={{ color: 'var(--app-primary)' }}>
+                    2 · {studioCopy.pillars.logos}
+                  </span>
+                  <span className="font-mono text-[11px]" style={{ color: 'var(--app-muted)' }}>
+                    Var {activeLogoPreset.codeLabel}
+                  </span>
+                </div>
+                <div className="py-1">
+                  <BrandLogoArtwork
+                    logoId={savedLogo.active_logo_id}
+                    tone="dark"
+                    size="sm"
+                    displayMode={savedLogo.display_mode}
+                  />
+                </div>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
+                  {activeLogoPreset.name} — {studioCopy.independenceLogoNote}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPillar('logos')}
+                className="app-btn-secondary w-full min-h-[40px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
+              >
+                <Stamp className="w-3.5 h-3.5" />
+                <span>Manage Logo Collection</span>
+              </button>
+            </div>
+
+            {/* Pillar 3 Card: Global App Theme */}
+            <div className="app-card p-5 space-y-4 flex flex-col justify-between">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold uppercase tracking-wider" style={{ color: 'var(--app-primary)' }}>
+                    3 · {studioCopy.pillars.themes}
+                  </span>
+                  <span className="font-mono text-[11px]" style={{ color: 'var(--app-muted)' }}>
+                    {activeThemeDef.id}
+                  </span>
+                </div>
+                <h2 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
+                  {activeThemeDef.name}
+                </h2>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
+                  {studioCopy.independenceThemeNote}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => openThemeSubsection('themes')}
+                className="app-btn-secondary w-full min-h-[40px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
+              >
+                <Palette className="w-3.5 h-3.5" />
+                <span>Manage Global Theme</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="w-48 mx-auto py-1">
+            <GoldenMemoryThread variant="divider" />
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Active Theme Summary Card */}
             <div className="lg:col-span-7 app-card p-6 space-y-5">
@@ -313,7 +466,7 @@ export function AppearanceBrandStudioPanel() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setSection('themes')}
+                  onClick={() => openThemeSubsection('themes')}
                   className="app-btn-primary min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-1.5"
                 >
                   <Palette className="w-3.5 h-3.5" />
@@ -369,7 +522,7 @@ export function AppearanceBrandStudioPanel() {
                     <button
                       key={shortcut.id}
                       type="button"
-                      onClick={() => setSection(shortcut.id)}
+                      onClick={() => openThemeSubsection(shortcut.id)}
                       className="app-btn-secondary p-3 text-left flex flex-col gap-2"
                     >
                       <Icon className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
@@ -450,7 +603,7 @@ export function AppearanceBrandStudioPanel() {
               </div>
               <button
                 type="button"
-                onClick={() => setSection('settings')}
+                onClick={() => openThemeSubsection('settings')}
                 className="text-xs font-medium"
                 style={{ color: 'var(--app-primary)' }}
               >
@@ -502,15 +655,114 @@ export function AppearanceBrandStudioPanel() {
       )}
 
       {/* ===================================================================== */}
-      {/* 2. GLOBAL COLOR THEMES (3 Built-in Themes)                            */}
+      {/* PILLAR 1: BRAND BANNERS                                               */}
       {/* ===================================================================== */}
-      {section === 'themes' && (
+      {pillar === 'banners' && (
+        <BrandBannersSection
+          draftBanner={draftBanner}
+          onChangeDraft={setDraftBanner}
+          onOpenCombinedPreview={() => setPillar('live-preview')}
+        />
+      )}
+
+      {/* ===================================================================== */}
+      {/* PILLAR 2: LOGO COLLECTION                                             */}
+      {/* ===================================================================== */}
+      {pillar === 'logos' && (
+        <LogoCollectionSection draftLogo={draftLogo} onChangeDraft={setDraftLogo} />
+      )}
+
+      {/* ===================================================================== */}
+      {/* COMBINED LIVE PREVIEW STUDIO                                          */}
+      {/* ===================================================================== */}
+      {pillar === 'live-preview' && (
+        <BrandIdentityPreviewStudio
+          draftBanner={draftBanner}
+          draftLogo={draftLogo}
+          draftTheme={draft}
+        />
+      )}
+
+      {/* ===================================================================== */}
+      {/* PILLAR 3: GLOBAL APP THEME (Sub-tabs Preserved 100%)                  */}
+      {/* ===================================================================== */}
+      {pillar === 'global-theme' && (
         <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
+          <div className="app-card p-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--app-primary)' }}>
+                Section 3 · Independent Global Colors, Typography &amp; Interface System
+              </p>
               <h2 className="font-serif-display text-2xl sm:text-3xl" style={{ color: 'var(--app-text)' }}>
-                Built-In Global Color Themes
+                {studioCopy.pillars.themes}
               </h2>
+              <p className="text-xs sm:text-sm max-w-2xl" style={{ color: 'var(--app-muted)' }}>
+                {studioCopy.independenceThemeNote} Switching or customizing the Global App Theme never replaces your Brand Banner or Logo Collection.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {hasPrevious && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void restorePrevious()}
+                  className="app-btn-secondary min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
+                >
+                  <Undo2 className="w-3.5 h-3.5" />
+                  <span>Restore Previous Theme</span>
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void resetAppearance('all', 'ruby-christmas')}
+                className="app-btn-secondary min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset Theme</span>
+              </button>
+            </div>
+          </div>
+
+          <nav
+            aria-label="Global theme settings tabs"
+            className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl border"
+            style={{
+              backgroundColor: 'var(--app-surface)',
+              borderColor: 'var(--app-border)',
+            }}
+          >
+            {THEME_SUB_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = section === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSection(tab.id)}
+                  className="min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap"
+                  style={{
+                    borderRadius: 'var(--app-btn-radius)',
+                    backgroundColor: active ? 'var(--app-primary-soft)' : 'transparent',
+                    color: active ? 'var(--app-primary)' : 'var(--app-muted)',
+                    border: active ? '1px solid var(--app-border)' : '1px solid transparent',
+                  }}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* 2. GLOBAL COLOR THEMES (3 Built-in Themes) */}
+          {section === 'themes' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-serif-display text-2xl sm:text-3xl" style={{ color: 'var(--app-text)' }}>
+                    Built-In Global Color Themes
+                  </h3>
               <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--app-muted)' }}>
                 Preview any theme safely before saving, or apply directly across the platform.
               </p>
@@ -1399,6 +1651,8 @@ export function AppearanceBrandStudioPanel() {
               </div>
             )}
           </div>
+        </div>
+      )}
         </div>
       )}
     </div>

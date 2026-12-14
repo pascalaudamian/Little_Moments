@@ -11,6 +11,7 @@ import { ensureSupabaseClient } from '../lib/supabase';
 import type { UserProfile } from '../types/calendar';
 import { useToast } from './ToastContext';
 import { BrandMark } from './BrandMark';
+import { GoldenMemoryThread } from './brand/GoldenMemoryThread';
 import { LanguageDropdown } from './LanguageDropdown';
 import { AccessibilityTrigger } from './AccessibilityMenu';
 
@@ -244,7 +245,7 @@ export function LoginPage({
                 <Lock className="w-5 h-5" />
               )}
             </div>
-            <BrandMark variant="compact" tone="burgundy" size="sm" />
+            <BrandMark variant="compact" tone="burgundy" size="sm" allowStacked={false} />
           </div>
 
           <h1
@@ -268,6 +269,8 @@ export function LoginPage({
               ? 'Enter a new secure password for your account.'
               : 'Your little memories are waiting.'}
           </p>
+
+          <GoldenMemoryThread variant="divider" opacity={0.65} className="mt-4" />
 
           {hasPendingInvite && !needsSetup && mode === 'login' && (
             <div

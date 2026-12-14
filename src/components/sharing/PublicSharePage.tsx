@@ -18,6 +18,8 @@ import { fetchPublicSocialShare, verifyPublicSharePassword } from '../../lib/api
 import { LANGUAGE_OPTIONS, useI18n, type SupportedLanguage } from '../../lib/i18n';
 import { createShareTranslator } from '../../lib/shareI18n';
 import { getThemePreset } from '../../lib/themes';
+import { BrandMark } from '../BrandMark';
+import { GoldenMemoryThread } from '../brand/GoldenMemoryThread';
 import type { PublicShareItemDto, PublicSocialShareResponse } from '../../types/calendar';
 
 interface PublicSharePageProps {
@@ -152,9 +154,10 @@ export function PublicSharePage({
         <button
           type="button"
           onClick={onNavigateHome}
-          className="inline-flex items-center gap-2 text-xs sm:text-sm font-serif tracking-[0.22em] font-semibold text-[#7D243B] hover:opacity-80 transition-opacity"
+          aria-label="STORYNORA Home"
+          className="inline-flex items-center gap-2 hover:opacity-85 transition-opacity"
         >
-          <span>STORYNORA</span>
+          <BrandMark variant="wordmark" tone="burgundy" size="sm" allowStacked={false} />
         </button>
 
         <div className="flex items-center gap-2 sm:gap-3">
@@ -188,8 +191,10 @@ export function PublicSharePage({
       <div className="min-h-screen bg-[#FBF5EE] text-[#3B2C2A] flex flex-col">
         {renderTopNav()}
         <main className="flex-1 flex items-center justify-center p-6">
-          <div className="rounded-3xl border border-[#E5D4C7] bg-[#FFFDF9] px-8 py-10 text-center space-y-3 shadow-sm">
-            <Sparkles className="w-7 h-7 mx-auto text-[#B99162] animate-pulse" />
+          <div className="rounded-3xl border border-[#E5D4C7] bg-[#FFFDF9] px-8 py-10 text-center space-y-3 shadow-sm max-w-sm w-full">
+            <div className="w-40 mx-auto">
+              <GoldenMemoryThread variant="divider" />
+            </div>
             <p className="font-serif text-lg text-[#4E3B37]">{st('share.publicLoading')}</p>
           </div>
         </main>

@@ -7,6 +7,7 @@ import { getLandingCopy } from '../../lib/landingI18n';
 import { getLandingV2Copy } from '../../lib/landingV2I18n';
 import { openCookieSettings } from '../../lib/privacyConsent';
 import { BrandMark } from '../BrandMark';
+import { GoldenMemoryThread } from '../brand/GoldenMemoryThread';
 
 const COOKIE_SETTINGS_LABEL: Record<SupportedLanguage, string> = {
   en: 'Cookie settings',
@@ -123,6 +124,9 @@ export function FaqAndFinalSections({
       {/* Final Conversion CTA */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-22 text-center">
         <div className="max-w-2xl mx-auto space-y-5">
+          <div className="w-44 mx-auto pb-1">
+            <GoldenMemoryThread variant="divider" opacity={0.82} />
+          </div>
           <p
             className="text-xs font-medium uppercase tracking-[0.14em]"
             style={{ color: BRAND.palette.burgundy }}

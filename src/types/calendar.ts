@@ -565,6 +565,122 @@ export interface GlobalAppearanceHistoryRecord {
 }
 
 // -----------------------------------------------------------------------------
+// Brand Identity Studio Types (Strictly Independent Banner & Logo Subsystems)
+// -----------------------------------------------------------------------------
+export type BrandBannerId =
+  | 'story-forever'
+  | 'living-storybook'
+  | 'connected-memories';
+
+export type BrandBannerFocalPoint =
+  | 'center'
+  | 'top'
+  | 'bottom'
+  | 'left'
+  | 'right';
+
+export type BrandBannerOverlayStyle =
+  | 'none'
+  | 'soft'
+  | 'editorial'
+  | 'warm-scrim';
+
+export type BrandBannerTextAlignment = 'left' | 'center';
+
+export type BrandBannerTextPlacement =
+  | 'split-left'
+  | 'overlay-bottom'
+  | 'overlay-center';
+
+export interface BrandBannerConfig {
+  id?: string;
+  active_banner_id: BrandBannerId;
+  desktop_artwork_key: string;
+  tablet_artwork_key: string;
+  mobile_artwork_key: string;
+  focal_point: BrandBannerFocalPoint;
+  overlay_style: BrandBannerOverlayStyle;
+  show_headline: boolean;
+  show_supporting_text: boolean;
+  show_logo_badge: boolean;
+  text_alignment: BrandBannerTextAlignment;
+  text_placement: BrandBannerTextPlacement;
+  custom_headline: string;
+  custom_supporting_text: string;
+  show_golden_thread: boolean;
+  updated_by?: string | null;
+  updated_at?: string;
+}
+
+export interface BrandBannerHistoryRecord {
+  id: string;
+  previous_banner_id: BrandBannerId | null;
+  new_banner_id: BrandBannerId;
+  previous_snapshot: BrandBannerConfig;
+  new_snapshot: BrandBannerConfig;
+  changed_by: string | null;
+  changed_by_email?: string | null;
+  changed_at: string;
+}
+
+export type BrandLogoId =
+  | 'primary'
+  | 'stacked'
+  | 'eternal-heart'
+  | 'story-heart'
+  | 'sn-monogram';
+
+export type BrandLogoSize = 'sm' | 'md' | 'lg' | 'xl';
+export type BrandLogoAlignment = 'left' | 'center' | 'right';
+export type BrandLogoDisplayMode = 'symbol-wordmark' | 'symbol-only' | 'wordmark-only';
+export type BrandLogoToneMode = 'auto' | 'light' | 'dark' | 'burgundy';
+export type BrandLogoHeaderSize = 'compact' | 'balanced' | 'prominent';
+
+export interface BrandLogoConfig {
+  id?: string;
+  active_logo_id: BrandLogoId;
+  logo_size: BrandLogoSize;
+  alignment: BrandLogoAlignment;
+  display_mode: BrandLogoDisplayMode;
+  tone_mode: BrandLogoToneMode;
+  header_size: BrandLogoHeaderSize;
+  compact_mobile: boolean;
+  updated_by?: string | null;
+  updated_at?: string;
+}
+
+export interface BrandLogoHistoryRecord {
+  id: string;
+  previous_logo_id: BrandLogoId | null;
+  new_logo_id: BrandLogoId;
+  previous_snapshot: BrandLogoConfig;
+  new_snapshot: BrandLogoConfig;
+  changed_by: string | null;
+  changed_by_email?: string | null;
+  changed_at: string;
+}
+
+export interface BrandIdentityPublicResponse {
+  banner: BrandBannerConfig;
+  logo: BrandLogoConfig;
+  hasPreviousBanner: boolean;
+  hasPreviousLogo: boolean;
+}
+
+export interface BrandBannerAdminResponse {
+  banner: BrandBannerConfig;
+  history: BrandBannerHistoryRecord[];
+  hasPrevious: boolean;
+}
+
+export interface BrandLogoAdminResponse {
+  logo: BrandLogoConfig;
+  history: BrandLogoHistoryRecord[];
+  hasPrevious: boolean;
+}
+
+
+// -----------------------------------------------------------------------------
 // Standalone Memory Walls & Multi-Tenant Personal Workspace Types
 // -----------------------------------------------------------------------------
 export interface MemoryWallEntryRecord {

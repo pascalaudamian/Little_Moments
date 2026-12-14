@@ -4,6 +4,7 @@ import { signUpFamilyAccount } from '../lib/api';
 import type { UserProfile } from '../types/calendar';
 import { useToast } from './ToastContext';
 import { BrandMark } from './BrandMark';
+import { GoldenMemoryThread } from './brand/GoldenMemoryThread';
 import { LanguageDropdown } from './LanguageDropdown';
 import { AccessibilityTrigger } from './AccessibilityMenu';
 
@@ -151,7 +152,7 @@ export function SignUpPage({
             >
               <Sparkles className="w-5 h-5" />
             </div>
-            <BrandMark variant="compact" tone="burgundy" size="sm" />
+            <BrandMark variant="compact" tone="burgundy" size="sm" allowStacked={false} />
           </div>
 
           <h1
@@ -165,6 +166,8 @@ export function SignUpPage({
               ? 'Create your account to return to your family invitation and enter the private calendar.'
               : 'Start preserving your little moments.'}
           </p>
+
+          <GoldenMemoryThread variant="divider" opacity={0.65} className="mt-4" />
 
           {inviteToken && !verificationPendingEmail && (
             <div

@@ -3,6 +3,13 @@ import type {
   ActivityLogRecord,
   AuthStatusResponse,
   BabyMeasurement,
+  BrandBannerAdminResponse,
+  BrandBannerConfig,
+  BrandBannerId,
+  BrandIdentityPublicResponse,
+  BrandLogoAdminResponse,
+  BrandLogoConfig,
+  BrandLogoId,
   CalendarContentBlock,
   CalendarDayAdmin,
   CalendarMemberRecord,
@@ -1234,6 +1241,87 @@ export function resetGlobalAppearance(
     method: 'POST',
     body: JSON.stringify({ scope, theme_id: themeId }),
   });
+}
+
+// -----------------------------------------------------------------------------
+// Strictly Independent Brand Banners & Logo Collection Studio APIs
+// -----------------------------------------------------------------------------
+export function fetchPublicBrandIdentity(): Promise<BrandIdentityPublicResponse> {
+  return getScopedCachedQuery(
+    'brand-identity',
+    () => apiFetch('/api/brand-identity'),
+    { ttlMs: 60_000, scope: 'public' }
+  );
+}
+
+export function fetchAdminBrandBanner(): Promise<BrandBannerAdminResponse> {
+  return apiFetch('/api/admin/brand/banner');
+}
+
+export async function publishAdminBrandBanner(
+  payload: Partial<BrandBannerConfig>
+): Promise<BrandBannerAdminResponse> {
+  const res = await apiFetch<BrandBannerAdminResponse>('/api/admin/brand/banner/publish', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  invalidateClientQueryPrefix('brand-identity');
+  return res;
+}
+
+export async function restorePreviousBrandBanner(): Promise<BrandBannerAdminResponse> {
+  const res = await apiFetch<BrandBannerAdminResponse>('/api/admin/brand/banner/restore-previous', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+  invalidateClientQueryPrefix('brand-identity');
+  return res;
+}
+
+export async function resetAdminBrandBanner(
+  bannerId?: BrandBannerId
+): Promise<BrandBannerAdminResponse> {
+  const res = await apiFetch<BrandBannerAdminResponse>('/api/admin/brand/banner/reset', {
+    method: 'POST',
+    body: JSON.stringify({ banner_id: bannerId }),
+  });
+  invalidateClientQueryPrefix('brand-identity');
+  return res;
+}
+
+export function fetchAdminBrandLogo(): Promise<BrandLogoAdminResponse> {
+  return apiFetch('/api/admin/brand/logo');
+}
+
+export async function publishAdminBrandLogo(
+  payload: Partial<BrandLogoConfig>
+): Promise<BrandLogoAdminResponse> {
+  const res = await apiFetch<BrandLogoAdminResponse>('/api/admin/brand/logo/publish', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  invalidateClientQueryPrefix('brand-identity');
+  return res;
+}
+
+export async function restorePreviousBrandLogo(): Promise<BrandLogoAdminResponse> {
+  const res = await apiFetch<BrandLogoAdminResponse>('/api/admin/brand/logo/restore-previous', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+  invalidateClientQueryPrefix('brand-identity');
+  return res;
+}
+
+export async function resetAdminBrandLogo(
+  logoId?: BrandLogoId
+): Promise<BrandLogoAdminResponse> {
+  const res = await apiFetch<BrandLogoAdminResponse>('/api/admin/brand/logo/reset', {
+    method: 'POST',
+    body: JSON.stringify({ logo_id: logoId }),
+  });
+  invalidateClientQueryPrefix('brand-identity');
+  return res;
 }
 
 // -----------------------------------------------------------------------------

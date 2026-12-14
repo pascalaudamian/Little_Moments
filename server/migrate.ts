@@ -399,6 +399,29 @@ export async function ensureSupabaseSchemaMigrated(): Promise<void> {
         console.log('Guest reactions & notes migration (019) applied.');
       }
     }
+
+    const brandCheck = await client.query<{
+      brand_banner_tbl: string | null;
+      brand_logo_tbl: string | null;
+    }>(`
+      SELECT
+        to_regclass('public.brand_banner_settings')::text AS brand_banner_tbl,
+        to_regclass('public.brand_logo_settings')::text AS brand_logo_tbl
+    `);
+    if (!brandCheck.rows[0]?.brand_banner_tbl || !brandCheck.rows[0]?.brand_logo_tbl) {
+      const m025 = path.resolve(
+        process.cwd(),
+        'supabase',
+        'migrations',
+        '025_brand_identity_studio.sql'
+      );
+      if (fs.existsSync(m025)) {
+        const sql = fs.readFileSync(m025, 'utf8');
+        await client.query(sql);
+        await client.query(`NOTIFY pgrst, 'reload schema';`);
+        console.log('Supabase Brand Identity Studio migration (025) applied.');
+      }
+    }
   } catch (err) {
     console.warn('Postgres auto-migration skipped or failed:', (err as Error).message);
   } finally {

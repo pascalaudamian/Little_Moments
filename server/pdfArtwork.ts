@@ -1,4 +1,5 @@
 import { rgb, type PDFPage, type RGB } from 'pdf-lib';
+import type { BrandLogoId } from '../src/types/calendar.ts';
 import type { PdfMotifStyle } from '../src/lib/pdfTemplates.ts';
 
 export function hexToRgb(hex: string | undefined, fallback: RGB): RGB {
@@ -861,3 +862,112 @@ export function drawInteriorPageChrome(
       break;
   }
 }
+
+export function drawGoldenMemoryThreadPdf(
+  page: PDFPage,
+  cx: number,
+  y: number,
+  goldColor: RGB,
+  burgundyColor: RGB
+) {
+  page.drawSvgPath(
+    'M -72 0 C -42 -6 -20 5 -8 1 C -4 0 -1 -3 0 -5 C 1 -3 4 0 8 1 C 20 5 42 -6 72 0',
+    {
+      x: cx,
+      y,
+      borderColor: goldColor,
+      borderWidth: 1.25,
+      opacity: 0.85,
+    }
+  );
+  page.drawSvgPath(
+    'M 0 6 C -4 3 -7 0 -7 -3 C -7 -5 -5 -6.5 -3.5 -6.5 C -2 -6.5 -0.8 -5.5 0 -4 C 0.8 -5.5 2 -6.5 3.5 -6.5 C 5 -6.5 7 -5 7 -3 C 7 0 4 3 0 6 Z',
+    {
+      x: cx,
+      y: y + 1,
+      borderColor: burgundyColor,
+      borderWidth: 1.05,
+      opacity: 0.82,
+    }
+  );
+}
+
+export function drawStorynoraBrandCoverSeal(
+  page: PDFPage,
+  cx: number,
+  y: number,
+  logoId: BrandLogoId,
+  primaryColor: RGB,
+  goldColor: RGB
+) {
+  const ox = cx - 12;
+  const oy = y + 12;
+  if (logoId === 'sn-monogram') {
+    page.drawCircle({
+      x: cx,
+      y,
+      size: 11.5,
+      borderColor: goldColor,
+      borderWidth: 1,
+      opacity: 0.85,
+    });
+    page.drawSvgPath(
+      'M 8 5 C 8 3 4 3 4 6 C 4 9 8 8.5 8 11.5 C 8 14 4 14 4 12 M 13 13.5 L 13 4.5 L 19 13.5 L 19 4.5',
+      {
+        x: cx - 11.5,
+        y: y + 9,
+        borderColor: primaryColor,
+        borderWidth: 1.3,
+        opacity: 0.9,
+      }
+    );
+    return;
+  }
+
+  if (logoId === 'story-heart') {
+    page.drawSvgPath(
+      'M 12 20 C 7 17 3.5 13.5 3.5 9 C 3.5 6 6 4 8.6 4.4 C 10.4 4.7 11.4 5.9 12 7.6 C 12.6 5.9 13.6 4.7 15.4 4.4 C 18 4 20.5 6 20.5 9 C 20.5 13.5 17 17 12 20 Z',
+      {
+        x: ox,
+        y: oy,
+        borderColor: primaryColor,
+        borderWidth: 1.35,
+        opacity: 0.92,
+      }
+    );
+    page.drawSvgPath(
+      'M 6.5 13 C 8.3 11.4 10.4 11.5 12 13.5 C 13.6 11.5 15.7 11.4 17.5 13',
+      {
+        x: ox,
+        y: oy,
+        borderColor: goldColor,
+        borderWidth: 1.15,
+        opacity: 0.9,
+      }
+    );
+    return;
+  }
+
+  // Primary / Stacked / Eternal Heart double-arc seal
+  page.drawSvgPath(
+    'M 12 19.5 C 7.5 16.9 3.9 13.6 3.9 9.5 C 3.9 6.7 6.1 5 8.7 5.5 C 10.5 5.9 11.5 7.2 12 8.9',
+    {
+      x: ox,
+      y: oy,
+      borderColor: primaryColor,
+      borderWidth: 1.4,
+      opacity: 0.92,
+    }
+  );
+  page.drawSvgPath(
+    'M 12 19.5 C 16.5 16.9 20.1 13.6 20.1 9.5 C 20.1 6.7 17.9 5 15.3 5.5 C 13.5 5.9 12.5 7.2 12 8.9',
+    {
+      x: ox,
+      y: oy,
+      borderColor: goldColor,
+      borderWidth: 1.4,
+      opacity: 0.92,
+    }
+  );
+}
+
