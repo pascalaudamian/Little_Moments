@@ -41,7 +41,7 @@ export function LanguageDropdown({
       className={`inline-flex items-center gap-2 ${fullWidth ? 'w-full' : 'shrink-0'}`}
     >
       <Globe
-        className="w-4 h-4 shrink-0"
+        className={`w-4 h-4 shrink-0 ${compactOnMobile && !fullWidth ? 'hidden sm:block' : ''}`}
         style={{ color: globeColor }}
         aria-hidden="true"
       />
@@ -54,11 +54,11 @@ export function LanguageDropdown({
           aria-label={t('a11y.languageLabel')}
           value={language}
           onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
-          className={`appearance-none min-h-[40px] sm:min-h-[38px] rounded-xl border text-xs font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 ${
-            compactOnMobile
-              ? 'pl-2.5 pr-7 sm:pl-3.5 sm:pr-8'
-              : 'pl-3.5 pr-8'
-          } ${fullWidth ? 'w-full' : ''}`}
+          className={`peer appearance-none rounded-xl border text-xs font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+            compactOnMobile && !fullWidth
+              ? 'absolute inset-0 w-full h-full opacity-0 sm:static sm:inset-auto sm:w-auto sm:h-auto sm:opacity-100 sm:min-h-[38px] sm:pl-3.5 sm:pr-8'
+              : `min-h-[40px] sm:min-h-[38px] pl-3.5 pr-8 ${fullWidth ? 'w-full' : ''}`
+          }`}
           style={{
             backgroundColor: bgColor,
             borderColor,
@@ -71,16 +71,25 @@ export function LanguageDropdown({
             </option>
           ))}
         </select>
-        {compactOnMobile && (
+        {compactOnMobile && !fullWidth && (
           <span
             aria-hidden="true"
-            className="sm:hidden pointer-events-none sr-only"
+            data-testid={`${id}-compact-label`}
+            className="sm:hidden inline-flex items-center justify-center gap-1 min-h-[40px] px-2.5 rounded-xl border text-xs font-semibold uppercase tracking-wide pointer-events-none select-none peer-focus-visible:ring-2"
+            style={{
+              backgroundColor: bgColor,
+              borderColor,
+              color: textColor,
+            }}
           >
-            {currentOption.nativeLabel}
+            <span>{currentOption.code.toUpperCase()}</span>
+            <ChevronDown className="w-3 h-3 shrink-0" style={{ color: textColor }} />
           </span>
         )}
         <ChevronDown
-          className="w-3.5 h-3.5 pointer-events-none absolute right-2.5"
+          className={`w-3.5 h-3.5 pointer-events-none absolute right-2.5 ${
+            compactOnMobile && !fullWidth ? 'hidden sm:block' : ''
+          }`}
           style={{ color: textColor }}
           aria-hidden="true"
         />

@@ -80,6 +80,8 @@ import {
   invalidateClientQueryPrefix,
   setClientQueryCacheScope,
 } from './queryCache';
+import { getPwaStrings } from './pwaI18n';
+import type { SupportedLanguage } from './i18n';
 
 let adminTokenInMemory: string | null = null;
 let familyTokenInMemory: string | null = null;
@@ -168,6 +170,25 @@ function buildApiError(
     };
   }
   return err;
+}
+
+export function assertOnlineBeforeUpload(): void {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    let lang: SupportedLanguage = 'en';
+    try {
+      const saved = (localStorage.getItem('lm_ui_language_v1') || '').toLowerCase();
+      if (saved === 'ro' || saved === 'es' || saved === 'fr' || saved === 'en') {
+        lang = saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    throw buildApiError(
+      0,
+      { code: 'OFFLINE_UPLOAD_BLOCKED' },
+      getPwaStrings(lang).offlineUploadError
+    );
+  }
 }
 
 async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
@@ -428,6 +449,7 @@ export function uploadMemoryWallEntry(
   },
   onProgress?: (percent: number) => void
 ): Promise<{ entry: MemoryWallEntryRecord }> {
+  assertOnlineBeforeUpload();
   return new Promise((resolve, reject) => {
     const formData = new FormData();
     if (file) formData.append('photo', file);
@@ -533,6 +555,7 @@ export function uploadMemoryWallBackground(
   device: 'desktop' | 'mobile',
   onProgress?: (percent: number) => void
 ): Promise<{ memoryWall: MemoryWallRecord }> {
+  assertOnlineBeforeUpload();
   return new Promise((resolve, reject) => {
     const formData = new FormData();
     formData.append('image', file);
@@ -846,6 +869,7 @@ export function uploadAdminDayPhoto(
   onProgress?: (percent: number) => void,
   calendarId?: string
 ): Promise<{ day: CalendarDayAdmin; duplicateOfDay: number | null }> {
+  assertOnlineBeforeUpload();
   return new Promise((resolve, reject) => {
     const formData = new FormData();
     formData.append('photo', file);
@@ -926,6 +950,7 @@ export function uploadCalendarBackgroundAudio(
   file: File,
   onProgress?: (percent: number) => void
 ): Promise<{ settings: CalendarSettings; asset: MediaAssetRecord }> {
+  assertOnlineBeforeUpload();
   return new Promise((resolve, reject) => {
     const formData = new FormData();
     formData.append('audio', file);
@@ -995,6 +1020,7 @@ export function uploadThemeBackground(
   calendarId?: string,
   onProgress?: (percent: number) => void
 ): Promise<{ theme: CalendarThemeConfig }> {
+  assertOnlineBeforeUpload();
   return new Promise((resolve, reject) => {
     const formData = new FormData();
     formData.append('image', file);
@@ -1561,6 +1587,7 @@ export async function uploadMediaAsset(
   },
   onProgress?: (percent: number) => void
 ): Promise<{ asset: MediaAssetRecord }> {
+  assertOnlineBeforeUpload();
   const filename =
     params.filename ||
     (file instanceof File ? file.name : `recording-${Date.now()}.${params.expectedKind === 'audio' ? 'webm' : 'mp4'}`);
@@ -2040,6 +2067,7 @@ export async function uploadWeddingShareCover(
   experienceId: string,
   file: File
 ): Promise<{ settings: WeddingGuestShareSettings }> {
+  assertOnlineBeforeUpload();
   const formData = new FormData();
   formData.append('file', file, file.name || 'wedding-cover.jpg');
   const headers = new Headers({
@@ -2197,6 +2225,7 @@ export function submitPublicWeddingGuestContribution(
   uploadedPhotoCount: number;
   message: string;
 }> {
+  assertOnlineBeforeUpload();
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `/api/public/wedding-share/${encodeURIComponent(token)}/contributions`);

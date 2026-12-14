@@ -10,6 +10,7 @@ import { getLandingV2Copy } from '../lib/landingV2I18n';
 import { LanguageDropdown } from './LanguageDropdown';
 import { AccessibilityTrigger } from './AccessibilityMenu';
 import { useOptionalGlobalAppearance } from './GlobalAppearanceContext';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export type AppRoute =
   | 'home'
@@ -289,6 +290,8 @@ export function Header({
             <AccessibilityTrigger theme={theme} compact />
           </div>
 
+          {!hasCustomTheme && <PWAInstallButton variant="nav" />}
+
           {hasCustomTheme ? (
             musicEnabled && (
               <button
@@ -485,6 +488,11 @@ export function Header({
               </span>
             </button>
           )}
+
+          <PWAInstallButton
+            variant="drawer"
+            onActionComplete={() => setMobileMenuOpen(false)}
+          />
 
           <div className="pt-2 mt-1 border-t flex flex-col gap-2" style={{ borderColor }}>
             <LanguageDropdown id="drawer-language-select" theme={theme} fullWidth />

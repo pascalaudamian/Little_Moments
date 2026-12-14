@@ -77,6 +77,53 @@ async function startServer(): Promise<void> {
     rootApp.use(apiApp);
 
     const isProd = process.env.NODE_ENV === 'production';
+    const resolvePublicOrDistFile = (filename: string): string | null => {
+      const candidates = isProd
+        ? [path.resolve(process.cwd(), 'dist', filename), path.resolve(process.cwd(), 'public', filename)]
+        : [path.resolve(process.cwd(), 'public', filename)];
+      for (const candidate of candidates) {
+        if (fs.existsSync(candidate)) {
+          return candidate;
+        }
+      }
+      return null;
+    };
+
+    rootApp.get('/manifest.webmanifest', (_req, res, next) => {
+      const file = resolvePublicOrDistFile('manifest.webmanifest');
+      if (!file) {
+        next();
+        return;
+      }
+      res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=300, must-revalidate');
+      res.sendFile(file);
+    });
+
+    rootApp.get('/sw.js', (_req, res, next) => {
+      const file = resolvePublicOrDistFile('sw.js');
+      if (!file) {
+        next();
+        return;
+      }
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Service-Worker-Allowed', '/');
+      res.sendFile(file);
+    });
+
+    rootApp.get('/offline.html', (_req, res, next) => {
+      const file = resolvePublicOrDistFile('offline.html');
+      if (!file) {
+        next();
+        return;
+      }
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=300, must-revalidate');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      res.sendFile(file);
+    });
+
     if (!isProd) {
       const vite = await createViteServer({
         server: {

@@ -45,7 +45,7 @@ assert.match(manager, /localOnly/);
 assert.match(manager, /No analytics service is active/);
 
 assert.match(worker, /url\.pathname\.startsWith\('\/api\/'\)/);
-assert.match(worker, /storynora-static-v3/);
+assert.match(worker, /storynora-static-v(?:3|4)/);
 assert.match(server, /public, max-age=31536000, immutable/);
 assert.match(server, /m\?js/);
 assert.match(server, /private, no-store, max-age=0/);

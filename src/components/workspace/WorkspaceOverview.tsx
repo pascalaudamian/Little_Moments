@@ -63,8 +63,6 @@ interface WorkspaceOverviewProps {
   onManageMemoryWall: (wallId: string) => void;
   onOpenMemoryWallViewer: (wallId: string) => void;
   onOpenExperience: (experienceId: string) => void;
-  canInstallApp?: boolean;
-  onInstallApp?: () => Promise<void> | void;
 }
 
 function formatWorkspaceActivity(action: string, details: Record<string, unknown>): string {
@@ -108,8 +106,6 @@ export function WorkspaceOverview({
   onManageMemoryWall,
   onOpenMemoryWallViewer,
   onOpenExperience,
-  canInstallApp = false,
-  onInstallApp,
 }: WorkspaceOverviewProps) {
   const { t } = useI18n();
   const milestonesCount = ownedExperiences.filter((e) => e.experience_type !== 'time_capsule').length;
@@ -143,7 +139,7 @@ export function WorkspaceOverview({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
-          <PWAInstallButton canInstallApp={canInstallApp} onInstallApp={onInstallApp} />
+          <PWAInstallButton variant="workspace-header" />
           {user.role === 'admin' && (
             <button
               type="button"
@@ -172,6 +168,9 @@ export function WorkspaceOverview({
           </button>
         </div>
       </div>
+
+      {/* Dismissible Authenticated Workspace Install Banner */}
+      <PWAInstallButton variant="workspace-banner" />
 
       {/* Workspace Summary Metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">

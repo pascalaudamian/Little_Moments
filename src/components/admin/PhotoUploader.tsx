@@ -2,6 +2,9 @@ import React, { useRef, useState } from 'react';
 import { Upload, X, CheckCircle2, AlertCircle } from 'lucide-react';
 import type { CalendarDayAdmin, DayStatus } from '../../types/calendar';
 import { uploadAdminDayPhoto } from '../../lib/api';
+import { useI18n } from '../../lib/i18n';
+import { getPwaStrings } from '../../lib/pwaI18n';
+import { usePWA } from '../PWAContext';
 import { useToast } from '../ToastContext';
 
 interface QueuedUpload {
@@ -55,6 +58,9 @@ function isSupportedImageFile(file: File): boolean {
 
 export function PhotoUploader({ calendarId, days, onUploaded }: PhotoUploaderProps) {
   const { notify } = useToast();
+  const { language } = useI18n();
+  const pwaCopy = getPwaStrings(language);
+  const { isOnline, beginBusyOperation } = usePWA();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [queue, setQueue] = useState<QueuedUpload[]>([]);
   const [targetStatus, setTargetStatus] = useState<DayStatus>('scheduled');
@@ -127,40 +133,49 @@ export function PhotoUploader({ calendarId, days, onUploaded }: PhotoUploaderPro
     const pending = queue.filter((q) => q.state === 'queued' || q.state === 'error');
     if (pending.length === 0) return;
 
-    setIsUploadingAll(true);
-    let successCount = 0;
-
-    for (const item of pending) {
-      updateItem(item.id, { state: 'uploading', progress: 5, errorMessage: undefined });
-      try {
-        await uploadAdminDayPhoto(
-          item.dayNumber,
-          item.file,
-          {
-            photo_title: item.photoTitle || undefined,
-            caption: item.caption || undefined,
-            message: item.message || undefined,
-            status: targetStatus,
-            allowDuplicate: true,
-          },
-          (pct) => updateItem(item.id, { progress: pct }),
-          calendarId
-        );
-        updateItem(item.id, { state: 'done', progress: 100 });
-        successCount++;
-      } catch (err) {
-        updateItem(item.id, {
-          state: 'error',
-          errorMessage: (err as Error).message,
-        });
-      }
+    if (!isOnline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      notify(pwaCopy.offlineUploadError, 'error');
+      return;
     }
 
-    await onUploaded();
-    setIsUploadingAll(false);
+    setIsUploadingAll(true);
+    const releaseBusy = beginBusyOperation();
+    let successCount = 0;
 
-    if (successCount > 0) {
-      notify(`Uploaded and optimized ${successCount} photograph(s).`, 'success');
+    try {
+      for (const item of pending) {
+        updateItem(item.id, { state: 'uploading', progress: 5, errorMessage: undefined });
+        try {
+          await uploadAdminDayPhoto(
+            item.dayNumber,
+            item.file,
+            {
+              photo_title: item.photoTitle || undefined,
+              caption: item.caption || undefined,
+              message: item.message || undefined,
+              status: targetStatus,
+              allowDuplicate: true,
+            },
+            (pct) => updateItem(item.id, { progress: pct }),
+            calendarId
+          );
+          updateItem(item.id, { state: 'done', progress: 100 });
+          successCount++;
+        } catch (err) {
+          updateItem(item.id, {
+            state: 'error',
+            errorMessage: (err as Error).message,
+          });
+        }
+      }
+
+      await onUploaded();
+      if (successCount > 0) {
+        notify(`Uploaded and optimized ${successCount} photograph(s).`, 'success');
+      }
+    } finally {
+      releaseBusy();
+      setIsUploadingAll(false);
     }
   };
 
@@ -202,6 +217,21 @@ export function PhotoUploader({ calendarId, days, onUploaded }: PhotoUploaderPro
           </select>
         </div>
       </div>
+
+      {!isOnline && (
+        <div
+          role="alert"
+          className="rounded-2xl border px-4 py-3 text-xs sm:text-sm flex items-start gap-2.5"
+          style={{
+            backgroundColor: 'rgba(166, 28, 60, 0.08)',
+            borderColor: 'rgba(166, 28, 60, 0.32)',
+            color: 'var(--app-text)',
+          }}
+        >
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--app-error)' }} />
+          <span>{pwaCopy.offlineUploadError}</span>
+        </div>
+      )}
 
       {/* Dropzone */}
       <div

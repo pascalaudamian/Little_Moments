@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { Download, Menu, Share2 } from 'lucide-react';
+import { Menu, Share2 } from 'lucide-react';
 import type {
   ActivityLogRecord,
   AuthStatusResponse,
@@ -53,7 +53,10 @@ import type { AdminTab } from './components/admin/AdminSidebar';
 import type { MemoryWallStudioSection } from './components/workspace/MemoryWallStudio';
 import type { SlideshowSlideItem } from './components/workspace/SlideshowPlayerModal';
 import { DEMO_EXPERIENCE_LIST, type DemoRouteKey } from './data/demoExperiences';
-import { OfflineIndicator } from './components/PWAInstallButton';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+import { PWAProvider, usePWA } from './components/PWAContext';
+import { useI18n } from './lib/i18n';
+import { getPwaStrings } from './lib/pwaI18n';
 import { BRAND, formatBrandedTitle } from './lib/brand';
 import { CookieConsentManager } from './components/CookieConsentManager';
 
@@ -463,13 +466,9 @@ function AppContent() {
       opened_at: string;
     }>
   >([]);
-  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<{
-    prompt: () => Promise<void>;
-    userChoice: Promise<{ outcome: string }>;
-  } | null>(null);
-  const [isOnline, setIsOnline] = useState<boolean>(
-    typeof navigator !== 'undefined' ? navigator.onLine : true
-  );
+  const { isOnline } = usePWA();
+  const { language } = useI18n();
+  const pwaCopy = getPwaStrings(language);
 
   const [workspaceData, setWorkspaceData] = useState<WorkspaceOverviewResponse | null>(null);
   const [calendars, setCalendars] = useState<CalendarSummary[]>([]);
@@ -662,25 +661,6 @@ function AppContent() {
     setRoutePopStateHandler(onPopState);
     return () => setRoutePopStateHandler(null);
   }, [persistSelectedCalendarId, savePendingInvite, setRoutePopStateHandler]);
-
-  useEffect(() => {
-    const handleBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setDeferredInstallPrompt(
-        e as unknown as { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
-      );
-    };
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
 
   const loadPublic = useCallback(
     async (calendarIdOverride?: string) => {
@@ -1717,7 +1697,8 @@ function AppContent() {
         <div className="flex-1 min-w-0 flex flex-col">
           {/* Mobile Workspace Header */}
           <div
-            className="lg:hidden sticky top-0 z-30 h-14 backdrop-blur-md border-b px-4 flex items-center justify-between gap-2"
+            data-testid="workspace-mobile-header"
+            className="lg:hidden sticky top-0 z-30 h-14 backdrop-blur-md border-b px-2.5 sm:px-4 flex items-center justify-between gap-1.5 sm:gap-2"
             style={{
               backgroundColor: 'var(--app-surface)',
               borderColor: 'var(--app-border)',
@@ -1727,47 +1708,39 @@ function AppContent() {
               type="button"
               onClick={() => setAdminMobileOpen(true)}
               aria-label="Open workspace navigation"
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center"
+              className="min-h-[44px] min-w-[44px] -ml-1.5 sm:ml-0 flex items-center justify-center shrink-0 rounded-xl"
               style={{ color: 'var(--app-text)' }}
             >
               <Menu className="w-5 h-5" />
             </button>
-            <span className="font-serif-display text-xl truncate" style={{ color: 'var(--app-text)' }}>
+            <span
+              data-testid="workspace-mobile-title"
+              className="flex-1 min-w-0 font-serif-display text-base sm:text-xl font-medium truncate"
+              style={{ color: 'var(--app-text)' }}
+            >
               {adminSettings?.calendar_title || 'My Workspace'}
             </span>
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               <LanguageDropdown id="workspace-mobile-language-select" compactOnMobile />
               <AccessibilityTrigger compact />
-              {deferredInstallPrompt && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await deferredInstallPrompt.prompt();
-                    await deferredInstallPrompt.userChoice.catch(() => null);
-                    setDeferredInstallPrompt(null);
-                  }}
-                  aria-label="Install app"
-                  className="app-btn-secondary min-h-[36px] px-2.5 text-xs font-medium flex items-center gap-1"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Install</span>
-                </button>
-              )}
+              <div className="hidden sm:flex items-center">
+                <PWAInstallButton variant="workspace-header" />
+              </div>
               {isCalendarAdmin && hasActiveCalendar ? (
                 <button
                   type="button"
                   onClick={() => setShareModalOpen(true)}
                   aria-label="Share My Advent Calendar"
-                  className="app-btn-primary min-h-[40px] px-3 text-xs font-medium flex items-center gap-1.5 shrink-0"
+                  className="app-btn-primary min-h-[40px] px-2.5 sm:px-3 text-xs font-medium flex items-center gap-1.5 shrink-0"
                 >
-                  <Share2 className="w-3.5 h-3.5" />
+                  <Share2 className="w-3.5 h-3.5 shrink-0" />
                   <span>Share</span>
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => void selectAdminTab('overview')}
-                  className="text-xs font-medium min-h-[44px] px-2"
+                  className="text-xs font-medium min-h-[40px] sm:min-h-[44px] px-1.5 sm:px-2 shrink-0 whitespace-nowrap"
                   style={{ color: 'var(--app-primary)' }}
                 >
                   Workspace
@@ -1786,7 +1759,7 @@ function AppContent() {
                   color: 'var(--app-text)',
                 }}
               >
-                You are currently offline. Some private photos and sync actions require an active internet connection.
+                {pwaCopy.offlineBanner}
               </div>
             )}
             {editingDay && canEditContent ? (
@@ -1814,16 +1787,6 @@ function AppContent() {
                 recentActivity={workspaceData?.recentActivity || adminActivity}
                 activeCalendarSettings={adminSettings}
                 activeCalendarStats={adminStats}
-                canInstallApp={Boolean(deferredInstallPrompt)}
-                onInstallApp={
-                  deferredInstallPrompt
-                    ? async () => {
-                        await deferredInstallPrompt.prompt();
-                        await deferredInstallPrompt.userChoice.catch(() => null);
-                        setDeferredInstallPrompt(null);
-                      }
-                    : undefined
-                }
                 onCreateNewMemory={() => {
                   setPreselectedTemplate(null);
                   setExperienceSelectorOpen(true);
@@ -2541,10 +2504,12 @@ export default function App() {
         <AccessibilityProvider>
           <OverlayHistoryProvider>
             <GlobalAppearanceProvider>
-              <Suspense fallback={<div className="min-h-screen flex items-center justify-center px-4" role="status" aria-live="polite"><span className="text-sm" style={{ color: 'var(--app-muted)' }}>Loading STORYNORA…</span></div>}>
-                <AppContent />
-              </Suspense>
-              <CookieConsentManager />
+              <PWAProvider>
+                <Suspense fallback={<div className="min-h-screen flex items-center justify-center px-4" role="status" aria-live="polite"><span className="text-sm" style={{ color: 'var(--app-muted)' }}>Loading STORYNORA…</span></div>}>
+                  <AppContent />
+                </Suspense>
+                <CookieConsentManager />
+              </PWAProvider>
             </GlobalAppearanceProvider>
           </OverlayHistoryProvider>
         </AccessibilityProvider>

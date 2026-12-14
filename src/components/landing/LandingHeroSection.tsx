@@ -20,6 +20,7 @@ import { getLandingCopy } from '../../lib/landingI18n';
 import { getLandingV2Copy } from '../../lib/landingV2I18n';
 import { useOptionalGlobalAppearance } from '../GlobalAppearanceContext';
 import { BrandBannerStage } from '../brand/BrandBannerStage';
+import { PWAInstallButton } from '../PWAInstallButton';
 
 interface LandingHeroSectionProps {
   isAuthenticated: boolean;
@@ -90,6 +91,8 @@ export function LandingHeroSection({
         <Compass className="w-4 h-4 shrink-0" style={{ color: BRAND.palette.burgundy }} />
         <span>{v2.smartCta.exploreExperiences}</span>
       </button>
+
+      <PWAInstallButton variant="hero" />
     </>
   ) : (
     <>
@@ -117,6 +120,8 @@ export function LandingHeroSection({
         <Play className="w-3.5 h-3.5 shrink-0" style={{ color: BRAND.palette.burgundy }} />
         <span>{v2.smartCta.exploreLiveDemo}</span>
       </button>
+
+      <PWAInstallButton variant="hero" />
     </>
   );
 

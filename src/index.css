@@ -180,8 +180,22 @@
   background: linear-gradient(90deg, transparent, rgba(185, 145, 98, 0.55), transparent);
 }
 
+.pt-safe {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+
 .pb-safe {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.px-safe {
+  padding-left: max(0px, env(safe-area-inset-left));
+  padding-right: max(0px, env(safe-area-inset-right));
+}
+
+.min-h-dvh-safe {
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* Subtle golden glow for today's unlocked door */
