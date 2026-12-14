@@ -43,6 +43,10 @@ for (const option of ['Accept all', 'Reject optional', 'Customize', 'withdrawn_a
 assert.match(manager, /storynora_consent_id/);
 assert.match(manager, /localOnly/);
 assert.match(manager, /No analytics service is active/);
+assert.match(manager, /subscribeOpenCookieSettings/);
+assert.match(manager, /AnimatePresence/);
+assert.match(manager, /showLocalNotice = Boolean\(consent && !open && serverUnavailable\)/);
+assert.doesNotMatch(manager, /aria-label=\{copy\.settings\}/);
 
 assert.match(worker, /url\.pathname\.startsWith\('\/api\/'\)/);
 assert.match(worker, /storynora-static-v(?:3|4)/);

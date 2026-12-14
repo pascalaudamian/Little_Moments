@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { Menu, Share2 } from 'lucide-react';
+import { Menu, Share2, SlidersHorizontal } from 'lucide-react';
 import type {
   ActivityLogRecord,
   AuthStatusResponse,
@@ -449,6 +449,7 @@ function AppContent() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [intendedAdminTab, setIntendedAdminTab] = useState<AdminTab>(initialLoc.adminTab);
   const [adminMobileOpen, setAdminMobileOpen] = useState(false);
+  const [mobileToolbarOpen, setMobileToolbarOpen] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [createCalendarModalOpen, setCreateCalendarModalOpen] = useState(false);
   const [createMemoryWallModalOpen, setCreateMemoryWallModalOpen] = useState(false);
@@ -1698,7 +1699,7 @@ function AppContent() {
           {/* Mobile Workspace Header */}
           <div
             data-testid="workspace-mobile-header"
-            className="lg:hidden sticky top-0 z-30 h-14 backdrop-blur-md border-b px-2.5 sm:px-4 flex items-center justify-between gap-1.5 sm:gap-2"
+            className="lg:hidden sticky top-0 z-30 min-h-14 backdrop-blur-md border-b px-2.5 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-x-1.5 gap-y-2 sm:gap-x-2"
             style={{
               backgroundColor: 'var(--app-surface)',
               borderColor: 'var(--app-border)',
@@ -1708,24 +1709,19 @@ function AppContent() {
               type="button"
               onClick={() => setAdminMobileOpen(true)}
               aria-label="Open workspace navigation"
-              className="min-h-[44px] min-w-[44px] -ml-1.5 sm:ml-0 flex items-center justify-center shrink-0 rounded-xl"
+              className="order-1 min-h-[44px] min-w-[44px] -ml-1.5 sm:ml-0 flex items-center justify-center shrink-0 rounded-xl"
               style={{ color: 'var(--app-text)' }}
             >
               <Menu className="w-5 h-5" />
             </button>
             <span
               data-testid="workspace-mobile-title"
-              className="flex-1 min-w-0 font-serif-display text-base sm:text-xl font-medium truncate"
+              className="order-2 flex-1 min-w-[70px] min-[360px]:min-w-[84px] font-serif-display text-base sm:text-xl font-medium truncate"
               style={{ color: 'var(--app-text)' }}
             >
               {adminSettings?.calendar_title || 'My Workspace'}
             </span>
-            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-              <LanguageDropdown id="workspace-mobile-language-select" compactOnMobile />
-              <AccessibilityTrigger compact />
-              <div className="hidden sm:flex items-center">
-                <PWAInstallButton variant="workspace-header" />
-              </div>
+            <div className="order-3 min-[360px]:order-4 flex items-center shrink-0">
               {isCalendarAdmin && hasActiveCalendar ? (
                 <button
                   type="button"
@@ -1746,6 +1742,36 @@ function AppContent() {
                   Workspace
                 </button>
               )}
+            </div>
+            <button
+              type="button"
+              data-testid="workspace-mobile-toolbar-toggle"
+              onClick={() => setMobileToolbarOpen((prev) => !prev)}
+              aria-expanded={mobileToolbarOpen}
+              aria-controls="workspace-mobile-toolbar-drawer"
+              aria-label={mobileToolbarOpen ? 'Hide workspace tools' : 'Show workspace tools'}
+              className="order-4 min-[360px]:hidden min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center shrink-0 transition-colors"
+              style={{
+                borderColor: 'var(--app-border)',
+                backgroundColor: mobileToolbarOpen ? 'rgba(185, 145, 98, 0.14)' : 'transparent',
+                color: 'var(--app-text)',
+              }}
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+            </button>
+            <div
+              id="workspace-mobile-toolbar-drawer"
+              data-testid="workspace-mobile-toolbar"
+              className={`order-5 min-[360px]:order-3 ${
+                mobileToolbarOpen ? 'flex' : 'hidden'
+              } min-[360px]:flex w-full min-[360px]:w-auto flex-wrap items-center justify-end gap-1 sm:gap-1.5 pt-1.5 pb-0.5 border-t min-[360px]:border-t-0 min-[360px]:pt-0 min-[360px]:pb-0 shrink-0`}
+              style={{ borderColor: 'var(--app-border)' }}
+            >
+              <LanguageDropdown id="workspace-mobile-language-select" compactOnMobile />
+              <AccessibilityTrigger compact />
+              <div className="hidden sm:flex items-center">
+                <PWAInstallButton variant="workspace-header" />
+              </div>
             </div>
           </div>
 

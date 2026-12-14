@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useI18n } from '../lib/i18n';
 import {
   clearOptionalConsentStorage,
@@ -78,6 +79,7 @@ const COPY: Record<Language, Record<string, string>> = {
 
 export function CookieConsentManager() {
   const { language } = useI18n();
+  const prefersReducedMotion = useReducedMotion();
   const [consent, setConsent] = useState<ConsentPreferences | null>(null);
   const [open, setOpen] = useState(false);
   const [customize, setCustomize] = useState(false);
@@ -207,40 +209,40 @@ export function CookieConsentManager() {
     }
   };
 
-  if (consent && !open) {
-    return (
-      <div className="fixed bottom-2 right-2 sm:bottom-4 sm:right-4 z-[100] flex flex-col items-end gap-2">
-        {serverUnavailable && (
+  const showDialog = !consent || open;
+  const showLocalNotice = Boolean(consent && !open && serverUnavailable);
+
+  return (
+    <AnimatePresence>
+      {showLocalNotice && (
+        <motion.div
+          key="cookie-local-notice"
+          initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+          transition={{ duration: prefersReducedMotion ? 0.1 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="fixed bottom-2 right-2 sm:bottom-4 sm:right-4 z-[100] flex flex-col items-end gap-2"
+        >
           <span
             className="max-w-xs rounded-md border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-xs text-[var(--app-muted)] shadow-md"
             role="status"
           >
             {copy.localOnly}
           </span>
-        )}
-        <button
-          type="button"
-          onClick={() => {
-            setDraft(consent);
-            setOpen(true);
-            setCustomize(true);
-          }}
-          className="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1.5 text-[11px] sm:px-3.5 sm:py-2 sm:text-xs font-semibold text-[var(--app-text)] shadow-md hover:border-[var(--app-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-          aria-label={copy.settings}
+        </motion.div>
+      )}
+      {showDialog && (
+        <motion.section
+          key="cookie-consent-dialog"
+          initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 24 }}
+          transition={{ duration: prefersReducedMotion ? 0.12 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className="fixed inset-x-0 bottom-0 z-[100] border-t border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text)] shadow-[0_-12px_40px_rgba(40,30,25,0.16)]"
+          aria-labelledby="cookie-consent-title"
+          role="dialog"
+          aria-modal={open ? 'true' : 'false'}
         >
-          {copy.settings}
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <section
-      className="fixed inset-x-0 bottom-0 z-[100] border-t border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text)] shadow-[0_-12px_40px_rgba(40,30,25,0.16)]"
-      aria-labelledby="cookie-consent-title"
-      role="dialog"
-      aria-modal={open ? 'true' : 'false'}
-    >
       <div className="mx-auto flex max-h-[88vh] max-w-6xl flex-col gap-4 overflow-y-auto px-5 py-5 sm:px-8 sm:py-6">
         <div className="flex items-start justify-between gap-4">
           <div className="max-w-3xl">
@@ -407,6 +409,8 @@ export function CookieConsentManager() {
           )}
         </div>
       </div>
-    </section>
+        </motion.section>
+      )}
+    </AnimatePresence>
   );
 }

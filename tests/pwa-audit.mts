@@ -403,8 +403,18 @@ function verifyMobileWorkspaceHeaderAndCompactLanguage(): void {
     'PWAInstallButton in mobile/tablet header bar must stay hidden below sm'
   );
   assert.ok(
-    mobileHeaderBlock.includes('flex-1 min-w-0') && mobileHeaderBlock.includes('truncate'),
-    'Mobile workspace header title must use flex-1 min-w-0 truncate so it remains readable'
+    mobileHeaderBlock.includes('flex-wrap') && mobileHeaderBlock.includes('min-[360px]:'),
+    'Mobile workspace header must use responsive flex wrapping / 360px breakpoint rules'
+  );
+  assert.ok(
+    mobileHeaderBlock.includes('workspace-mobile-toolbar-toggle') &&
+      mobileHeaderBlock.includes('workspace-mobile-toolbar-drawer') &&
+      mobileHeaderBlock.includes('aria-expanded={mobileToolbarOpen}'),
+    'Mobile workspace header must provide an accessible collapsible toolbar drawer below 360px'
+  );
+  assert.ok(
+    mobileHeaderBlock.includes('flex-1') && mobileHeaderBlock.includes('truncate'),
+    'Mobile workspace header title must use flex-1 truncate so it remains readable'
   );
   assert.ok(
     mobileHeaderBlock.includes('aria-label="Open workspace navigation"') &&
