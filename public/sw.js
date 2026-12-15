@@ -63,6 +63,14 @@ function isSensitiveOrDynamicRequest(request, url) {
   if (url.pathname.startsWith('/api/')) {
     return true;
   }
+  // Native app download and Android verification files: never cached by the service worker.
+  if (
+    url.pathname.startsWith('/downloads/') ||
+    url.pathname.startsWith('/.well-known/') ||
+    url.pathname.toLowerCase().endsWith('.apk')
+  ) {
+    return true;
+  }
   const pathname = url.pathname.toLowerCase();
   return SENSITIVE_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }

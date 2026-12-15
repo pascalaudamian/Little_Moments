@@ -170,6 +170,17 @@ async function startServer(): Promise<void> {
           next(err);
         }
       });
+      // Android App Links verification file. Dot-directory, so serve it explicitly;
+      // the static middleware ignores dotfiles and the SPA fallback would return HTML.
+      rootApp.get('/.well-known/assetlinks.json', (_req, res, next) => {
+        res.sendFile(
+          path.join(distDir, '.well-known', 'assetlinks.json'),
+          { dotfiles: 'allow', headers: { 'Content-Type': 'application/json' } },
+          (err) => {
+            if (err) next(err);
+          }
+        );
+      });
       rootApp.use(
         express.static(distDir, {
           index: false,

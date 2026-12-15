@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.storynora.twa",
+      "sha256_cert_fingerprints": [
+        "50:18:BD:76:46:9A:A4:1D:25:C3:ED:AF:16:1C:BD:E8:ED:A6:49:25:FE:77:38:C9:CE:0E:C9:A4:FE:16:71:02"
+      ]
+    }
+  }
+]
