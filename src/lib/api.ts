@@ -17,6 +17,7 @@ import type {
   CalendarSummary,
   CalendarThemeConfig,
   ContributionSettings,
+  DailyMemoryStatus,
   DashboardStats,
   DayStatus,
   EntitlementSnapshot,
@@ -302,10 +303,19 @@ export async function verifyFamilyInvite(inviteToken: string): Promise<string> {
 // -----------------------------------------------------------------------------
 // Personal Workspace, Multi-Calendar Lifecycle & Ownership Transfer
 // -----------------------------------------------------------------------------
-export function fetchWorkspaceOverview(): Promise<WorkspaceOverviewResponse> {
-  return getScopedCachedQuery('workspace:overview', () => apiFetch('/api/workspace'), {
-    ttlMs: 10_000,
-  });
+export function getLocalIsoDate(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function fetchWorkspaceOverview(localDate = getLocalIsoDate()): Promise<WorkspaceOverviewResponse> {
+  return getScopedCachedQuery(
+    `workspace:overview:${localDate}`,
+    () => apiFetch(`/api/workspace?localDate=${encodeURIComponent(localDate)}`),
+    { ttlMs: 10_000 }
+  );
 }
 
 export function fetchCalendars(): Promise<{ calendars: CalendarSummary[] }> {
@@ -1936,6 +1946,37 @@ export function updateNotificationPreferences(
     method: 'PUT',
     body: JSON.stringify(payload),
   });
+}
+
+// -----------------------------------------------------------------------------
+// One Memory a Day APIs
+// -----------------------------------------------------------------------------
+export function fetchDailyMemoryStatus(localDate = getLocalIsoDate()): Promise<{ status: DailyMemoryStatus }> {
+  return apiFetch(`/api/daily-memory/status?localDate=${encodeURIComponent(localDate)}`);
+}
+
+export async function dismissDailyMemory(localDate = getLocalIsoDate()): Promise<{ status: DailyMemoryStatus }> {
+  const res = await apiFetch<{ status: DailyMemoryStatus }>('/api/daily-memory/dismiss', {
+    method: 'POST',
+    body: JSON.stringify({ localDate }),
+  });
+  invalidateClientQueryPrefix('workspace:overview');
+  return res;
+}
+
+export async function completeDailyMemory(payload: {
+  localDate?: string;
+  resourceType?: ResourceType | null;
+  resourceId?: string | null;
+  entryId?: string | null;
+}): Promise<{ status: DailyMemoryStatus }> {
+  const localDate = payload.localDate || getLocalIsoDate();
+  const res = await apiFetch<{ status: DailyMemoryStatus }>('/api/daily-memory/complete', {
+    method: 'POST',
+    body: JSON.stringify({ ...payload, localDate }),
+  });
+  invalidateClientQueryPrefix('workspace:overview');
+  return res;
 }
 
 // -----------------------------------------------------------------------------

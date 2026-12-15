@@ -422,6 +422,24 @@ export async function ensureSupabaseSchemaMigrated(): Promise<void> {
         console.log('Supabase Brand Identity Studio migration (025) applied.');
       }
     }
+
+    const dailyCheck = await client.query<{ daily_tbl: string | null }>(`
+      SELECT to_regclass('public.daily_memory_checkins')::text AS daily_tbl
+    `);
+    if (!dailyCheck.rows[0]?.daily_tbl) {
+      const m026 = path.resolve(
+        process.cwd(),
+        'supabase',
+        'migrations',
+        '026_one_memory_a_day.sql'
+      );
+      if (fs.existsSync(m026)) {
+        const sql = fs.readFileSync(m026, 'utf8');
+        await client.query(sql);
+        await client.query(`NOTIFY pgrst, 'reload schema';`);
+        console.log('Supabase One Memory a Day migration (026) applied.');
+      }
+    }
   } catch (err) {
     console.warn('Postgres auto-migration skipped or failed:', (err as Error).message);
   } finally {

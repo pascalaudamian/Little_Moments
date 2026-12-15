@@ -9,6 +9,7 @@ import type {
   CalendarSettings,
   CalendarSummary,
   CalendarThemeConfig,
+  DailyMemoryStatus,
   DashboardStats,
   PlatformTemplate,
   PublicCalendarDay,
@@ -109,6 +110,9 @@ const FavoritesSearchView = lazy(() => import('./components/workspace/FavoritesS
 const FamilyMomentsCalendarView = lazy(() => import('./components/workspace/FamilyMomentsCalendarView').then((m) => ({ default: m.FamilyMomentsCalendarView })));
 const NotificationsCenterView = lazy(() => import('./components/workspace/NotificationsCenterView').then((m) => ({ default: m.NotificationsCenterView })));
 const SlideshowPlayerModal = lazy(() => import('./components/workspace/SlideshowPlayerModal').then((m) => ({ default: m.SlideshowPlayerModal })));
+const MobileBottomNav = lazy(() => import('./components/workspace/MobileBottomNav').then((m) => ({ default: m.MobileBottomNav })));
+const MobileMemoriesHub = lazy(() => import('./components/workspace/MobileMemoriesHub').then((m) => ({ default: m.MobileMemoriesHub })));
+const QuickMemoryCaptureModal = lazy(() => import('./components/workspace/QuickMemoryCaptureModal').then((m) => ({ default: m.QuickMemoryCaptureModal })));
 
 const OPENED_STORAGE_KEY = 'lm_opened_doors_v1';
 const CALENDAR_STORAGE_KEY = 'lm_selected_calendar_id';
@@ -150,6 +154,8 @@ interface ParsedLocation {
 const ADMIN_PATH_TO_TAB: Record<string, AdminTab> = {
   '': 'overview',
   overview: 'overview',
+  'mobile-memories': 'mobile-memories',
+  memories: 'mobile-memories',
   'my-calendars': 'my-calendars',
   'my-memory-walls': 'my-memory-walls',
   'my-milestones': 'my-milestones',
@@ -457,6 +463,10 @@ function AppContent() {
   const [preselectedTemplate, setPreselectedTemplate] = useState<PlatformTemplate | null>(null);
   const [calendarPdfOpen, setCalendarPdfOpen] = useState(false);
   const [calendarSlideshowOpen, setCalendarSlideshowOpen] = useState(false);
+  const [quickCaptureOpen, setQuickCaptureOpen] = useState(false);
+  const [quickCaptureMode, setQuickCaptureMode] = useState<'photo' | 'camera' | 'video' | 'voice' | 'note'>('photo');
+  const [quickCaptureMarkDaily, setQuickCaptureMarkDaily] = useState(false);
+  const [dailyMemoryStatusOverride, setDailyMemoryStatusOverride] = useState<DailyMemoryStatus | null>(null);
   const [unreadNotificationsOverride, setUnreadNotificationsOverride] = useState<number | null>(null);
   const [recentlyOpened, setRecentlyOpened] = useState<
     Array<{
@@ -1628,6 +1638,7 @@ function AppContent() {
     const isAllowedTab = (tab: AdminTab): boolean => {
       if (
         tab === 'overview' ||
+        tab === 'mobile-memories' ||
         tab === 'my-calendars' ||
         tab === 'my-memory-walls' ||
         tab === 'my-milestones' ||
@@ -1775,7 +1786,7 @@ function AppContent() {
             </div>
           </div>
 
-          <main id="main-content" tabIndex={-1} className="flex-1 p-5 sm:p-8 lg:p-10 max-w-7xl w-full mx-auto focus:outline-none">
+          <main id="main-content" tabIndex={-1} className="flex-1 p-5 sm:p-8 lg:p-10 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-10 max-w-7xl w-full mx-auto focus:outline-none">
             {!isOnline && (
               <div
                 className="mb-4 px-4 py-2.5 rounded-xl border text-xs font-medium"
@@ -1808,6 +1819,10 @@ function AppContent() {
                 ownedExperiences={ownedExperiences}
                 sharedExperiences={sharedExperiences}
                 upcomingEvents={workspaceData?.upcomingEvents || []}
+                todaysMemories={workspaceData?.todaysMemories || []}
+                recentMemories={workspaceData?.recentMemories || []}
+                dailyMemoryStatus={dailyMemoryStatusOverride}
+                onDailyStatusUpdated={setDailyMemoryStatusOverride}
                 recentlyOpened={recentlyOpened}
                 entitlements={workspaceData?.entitlements || null}
                 recentActivity={workspaceData?.recentActivity || adminActivity}
@@ -1829,6 +1844,15 @@ function AppContent() {
                   setPreselectedTemplate(null);
                   setCreateMemoryWallModalOpen(true);
                 }}
+                onQuickCapture={(mode, fromDaily) => {
+                  setQuickCaptureMode(mode);
+                  setQuickCaptureMarkDaily(Boolean(fromDaily));
+                  setQuickCaptureOpen(true);
+                }}
+                onCreateTimeCapsule={() => {
+                  setPreselectedTemplate(null);
+                  setExperienceSelectorOpen(true);
+                }}
                 onNavigateTab={(tab) => void selectAdminTab(tab)}
                 onSelectCalendar={(calId, tab) => void handleSelectCalendar(calId, tab)}
                 onOpenCalendarViewer={(calId) => {
@@ -1844,6 +1868,34 @@ function AppContent() {
                   void navigate('memory-wall', 'overview', undefined, null, wallId)
                 }
                 onOpenExperience={(expId) => void selectAdminTab('experience-studio', undefined, expId)}
+              />
+            ) : effectiveTab === 'mobile-memories' ? (
+              <MobileMemoriesHub
+                ownedCalendars={ownedCalendars}
+                sharedCalendars={sharedCalendars}
+                ownedMemoryWalls={ownedMemoryWalls}
+                sharedMemoryWalls={sharedMemoryWalls}
+                ownedExperiences={ownedExperiences}
+                sharedExperiences={sharedExperiences}
+                onSelectCalendar={(calId, tab) => void handleSelectCalendar(calId, tab)}
+                onOpenCalendarViewer={(calId) => {
+                  persistSelectedCalendarId(calId);
+                  void loadPublic(calId);
+                  void navigate('calendar', 'overview', calId);
+                }}
+                onManageMemoryWall={(wallId) => {
+                  setMemoryWallStudioSection('entries');
+                  void selectAdminTab('memory-wall-studio', wallId);
+                }}
+                onOpenMemoryWallViewer={(wallId) =>
+                  void navigate('memory-wall', 'overview', undefined, null, wallId)
+                }
+                onOpenExperience={(expId) => void selectAdminTab('experience-studio', undefined, expId)}
+                onNavigateTab={(tab) => void selectAdminTab(tab)}
+                onExploreExperiences={() => {
+                  setPreselectedTemplate(null);
+                  setExperienceSelectorOpen(true);
+                }}
               />
             ) : effectiveTab === 'my-calendars' ||
               effectiveTab === 'my-memory-walls' ||
@@ -1931,6 +1983,7 @@ function AppContent() {
                 ownedCalendars={ownedCalendars}
                 ownedMemoryWalls={ownedMemoryWalls}
                 ownedExperiences={ownedExperiences}
+                allExperiences={[...ownedExperiences, ...sharedExperiences]}
                 onOpenResource={handleOpenResource}
               />
             ) : effectiveTab === 'notifications' ? (
@@ -2173,6 +2226,70 @@ function AppContent() {
             />
           </>
         )}
+
+        <Suspense fallback={null}>
+          <QuickMemoryCaptureModal
+            open={quickCaptureOpen}
+            initialMode={quickCaptureMode}
+            markDailyPromptOnSave={quickCaptureMarkDaily}
+            calendars={[...ownedCalendars, ...sharedCalendars]}
+            memoryWalls={[...ownedMemoryWalls, ...sharedMemoryWalls]}
+            experiences={[...ownedExperiences, ...sharedExperiences]}
+            onClose={() => {
+              setQuickCaptureOpen(false);
+              setQuickCaptureMarkDaily(false);
+            }}
+            onCreateMemoryWall={() => {
+              setPreselectedTemplate(null);
+              setCreateMemoryWallModalOpen(true);
+            }}
+            onSaved={async () => {
+              if (quickCaptureMarkDaily) {
+                setDailyMemoryStatusOverride(null);
+              }
+              await Promise.all([
+                loadWorkspaceOnly(),
+                loadAdminOverview(activeStudioCalendarId || ''),
+                loadPublic(activeStudioCalendarId || undefined),
+              ]);
+            }}
+          />
+        </Suspense>
+
+        <Suspense fallback={null}>
+          <MobileBottomNav
+            activeTab={effectiveTab}
+            hidden={
+              adminMobileOpen ||
+              quickCaptureOpen ||
+              shareModalOpen ||
+              createCalendarModalOpen ||
+              createMemoryWallModalOpen ||
+              experienceSelectorOpen ||
+              calendarPdfOpen ||
+              calendarSlideshowOpen ||
+              Boolean(editingDay)
+            }
+            onSelectTab={(tab) => void selectAdminTab(tab)}
+            onOpenQuickCapture={(mode = 'photo') => {
+              setQuickCaptureMode(mode);
+              setQuickCaptureMarkDaily(false);
+              setQuickCaptureOpen(true);
+            }}
+            onCreateCalendar={() => {
+              setPreselectedTemplate(null);
+              setCreateCalendarModalOpen(true);
+            }}
+            onCreateMemoryWall={() => {
+              setPreselectedTemplate(null);
+              setCreateMemoryWallModalOpen(true);
+            }}
+            onExploreExperiences={() => {
+              setPreselectedTemplate(null);
+              setExperienceSelectorOpen(true);
+            }}
+          />
+        </Suspense>
       </div>
     );
   }

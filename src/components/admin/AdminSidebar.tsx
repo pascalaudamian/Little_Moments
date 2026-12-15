@@ -33,6 +33,7 @@ import { AccessibilityTrigger } from '../AccessibilityMenu';
 
 export type AdminTab =
   | 'overview'
+  | 'mobile-memories'
   | 'my-calendars'
   | 'my-memory-walls'
   | 'my-milestones'

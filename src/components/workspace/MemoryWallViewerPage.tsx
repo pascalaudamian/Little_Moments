@@ -65,6 +65,9 @@ import { VoiceRecorderCard } from './VoiceRecorderCard';
 import { VideoMemoryCard } from './VideoMemoryCard';
 import { LanguageDropdown } from '../LanguageDropdown';
 import { AccessibilityTrigger } from '../AccessibilityMenu';
+import { useI18n } from '../../lib/i18n';
+import { formatLocalizedDate, getMobileCopy } from '../../lib/mobileI18n';
+import { usePinchZoom } from '../../lib/usePinchZoom';
 
 interface MemoryWallViewerPageProps {
   wallId: string;
@@ -105,7 +108,10 @@ export function MemoryWallViewerPage({
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [lightboxPhotoIndex, setLightboxPhotoIndex] = useState(0);
   const [lightboxPopBurst, setLightboxPopBurst] = useState(false);
-  const lightboxTouchStartX = useRef<number | null>(null);
+  const { language } = useI18n();
+  const viewerCopy = getMobileCopy(language).viewer;
+  const lbZoom = usePinchZoom();
+  const lightboxTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const canHover = useCanHover();
   const { effectiveReducedMotion } = useAccessibility();
   const [favoritedIds, setFavoritedIds] = useState<Record<string, boolean>>({});
@@ -403,6 +409,10 @@ export function MemoryWallViewerPage({
       setAddUploadPercent(null);
     }
   };
+
+  useEffect(() => {
+    lbZoom.reset();
+  }, [lightboxIndex, lightboxPhotoIndex, lbZoom.reset]);
 
   useEffect(() => {
     if (lightboxIndex === null || sortedEntries.length === 0) return;
@@ -1764,27 +1774,52 @@ export function MemoryWallViewerPage({
           >
             <motion.div
               key="mw-lightbox-dialog"
+              data-testid="memory-wall-lightbox"
               variants={lightboxModalVariants}
               initial={effectiveReducedMotion ? false : 'hidden'}
               animate="visible"
               exit="exit"
-              className="max-w-4xl w-full max-h-[94dvh] rounded-3xl overflow-y-auto shadow-2xl relative border"
+              className="max-w-4xl w-full max-h-[94dvh] rounded-3xl overflow-y-auto overscroll-contain shadow-2xl relative border"
               style={{
                 backgroundColor: isDark ? '#12241E' : '#FFFFFF',
                 borderColor: isDark ? 'rgba(255,255,255,0.14)' : 'rgba(226, 214, 197, 0.7)',
+                ['--app-surface' as string]: isDark ? '#183028' : '#FFFFFF',
+                ['--app-background' as string]: isDark ? '#12241E' : '#FBF5EE',
+                ['--app-text' as string]: isDark ? '#F5EFE2' : '#1C1917',
+                ['--app-muted' as string]: isDark ? 'rgba(245, 239, 226, 0.68)' : '#78716C',
+                ['--app-border' as string]: isDark ? 'rgba(255,255,255,0.14)' : '#E7E5E4',
+                ['--app-primary' as string]: theme.typography_settings.accentColor,
               }}
               onClick={(e) => e.stopPropagation()}
               onTouchStart={(e) => {
-                lightboxTouchStartX.current = e.touches[0]?.clientX ?? null;
+                if (
+                  lbZoom.isZoomed ||
+                  e.touches.length > 1 ||
+                  (e.target instanceof Element &&
+                    Boolean(e.target.closest('input, textarea, select, button, a, audio, video, [data-no-swipe="true"]')))
+                ) {
+                  lightboxTouchStartRef.current = null;
+                  return;
+                }
+                const touch = e.touches[0];
+                lightboxTouchStartRef.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
               }}
               onTouchEnd={(e) => {
-                if (lightboxTouchStartX.current === null || sortedEntries.length <= 1) return;
-                const endX = e.changedTouches[0]?.clientX ?? lightboxTouchStartX.current;
-                const delta = endX - lightboxTouchStartX.current;
-                lightboxTouchStartX.current = null;
-                if (Math.abs(delta) < 52) return;
+                if (lbZoom.isZoomed || !lightboxTouchStartRef.current || sortedEntries.length <= 1) {
+                  lightboxTouchStartRef.current = null;
+                  return;
+                }
+                const touch = e.changedTouches[0];
+                if (!touch) {
+                  lightboxTouchStartRef.current = null;
+                  return;
+                }
+                const deltaX = touch.clientX - lightboxTouchStartRef.current.x;
+                const deltaY = touch.clientY - lightboxTouchStartRef.current.y;
+                lightboxTouchStartRef.current = null;
+                if (Math.abs(deltaX) < 56 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.4) return;
                 setLightboxPhotoIndex(0);
-                if (delta > 0) {
+                if (deltaX > 0) {
                   setLightboxIndex((i) =>
                     i === null ? 0 : (i - 1 + sortedEntries.length) % sortedEntries.length
                   );
@@ -1824,15 +1859,21 @@ export function MemoryWallViewerPage({
               <button
                 type="button"
                 onClick={() => setLightboxIndex(null)}
-                aria-label="Close photo viewer"
-                className="absolute top-3 right-3 z-20 w-10 h-10 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center transition-colors"
+                aria-label={viewerCopy.closeViewer}
+                className="absolute top-3 right-3 z-20 min-w-[44px] min-h-[44px] rounded-full bg-black/65 hover:bg-black/80 border border-white/15 text-white flex items-center justify-center transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
 
               {activeLightboxPhoto && (
-                <div className="bg-black/95 flex flex-col items-center">
-                  <div className="relative w-full max-h-[75dvh] flex items-center justify-center p-2">
+                <div data-testid="lightbox-photo" className="bg-black/95 flex flex-col items-center relative">
+                  <div
+                    className="relative w-full max-h-[56dvh] sm:max-h-[75dvh] flex items-center justify-center p-2 overflow-hidden"
+                    onTouchStart={lbZoom.handlers.onTouchStart}
+                    onTouchMove={lbZoom.handlers.onTouchMove}
+                    onTouchEnd={lbZoom.handlers.onTouchEnd}
+                    onDoubleClick={() => lbZoom.toggleDoubleTap()}
+                  >
                     <AnimatePresence mode="wait">
                       <motion.div
                         key={`mw-lb-wrap-${activeLightbox.id}-${activeLightboxPhoto.url}`}
@@ -1840,21 +1881,38 @@ export function MemoryWallViewerPage({
                         animate={{ opacity: 1, scale: 1 }}
                         exit={effectiveReducedMotion ? undefined : { opacity: 0, scale: 0.99 }}
                         transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                        className="flex items-center justify-center max-h-[73dvh] w-full"
+                        className="flex items-center justify-center max-h-[54dvh] sm:max-h-[73dvh] w-full"
                       >
-                        <ResponsivePicture
-                          variants={activeLightboxPhoto.variants}
-                          photoUrl={activeLightboxPhoto.url}
-                          thumbnailUrl={activeLightboxPhoto.thumbnailUrl}
-                          imageWidth={activeLightboxPhoto.imageWidth}
-                          imageHeight={activeLightboxPhoto.imageHeight}
-                          context="fullscreen"
-                          alt={activeLightbox.title || 'Memory'}
-                          className="flex items-center justify-center max-h-[73dvh] w-full"
-                          imgClassName="max-h-[73dvh] max-w-full w-auto object-contain"
-                        />
+                        <div style={lbZoom.transformStyle} className="flex items-center justify-center max-h-[54dvh] sm:max-h-[73dvh] w-full">
+                          <ResponsivePicture
+                            variants={activeLightboxPhoto.variants}
+                            photoUrl={activeLightboxPhoto.url}
+                            thumbnailUrl={activeLightboxPhoto.thumbnailUrl}
+                            imageWidth={activeLightboxPhoto.imageWidth}
+                            imageHeight={activeLightboxPhoto.imageHeight}
+                            context="fullscreen"
+                            alt={activeLightbox.title || 'Memory'}
+                            className="flex items-center justify-center max-h-[54dvh] sm:max-h-[73dvh] w-full"
+                            imgClassName="max-h-[54dvh] sm:max-h-[73dvh] max-w-full w-auto object-contain select-none"
+                          />
+                        </div>
                       </motion.div>
                     </AnimatePresence>
+
+                    {lbZoom.isZoomed ? (
+                      <button
+                        type="button"
+                        onClick={() => lbZoom.reset()}
+                        className="absolute bottom-3 left-3 z-20 min-h-[40px] px-3 rounded-full bg-black/70 text-white text-xs font-medium"
+                      >
+                        {viewerCopy.resetZoom}
+                      </button>
+                    ) : (
+                      <span className="pointer-events-none sm:hidden absolute bottom-2 right-3 text-[10px] text-white/55">
+                        {viewerCopy.zoomInHint}
+                      </span>
+                    )}
+
                     {activeLightboxPhotos.length > 1 && (
                       <>
                         <button
@@ -1862,16 +1920,16 @@ export function MemoryWallViewerPage({
                           onClick={() =>
                             setLightboxPhotoIndex((i) => (i - 1 + activeLightboxPhotos.length) % activeLightboxPhotos.length)
                           }
-                          aria-label="Previous photo in entry"
-                          className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center transition-colors"
+                          aria-label={viewerCopy.previousPhoto}
+                          className="absolute left-3 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center transition-colors"
                         >
                           <ChevronLeft className="w-5 h-5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setLightboxPhotoIndex((i) => (i + 1) % activeLightboxPhotos.length)}
-                          aria-label="Next photo in entry"
-                          className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center transition-colors"
+                          aria-label={viewerCopy.nextPhoto}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center transition-colors"
                         >
                           <ChevronRight className="w-5 h-5" />
                         </button>
@@ -1879,7 +1937,7 @@ export function MemoryWallViewerPage({
                     )}
                   </div>
                   {activeLightboxPhotos.length > 1 && (
-                    <div className="flex items-center gap-2 p-2.5 overflow-x-auto max-w-full">
+                    <div data-no-swipe="true" className="flex items-center gap-2 p-2.5 overflow-x-auto max-w-full">
                       {activeLightboxPhotos.map((ph, idx) => (
                         <button
                           key={ph.url}
@@ -1899,52 +1957,62 @@ export function MemoryWallViewerPage({
                 </div>
               )}
 
-              <div className="p-6 space-y-4">
+              <div className="p-4 sm:p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-1">
+                  <div className="flex flex-col min-w-0">
+                    {/* Mobile-first: Photo Title immediately under photo; Desktop preserves Date -> Title */}
                     <p
-                      className="text-xs font-medium tabular-nums"
+                      data-testid="lightbox-metadata"
+                      className="order-2 sm:order-1 mt-1 sm:mt-0 sm:mb-1 text-xs font-medium tabular-nums"
                       style={{ color: isDark ? 'rgba(245, 239, 226, 0.65)' : '#8A7E72' }}
                     >
-                      {activeLightbox.entry_date}
+                      {formatLocalizedDate(activeLightbox.entry_date, language)}
                       {activeLightbox.location ? ` · ${activeLightbox.location}` : ''}
                     </p>
                     <h3
-                      className="text-2xl font-medium"
+                      data-testid="lightbox-title"
+                      className="order-1 sm:order-2 text-2xl font-medium break-words"
                       style={{
                         fontFamily: titleFont,
                         color: isDark ? '#F5EFE2' : '#1C1917',
                       }}
                     >
-                      {activeLightbox.title || 'Cherished Memory'}
+                      {activeLightbox.title || viewerCopy.untitledMemory}
                     </h3>
-                    {activeLightbox.caption && (
-                      <p
-                        className="text-sm font-medium"
-                        style={{ color: theme.typography_settings.accentColor }}
-                      >
-                        {activeLightbox.caption}
-                      </p>
+                    {(activeLightbox.caption ||
+                      activeLightbox.description ||
+                      activeLightbox.categories?.length ||
+                      activeLightbox.people_tags?.length) && (
+                      <div className="order-3 mt-1.5 space-y-1.5">
+                        {activeLightbox.caption && (
+                          <p
+                            className="text-sm font-medium break-words"
+                            style={{ color: theme.typography_settings.accentColor }}
+                          >
+                            {activeLightbox.caption}
+                          </p>
+                        )}
+                        {activeLightbox.description && (
+                          <p
+                            className="text-sm leading-relaxed break-words"
+                            style={{ color: isDark ? 'rgba(245, 239, 226, 0.8)' : '#57534E' }}
+                          >
+                            {activeLightbox.description}
+                          </p>
+                        )}
+                        {(activeLightbox.categories?.length || activeLightbox.people_tags?.length) ? (
+                          <p
+                            className="text-xs"
+                            style={{ color: isDark ? 'rgba(245, 239, 226, 0.6)' : '#78716C' }}
+                          >
+                            {[
+                              ...(activeLightbox.categories || []),
+                              ...(activeLightbox.people_tags || []).map((p) => `With ${p}`),
+                            ].join(' · ')}
+                          </p>
+                        ) : null}
+                      </div>
                     )}
-                    {activeLightbox.description && (
-                      <p
-                        className="text-sm leading-relaxed"
-                        style={{ color: isDark ? 'rgba(245, 239, 226, 0.8)' : '#57534E' }}
-                      >
-                        {activeLightbox.description}
-                      </p>
-                    )}
-                    {(activeLightbox.categories?.length || activeLightbox.people_tags?.length) ? (
-                      <p
-                        className="text-xs"
-                        style={{ color: isDark ? 'rgba(245, 239, 226, 0.6)' : '#78716C' }}
-                      >
-                        {[
-                          ...(activeLightbox.categories || []),
-                          ...(activeLightbox.people_tags || []).map((p) => `With ${p}`),
-                        ].join(' · ')}
-                      </p>
-                    ) : null}
                   </div>
 
                   {sortedEntries.length > 1 && (
@@ -1957,12 +2025,12 @@ export function MemoryWallViewerPage({
                             i === null ? 0 : (i - 1 + sortedEntries.length) % sortedEntries.length
                           );
                         }}
-                        className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center transition-colors"
+                        className="min-h-[44px] min-w-[44px] rounded-xl border flex items-center justify-center transition-colors"
                         style={{
                           borderColor: isDark ? 'rgba(255,255,255,0.18)' : '#E7E5E4',
                           color: isDark ? '#F5EFE2' : '#44403C',
                         }}
-                        aria-label="Previous memory"
+                        aria-label={viewerCopy.previousMemory}
                       >
                         <ChevronLeft className="w-5 h-5" />
                       </button>
@@ -1978,12 +2046,12 @@ export function MemoryWallViewerPage({
                           setLightboxPhotoIndex(0);
                           setLightboxIndex((i) => (i === null ? 0 : (i + 1) % sortedEntries.length));
                         }}
-                        className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center transition-colors"
+                        className="min-h-[44px] min-w-[44px] rounded-xl border flex items-center justify-center transition-colors"
                         style={{
                           borderColor: isDark ? 'rgba(255,255,255,0.18)' : '#E7E5E4',
                           color: isDark ? '#F5EFE2' : '#44403C',
                         }}
-                        aria-label="Next memory"
+                        aria-label={viewerCopy.nextMemory}
                       >
                         <ChevronRight className="w-5 h-5" />
                       </button>
@@ -1992,7 +2060,7 @@ export function MemoryWallViewerPage({
                 </div>
 
                 {activeLightbox.audio_url && (
-                  <audio controls src={activeLightbox.audio_url} className="w-full h-9" />
+                  <audio controls src={activeLightbox.audio_url} className="w-full h-10" />
                 )}
                 {activeLightbox.video_url && (
                   <video controls playsInline src={activeLightbox.video_url} className="w-full max-h-64 rounded-xl bg-black" />
@@ -2006,6 +2074,7 @@ export function MemoryWallViewerPage({
                     canComment={isAuthenticated || detail.can_edit_content}
                     canModerate={detail.resource_role === 'owner'}
                     compact
+                    showFamilyNotesMobileOnly
                   />
                 )}
               </div>

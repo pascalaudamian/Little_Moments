@@ -137,6 +137,7 @@ const ALLOWED_TABLES = new Set([
   'storage_reconciliation_runs',
   'privacy_consent_preferences',
   'experience_social_shares',
+  'daily_memory_checkins',
 ]);
 
 const IDENTIFIER_RE = /^[a-z_][a-z0-9_]*$/i;

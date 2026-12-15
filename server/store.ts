@@ -206,6 +206,7 @@ export interface LocalDatabase {
   customTemplates?: Array<Record<string, unknown>>;
   entitlements?: Record<string, Record<string, unknown>>;
   referrals?: Array<Record<string, unknown>>;
+  dailyMemoryCheckins?: Array<Record<string, unknown>>;
   recentlyOpened?: Record<string, Array<{
     resource_type: ResourceType;
     resource_id: string;

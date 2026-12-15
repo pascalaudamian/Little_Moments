@@ -809,6 +809,31 @@ export interface MemoryWallDetailResponse {
   can_customize_theme: boolean;
 }
 
+export interface WorkspaceMemoryHighlightItem {
+  id: string;
+  resource_type: ResourceType;
+  resource_id: string;
+  resource_title: string;
+  entry_id?: string | null;
+  day_number?: number;
+  title: string;
+  description: string;
+  entry_date: string;
+  years_ago?: number;
+  media_kind: 'image' | 'audio' | 'video' | 'note';
+  preview_url?: string | null;
+  experience_type?: ExperienceType;
+}
+
+export interface DailyMemoryStatus {
+  localDate: string;
+  status: 'pending' | 'completed' | 'dismissed';
+  streakCount: number;
+  completedAt: string | null;
+  resourceType?: ResourceType | null;
+  resourceId?: string | null;
+}
+
 export interface WorkspaceOverviewResponse {
   user?: UserProfile;
   ownedCalendars: CalendarSummary[];
@@ -819,6 +844,8 @@ export interface WorkspaceOverviewResponse {
   sharedExperiences?: ExperienceSummary[];
   recentActivity: ActivityLogRecord[];
   upcomingEvents?: FamilyEventRecord[];
+  todaysMemories?: WorkspaceMemoryHighlightItem[];
+  recentMemories?: WorkspaceMemoryHighlightItem[];
   unreadNotificationsCount?: number;
   entitlements?: EntitlementSnapshot;
   storageBackend: 'supabase' | 's3' | 'volume' | 'local';

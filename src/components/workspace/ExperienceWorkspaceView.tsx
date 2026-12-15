@@ -884,7 +884,7 @@ export function ExperienceWorkspaceView({
                 <button
                   type="button"
                   onClick={() => setSocialShareOpen(true)}
-                  className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                  className="app-btn-secondary min-h-[44px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
                 >
                   <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                   <span>{st('share.buttonExperience')}</span>
@@ -893,7 +893,7 @@ export function ExperienceWorkspaceView({
               <button
                 type="button"
                 onClick={() => void handleToggleFavExperience()}
-                className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                className="app-btn-secondary min-h-[44px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
               >
                 <Heart className={`w-3.5 h-3.5 ${expFavorited ? 'fill-current text-rose-600' : ''}`} />
                 <span>{expFavorited ? 'Favorited' : 'Favorite'}</span>
@@ -904,7 +904,7 @@ export function ExperienceWorkspaceView({
                     type="button"
                     onClick={() => setSlideshowOpen(true)}
                     disabled={slideshowItems.length === 0}
-                    className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-45"
+                    className="app-btn-secondary min-h-[44px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-45"
                   >
                     <Play className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                     <span>Slideshow</span>
@@ -912,7 +912,7 @@ export function ExperienceWorkspaceView({
                   <button
                     type="button"
                     onClick={() => setPdfOpen(true)}
-                    className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                    className="app-btn-secondary min-h-[44px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
                   >
                     <BookOpen className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                     <span>PDF Book</span>
@@ -926,7 +926,7 @@ export function ExperienceWorkspaceView({
                     setSubTab('memories');
                     setComposerOpen(true);
                   }}
-                  className="app-btn-primary min-h-[38px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                  className="app-btn-primary min-h-[44px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Add Keepsake</span>
@@ -936,8 +936,11 @@ export function ExperienceWorkspaceView({
           </div>
         </div>
 
-        {/* Sub-navigation bar */}
-        <div className="px-6 py-2.5 flex flex-wrap items-center gap-2" style={{ backgroundColor: 'var(--app-surface)' }}>
+        {/* Sub-navigation bar (horizontally scrollable below md so tabs never crowd on 320px) */}
+        <div
+          className="px-4 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto flex-nowrap md:flex-wrap"
+          style={{ backgroundColor: 'var(--app-surface)' }}
+        >
           {(
             [
               { id: 'memories', label: isCapsule ? 'Vault & Letters' : 'Memories & Stories' },
@@ -955,7 +958,7 @@ export function ExperienceWorkspaceView({
               key={t.id}
               type="button"
               onClick={() => setSubTab(t.id)}
-              className="min-h-[36px] px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors"
+              className="min-h-[44px] px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0"
               style={
                 subTab === t.id
                   ? { backgroundColor: 'var(--app-primary-soft)', color: 'var(--app-primary)' }

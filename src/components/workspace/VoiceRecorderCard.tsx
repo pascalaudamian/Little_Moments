@@ -1,7 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Mic, Square, Upload, RotateCcw, Check, Volume2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Mic, Pause, Play, Square, Upload, RotateCcw, Check, Volume2 } from 'lucide-react';
 import type { MediaAssetRecord, ResourceType } from '../../types/calendar';
 import { uploadMediaAsset } from '../../lib/api';
+import { useI18n } from '../../lib/i18n';
+import { getMobileCopy } from '../../lib/mobileI18n';
 import { useToast } from '../ToastContext';
 
 interface VoiceRecorderCardProps {
@@ -23,6 +25,8 @@ export function VoiceRecorderCard({
   onUploaded,
   disabled = false,
 }: VoiceRecorderCardProps) {
+  const { language } = useI18n();
+  const copy = getMobileCopy(language).voice;
   const { notify } = useToast();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -32,9 +36,12 @@ export function VoiceRecorderCard({
   const animFrameRef = useRef<number | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
   const timerRef = useRef<number | null>(null);
-  const startTsRef = useRef<number>(0);
+  const activeSegmentStartRef = useRef<number>(0);
+  const accumulatedMsRef = useRef<number>(0);
 
   const [recording, setRecording] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [canPauseResume, setCanPauseResume] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
@@ -79,14 +86,24 @@ export function VoiceRecorderCard({
     }
   };
 
+  const startTimer = () => {
+    if (timerRef.current) window.clearInterval(timerRef.current);
+    activeSegmentStartRef.current = Date.now();
+    timerRef.current = window.setInterval(() => {
+      const activeMs = Date.now() - activeSegmentStartRef.current;
+      setElapsedSec(Math.round((accumulatedMsRef.current + activeMs) / 1000));
+    }, 250);
+  };
+
   const startRecording = async () => {
     if (!recorderSupported || disabled) {
-      setMicUnavailableReason(
-        'In-browser voice recording is not supported here. Upload an audio file below instead.'
-      );
+      setMicUnavailableReason(copy.unsupportedHint);
       return;
     }
     setMicUnavailableReason(null);
+    setPaused(false);
+    accumulatedMsRef.current = 0;
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
@@ -96,6 +113,9 @@ export function VoiceRecorderCard({
       const mimeType = preferredTypes.find((t) => MediaRecorder.isTypeSupported(t)) || '';
       const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       mediaRecorderRef.current = recorder;
+      setCanPauseResume(
+        typeof recorder.pause === 'function' && typeof recorder.resume === 'function'
+      );
 
       recorder.ondataavailable = (evt) => {
         if (evt.data && evt.data.size > 0) chunksRef.current.push(evt.data);
@@ -109,10 +129,10 @@ export function VoiceRecorderCard({
         setRecordedBlob(blob);
         setRecordedUrl(URL.createObjectURL(blob));
         setRecordedName(`voice-memory-${Date.now()}.${ext}`);
+        setPaused(false);
         stopTracksAndAnalyser();
       };
 
-      // Live waveform visualizer
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -135,13 +155,14 @@ export function VoiceRecorderCard({
           const barCount = Math.min(28, dataArray.length);
           const barWidth = canvas.width / barCount;
           for (let i = 0; i < barCount; i++) {
-            const val = dataArray[i] / 255;
+            const val = mediaRecorderRef.current?.state === 'paused' ? 0.08 : dataArray[i] / 255;
             const barH = Math.max(4, val * (canvas.height - 6));
             const x = i * barWidth + 2;
             const y = (canvas.height - barH) / 2;
-            c2d.fillStyle = getComputedStyle(document.documentElement)
-              .getPropertyValue('--app-primary')
-              .trim() || '#8F1238';
+            c2d.fillStyle =
+              getComputedStyle(document.documentElement)
+                .getPropertyValue('--app-primary')
+                .trim() || '#8F1238';
             c2d.fillRect(x, y, Math.max(2, barWidth - 4), barH);
           }
           animFrameRef.current = requestAnimationFrame(drawWaveform);
@@ -149,26 +170,44 @@ export function VoiceRecorderCard({
         animFrameRef.current = requestAnimationFrame(drawWaveform);
       }
 
-      startTsRef.current = Date.now();
       setElapsedSec(0);
-      timerRef.current = window.setInterval(() => {
-        setElapsedSec(Math.round((Date.now() - startTsRef.current) / 1000));
-      }, 250);
-
+      startTimer();
       recorder.start(200);
       setRecording(true);
     } catch (err) {
       stopTracksAndAnalyser();
       setMicUnavailableReason(
         (err as Error)?.name === 'NotAllowedError'
-          ? 'Microphone permission was declined. You can still upload a recorded MP3, WAV, M4A, or WEBM file.'
-          : 'Microphone unavailable on this device. Upload an existing voice file instead.'
+          ? copy.micDeniedHint
+          : copy.micUnavailableHint
       );
     }
   };
 
+  const handleTogglePause = () => {
+    const rec = mediaRecorderRef.current;
+    if (!rec || !canPauseResume) return;
+    if (rec.state === 'recording') {
+      accumulatedMsRef.current += Date.now() - activeSegmentStartRef.current;
+      if (timerRef.current) {
+        window.clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      rec.pause();
+      setPaused(true);
+    } else if (rec.state === 'paused') {
+      rec.resume();
+      setPaused(false);
+      startTimer();
+    }
+  };
+
   const stopRecording = () => {
+    if (!paused) {
+      accumulatedMsRef.current += Date.now() - activeSegmentStartRef.current;
+    }
     setRecording(false);
+    setPaused(false);
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
     } else {
@@ -181,13 +220,14 @@ export function VoiceRecorderCard({
     setRecordedBlob(null);
     setRecordedUrl(null);
     setElapsedSec(0);
+    accumulatedMsRef.current = 0;
     setProgress(0);
   };
 
   const handleSelectAudioFile = (file?: File) => {
     if (!file) return;
     if (file.size > 25 * 1024 * 1024) {
-      notify('Audio file exceeds the 25 MB limit.', 'error');
+      notify(copy.fileTooLarge, 'error');
       return;
     }
     if (recordedUrl) URL.revokeObjectURL(recordedUrl);
@@ -200,7 +240,7 @@ export function VoiceRecorderCard({
   };
 
   const handleUpload = async () => {
-    if (!recordedBlob || disabled) return;
+    if (!recordedBlob || disabled || uploading) return;
     setUploading(true);
     setProgress(0);
     try {
@@ -217,7 +257,7 @@ export function VoiceRecorderCard({
         },
         (pct) => setProgress(pct)
       );
-      notify('Voice memory uploaded and attached.', 'success');
+      notify(copy.savedToast, 'success');
       handleReset();
       setTitle('');
       setDescription('');
@@ -238,14 +278,15 @@ export function VoiceRecorderCard({
       }}
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Volume2 className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
-          <span className="text-xs font-semibold" style={{ color: 'var(--app-text)' }}>
-            Voice Memory Recorder &amp; Upload
+        <div className="flex items-center gap-2 min-w-0">
+          <Volume2 className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
+          <span className="text-xs font-semibold truncate" style={{ color: 'var(--app-text)' }}>
+            {copy.cardTitle}
           </span>
         </div>
         {(recording || elapsedSec > 0) && (
-          <span className="text-xs font-medium tabular-nums" style={{ color: 'var(--app-primary)' }}>
+          <span className="text-xs font-medium tabular-nums shrink-0" style={{ color: 'var(--app-primary)' }}>
+            {recording ? (paused ? `${copy.pausedLabel} · ` : `${copy.recordingLabel} · `) : ''}
             {formatDuration(elapsedSec)}
           </span>
         )}
@@ -259,18 +300,30 @@ export function VoiceRecorderCard({
 
       {recording && (
         <div
-          className="rounded-lg border px-3 py-2 flex items-center gap-3"
+          className="rounded-lg border px-3 py-2 flex flex-wrap items-center gap-2 sm:gap-3"
           style={{ backgroundColor: 'var(--app-surface)', borderColor: 'var(--app-primary)' }}
         >
-          <canvas ref={canvasRef} width={220} height={36} className="flex-1 h-9" />
-          <button
-            type="button"
-            onClick={stopRecording}
-            className="app-btn-primary min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 shrink-0"
-          >
-            <Square className="w-3.5 h-3.5" />
-            <span>Stop</span>
-          </button>
+          <canvas ref={canvasRef} width={220} height={36} className="flex-1 min-w-[120px] h-9" />
+          <div className="flex items-center gap-2 shrink-0">
+            {canPauseResume && (
+              <button
+                type="button"
+                onClick={handleTogglePause}
+                className="app-btn-secondary min-h-[40px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 shrink-0"
+              >
+                {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+                <span>{paused ? copy.resumeBtn : copy.pauseBtn}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={stopRecording}
+              className="app-btn-primary min-h-[40px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 shrink-0"
+            >
+              <Square className="w-3.5 h-3.5" />
+              <span>{copy.stopBtn}</span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -281,20 +334,20 @@ export function VoiceRecorderCard({
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Title for this voice note (e.g. Bedtime lullaby)"
-            className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+            placeholder={copy.titlePlaceholder}
+            className="app-input w-full min-h-[42px] px-3 py-1.5 text-sm"
           />
           <input
             type="text"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Optional description or story behind this clip"
-            className="app-input w-full min-h-[38px] px-3 py-1.5 text-xs"
+            placeholder={copy.descPlaceholder}
+            className="app-input w-full min-h-[40px] px-3 py-1.5 text-xs"
           />
           {uploading && progress > 0 && (
             <div className="space-y-1">
               <div className="flex justify-between text-[11px] tabular-nums" style={{ color: 'var(--app-muted)' }}>
-                <span>Uploading voice memory...</span>
+                <span>{copy.uploadingLabel}</span>
                 <span>{progress}%</span>
               </div>
               <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--app-surface)' }}>
@@ -310,19 +363,19 @@ export function VoiceRecorderCard({
               type="button"
               disabled={uploading || disabled}
               onClick={() => void handleUpload()}
-              className="app-btn-primary min-h-[40px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+              className="app-btn-primary min-h-[44px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
             >
               <Check className="w-3.5 h-3.5" />
-              <span>{uploading ? 'Saving...' : 'Save Voice Memory'}</span>
+              <span>{uploading ? copy.uploadingLabel : copy.saveBtn}</span>
             </button>
             <button
               type="button"
               disabled={uploading}
               onClick={handleReset}
-              className="app-btn-secondary min-h-[40px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5"
+              className="app-btn-secondary min-h-[44px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Discard &amp; Re-record</span>
+              <span>{copy.discardBtn}</span>
             </button>
           </div>
         </div>
@@ -334,10 +387,10 @@ export function VoiceRecorderCard({
             type="button"
             disabled={disabled || !recorderSupported}
             onClick={() => void startRecording()}
-            className="app-btn-secondary min-h-[40px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+            className="app-btn-secondary min-h-[44px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
           >
             <Mic className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
-            <span>Record Voice Note</span>
+            <span>{copy.recordBtn}</span>
           </button>
 
           <input
@@ -354,10 +407,10 @@ export function VoiceRecorderCard({
             type="button"
             disabled={disabled}
             onClick={() => fileInputRef.current?.click()}
-            className="app-btn-secondary min-h-[40px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+            className="app-btn-secondary min-h-[44px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
           >
             <Upload className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
-            <span>Upload Audio File</span>
+            <span>{copy.uploadAudioBtn}</span>
           </button>
         </div>
       )}

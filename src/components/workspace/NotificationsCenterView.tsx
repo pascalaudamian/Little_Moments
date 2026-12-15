@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bell, CheckCheck, ExternalLink, Settings2 } from 'lucide-react';
+import { Bell, BellRing, CheckCheck, ExternalLink, Settings2 } from 'lucide-react';
 import type {
   NotificationPreferences,
   NotificationRecord,
@@ -10,6 +10,9 @@ import {
   markNotificationsRead,
   updateNotificationPreferences,
 } from '../../lib/api';
+import { useI18n } from '../../lib/i18n';
+import { formatLocalizedDate, getMobileCopy } from '../../lib/mobileI18n';
+import { getWebPushCapability, type WebPushCapability } from '../../lib/pwaPush';
 import { useToast } from '../ToastContext';
 
 interface NotificationsCenterViewProps {
@@ -17,25 +20,29 @@ interface NotificationsCenterViewProps {
   onUnreadCountChange?: (count: number) => void;
 }
 
-const PREF_LABELS: Array<{ key: keyof Omit<NotificationPreferences, 'user_id'>; label: string }> = [
-  { key: 'invites', label: 'Private family invitations & acceptances' },
-  { key: 'comments', label: 'New comments & reactions on memories' },
-  { key: 'contributions', label: 'New photos, stories & approval requests' },
-  { key: 'unlocks', label: 'Advent door unlocks' },
-  { key: 'milestones', label: 'Upcoming milestone & birthday reminders' },
-  { key: 'capsules', label: 'Time Capsule ready-to-open reveals' },
-  { key: 'email_digest', label: 'Weekly family summary digest preference' },
-];
-
 export function NotificationsCenterView({
   onOpenResource,
   onUnreadCountChange,
 }: NotificationsCenterViewProps) {
+  const { language } = useI18n();
+  const copy = getMobileCopy(language).notifications;
   const { notify } = useToast();
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [prefs, setPrefs] = useState<NotificationPreferences | null>(null);
   const [loading, setLoading] = useState(true);
   const [savingPrefs, setSavingPrefs] = useState(false);
+  const [pushCap, setPushCap] = useState<WebPushCapability>(() => getWebPushCapability());
+  const [requestingPush, setRequestingPush] = useState(false);
+
+  const prefItems: Array<{ key: keyof Omit<NotificationPreferences, 'user_id'>; label: string }> = [
+    { key: 'invites', label: copy.prefLabels.invites },
+    { key: 'comments', label: copy.prefLabels.comments },
+    { key: 'contributions', label: copy.prefLabels.contributions },
+    { key: 'unlocks', label: copy.prefLabels.unlocks },
+    { key: 'milestones', label: copy.prefLabels.milestones },
+    { key: 'capsules', label: copy.prefLabels.capsules },
+    { key: 'email_digest', label: copy.prefLabels.email_digest },
+  ];
 
   const load = async () => {
     setLoading(true);
@@ -53,6 +60,7 @@ export function NotificationsCenterView({
 
   useEffect(() => {
     void load();
+    setPushCap(getWebPushCapability());
   }, []);
 
   const handleMarkAllRead = async () => {
@@ -60,7 +68,7 @@ export function NotificationsCenterView({
       await markNotificationsRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
       onUnreadCountChange?.(0);
-      notify('All notifications marked as read.', 'success');
+      notify(copy.allCaughtUp, 'success');
     } catch (err) {
       notify((err as Error).message, 'error');
     }
@@ -99,7 +107,38 @@ export function NotificationsCenterView({
     }
   };
 
+  const handleRequestDevicePermission = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window) || requestingPush) return;
+    setRequestingPush(true);
+    try {
+      await Notification.requestPermission();
+      setPushCap(getWebPushCapability());
+    } catch {
+      setPushCap(getWebPushCapability());
+    } finally {
+      setRequestingPush(false);
+    }
+  };
+
   const unreadCount = notifications.filter((n) => !n.is_read).length;
+
+  const pushStatusText =
+    !pushCap.supported || pushCap.permission === 'unsupported'
+      ? copy.pushStatusUnsupported
+      : pushCap.permission === 'granted'
+      ? copy.pushStatusGranted
+      : pushCap.permission === 'denied'
+      ? copy.pushStatusDenied
+      : copy.pushStatusOff;
+
+  const pushDescription =
+    !pushCap.supported || pushCap.permission === 'unsupported'
+      ? copy.pushUnsupportedBody
+      : pushCap.permission === 'granted'
+      ? copy.pushGrantedBody
+      : pushCap.permission === 'denied'
+      ? copy.pushDeniedBody
+      : copy.pushReadyBody;
 
   return (
     <div className="space-y-6 max-w-5xl">
@@ -109,13 +148,13 @@ export function NotificationsCenterView({
       >
         <div>
           <p className="text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
-            Activity &amp; Alerts
+            {copy.eyebrow}
           </p>
           <h1 className="mt-1 font-serif-display text-3xl sm:text-4xl font-medium" style={{ color: 'var(--app-text)' }}>
-            Notification Center
+            {copy.title}
           </h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--app-muted)' }}>
-            Invitations, contributor uploads, family notes, and Time Capsule reveal alerts.
+            {copy.subtitle}
           </p>
         </div>
 
@@ -123,30 +162,43 @@ export function NotificationsCenterView({
           <button
             type="button"
             onClick={() => void handleMarkAllRead()}
-            className="app-btn-secondary min-h-[40px] px-4 py-2 text-xs font-medium flex items-center gap-1.5 self-start sm:self-auto"
+            className="app-btn-secondary min-h-[44px] px-4 py-2 text-xs font-medium flex items-center gap-1.5 self-start sm:self-auto"
           >
             <CheckCheck className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
-            <span>Mark All Read ({unreadCount})</span>
+            <span>
+              {copy.markAllRead} ({unreadCount}{' '}
+              {unreadCount === 1 ? copy.unreadSingular : copy.unreadPlural})
+            </span>
           </button>
         )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 app-card overflow-hidden">
-          <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--app-border)' }}>
-            <Bell className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
-            <h2 className="font-serif-display text-2xl" style={{ color: 'var(--app-text)' }}>
-              Recent Notifications
-            </h2>
+          <div className="px-5 py-4 border-b flex items-center justify-between gap-2" style={{ borderColor: 'var(--app-border)' }}>
+            <div className="flex items-center gap-2">
+              <Bell className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+              <h2 className="font-serif-display text-2xl" style={{ color: 'var(--app-text)' }}>
+                {copy.title}
+              </h2>
+            </div>
+            <span className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
+              {copy.duplicateNote}
+            </span>
           </div>
 
           {loading ? (
             <div className="p-8 text-center text-sm" style={{ color: 'var(--app-muted)' }}>
-              Loading notifications...
+              ...
             </div>
           ) : notifications.length === 0 ? (
-            <div className="p-10 text-center text-sm" style={{ color: 'var(--app-muted)' }}>
-              You&apos;re all caught up. Alerts for new comments, invitations, and Time Capsules will appear here.
+            <div className="p-10 text-center space-y-1">
+              <p className="text-sm font-medium" style={{ color: 'var(--app-text)' }}>
+                {copy.emptyTitle}
+              </p>
+              <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--app-muted)' }}>
+                {copy.emptyBody}
+              </p>
             </div>
           ) : (
             <div className="divide-y" style={{ borderColor: 'var(--app-border)' }}>
@@ -176,7 +228,7 @@ export function NotificationsCenterView({
                         {n.body}
                       </p>
                       <p className="text-[11px] tabular-nums mt-1" style={{ color: 'var(--app-muted)' }}>
-                        {String(n.created_at || '').slice(0, 16).replace('T', ' ')}
+                        {formatLocalizedDate(n.created_at, language)}
                       </p>
                     </div>
                   </div>
@@ -189,40 +241,83 @@ export function NotificationsCenterView({
           )}
         </div>
 
-        <div className="lg:col-span-5 app-card p-5 space-y-4 self-start">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b" style={{ borderColor: 'var(--app-border)' }}>
-            <div className="flex items-center gap-2">
-              <Settings2 className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
-              <h2 className="font-serif-display text-2xl" style={{ color: 'var(--app-text)' }}>
-                Preferences
-              </h2>
-            </div>
-            {savingPrefs && (
-              <span className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
-                Saving...
+        <div className="lg:col-span-5 space-y-5 self-start">
+          {/* User-Initiated Device Notification Permission Card */}
+          <section
+            data-testid="device-notifications-card"
+            className="app-card p-5 space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: 'var(--app-border)' }}>
+              <div className="flex items-center gap-2 min-w-0">
+                <BellRing className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
+                <h2 className="font-serif-display text-xl truncate" style={{ color: 'var(--app-text)' }}>
+                  {copy.pushTitle}
+                </h2>
+              </div>
+              <span className="text-xs font-medium shrink-0" style={{ color: 'var(--app-primary)' }}>
+                {pushStatusText}
               </span>
+            </div>
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
+              {pushDescription}
+            </p>
+            {!pushCap.configuredServerEndpoint && (
+              <p className="text-[11px] leading-relaxed" style={{ color: 'var(--app-muted)' }}>
+                {copy.pushNoVapidNote}
+              </p>
+            )}
+            {pushCap.supported && pushCap.permission === 'default' && (
+              <button
+                type="button"
+                disabled={requestingPush}
+                onClick={() => void handleRequestDevicePermission()}
+                className="app-btn-secondary min-h-[44px] w-full px-4 py-2 text-xs font-medium"
+              >
+                {copy.pushEnableBtn}
+              </button>
+            )}
+          </section>
+
+          <div className="app-card p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b" style={{ borderColor: 'var(--app-border)' }}>
+              <div className="flex items-center gap-2">
+                <Settings2 className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+                <div>
+                  <h2 className="font-serif-display text-2xl" style={{ color: 'var(--app-text)' }}>
+                    {copy.preferencesTitle}
+                  </h2>
+                  <p className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
+                    {copy.preferencesSubtitle}
+                  </p>
+                </div>
+              </div>
+              {savingPrefs && (
+                <span className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
+                  ...
+                </span>
+              )}
+            </div>
+
+            {prefs && (
+              <div className="space-y-3">
+                {prefItems.map((item) => (
+                  <label
+                    key={item.key}
+                    className="flex items-center justify-between gap-3 text-xs cursor-pointer min-h-[36px]"
+                    style={{ color: 'var(--app-text)' }}
+                  >
+                    <span className="leading-relaxed">{item.label}</span>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(prefs[item.key])}
+                      onChange={() => void handleTogglePref(item.key)}
+                      style={{ accentColor: 'var(--app-primary)' }}
+                    />
+                  </label>
+                ))}
+              </div>
             )}
           </div>
-
-          {prefs && (
-            <div className="space-y-3">
-              {PREF_LABELS.map((item) => (
-                <label
-                  key={item.key}
-                  className="flex items-start justify-between gap-3 text-xs cursor-pointer"
-                  style={{ color: 'var(--app-text)' }}
-                >
-                  <span className="leading-relaxed">{item.label}</span>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(prefs[item.key])}
-                    onChange={() => void handleTogglePref(item.key)}
-                    style={{ accentColor: 'var(--app-primary)' }}
-                  />
-                </label>
-              ))}
-            </div>
-          )}
         </div>
       </div>
     </div>

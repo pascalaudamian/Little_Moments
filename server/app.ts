@@ -1808,12 +1808,17 @@ export async function createApiApp(): Promise<Express> {
   // ---------------------------------------------------------------------------
   app.get('/api/workspace', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const [overview, exps, events, notes, entitlements] = await Promise.all([
+      const localDate =
+        typeof req.query.localDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.localDate.trim())
+          ? req.query.localDate.trim()
+          : undefined;
+      const [overview, exps, events, notes, entitlements, highlights] = await Promise.all([
         repository.getWorkspaceOverview(req.authUser!),
         platformStore.listUserExperiences(req.authUser!),
         platformStore.listFamilyEvents(req.authUser!),
         platformStore.listNotifications(req.authUser!.id),
         platformStore.getEntitlements(req.authUser!.id),
+        platformStore.getWorkspaceHighlights(req.authUser!, localDate),
       ]);
       res.setHeader('Cache-Control', 'private, no-store, max-age=0');
       res.json({
@@ -1823,6 +1828,8 @@ export async function createApiApp(): Promise<Express> {
         upcomingEvents: events.slice(0, 8),
         unreadNotificationsCount: notes.unreadCount,
         entitlements,
+        todaysMemories: highlights.todaysMemories,
+        recentMemories: highlights.recentMemories,
         recentlyOpened: platformStore.getRecentlyOpened(req.authUser!.id),
         counts: {
           ...overview.counts,
@@ -5493,6 +5500,91 @@ export async function createApiApp(): Promise<Express> {
     try {
       const preferences = await platformStore.updateNotificationPreferences(req.authUser!.id, req.body || {});
       res.json({ preferences });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // One Memory a Day (per-user daily check-in & streak endpoints)
+  // ---------------------------------------------------------------------------
+  app.get('/api/daily-memory/status', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const rawDate = typeof req.query.localDate === 'string' ? req.query.localDate.trim() : '';
+      if (rawDate && !/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+        res.status(400).json({ error: 'Invalid localDate format (expected YYYY-MM-DD).' });
+        return;
+      }
+      const status = await platformStore.getDailyMemoryStatus(req.authUser!.id, rawDate || undefined);
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.json({ status });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/daily-memory/dismiss', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as { localDate?: string };
+      const localDate =
+        typeof body.localDate === 'string' && body.localDate.trim()
+          ? body.localDate.trim()
+          : new Date().toISOString().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(localDate)) {
+        res.status(400).json({ error: 'Invalid localDate format (expected YYYY-MM-DD).' });
+        return;
+      }
+      const status = await platformStore.upsertDailyMemoryCheckin(req.authUser!.id, {
+        localDate,
+        status: 'dismissed',
+      });
+      res.json({ status });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/daily-memory/complete', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as {
+        localDate?: string;
+        resourceType?: ResourceType | null;
+        resourceId?: string | null;
+        entryId?: string | null;
+      };
+      const localDate =
+        typeof body.localDate === 'string' && body.localDate.trim()
+          ? body.localDate.trim()
+          : new Date().toISOString().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(localDate)) {
+        res.status(400).json({ error: 'Invalid localDate format (expected YYYY-MM-DD).' });
+        return;
+      }
+
+      if (body.resourceType && body.resourceId) {
+        if (!['calendar', 'memory_wall', 'experience'].includes(body.resourceType)) {
+          res.status(400).json({ error: 'Invalid resourceType.' });
+          return;
+        }
+        const access = await platformStore.canAccessResource(
+          req.authUser!,
+          body.resourceType,
+          body.resourceId
+        );
+        if (!access.allowed) {
+          res.status(403).json({ error: 'Forbidden: no access to the referenced resource.' });
+          return;
+        }
+      }
+
+      const status = await platformStore.upsertDailyMemoryCheckin(req.authUser!.id, {
+        localDate,
+        status: 'completed',
+        resourceType: body.resourceType || null,
+        resourceId: body.resourceId || null,
+        entryId: body.entryId || null,
+      });
+      res.json({ status });
     } catch (err) {
       res.status(400).json({ error: (err as Error).message });
     }

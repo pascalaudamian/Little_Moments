@@ -7,6 +7,7 @@ import type {
   BabyMeasurement,
   CalendarThemeConfig,
   ContributionSettings,
+  DailyMemoryStatus,
   EntitlementSnapshot,
   ExperienceChapterRecord,
   ExperienceDetailResponse,
@@ -36,6 +37,7 @@ import type {
   ThemeId,
   TimeCapsuleStatus,
   UserProfile,
+  WorkspaceMemoryHighlightItem,
 } from '../src/types/calendar.ts';
 import { getThemePreset } from '../src/lib/themes.ts';
 import {
@@ -4259,6 +4261,18 @@ export class PlatformStore {
     const sb = getSupabaseAdminClient();
     if (sb) {
       try {
+        const cutoffIso = new Date(Date.now() - 60_000).toISOString();
+        const { data: recentDup } = await sb
+          .from('notifications')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('event_type', payload.event_type)
+          .eq('title', payload.title)
+          .gte('created_at', cutoffIso)
+          .limit(1);
+        if (recentDup && recentDup.length > 0) {
+          return;
+        }
         await sb.from('notifications').insert({
           id: note.id,
           user_id: note.user_id,
@@ -4276,6 +4290,16 @@ export class PlatformStore {
     }
 
     const db = readLocalDb();
+    const cutoffMs = Date.now() - 60_000;
+    const hasRecentDup = ((db.notifications || []) as unknown as NotificationRecord[]).some(
+      (existing) =>
+        existing.user_id === userId &&
+        existing.event_type === payload.event_type &&
+        existing.title === payload.title &&
+        (existing.resource_id || null) === (payload.resource_id || null) &&
+        new Date(existing.created_at).getTime() >= cutoffMs
+    );
+    if (hasRecentDup) return;
     db.notifications = [
       note as unknown as Record<string, unknown>,
       ...(db.notifications || []),
@@ -4627,6 +4651,311 @@ export class PlatformStore {
     ];
     writeLocalDb(db);
     return { ok: true };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Authorized Today's Memory ("On This Day") & Recent Memories Highlights
+  // ---------------------------------------------------------------------------
+  async getWorkspaceHighlights(
+    user: UserProfile,
+    localDateInput?: string
+  ): Promise<{
+    todaysMemories: WorkspaceMemoryHighlightItem[];
+    recentMemories: WorkspaceMemoryHighlightItem[];
+  }> {
+    const cleanDate =
+      localDateInput && /^\d{4}-\d{2}-\d{2}$/.test(localDateInput.trim())
+        ? localDateInput.trim()
+        : new Date().toISOString().slice(0, 10);
+    const targetMonthDay = cleanDate.slice(5, 10);
+    const targetYear = Number(cleanDate.slice(0, 4));
+
+    const [calendars, walls, exps] = await Promise.all([
+      repository.listUserCalendars(user),
+      repository.listUserMemoryWalls(user),
+      this.listUserExperiences(user),
+    ]);
+
+    const allItems: WorkspaceMemoryHighlightItem[] = [];
+
+    for (const cal of calendars.slice(0, 12)) {
+      const settings = await repository.getCalendarSettings(cal.id).catch(() => null);
+      if (!settings) continue;
+      const days = await repository.getAdminDays(cal.id).catch(() => []);
+      for (const d of days) {
+        const unlocked =
+          cal.can_edit_content ||
+          (isDateUnlocked(d.scheduled_date, settings.timezone) &&
+            (d.status === 'published' || d.status === 'scheduled'));
+        if (!unlocked) continue;
+        const hasContent = Boolean(
+          d.photo_url || d.audio_url || d.video_url || d.photo_title || d.message || d.caption
+        );
+        if (!hasContent) continue;
+        const mediaKind: WorkspaceMemoryHighlightItem['media_kind'] = d.photo_url
+          ? 'image'
+          : d.video_url
+          ? 'video'
+          : d.audio_url
+          ? 'audio'
+          : 'note';
+        allItems.push({
+          id: `cal-${cal.id}-day-${d.day_number}`,
+          resource_type: 'calendar',
+          resource_id: cal.id,
+          resource_title: cal.calendar_title,
+          entry_id: d.id,
+          day_number: d.day_number,
+          title: d.photo_title || `Day ${d.day_number}`,
+          description: d.message || d.caption || '',
+          entry_date: String(d.scheduled_date || '').slice(0, 10),
+          media_kind: mediaKind,
+          preview_url: d.thumbnail_url || d.photo_url || null,
+          experience_type: 'calendar',
+        });
+      }
+    }
+
+    for (const wall of [...walls.owned, ...walls.shared].slice(0, 12)) {
+      const detail = await repository.getMemoryWallDetail(wall.id, user, false).catch(() => null);
+      if (!detail || detail.requires_access) continue;
+      for (const e of detail.entries) {
+        const mediaKind: WorkspaceMemoryHighlightItem['media_kind'] = e.photo_url
+          ? 'image'
+          : e.video_url
+          ? 'video'
+          : e.audio_url
+          ? 'audio'
+          : 'note';
+        allItems.push({
+          id: `wall-${wall.id}-entry-${e.id}`,
+          resource_type: 'memory_wall',
+          resource_id: wall.id,
+          resource_title: wall.title,
+          entry_id: e.id,
+          title: e.title || e.caption || wall.title,
+          description: e.description || e.caption || '',
+          entry_date: String(e.entry_date || e.created_at || '').slice(0, 10),
+          media_kind: mediaKind,
+          preview_url: e.thumbnail_url || e.photo_url || null,
+          experience_type: 'memory_wall',
+        });
+      }
+    }
+
+    for (const exp of [...exps.owned, ...exps.shared].slice(0, 12)) {
+      // Strictly never surface locked or pre-open Time Capsule entries
+      if (
+        exp.is_capsule_locked ||
+        (exp.experience_type === 'time_capsule' &&
+          exp.capsule_status !== 'opened' &&
+          exp.capsule_status !== 'draft')
+      ) {
+        continue;
+      }
+      const detail = await this.getExperienceDetail(exp.id, user, false).catch(() => null);
+      if (!detail || detail.is_capsule_locked) continue;
+      for (const entry of detail.entries) {
+        if (entry.approval_status !== 'approved') continue;
+        const mediaKind: WorkspaceMemoryHighlightItem['media_kind'] = entry.photo_url
+          ? 'image'
+          : entry.video_url
+          ? 'video'
+          : entry.audio_url
+          ? 'audio'
+          : 'note';
+        allItems.push({
+          id: `exp-${exp.id}-entry-${entry.id}`,
+          resource_type: 'experience',
+          resource_id: exp.id,
+          resource_title: exp.title,
+          entry_id: entry.id,
+          title: entry.title || entry.caption || exp.title,
+          description: entry.body || entry.caption || '',
+          entry_date: String(entry.entry_date || entry.created_at || '').slice(0, 10),
+          media_kind: mediaKind,
+          preview_url: entry.thumbnail_url || entry.photo_url || null,
+          experience_type: exp.experience_type,
+        });
+      }
+    }
+
+    const validDated = allItems.filter((item) => /^\d{4}-\d{2}-\d{2}$/.test(item.entry_date));
+
+    const todaysMemories = validDated
+      .filter((item) => {
+        const yr = Number(item.entry_date.slice(0, 4));
+        return item.entry_date.slice(5, 10) === targetMonthDay && yr < targetYear;
+      })
+      .map((item) => ({
+        ...item,
+        years_ago: Math.max(1, targetYear - Number(item.entry_date.slice(0, 4))),
+      }))
+      .sort((a, b) => b.entry_date.localeCompare(a.entry_date))
+      .slice(0, 6);
+
+    const recentMemories = [...validDated]
+      .sort((a, b) => b.entry_date.localeCompare(a.entry_date))
+      .slice(0, 8);
+
+    return { todaysMemories, recentMemories };
+  }
+
+  // ---------------------------------------------------------------------------
+  // One Memory a Day (per-user atomic daily check-in & streak state)
+  // ---------------------------------------------------------------------------
+  private computeStreak(completedDates: string[], localDate: string): number {
+    const set = new Set(completedDates);
+    let streak = 0;
+    const parts = localDate.split('-').map(Number);
+    let cursorMs = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+    if (!set.has(localDate)) {
+      cursorMs -= 86_400_000;
+    }
+    for (let i = 0; i < 365; i++) {
+      const iso = new Date(cursorMs).toISOString().slice(0, 10);
+      if (!set.has(iso)) break;
+      streak += 1;
+      cursorMs -= 86_400_000;
+    }
+    return streak;
+  }
+
+  async getDailyMemoryStatus(userId: string, localDateInput?: string): Promise<DailyMemoryStatus> {
+    const cleanDate =
+      localDateInput && /^\d{4}-\d{2}-\d{2}$/.test(localDateInput.trim())
+        ? localDateInput.trim()
+        : new Date().toISOString().slice(0, 10);
+
+    const sb = getSupabaseAdminClient();
+    if (sb && userId !== 'env-admin') {
+      try {
+        const { data } = await sb
+          .from('daily_memory_checkins')
+          .select('local_date, status, resource_type, resource_id, completed_at')
+          .eq('user_id', userId)
+          .order('local_date', { ascending: false })
+          .limit(400);
+        const rows = (data || []) as Array<{
+          local_date: string;
+          status: 'completed' | 'dismissed';
+          resource_type?: ResourceType | null;
+          resource_id?: string | null;
+          completed_at?: string | null;
+        }>;
+        const todayRow = rows.find((r) => String(r.local_date).slice(0, 10) === cleanDate);
+        const completedDates = rows
+          .filter((r) => r.status === 'completed')
+          .map((r) => String(r.local_date).slice(0, 10));
+        return {
+          localDate: cleanDate,
+          status: todayRow?.status || 'pending',
+          streakCount: this.computeStreak(completedDates, cleanDate),
+          completedAt: todayRow?.completed_at || null,
+          resourceType: todayRow?.resource_type || null,
+          resourceId: todayRow?.resource_id || null,
+        };
+      } catch {
+        // fall through to default pending status if migration not yet present
+      }
+    }
+
+    const db = readLocalDb();
+    const rows = ((db.dailyMemoryCheckins || []) as Array<Record<string, unknown>>).filter(
+      (r) => String(r.user_id || '') === userId
+    );
+    const todayRow = rows.find((r) => String(r.local_date || '').slice(0, 10) === cleanDate);
+    const completedDates = rows
+      .filter((r) => r.status === 'completed')
+      .map((r) => String(r.local_date || '').slice(0, 10));
+    return {
+      localDate: cleanDate,
+      status:
+        todayRow?.status === 'completed' || todayRow?.status === 'dismissed'
+          ? todayRow.status
+          : 'pending',
+      streakCount: this.computeStreak(completedDates, cleanDate),
+      completedAt: (todayRow?.completed_at as string | null) || null,
+      resourceType: (todayRow?.resource_type as ResourceType | null) || null,
+      resourceId: (todayRow?.resource_id as string | null) || null,
+    };
+  }
+
+  async upsertDailyMemoryCheckin(
+    userId: string,
+    payload: {
+      localDate: string;
+      status: 'completed' | 'dismissed';
+      resourceType?: ResourceType | null;
+      resourceId?: string | null;
+      entryId?: string | null;
+    }
+  ): Promise<DailyMemoryStatus> {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(payload.localDate.trim())) {
+      throw new Error('Valid localDate (YYYY-MM-DD) is required.');
+    }
+    const cleanDate = payload.localDate.trim();
+    const nowIso = new Date().toISOString();
+    const sb = getSupabaseAdminClient();
+
+    if (sb && userId !== 'env-admin') {
+      const { data: existing } = await sb
+        .from('daily_memory_checkins')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('local_date', cleanDate)
+        .maybeSingle();
+
+      const patch = {
+        status: payload.status,
+        resource_type: payload.resourceType || null,
+        resource_id: payload.resourceId || null,
+        entry_id: payload.entryId || null,
+        completed_at: payload.status === 'completed' ? nowIso : null,
+        dismissed_at: payload.status === 'dismissed' ? nowIso : null,
+        updated_at: nowIso,
+      };
+
+      if (existing?.id) {
+        await sb.from('daily_memory_checkins').update(patch).eq('id', existing.id);
+      } else {
+        await sb.from('daily_memory_checkins').insert({
+          id: crypto.randomUUID(),
+          user_id: userId,
+          local_date: cleanDate,
+          ...patch,
+          created_at: nowIso,
+        });
+      }
+      return this.getDailyMemoryStatus(userId, cleanDate);
+    }
+
+    const db = readLocalDb();
+    const list = (db.dailyMemoryCheckins || []) as Array<Record<string, unknown>>;
+    const idx = list.findIndex(
+      (r) => String(r.user_id || '') === userId && String(r.local_date || '').slice(0, 10) === cleanDate
+    );
+    const nextRecord: Record<string, unknown> = {
+      id: idx >= 0 ? list[idx].id : crypto.randomUUID(),
+      user_id: userId,
+      local_date: cleanDate,
+      status: payload.status,
+      resource_type: payload.resourceType || null,
+      resource_id: payload.resourceId || null,
+      entry_id: payload.entryId || null,
+      completed_at: payload.status === 'completed' ? nowIso : null,
+      dismissed_at: payload.status === 'dismissed' ? nowIso : null,
+      created_at: idx >= 0 ? list[idx].created_at : nowIso,
+      updated_at: nowIso,
+    };
+    if (idx >= 0) {
+      list[idx] = nextRecord;
+    } else {
+      list.push(nextRecord);
+    }
+    db.dailyMemoryCheckins = list;
+    writeLocalDb(db);
+    return this.getDailyMemoryStatus(userId, cleanDate);
   }
 }
 
