@@ -569,6 +569,21 @@ export function PhotoModal({
                   </div>
                 </div>
 
+                {/* 4. Reactions -> 5. Comments -> 6. Family Notes (directly under title and metadata) */}
+                {calendarId && commentsEnabled && (
+                  <CommentsReactionsPanel
+                    resourceType="calendar"
+                    resourceId={calendarId}
+                    entryId={`day-${day.day_number}`}
+                    canComment={canComment}
+                    currentUserId={currentUserId}
+                    currentGuestMemberId={currentGuestMemberId}
+                    guestDisplayName={guestDisplayName}
+                    compact
+                    showFamilyNotesSection
+                  />
+                )}
+
                 {/* Personalized Story / Audio / Video / Interactive Extras */}
                 {day.message && (
                   <p
@@ -767,20 +782,6 @@ export function PhotoModal({
                     </div>
                   )}
 
-                {/* 4. Reactions -> 5. Comments -> 6. Family Notes */}
-                {calendarId && commentsEnabled && (
-                  <CommentsReactionsPanel
-                    resourceType="calendar"
-                    resourceId={calendarId}
-                    entryId={`day-${day.day_number}`}
-                    canComment={canComment}
-                    currentUserId={currentUserId}
-                    currentGuestMemberId={currentGuestMemberId}
-                    guestDisplayName={guestDisplayName}
-                    compact
-                    showFamilyNotesSection
-                  />
-                )}
               </div>
             </div>
 
