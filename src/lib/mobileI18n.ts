@@ -145,6 +145,8 @@ export interface MobileExperienceCopy {
     fullscreen: string;
     exitFullscreen: string;
     details: string;
+    viewDetails: string;
+    hideDetails: string;
     commentsHeading: string;
     commentsLoading: string;
     commentsEmpty: string;
@@ -389,6 +391,8 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
       fullscreen: 'Fullscreen',
       exitFullscreen: 'Exit fullscreen',
       details: 'Details',
+      viewDetails: 'View Details',
+      hideDetails: 'Hide Details',
       commentsHeading: 'Comments',
       commentsLoading: 'Loading family comments...',
       commentsEmpty: 'No comments yet. Leave the first loving note below.',
@@ -631,6 +635,8 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
       fullscreen: 'Ecran complet',
       exitFullscreen: 'Ieși din ecran complet',
       details: 'Detalii',
+      viewDetails: 'Vezi detaliile',
+      hideDetails: 'Ascunde detaliile',
       commentsHeading: 'Comentarii',
       commentsLoading: 'Se încarcă comentariile...',
       commentsEmpty: 'Nu există comentarii încă. Lasă primul gând frumos mai jos.',
@@ -873,6 +879,8 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
       fullscreen: 'Pantalla completa',
       exitFullscreen: 'Salir de pantalla completa',
       details: 'Detalles',
+      viewDetails: 'Ver detalles',
+      hideDetails: 'Ocultar detalles',
       commentsHeading: 'Comentarios',
       commentsLoading: 'Cargando comentarios...',
       commentsEmpty: 'Aún no hay comentarios. Deja el primer mensaje abajo.',
@@ -1115,6 +1123,8 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
       fullscreen: 'Plein écran',
       exitFullscreen: 'Quitter le plein écran',
       details: 'Détails',
+      viewDetails: 'Voir les détails',
+      hideDetails: 'Masquer les détails',
       commentsHeading: 'Commentaires',
       commentsLoading: 'Chargement des commentaires...',
       commentsEmpty: 'Aucun commentaire pour l’instant. Laissez le premier mot ci-dessous.',

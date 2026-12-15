@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -128,6 +129,20 @@ export function PhotoModal({
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [selectedQuizOption, setSelectedQuizOption] = useState<string | null>(null);
   const [surpriseRevealed, setSurpriseRevealed] = useState(false);
+  // Details panel: open state is per day so it collapses on every photo change; mounted lazily on first open.
+  const [detailsOpenDay, setDetailsOpenDay] = useState<number | null>(null);
+  const [detailsMountDay, setDetailsMountDay] = useState<number | null>(null);
+  const detailsOpen = day != null && detailsOpenDay === day.day_number;
+  const detailsMounted = day != null && detailsMountDay === day.day_number;
+  const toggleDetails = () => {
+    if (!day) return;
+    if (detailsOpen) {
+      setDetailsOpenDay(null);
+    } else {
+      setDetailsOpenDay(day.day_number);
+      setDetailsMountDay(day.day_number);
+    }
+  };
   const [favorited, setFavorited] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -239,6 +254,8 @@ export function PhotoModal({
 
   const safeHref = safeExternalUrl(day.external_link);
   const activeExtraImg = activePhotoIndex > 0 ? extraImages[activePhotoIndex] : null;
+  const viewTitle =
+    (activeExtraImg && activeExtraImg.title ? activeExtraImg.title : day?.photo_title) || `Day ${day?.day_number}`;
 
   const isInteractiveTouchTarget = (target: EventTarget | null): boolean => {
     if (!(target instanceof Element)) return false;
@@ -447,12 +464,12 @@ export function PhotoModal({
               </div>
             </div>
 
-            {/* Vertical Scrollable Content: 1. Photo -> 2. Photo Title -> 3. Date/Metadata -> 4. Reactions -> 5. Comments -> 6. Family Notes */}
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-              {/* 1. Photo Stage (uncropped object-contain, centered, pinch/double-tap zoom, zero text overlay) */}
+            {/* Immersive stage: the photo fills the space left after the header; the title overlays its bottom edge */}
+            <div className="flex-1 min-h-0 flex flex-col">
+              {/* 1. Photo stage (uncropped object-contain, centred, pinch/double-tap zoom) */}
               <div
                 data-testid="mobile-viewer-photo"
-                className="w-full h-[min(50dvh,400px)] bg-[#0d0c0b] flex items-center justify-center relative overflow-hidden"
+                className="relative flex-1 min-h-[32dvh] w-full bg-[#0d0c0b] flex items-center justify-center overflow-hidden"
                 onTouchStart={zoom.handlers.onTouchStart}
                 onTouchMove={zoom.handlers.onTouchMove}
                 onTouchEnd={zoom.handlers.onTouchEnd}
@@ -498,18 +515,42 @@ export function PhotoModal({
                 )}
 
                 {!zoom.isZoomed && (day.photo_url || day.thumbnail_url || activeExtraImg) && !imgError && (
-                  <span className="pointer-events-none absolute bottom-2 right-3 rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] text-white/80">
+                  <span className="pointer-events-none absolute top-2 right-3 rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] text-white/80">
                     {viewerCopy.zoomInHint}
                   </span>
                 )}
+
+                {/* 2. Photo title overlay at the bottom edge (never covers the header or footer) */}
+                <div
+                  data-testid="mobile-viewer-overlay"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 px-4 pt-14 pb-3"
+                  style={{
+                    background:
+                      'linear-gradient(to top, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.5) 60%, rgba(0,0,0,0) 100%)',
+                  }}
+                >
+                  <h2
+                    data-testid="mobile-viewer-title"
+                    className="text-xl leading-snug font-medium break-words text-white"
+                    style={{ fontFamily: titleFont, textShadow: '0 1px 6px rgba(0,0,0,0.55)' }}
+                  >
+                    {viewTitle}
+                  </h2>
+                  <p
+                    data-testid="mobile-viewer-metadata"
+                    className="mt-1 text-xs text-white/80 tabular-nums"
+                    style={{ textShadow: '0 1px 4px rgba(0,0,0,0.55)' }}
+                  >
+                    {formatLocalizedDate(day.scheduled_date, language)}
+                    <span aria-hidden="true"> · </span>
+                    Day {String(day.day_number).padStart(2, '0')}
+                  </p>
+                </div>
               </div>
 
               {/* Extra photo thumbnails strip when multiple images exist */}
               {extraImages.length > 1 && (
-                <div
-                  data-no-swipe="true"
-                  className="px-4 pt-3 flex items-center gap-2 overflow-x-auto"
-                >
+                <div data-no-swipe="true" className="shrink-0 px-4 pt-2 flex items-center gap-2 overflow-x-auto">
                   {extraImages.map((img, i) => (
                     <button
                       key={`${day.day_number}-thumb-${i}`}
@@ -535,54 +576,81 @@ export function PhotoModal({
                 </div>
               )}
 
-              {/* Editorial Content Below Photo */}
-              <div className="px-4 pt-4 pb-6 space-y-4">
-                {/* 2. Photo Title immediately underneath the photograph */}
-                <div className="space-y-1.5">
-                  <h2
-                    data-testid="mobile-viewer-title"
-                    className="text-2xl leading-snug font-medium break-words"
-                    style={{ fontFamily: titleFont, color: typo.titleColor }}
-                  >
-                    {(activeExtraImg && activePhotoIndex > 0 && activeExtraImg.title
-                      ? activeExtraImg.title
-                      : day.photo_title) || `Day ${day.day_number}`}
-                  </h2>
-
-                  {/* 3. Secondary Photo Date & Metadata */}
-                  <div
-                    data-testid="mobile-viewer-metadata"
-                    className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs"
-                    style={{ color: typo.subtitleColor }}
-                  >
-                    <span className="tabular-nums">{formatLocalizedDate(day.scheduled_date, language)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">Day {String(day.day_number).padStart(2, '0')}</span>
-                    {(day.caption || babyName) && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span style={{ color: typo.accentColor }}>
-                          {day.caption || `${babyName}'s 1st Christmas`}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                {/* 4. Reactions -> 5. Comments -> 6. Family Notes (directly under title and metadata) */}
-                {calendarId && commentsEnabled && (
-                  <CommentsReactionsPanel
-                    resourceType="calendar"
-                    resourceId={calendarId}
-                    entryId={`day-${day.day_number}`}
-                    canComment={canComment}
-                    currentUserId={currentUserId}
-                    currentGuestMemberId={currentGuestMemberId}
-                    guestDisplayName={guestDisplayName}
-                    compact
-                    showFamilyNotesSection
+              {/* 3. View Details toggle, directly under the photo */}
+              <div className="shrink-0 px-4 py-2">
+                <button
+                  type="button"
+                  aria-expanded={detailsOpen}
+                  aria-controls="mobile-viewer-details"
+                  onClick={toggleDetails}
+                  className="w-full min-h-[44px] rounded-xl border flex items-center justify-center gap-2 text-sm font-medium transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2"
+                  style={{
+                    backgroundColor: tile.cardBg,
+                    borderColor: tile.borderColor,
+                    color: typo.accentColor,
+                  }}
+                >
+                  <span>{detailsOpen ? viewerCopy.hideDetails : viewerCopy.viewDetails}</span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={`w-4 h-4 transition-transform duration-300 ${detailsOpen ? 'rotate-180' : ''}`}
                   />
-                )}
+                </button>
+              </div>
+
+              {/* 4. Details panel: expands below the photo; collapsed by default; animates height only */}
+              <div
+                className="shrink-0 grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none"
+                style={{ gridTemplateRows: detailsOpen ? '1fr' : '0fr' }}
+                inert={!detailsOpen}
+              >
+                <div className="min-h-0 overflow-hidden">
+                  <div
+                    id="mobile-viewer-details"
+                    role="region"
+                    aria-label={viewerCopy.details}
+                    data-no-swipe="true"
+                    className="max-h-[50dvh] overflow-y-auto overscroll-contain px-4 pt-3 pb-5 space-y-4 border-t"
+                    style={{ borderColor: tile.borderColor }}
+                  >
+                    {detailsMounted && (
+                      <>
+                        {/* A. Photo information */}
+                        <div className="space-y-1.5">
+                          <p
+                            className="text-lg leading-snug font-medium break-words"
+                            style={{ fontFamily: titleFont, color: typo.titleColor }}
+                          >
+                            {viewTitle}
+                          </p>
+                          <p className="text-xs tabular-nums" style={{ color: typo.subtitleColor }}>
+                            {formatLocalizedDate(day.scheduled_date, language)}
+                            <span aria-hidden="true"> · </span>
+                            Day {String(day.day_number).padStart(2, '0')}
+                            {babyName ? <span style={{ color: typo.accentColor }}>{` · ${babyName}`}</span> : null}
+                          </p>
+                          {day.caption && (
+                            <p className="text-sm leading-relaxed break-words" style={{ color: typo.subtitleColor }}>
+                              {day.caption}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* B/C/D. Reactions, comments, family notes (existing component, not duplicated) */}
+                        {calendarId && commentsEnabled && (
+                          <CommentsReactionsPanel
+                            key={`details-${day.day_number}`}
+                            resourceType="calendar"
+                            resourceId={calendarId}
+                            entryId={`day-${day.day_number}`}
+                            canComment={canComment}
+                            currentUserId={currentUserId}
+                            currentGuestMemberId={currentGuestMemberId}
+                            guestDisplayName={guestDisplayName}
+                            compact
+                            showFamilyNotesSection
+                          />
+                        )}
 
                 {/* Personalized Story / Audio / Video / Interactive Extras */}
                 {day.message && (
@@ -781,7 +849,10 @@ export function PhotoModal({
                         ))}
                     </div>
                   )}
-
+                      </>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
 
