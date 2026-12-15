@@ -10,7 +10,6 @@ import sharp from 'sharp';
 import {
   ALL_PDF_TEMPLATES,
   getPdfTemplate,
-  type PdfTemplateId,
 } from '../src/lib/pdfTemplates.ts';
 import type { PdfBookExportOptions } from '../src/types/calendar.ts';
 import { generateMemoryBookPdf, type PdfBookPageEntry } from '../server/pdfExport.ts';
@@ -38,7 +37,7 @@ async function sampleEntries(): Promise<PdfBookPageEntry[]> {
   return out;
 }
 
-function baseOptions(overrides: Partial<PdfBookExportOptions> = {}, templateId?: PdfTemplateId): PdfBookExportOptions {
+function baseOptions(overrides: Partial<PdfBookExportOptions> = {}, templateId?: string): PdfBookExportOptions {
   const tpl = getPdfTemplate(templateId ?? 'classic-heirloom');
   return {
     resourceType: 'memory_wall',

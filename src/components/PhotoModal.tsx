@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  ChevronDown,
   Gift,
   Heart,
   HelpCircle,
@@ -130,6 +131,7 @@ export function PhotoModal({
   const [surpriseRevealed, setSurpriseRevealed] = useState(false);
   const [favorited, setFavorited] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useOverlayBack('photo-modal', Boolean(day), onClose);
@@ -180,6 +182,10 @@ export function PhotoModal({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [day, fullscreen, availableDays, onClose, onNavigateDay]);
+
+  useEffect(() => {
+    setDetailsOpen(false);
+  }, [day?.day_number]);
 
   const extraImages = useMemo(() => {
     if (!day) return [];
@@ -447,12 +453,11 @@ export function PhotoModal({
               </div>
             </div>
 
-            {/* Vertical Scrollable Content: 1. Photo -> 2. Photo Title -> 3. Date/Metadata -> 4. Reactions -> 5. Comments -> 6. Family Notes */}
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-              {/* 1. Photo Stage (uncropped object-contain, centered, pinch/double-tap zoom, zero text overlay) */}
+            {/* Immersive stage: photo fills the free height (uncropped, object-contain), title overlaid at bottom, View Details directly below */}
+            <div className="flex-1 min-h-0 flex flex-col">
               <div
                 data-testid="mobile-viewer-photo"
-                className="w-full h-[min(50dvh,400px)] bg-[#0d0c0b] flex items-center justify-center relative overflow-hidden"
+                className="relative flex-1 min-h-0 w-full bg-[#0d0c0b] flex items-center justify-center overflow-hidden"
                 onTouchStart={zoom.handlers.onTouchStart}
                 onTouchMove={zoom.handlers.onTouchMove}
                 onTouchEnd={zoom.handlers.onTouchEnd}
@@ -502,13 +507,27 @@ export function PhotoModal({
                     {viewerCopy.zoomInHint}
                   </span>
                 )}
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-5 pb-4 pt-16 bg-gradient-to-t from-black/80 via-black/40 to-transparent text-white">
+                  <h2
+                    data-testid="mobile-viewer-overlay-title"
+                    className="text-2xl leading-snug font-medium break-words"
+                    style={{ fontFamily: titleFont }}
+                  >
+                    {(activeExtraImg && activePhotoIndex > 0 && activeExtraImg.title
+                      ? activeExtraImg.title
+                      : day.photo_title) || `Day ${day.day_number}`}
+                  </h2>
+                  <p className="mt-1 text-xs text-white/80 tabular-nums">
+                    {formatLocalizedDate(day.scheduled_date, language)} · Day {String(day.day_number).padStart(2, '0')}
+                  </p>
+                </div>
               </div>
 
               {/* Extra photo thumbnails strip when multiple images exist */}
               {extraImages.length > 1 && (
                 <div
                   data-no-swipe="true"
-                  className="px-4 pt-3 flex items-center gap-2 overflow-x-auto"
+                  className="shrink-0 px-4 pt-3 flex items-center gap-2 overflow-x-auto"
                 >
                   {extraImages.map((img, i) => (
                     <button
@@ -535,7 +554,40 @@ export function PhotoModal({
                 </div>
               )}
 
-              {/* Editorial Content Below Photo */}
+              <div className="shrink-0 px-4 pt-3 pb-3">
+                <button
+                  type="button"
+                  aria-expanded={detailsOpen}
+                  aria-controls="mobile-viewer-details"
+                  onClick={() => setDetailsOpen((v) => !v)}
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2"
+                  style={{ borderColor: tile.borderColor, backgroundColor: tile.cardBg, color: typo.accentColor }}
+                >
+                  <span>{detailsOpen ? 'Hide Details' : 'View Details'}</span>
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform duration-200 ${detailsOpen ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+              </div>
+
+              {/* Collapsed by default; mounted only when open so comments and Family Notes load on request */}
+              <AnimatePresence initial={false}>
+                {detailsOpen && (
+                  <motion.div
+                    key="mobile-details"
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={skipMotion ? { duration: 0 } : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                    className="shrink-0 overflow-hidden"
+                  >
+                    <div
+                      id="mobile-viewer-details"
+                      className="max-h-[55dvh] overflow-y-auto overscroll-contain border-t"
+                      style={{ borderColor: tile.borderColor }}
+                    >
               <div className="px-4 pt-4 pb-6 space-y-4">
                 {/* 2. Photo Title immediately underneath the photograph */}
                 <div className="space-y-1.5">
@@ -770,6 +822,7 @@ export function PhotoModal({
                 {/* 4. Reactions -> 5. Comments -> 6. Family Notes */}
                 {calendarId && commentsEnabled && (
                   <CommentsReactionsPanel
+                    key={`comments-day-${day.day_number}`}
                     resourceType="calendar"
                     resourceId={calendarId}
                     entryId={`day-${day.day_number}`}
@@ -782,7 +835,10 @@ export function PhotoModal({
                   />
                 )}
               </div>
-            </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
             {/* Compact Thumb-Zone Prev/Next Navigation Footer */}
             <div
