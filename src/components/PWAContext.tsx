@@ -23,7 +23,13 @@ export interface DeferredInstallPromptEvent extends Event {
 }
 
 export type PwaPlatform = 'ios' | 'android' | 'desktop';
-export type PwaGuideMode = 'ios' | 'desktop' | null;
+export type PwaGuideMode = 'ios' | 'desktop' | 'android' | null;
+
+function guideModeForPlatform(platform: PwaPlatform): Exclude<PwaGuideMode, null> {
+  if (platform === 'ios') return 'ios';
+  if (platform === 'android') return 'android';
+  return 'desktop';
+}
 
 export interface PlatformDetectionResult {
   platform: PwaPlatform;
@@ -250,7 +256,7 @@ export function PWAProvider({ children }: { children: ReactNode }) {
 
   const openGuide = useCallback(
     (mode?: Exclude<PwaGuideMode, null>) => {
-      setGuideMode(mode || (platformInfo.platform === 'ios' ? 'ios' : 'desktop'));
+      setGuideMode(mode || guideModeForPlatform(platformInfo.platform));
     },
     [platformInfo.platform]
   );
@@ -274,7 +280,7 @@ export function PWAProvider({ children }: { children: ReactNode }) {
         setDeferredPrompt(null);
       }
     }
-    setGuideMode(platformInfo.platform === 'ios' ? 'ios' : 'desktop');
+    setGuideMode(guideModeForPlatform(platformInfo.platform));
     return 'guide';
   }, [deferredPrompt, platformInfo.platform]);
 
