@@ -2,6 +2,9 @@
 
 @layer base {
   :root {
+    /* The app has a single light palette. Opt out of the phone's dark mode so
+       mobile browsers (Android Chrome force-dark) don't repaint it. */
+    color-scheme: light;
     /* STORYNORA Official Palette Tokens */
     --sn-ivory: #FBF5EE;
     --sn-blush: #E9D5C5;
