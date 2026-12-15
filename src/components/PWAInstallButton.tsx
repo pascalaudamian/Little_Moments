@@ -29,15 +29,15 @@ export function PWAInstallButton({
     platform,
     isWorkspaceBannerDismissed,
     dismissWorkspaceBanner,
-    triggerInstall,
+    openGuide,
   } = usePWA();
   const { language } = useI18n();
   const copy = getPwaStrings(language);
 
   if (isInstalled) return null;
 
-  const handleInstallClick = async () => {
-    await triggerInstall();
+  const handleInstallClick = () => {
+    openGuide();
     onActionComplete?.();
   };
 

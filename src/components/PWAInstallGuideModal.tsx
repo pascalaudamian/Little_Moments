@@ -1,14 +1,18 @@
 import { useEffect } from 'react';
-import { Monitor, Share, Smartphone, X } from 'lucide-react';
+import { Download, Monitor, Share, Smartphone, X } from 'lucide-react';
 import { BRAND } from '../lib/brand';
 import { useI18n } from '../lib/i18n';
 import { getPwaStrings } from '../lib/pwaI18n';
+import { getInstallPopupStrings } from '../lib/installPopupI18n';
 import { usePWA } from './PWAContext';
 
+export const ANDROID_APK_URL = '/downloads/storynora-latest.apk';
+
 export function PWAInstallGuideModal() {
-  const { guideMode, closeGuide, isSafariIOS } = usePWA();
+  const { guideMode, closeGuide, isSafariIOS, canPromptNatively, triggerInstall } = usePWA();
   const { language } = useI18n();
   const copy = getPwaStrings(language);
+  const popup = getInstallPopupStrings(language);
 
   useEffect(() => {
     if (!guideMode) return;
@@ -24,6 +28,7 @@ export function PWAInstallGuideModal() {
   if (!guideMode) return null;
 
   const isIos = guideMode === 'ios';
+  const isAndroid = guideMode === 'android';
 
   return (
     <div
@@ -58,7 +63,7 @@ export function PWAInstallGuideModal() {
               }}
               aria-hidden="true"
             >
-              {isIos ? <Smartphone className="w-5 h-5" /> : <Monitor className="w-5 h-5" />}
+              {isIos || isAndroid ? <Smartphone className="w-5 h-5" /> : <Monitor className="w-5 h-5" />}
             </div>
             <div className="min-w-0">
               <h2
@@ -66,10 +71,10 @@ export function PWAInstallGuideModal() {
                 className="font-serif-display text-xl sm:text-2xl font-medium leading-tight"
                 style={{ color: BRAND.palette.charcoal }}
               >
-                {isIos ? copy.iosTitle : copy.desktopTitle}
+                {isAndroid ? popup.androidTitle : isIos ? copy.iosTitle : copy.desktopTitle}
               </h2>
               <p className="mt-0.5 text-xs sm:text-sm" style={{ color: BRAND.palette.muted }}>
-                {isIos ? copy.iosSubtitle : copy.desktopSubtitle}
+                {isAndroid ? popup.androidSubtitle : isIos ? copy.iosSubtitle : copy.desktopSubtitle}
               </p>
             </div>
           </div>
@@ -86,7 +91,32 @@ export function PWAInstallGuideModal() {
         </div>
 
         <div className="p-5 sm:p-6 space-y-4 max-h-[75dvh] overflow-y-auto">
-          {isIos ? (
+          {isAndroid ? (
+            <div className="space-y-3">
+              <div
+                className="rounded-2xl border p-4 text-sm leading-relaxed"
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  borderColor: 'rgba(185, 145, 98, 0.28)',
+                  color: BRAND.palette.charcoal,
+                }}
+              >
+                {popup.androidDownloadingNote}
+              </div>
+              <a
+                href={ANDROID_APK_URL}
+                download
+                className="w-full min-h-[46px] rounded-xl text-sm font-medium text-white inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-95"
+                style={{ backgroundColor: BRAND.palette.burgundy }}
+              >
+                <Download className="w-4 h-4" />
+                {popup.androidDownloadAction}
+              </a>
+              <p className="text-xs leading-relaxed" style={{ color: BRAND.palette.muted }}>
+                {popup.androidInstallNote}
+              </p>
+            </div>
+          ) : isIos ? (
             <>
               <div
                 className="rounded-2xl border p-3.5 text-xs sm:text-sm leading-relaxed"
@@ -136,6 +166,19 @@ export function PWAInstallGuideModal() {
               </ol>
             </>
           ) : (
+            canPromptNatively ? (
+              <button
+                type="button"
+                onClick={() => {
+                  void triggerInstall().then(() => closeGuide());
+                }}
+                className="w-full min-h-[46px] rounded-xl text-sm font-medium text-white inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-95"
+                style={{ backgroundColor: BRAND.palette.burgundy }}
+              >
+                <Download className="w-4 h-4" />
+                {popup.desktopInstallNow}
+              </button>
+            ) : (
             <div className="space-y-3">
               <div
                 className="rounded-2xl border p-4 text-sm leading-relaxed"
@@ -168,6 +211,7 @@ export function PWAInstallGuideModal() {
                 {copy.desktopFirefoxNote}
               </div>
             </div>
+            )
           )}
 
           <button
