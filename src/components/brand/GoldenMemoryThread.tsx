@@ -12,8 +12,8 @@ interface GoldenMemoryThreadProps {
 export function GoldenMemoryThread({
   variant = 'divider',
   className = '',
-  primaryColor = '#B99162',
-  secondaryColor = '#7D243B',
+  primaryColor = 'var(--app-accent)',
+  secondaryColor = 'var(--app-primary)',
   opacity = 0.85,
 }: GoldenMemoryThreadProps) {
   const uid = useId().replace(/:/g, '');

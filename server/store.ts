@@ -51,6 +51,7 @@ import {
 } from '../src/lib/themes.ts';
 import {
   DEFAULT_GLOBAL_THEME_ID,
+  VALID_GLOBAL_THEME_IDS,
   buildDefaultGlobalAppearance,
   getGlobalThemeDefinition,
   isValidHexColor,
@@ -7069,7 +7070,7 @@ export class CalendarRepository {
   }> {
     if (
       updates.active_theme_id &&
-      !['ruby-christmas', 'nordic-festive', 'candy-christmas'].includes(updates.active_theme_id)
+      !VALID_GLOBAL_THEME_IDS.includes(updates.active_theme_id)
     ) {
       throw new Error('Invalid global theme ID.');
     }

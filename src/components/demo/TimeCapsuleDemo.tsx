@@ -101,29 +101,29 @@ export function TimeCapsuleDemo() {
               }}
               className="rounded-2xl border p-5 text-left transition-all duration-150 hover:-translate-y-0.5 flex flex-col justify-between gap-3"
               style={{
-                backgroundColor: active ? '#FFFFFF' : '#F5EEE5',
-                borderColor: active ? '#7D243B' : 'rgba(216, 184, 173, 0.5)',
-                boxShadow: active ? '0 12px 28px -18px rgba(125, 36, 59, 0.25)' : 'none',
+                backgroundColor: active ? 'var(--app-surface)' : 'var(--app-surface-tint)',
+                borderColor: active ? 'var(--app-primary)' : 'var(--app-border)',
+                boxShadow: active ? '0 12px 28px -18px color-mix(in srgb, var(--app-primary) 28%, transparent)' : 'none',
               }}
             >
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span
                   className="inline-flex items-center gap-1.5 font-medium"
-                  style={{ color: isOpenable ? '#2E5A44' : '#7D243B' }}
+                  style={{ color: isOpenable ? 'var(--app-success)' : 'var(--app-primary)' }}
                 >
                   {isOpenable ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
                   <span>{isOpenable ? 'Sample Ready to Open' : 'Sealed Vault'}</span>
                 </span>
-                <span className="tabular-nums" style={{ color: '#6B5E58' }}>
+                <span className="tabular-nums" style={{ color: 'var(--app-muted)' }}>
                   {capsule.revealDateLabel}
                 </span>
               </div>
 
               <div>
-                <h3 className="font-serif-display text-2xl font-medium" style={{ color: '#403632' }}>
+                <h3 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
                   {capsule.title}
                 </h3>
-                <p className="mt-1 text-xs" style={{ color: '#6B5E58' }}>
+                <p className="mt-1 text-xs" style={{ color: 'var(--app-muted)' }}>
                   For {capsule.recipient} · Sealed by {capsule.createdBy}
                 </p>
               </div>
@@ -136,19 +136,19 @@ export function TimeCapsuleDemo() {
       <div
         className="rounded-3xl border overflow-hidden grid grid-cols-1 lg:grid-cols-12"
         style={{
-          backgroundColor: '#FFFFFF',
-          borderColor: 'rgba(216, 184, 173, 0.55)',
+          backgroundColor: 'var(--app-surface)',
+          borderColor: 'var(--app-border)',
         }}
       >
         <div className="lg:col-span-7 p-6 sm:p-8 space-y-6">
           <div className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wider" style={{ color: '#C6A36B' }}>
+            <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--app-accent)' }}>
               Recipient: {selectedCapsule.recipient} · Sealed {selectedCapsule.sealedAt}
             </p>
-            <h2 className="font-serif-display text-3xl sm:text-4xl font-medium" style={{ color: '#403632' }}>
+            <h2 className="font-serif-display text-3xl sm:text-4xl font-medium" style={{ color: 'var(--app-text)' }}>
               {selectedCapsule.title}
             </h2>
-            <p className="text-sm sm:text-base leading-relaxed" style={{ color: '#6B5E58' }}>
+            <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--app-muted)' }}>
               {selectedCapsule.previewNote}
             </p>
           </div>
@@ -157,16 +157,16 @@ export function TimeCapsuleDemo() {
             <div
               className="rounded-2xl border p-6 space-y-5"
               style={{
-                backgroundColor: '#FBF7F1',
-                borderColor: 'rgba(216, 184, 173, 0.55)',
+                backgroundColor: 'var(--app-background)',
+                borderColor: 'var(--app-border)',
               }}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-medium" style={{ color: '#7D243B' }}>
+                <div className="flex items-center gap-2 text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
                   <Clock className="w-4 h-4" />
                   <span>Countdown to {selectedCapsule.revealDateLabel}</span>
                 </div>
-                <span className="text-xs" style={{ color: '#6B5E58' }}>
+                <span className="text-xs" style={{ color: 'var(--app-muted)' }}>
                   Server-locked
                 </span>
               </div>
@@ -183,17 +183,17 @@ export function TimeCapsuleDemo() {
                     key={unit.label}
                     className="rounded-xl border py-3 px-2 text-center"
                     style={{
-                      backgroundColor: '#FFFFFF',
-                      borderColor: 'rgba(216, 184, 173, 0.5)',
+                      backgroundColor: 'var(--app-surface)',
+                      borderColor: 'var(--app-border)',
                     }}
                   >
                     <p
                       className="font-serif-display text-2xl sm:text-3xl font-medium tabular-nums"
-                      style={{ color: '#403632' }}
+                      style={{ color: 'var(--app-text)' }}
                     >
                       {String(unit.value).padStart(2, '0')}
                     </p>
-                    <p className="text-[11px] mt-0.5" style={{ color: '#6B5E58' }}>
+                    <p className="text-[11px] mt-0.5" style={{ color: 'var(--app-muted)' }}>
                       {unit.label}
                     </p>
                   </div>
@@ -201,7 +201,7 @@ export function TimeCapsuleDemo() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <p className="text-xs leading-relaxed max-w-md" style={{ color: '#6B5E58' }}>
+                <p className="text-xs leading-relaxed max-w-md" style={{ color: 'var(--app-muted)' }}>
                   Until the reveal date arrives, sealed letters, audio recordings, and photos stay encrypted on the server and cannot be opened early.
                 </p>
                 <button
@@ -209,9 +209,9 @@ export function TimeCapsuleDemo() {
                   onClick={() => setLockedModalOpen(true)}
                   className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                   style={{
-                    borderColor: '#7D243B',
-                    color: '#7D243B',
-                    backgroundColor: '#FFFFFF',
+                    borderColor: 'var(--app-primary)',
+                    color: 'var(--app-primary)',
+                    backgroundColor: 'var(--app-surface)',
                   }}
                 >
                   <Lock className="w-3.5 h-3.5" />
@@ -225,28 +225,29 @@ export function TimeCapsuleDemo() {
               transition={{ duration: 0.45 }}
               className="rounded-2xl border p-6 sm:p-8 text-center space-y-4"
               style={{
-                backgroundColor: '#F5EEE5',
-                borderColor: 'rgba(198, 163, 107, 0.65)',
+                backgroundColor: 'var(--app-soft-accent)',
+                borderColor: 'var(--app-accent)',
+                color: 'var(--app-soft-accent-fg)',
               }}
             >
               <div
                 className="w-14 h-14 rounded-2xl border flex items-center justify-center mx-auto"
                 style={{
-                  backgroundColor: '#FFFFFF',
-                  borderColor: '#C6A36B',
-                  color: '#7D243B',
+                  backgroundColor: 'var(--app-surface)',
+                  borderColor: 'var(--app-accent)',
+                  color: 'var(--app-primary)',
                 }}
               >
                 <Sparkles className="w-6 h-6" />
               </div>
               <div>
-                <p className="text-xs font-medium uppercase tracking-wider" style={{ color: '#2E5A44' }}>
+                <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--app-success)' }}>
                   Reveal Date Reached · Demo Preview Ready
                 </p>
-                <h3 className="mt-1 font-serif-display text-3xl font-medium" style={{ color: '#403632' }}>
+                <h3 className="mt-1 font-serif-display text-3xl font-medium" style={{ color: 'var(--app-soft-accent-fg)' }}>
                   Break the Wax Seal to Preview Contents
                 </h3>
-                <p className="mt-1 text-sm max-w-md mx-auto" style={{ color: '#6B5E58' }}>
+                <p className="mt-1 text-sm max-w-md mx-auto" style={{ color: 'var(--app-soft-accent-fg)', opacity: 0.82 }}>
                   Experience the ceremonial capsule reveal using isolated fictional sample letters, voice notes, and photographs.
                 </p>
               </div>
@@ -254,8 +255,7 @@ export function TimeCapsuleDemo() {
                 type="button"
                 onClick={handleOpenDemoCapsule}
                 disabled={unlocking}
-                className="min-h-[44px] px-6 py-2.5 rounded-xl text-sm font-medium text-white inline-flex items-center gap-2 whitespace-nowrap shrink-0"
-                style={{ backgroundColor: '#7D243B' }}
+                className="min-h-[44px] px-6 py-2.5 rounded-xl text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 app-btn-primary"
               >
                 <Unlock className="w-4 h-4" />
                 <span>{unlocking ? 'Breaking Seal...' : 'Open Sample Time Capsule'}</span>
@@ -270,14 +270,14 @@ export function TimeCapsuleDemo() {
                 className="space-y-5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-medium uppercase tracking-wider" style={{ color: '#2E5A44' }}>
+                  <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--app-success)' }}>
                     Opened Demo Capsule Contents
                   </p>
                   <button
                     type="button"
                     onClick={() => setDemoOpened(false)}
                     className="text-xs font-medium hover:underline"
-                    style={{ color: '#7D243B' }}
+                    style={{ color: 'var(--app-primary)' }}
                   >
                     Re-seal Demo Preview
                   </button>
@@ -290,18 +290,18 @@ export function TimeCapsuleDemo() {
                       key={letter.heading}
                       className="rounded-xl border p-4 space-y-1.5"
                       style={{
-                        backgroundColor: '#FBF7F1',
-                        borderColor: 'rgba(216, 184, 173, 0.55)',
+                        backgroundColor: 'var(--app-background)',
+                        borderColor: 'var(--app-border)',
                       }}
                     >
-                      <div className="flex items-center gap-2 text-xs font-medium" style={{ color: '#7D243B' }}>
+                      <div className="flex items-center gap-2 text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
                         <Mail className="w-3.5 h-3.5" />
                         <span>From {letter.from}</span>
                       </div>
-                      <h4 className="font-serif-display text-xl font-medium" style={{ color: '#403632' }}>
+                      <h4 className="font-serif-display text-xl font-medium" style={{ color: 'var(--app-text)' }}>
                         {letter.heading}
                       </h4>
-                      <p className="text-sm leading-relaxed" style={{ color: '#403632' }}>
+                      <p className="text-sm leading-relaxed" style={{ color: 'var(--app-text)' }}>
                         {letter.body}
                       </p>
                     </div>
@@ -317,23 +317,23 @@ export function TimeCapsuleDemo() {
                         key={audio.title}
                         className="rounded-xl border p-4 space-y-2"
                         style={{
-                          backgroundColor: '#FFFFFF',
-                          borderColor: 'rgba(216, 184, 173, 0.6)',
+                          backgroundColor: 'var(--app-surface)',
+                          borderColor: 'var(--app-border)',
                         }}
                       >
                         <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: '#7D243B' }}>
+                          <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--app-primary)' }}>
                             <Mic className="w-3.5 h-3.5" />
                             Voice Note
                           </span>
-                          <span className="tabular-nums" style={{ color: '#6B5E58' }}>
+                          <span className="tabular-nums" style={{ color: 'var(--app-muted)' }}>
                             {audio.duration}
                           </span>
                         </div>
-                        <p className="text-sm font-medium" style={{ color: '#403632' }}>
+                        <p className="text-sm font-medium" style={{ color: 'var(--app-text)' }}>
                           {audio.title}
                         </p>
-                        <p className="text-xs" style={{ color: '#6B5E58' }}>
+                        <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
                           Recorded by {audio.speaker}
                         </p>
                         <button
@@ -348,9 +348,9 @@ export function TimeCapsuleDemo() {
                           }}
                           className="min-h-[34px] px-3 py-1 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5"
                           style={{
-                            borderColor: 'rgba(216, 184, 173, 0.7)',
-                            backgroundColor: isPlaying ? '#7D243B' : '#FBF7F1',
-                            color: isPlaying ? '#FFFFFF' : '#403632',
+                            borderColor: 'var(--app-border)',
+                            backgroundColor: isPlaying ? 'var(--app-primary)' : 'var(--app-background)',
+                            color: isPlaying ? 'var(--app-primary-fg)' : 'var(--app-text)',
                           }}
                         >
                           {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -365,19 +365,20 @@ export function TimeCapsuleDemo() {
                   <div
                     className="rounded-xl border p-4 flex items-center justify-between gap-4"
                     style={{
-                      backgroundColor: '#F5EEE5',
-                      borderColor: 'rgba(216, 184, 173, 0.6)',
+                      backgroundColor: 'var(--app-soft-accent)',
+                      borderColor: 'var(--app-border)',
+                      color: 'var(--app-soft-accent-fg)',
                     }}
                   >
                     <div className="space-y-0.5">
-                      <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: '#7D243B' }}>
+                      <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
                         <Film className="w-3.5 h-3.5" />
                         <span>Video Keepsake · {selectedCapsule.contents.videoPlaceholder.duration}</span>
                       </div>
-                      <p className="text-sm font-medium" style={{ color: '#403632' }}>
+                      <p className="text-sm font-medium" style={{ color: 'var(--app-soft-accent-fg)' }}>
                         {selectedCapsule.contents.videoPlaceholder.title}
                       </p>
-                      <p className="text-xs" style={{ color: '#6B5E58' }}>
+                      <p className="text-xs" style={{ color: 'var(--app-soft-accent-fg)', opacity: 0.8 }}>
                         {selectedCapsule.contents.videoPlaceholder.caption}
                       </p>
                     </div>
@@ -389,7 +390,7 @@ export function TimeCapsuleDemo() {
                     <figure
                       key={photo.caption}
                       className="rounded-xl overflow-hidden border"
-                      style={{ borderColor: 'rgba(216, 184, 173, 0.5)' }}
+                      style={{ borderColor: 'var(--app-border)' }}
                     >
                       <img
                         src={photo.image}
@@ -398,7 +399,7 @@ export function TimeCapsuleDemo() {
                         referrerPolicy="no-referrer"
                         className="w-full h-40 object-cover"
                       />
-                      <figcaption className="px-3 py-2 text-xs" style={{ color: '#6B5E58' }}>
+                      <figcaption className="px-3 py-2 text-xs" style={{ color: 'var(--app-muted)' }}>
                         {photo.caption}
                       </figcaption>
                     </figure>
@@ -413,13 +414,13 @@ export function TimeCapsuleDemo() {
         <aside
           className="lg:col-span-5 border-t lg:border-t-0 lg:border-l p-6 sm:p-8 space-y-6"
           style={{
-            backgroundColor: '#F5EEE5',
-            borderColor: 'rgba(216, 184, 173, 0.45)',
+            backgroundColor: 'var(--app-surface-tint)',
+            borderColor: 'var(--app-border)',
           }}
         >
           <div className="flex items-center gap-2">
-            <History className="w-4 h-4" style={{ color: '#7D243B' }} />
-            <h3 className="font-serif-display text-2xl font-medium" style={{ color: '#403632' }}>
+            <History className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+            <h3 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
               Vault History
             </h3>
           </div>
@@ -430,14 +431,14 @@ export function TimeCapsuleDemo() {
                 key={`${item.date}-${item.event}`}
                 className="rounded-xl border p-4"
                 style={{
-                  backgroundColor: '#FFFFFF',
-                  borderColor: 'rgba(216, 184, 173, 0.45)',
+                  backgroundColor: 'var(--app-surface)',
+                  borderColor: 'var(--app-border)',
                 }}
               >
-                <p className="text-xs font-medium tabular-nums" style={{ color: '#C6A36B' }}>
+                <p className="text-xs font-medium tabular-nums" style={{ color: 'var(--app-accent)' }}>
                   {item.date}
                 </p>
-                <p className="mt-1 text-sm leading-relaxed" style={{ color: '#403632' }}>
+                <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--app-text)' }}>
                   {item.event}
                 </p>
               </div>
@@ -447,15 +448,15 @@ export function TimeCapsuleDemo() {
           <div
             className="rounded-xl border p-4 space-y-1.5"
             style={{
-              backgroundColor: '#FBF7F1',
-              borderColor: 'rgba(216, 184, 173, 0.5)',
+              backgroundColor: 'var(--app-background)',
+              borderColor: 'var(--app-border)',
             }}
           >
-            <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: '#7D243B' }}>
+            <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
               <ShieldCheck className="w-4 h-4" />
               <span>Real Account Protection</span>
             </div>
-            <p className="text-xs leading-relaxed" style={{ color: '#6B5E58' }}>
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
               In real STORYNORA workspaces, sealed Time Capsules are withheld by server authorization until the exact reveal timestamp passes—never exposed to search, exports, or early viewers.
             </p>
           </div>
@@ -483,9 +484,9 @@ export function TimeCapsuleDemo() {
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-md rounded-2xl border p-6 sm:p-7 text-center space-y-4 shadow-2xl"
               style={{
-                backgroundColor: '#FBF7F1',
-                borderColor: 'rgba(216, 184, 173, 0.7)',
-                color: '#403632',
+                backgroundColor: 'var(--app-background)',
+                borderColor: 'var(--app-border)',
+                color: 'var(--app-text)',
               }}
             >
               <div className="flex justify-end">
@@ -503,17 +504,17 @@ export function TimeCapsuleDemo() {
                 transition={{ duration: 0.45 }}
                 className="w-14 h-14 rounded-2xl border flex items-center justify-center mx-auto"
                 style={{
-                  backgroundColor: '#FFFFFF',
-                  borderColor: '#7D243B',
-                  color: '#7D243B',
+                  backgroundColor: 'var(--app-surface)',
+                  borderColor: 'var(--app-primary)',
+                  color: 'var(--app-primary)',
                 }}
               >
                 <Lock className="w-6 h-6" />
               </motion.div>
-              <h3 className="font-serif-display text-3xl font-medium" style={{ color: '#403632' }}>
+              <h3 className="font-serif-display text-3xl font-medium" style={{ color: 'var(--app-text)' }}>
                 Sealed Until {selectedCapsule.revealDateLabel}
               </h3>
-              <p className="text-sm leading-relaxed" style={{ color: '#6B5E58' }}>
+              <p className="text-sm leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                 This capsule is locked for {selectedCapsule.recipient}. To preview how a reveal looks when the future date arrives, select the <strong>Winter 2024 Family Capsule (Sample Reveal)</strong> card above.
               </p>
               <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
@@ -527,19 +528,14 @@ export function TimeCapsuleDemo() {
                       setDemoOpened(false);
                     }
                   }}
-                  className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium text-white"
-                  style={{ backgroundColor: '#7D243B' }}
+                  className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium app-btn-primary"
                 >
                   Switch to Openable Sample
                 </button>
                 <button
                   type="button"
                   onClick={() => setLockedModalOpen(false)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium"
-                  style={{
-                    borderColor: 'rgba(216, 184, 173, 0.7)',
-                    backgroundColor: '#FFFFFF',
-                  }}
+                  className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium app-btn-secondary"
                 >
                   Close
                 </button>

@@ -88,15 +88,15 @@ export function MemoryWallDemo() {
       <div
         className="rounded-2xl border p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
         style={{
-          backgroundColor: '#FFFFFF',
-          borderColor: 'rgba(216, 184, 173, 0.5)',
+          backgroundColor: 'var(--app-surface)',
+          borderColor: 'var(--app-border)',
         }}
       >
         <div
           className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl border self-start"
           style={{
-            backgroundColor: '#F5EEE5',
-            borderColor: 'rgba(216, 184, 173, 0.45)',
+            backgroundColor: 'var(--app-soft-accent)',
+            borderColor: 'var(--app-border)',
           }}
           role="tablist"
           aria-label="Memory Wall presentation modes"
@@ -121,11 +121,11 @@ export function MemoryWallDemo() {
                 style={
                   active
                     ? {
-                        backgroundColor: '#7D243B',
-                        color: '#FFFFFF',
+                        backgroundColor: 'var(--app-primary)',
+                        color: 'var(--app-primary-fg)',
                       }
                     : {
-                        color: '#403632',
+                        color: 'var(--app-soft-accent-fg)',
                       }
                 }
               >
@@ -141,12 +141,7 @@ export function MemoryWallDemo() {
             aria-label="Filter demo memories by category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="min-h-[40px] px-3.5 py-1.5 rounded-xl border text-xs font-medium"
-            style={{
-              backgroundColor: '#FBF7F1',
-              borderColor: 'rgba(216, 184, 173, 0.7)',
-              color: '#403632',
-            }}
+            className="min-h-[40px] px-3.5 py-1.5 rounded-xl border text-xs font-medium app-input"
           >
             {categories.map((cat) => (
               <option key={cat} value={cat}>
@@ -160,9 +155,9 @@ export function MemoryWallDemo() {
             onClick={() => setComposerOpen((v) => !v)}
             className="min-h-[40px] px-4 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
             style={{
-              borderColor: '#7D243B',
-              backgroundColor: composerOpen ? '#7D243B' : '#FFFFFF',
-              color: composerOpen ? '#FFFFFF' : '#7D243B',
+              borderColor: 'var(--app-primary)',
+              backgroundColor: composerOpen ? 'var(--app-primary)' : 'var(--app-surface)',
+              color: composerOpen ? 'var(--app-primary-fg)' : 'var(--app-primary)',
             }}
           >
             <Plus className="w-3.5 h-3.5" />
@@ -182,16 +177,16 @@ export function MemoryWallDemo() {
             onSubmit={handleAddSampleNote}
             className="rounded-2xl border p-5 space-y-4"
             style={{
-              backgroundColor: '#FFFFFF',
-              borderColor: 'rgba(216, 184, 173, 0.6)',
+              backgroundColor: 'var(--app-surface)',
+              borderColor: 'var(--app-border)',
             }}
           >
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="font-serif-display text-2xl font-medium" style={{ color: '#403632' }}>
+                <h2 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
                   Test Adding a Memory (Local Demo Only)
                 </h2>
-                <p className="text-xs" style={{ color: '#6B5E58' }}>
+                <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
                   Preview how a memory card appears across Gallery, Timeline, and Scrapbook modes without saving to any database.
                 </p>
               </div>
@@ -200,7 +195,7 @@ export function MemoryWallDemo() {
                 onClick={() => setComposerOpen(false)}
                 aria-label="Close demo note form"
                 className="min-h-[36px] min-w-[36px] rounded-lg flex items-center justify-center"
-                style={{ color: '#6B5E58' }}
+                style={{ color: 'var(--app-muted)' }}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -211,43 +206,27 @@ export function MemoryWallDemo() {
                 value={noteTitle}
                 onChange={(e) => setNoteTitle(e.target.value)}
                 placeholder="Memory title *"
-                className="min-h-[42px] px-3.5 py-2 rounded-xl border text-sm"
-                style={{
-                  backgroundColor: '#FBF7F1',
-                  borderColor: 'rgba(216, 184, 173, 0.7)',
-                  color: '#403632',
-                }}
+                className="min-h-[42px] px-3.5 py-2 rounded-xl border text-sm app-input"
               />
               <input
                 type="text"
                 value={noteCaption}
                 onChange={(e) => setNoteCaption(e.target.value)}
                 placeholder="Short Polaroid caption"
-                className="min-h-[42px] px-3.5 py-2 rounded-xl border text-sm"
-                style={{
-                  backgroundColor: '#FBF7F1',
-                  borderColor: 'rgba(216, 184, 173, 0.7)',
-                  color: '#403632',
-                }}
+                className="min-h-[42px] px-3.5 py-2 rounded-xl border text-sm app-input"
               />
               <input
                 type="text"
                 value={noteAuthor}
                 onChange={(e) => setNoteAuthor(e.target.value)}
                 placeholder="Your name (optional)"
-                className="min-h-[42px] px-3.5 py-2 rounded-xl border text-sm"
-                style={{
-                  backgroundColor: '#FBF7F1',
-                  borderColor: 'rgba(216, 184, 173, 0.7)',
-                  color: '#403632',
-                }}
+                className="min-h-[42px] px-3.5 py-2 rounded-xl border text-sm app-input"
               />
             </div>
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="min-h-[40px] px-5 py-2 rounded-xl text-xs font-medium text-white whitespace-nowrap shrink-0"
-                style={{ backgroundColor: '#7D243B' }}
+                className="min-h-[40px] px-5 py-2 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 app-btn-primary"
               >
                 Add to Demo Wall
               </button>
@@ -272,8 +251,8 @@ export function MemoryWallDemo() {
                 key={entry.id}
                 className="group rounded-2xl border overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg flex flex-col justify-between"
                 style={{
-                  backgroundColor: '#FFFFFF',
-                  borderColor: 'rgba(216, 184, 173, 0.5)',
+                  backgroundColor: 'var(--app-surface)',
+                  borderColor: 'var(--app-border)',
                 }}
               >
                 <div>
@@ -297,15 +276,15 @@ export function MemoryWallDemo() {
                   </button>
 
                   <div className="p-5 space-y-2.5">
-                    <div className="flex items-center gap-2 text-xs" style={{ color: '#C6A36B' }}>
+                    <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--app-accent)' }}>
                       <span>{entry.category}</span>
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums">{entry.displayDate}</span>
                     </div>
-                    <h3 className="font-serif-display text-2xl font-medium" style={{ color: '#403632' }}>
+                    <h3 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
                       {entry.title}
                     </h3>
-                    <p className="text-sm leading-relaxed" style={{ color: '#6B5E58' }}>
+                    <p className="text-sm leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                       {entry.story}
                     </p>
                   </div>
@@ -314,8 +293,8 @@ export function MemoryWallDemo() {
                 <div
                   className="px-5 py-3 border-t flex items-center justify-between gap-2 text-xs"
                   style={{
-                    borderColor: 'rgba(216, 184, 173, 0.35)',
-                    color: '#6B5E58',
+                    borderColor: 'var(--app-border)',
+                    color: 'var(--app-muted)',
                   }}
                 >
                   <span>{entry.tags.join(' · ')}</span>
@@ -340,8 +319,8 @@ export function MemoryWallDemo() {
                 key={entry.id}
                 className="rounded-2xl border overflow-hidden grid grid-cols-1 md:grid-cols-12 items-stretch"
                 style={{
-                  backgroundColor: '#FFFFFF',
-                  borderColor: 'rgba(216, 184, 173, 0.5)',
+                  backgroundColor: 'var(--app-surface)',
+                  borderColor: 'var(--app-border)',
                 }}
               >
                 <button
@@ -358,29 +337,29 @@ export function MemoryWallDemo() {
                   />
                 </button>
                 <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-center space-y-3">
-                  <div className="flex flex-wrap items-center gap-2 text-xs" style={{ color: '#7D243B' }}>
+                  <div className="flex flex-wrap items-center gap-2 text-xs" style={{ color: 'var(--app-primary)' }}>
                     <span className="font-medium tabular-nums">{entry.displayDate}</span>
                     <span aria-hidden="true">·</span>
-                    <span style={{ color: '#C6A36B' }}>{entry.category}</span>
+                    <span style={{ color: 'var(--app-accent)' }}>{entry.category}</span>
                     <span aria-hidden="true">·</span>
-                    <span className="inline-flex items-center gap-1" style={{ color: '#6B5E58' }}>
+                    <span className="inline-flex items-center gap-1" style={{ color: 'var(--app-muted)' }}>
                       <MapPin className="w-3 h-3" />
                       {entry.location}
                     </span>
                   </div>
-                  <h3 className="font-serif-display text-3xl font-medium" style={{ color: '#403632' }}>
+                  <h3 className="font-serif-display text-3xl font-medium" style={{ color: 'var(--app-text)' }}>
                     {entry.title}
                   </h3>
-                  <p className="text-sm sm:text-base leading-relaxed" style={{ color: '#6B5E58' }}>
+                  <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                     {entry.story}
                   </p>
-                  <div className="pt-1 flex items-center justify-between gap-3 text-xs" style={{ color: '#6B5E58' }}>
+                  <div className="pt-1 flex items-center justify-between gap-3 text-xs" style={{ color: 'var(--app-muted)' }}>
                     <span>By {entry.author}</span>
                     <button
                       type="button"
                       onClick={() => setLightboxIndex(idx)}
                       className="font-medium hover:underline"
-                      style={{ color: '#7D243B' }}
+                      style={{ color: 'var(--app-primary)' }}
                     >
                       View full photo
                     </button>
@@ -400,17 +379,18 @@ export function MemoryWallDemo() {
             transition={{ duration: 0.2 }}
             className="rounded-3xl border p-6 sm:p-10"
             style={{
-              backgroundColor: '#F5EEE5',
-              borderColor: 'rgba(216, 184, 173, 0.55)',
+              backgroundColor: 'var(--app-surface-tint)',
+              borderColor: 'var(--app-border)',
             }}
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 pt-2">
               {filteredEntries.map((entry, idx) => (
                 <article
                   key={entry.id}
-                  className="relative bg-white p-4 pb-6 border shadow-md transition-transform duration-200 hover:rotate-0 hover:scale-[1.01]"
+                  className="relative p-4 pb-6 border shadow-md transition-transform duration-200 hover:rotate-0 hover:scale-[1.01]"
                   style={{
-                    borderColor: 'rgba(216, 184, 173, 0.6)',
+                    backgroundColor: 'var(--app-surface)',
+                    borderColor: 'var(--app-border)',
                     transform: `rotate(${entry.rotation}deg)`,
                   }}
                 >
@@ -418,8 +398,8 @@ export function MemoryWallDemo() {
                     aria-hidden="true"
                     className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-16 h-5 border shadow-2xs rotate-1"
                     style={{
-                      backgroundColor: 'rgba(216, 184, 173, 0.55)',
-                      borderColor: 'rgba(198, 163, 107, 0.45)',
+                      backgroundColor: 'color-mix(in srgb, var(--app-soft-accent) 75%, transparent)',
+                      borderColor: 'var(--app-accent)',
                     }}
                   />
                   <button
@@ -435,10 +415,10 @@ export function MemoryWallDemo() {
                       className="w-full h-full object-cover"
                     />
                   </button>
-                  <p className="font-handwritten text-2xl leading-snug" style={{ color: '#403632' }}>
+                  <p className="font-handwritten text-2xl leading-snug" style={{ color: 'var(--app-text)' }}>
                     {entry.handwrittenNote}
                   </p>
-                  <div className="mt-2 flex items-center justify-between gap-2 text-xs" style={{ color: '#6B5E58' }}>
+                  <div className="mt-2 flex items-center justify-between gap-2 text-xs" style={{ color: 'var(--app-muted)' }}>
                     <span className="tabular-nums">{entry.displayDate}</span>
                     <span>{entry.author}</span>
                   </div>
@@ -471,9 +451,9 @@ export function MemoryWallDemo() {
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-4xl rounded-2xl overflow-hidden border shadow-2xl"
               style={{
-                backgroundColor: '#FBF7F1',
-                borderColor: 'rgba(216, 184, 173, 0.6)',
-                color: '#403632',
+                backgroundColor: 'var(--app-background)',
+                borderColor: 'var(--app-border)',
+                color: 'var(--app-text)',
               }}
             >
               <div className="grid grid-cols-1 md:grid-cols-12">
@@ -489,10 +469,10 @@ export function MemoryWallDemo() {
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-xs font-medium uppercase tracking-wider" style={{ color: '#7D243B' }}>
+                        <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--app-primary)' }}>
                           {activeLightbox.category} · {activeLightbox.displayDate}
                         </p>
-                        <h3 className="mt-1 font-serif-display text-2xl font-medium" style={{ color: '#403632' }}>
+                        <h3 className="mt-1 font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
                           {activeLightbox.title}
                         </h3>
                       </div>
@@ -500,38 +480,30 @@ export function MemoryWallDemo() {
                         type="button"
                         onClick={() => setLightboxIndex(null)}
                         aria-label="Close lightbox"
-                        className="min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center shrink-0"
-                        style={{
-                          borderColor: 'rgba(216, 184, 173, 0.7)',
-                          backgroundColor: '#FFFFFF',
-                        }}
+                        className="min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center shrink-0 app-btn-secondary"
                       >
                         <X className="w-4 h-4" />
                       </button>
                     </div>
-                    <p className="text-sm leading-relaxed" style={{ color: '#6B5E58' }}>
+                    <p className="text-sm leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                       {activeLightbox.story}
                     </p>
-                    <p className="text-xs" style={{ color: '#6B5E58' }}>
+                    <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
                       Location: {activeLightbox.location} · Shared by {activeLightbox.author}
                     </p>
                   </div>
 
-                  <div className="pt-4 border-t flex items-center justify-between gap-2" style={{ borderColor: 'rgba(216, 184, 173, 0.45)' }}>
+                  <div className="pt-4 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--app-border)' }}>
                     <button
                       type="button"
                       disabled={lightboxIndex === 0}
                       onClick={() => setLightboxIndex((i) => (i !== null && i > 0 ? i - 1 : i))}
-                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 disabled:opacity-40"
-                      style={{
-                        borderColor: 'rgba(216, 184, 173, 0.7)',
-                        backgroundColor: '#FFFFFF',
-                      }}
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 disabled:opacity-40 app-btn-secondary"
                     >
                       <ChevronLeft className="w-4 h-4" />
                       Prev
                     </button>
-                    <span className="text-xs tabular-nums" style={{ color: '#6B5E58' }}>
+                    <span className="text-xs tabular-nums" style={{ color: 'var(--app-muted)' }}>
                       {(lightboxIndex ?? 0) + 1} / {filteredEntries.length}
                     </span>
                     <button
@@ -542,8 +514,7 @@ export function MemoryWallDemo() {
                           i !== null && i < filteredEntries.length - 1 ? i + 1 : i
                         )
                       }
-                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1 disabled:opacity-40"
-                      style={{ backgroundColor: '#7D243B' }}
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1 disabled:opacity-40 app-btn-primary"
                     >
                       Next
                       <ChevronRight className="w-4 h-4" />

@@ -1,5 +1,4 @@
 import { Download, Smartphone, WifiOff, X } from 'lucide-react';
-import { BRAND } from '../lib/brand';
 import { useI18n } from '../lib/i18n';
 import { getPwaStrings } from '../lib/pwaI18n';
 import { usePWA } from './PWAContext';
@@ -48,17 +47,17 @@ export function PWAInstallButton({
         aria-label={copy.workspaceBannerTitle}
         className={`app-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 ${className}`}
         style={{
-          borderColor: 'rgba(185, 145, 98, 0.45)',
+          borderColor: 'var(--app-border)',
           background:
-            'linear-gradient(135deg, rgba(251, 245, 238, 0.96) 0%, rgba(255, 255, 255, 0.98) 100%)',
+            'linear-gradient(135deg, var(--app-soft-accent) 0%, var(--app-surface) 100%)',
         }}
       >
         <div className="flex items-start sm:items-center gap-3.5 min-w-0">
           <div
             className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
             style={{
-              backgroundColor: 'rgba(125, 36, 59, 0.1)',
-              color: BRAND.palette.burgundy,
+              backgroundColor: 'var(--app-primary-soft)',
+              color: 'var(--app-primary)',
             }}
             aria-hidden="true"
           >
@@ -104,14 +103,14 @@ export function PWAInstallButton({
         onClick={() => void handleInstallClick()}
         aria-label={copy.navButton}
         title={copy.navButton}
-        className={`hidden md:inline-flex min-h-[40px] px-3 py-2 text-xs font-medium border rounded-xl items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors hover:bg-white ${className}`}
+        className={`hidden md:inline-flex min-h-[40px] px-3 py-2 text-xs font-medium border rounded-xl items-center gap-1.5 whitespace-nowrap shrink-0 transition-opacity hover:opacity-90 ${className}`}
         style={{
-          borderColor: 'rgba(185, 145, 98, 0.5)',
-          backgroundColor: 'rgba(255, 255, 255, 0.78)',
-          color: BRAND.palette.charcoal,
+          borderColor: 'var(--app-border)',
+          backgroundColor: 'var(--app-surface)',
+          color: 'var(--app-text)',
         }}
       >
-        <Download className="w-3.5 h-3.5 shrink-0" style={{ color: BRAND.palette.burgundy }} />
+        <Download className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
         <span>{copy.navButtonCompact}</span>
       </button>
     );
@@ -122,14 +121,14 @@ export function PWAInstallButton({
       <button
         type="button"
         onClick={() => void handleInstallClick()}
-        className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors hover:bg-white ${className}`}
+        className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-sm font-medium inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-90 ${className}`}
         style={{
-          borderColor: 'rgba(185, 145, 98, 0.48)',
-          backgroundColor: 'rgba(255, 255, 255, 0.9)',
-          color: BRAND.palette.charcoal,
+          borderColor: 'var(--app-border)',
+          backgroundColor: 'var(--app-surface)',
+          color: 'var(--app-text)',
         }}
       >
-        <Download className="w-4 h-4 shrink-0" style={{ color: BRAND.palette.burgundy }} />
+        <Download className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
         <span>{copy.navButton}</span>
       </button>
     );
@@ -140,11 +139,11 @@ export function PWAInstallButton({
       <button
         type="button"
         onClick={() => void handleInstallClick()}
-        className={`min-h-[48px] px-5 py-3 rounded-xl border text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors duration-150 hover:bg-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 ${className}`}
+        className={`min-h-[48px] px-5 py-3 rounded-xl border text-sm font-medium inline-flex items-center justify-center gap-2 transition-opacity duration-150 hover:opacity-90 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 ${className}`}
         style={{
-          borderColor: 'rgba(125, 36, 59, 0.28)',
-          backgroundColor: 'rgba(255, 255, 255, 0.85)',
-          color: BRAND.palette.burgundy,
+          borderColor: 'var(--app-border)',
+          backgroundColor: 'var(--app-surface)',
+          color: 'var(--app-primary)',
         }}
       >
         {platform === 'ios' ? (
@@ -188,14 +187,14 @@ export function OfflineIndicator({ isOnline }: { isOnline: boolean }) {
       role="status"
       aria-live="polite"
       style={{
-        backgroundColor: '#40312F',
-        color: '#FBF5EE',
-        borderColor: '#B99162',
+        backgroundColor: 'var(--app-text)',
+        color: 'var(--app-background)',
+        borderColor: 'var(--app-accent)',
         bottom: 'max(1rem, env(safe-area-inset-bottom))',
       }}
       className="fixed left-4 right-4 sm:right-auto z-50 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium shadow-lg"
     >
-      <WifiOff className="w-4 h-4 shrink-0 text-[#E9D5C5]" />
+      <WifiOff className="w-4 h-4 shrink-0" style={{ color: 'var(--app-soft-accent)' }} />
       <span>{copy.offlineBanner}</span>
     </div>
   );

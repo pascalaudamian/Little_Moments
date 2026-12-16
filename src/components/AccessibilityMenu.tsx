@@ -61,16 +61,21 @@ export function AccessibilityTrigger({
   const isDark = Boolean(theme?.custom_design_settings?.isDark);
   const iconColor = hasCustomTheme
     ? theme?.typography_settings?.accentColor || BRAND.palette.gold
-    : BRAND.palette.burgundy;
+    : 'var(--app-primary)';
   const textColor = hasCustomTheme
     ? theme?.typography_settings?.titleColor || (isDark ? '#F5EFE2' : BRAND.palette.charcoal)
-    : BRAND.palette.charcoal;
+    : 'var(--app-text)';
   const borderColor = hasCustomTheme
     ? theme?.tile_settings?.borderColor || 'rgba(185, 145, 98, 0.45)'
-    : 'rgba(185, 145, 98, 0.52)';
+    : 'var(--app-border)';
   const bgColor = hasCustomTheme
     ? theme?.tile_settings?.cardBg || (isDark ? '#122821' : '#FFFFFF')
-    : '#FFFFFF';
+    : 'var(--app-surface)';
+  const activeBgColor = hasCustomTheme
+    ? isDark
+      ? '#19352C'
+      : 'rgba(125, 36, 59, 0.08)'
+    : 'var(--app-primary-soft)';
 
   return (
     <button
@@ -84,7 +89,7 @@ export function AccessibilityTrigger({
         compact ? 'w-[40px] sm:w-auto sm:px-3' : 'px-3.5'
       } ${fullWidth ? 'w-full justify-start min-h-[44px]' : ''}`}
       style={{
-        backgroundColor: activeCount > 0 ? (isDark ? '#19352C' : 'rgba(125, 36, 59, 0.08)') : bgColor,
+        backgroundColor: activeCount > 0 ? activeBgColor : bgColor,
         borderColor: activeCount > 0 ? iconColor : borderColor,
         color: textColor,
       }}

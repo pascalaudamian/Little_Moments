@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight, Sparkles, X } from 'lucide-react';
 import { DEMO_EXPERIENCE_LIST, type DemoRouteKey } from '../../data/demoExperiences';
-import { BRAND } from '../../lib/brand';
 import { useI18n } from '../../lib/i18n';
 import { DEMO_ROUTE_LABELS, getLandingCopy } from '../../lib/landingI18n';
 const AdventCalendarDemo = lazy(() => import('../demo/AdventCalendarDemo').then((m) => ({ default: m.AdventCalendarDemo })));
@@ -99,24 +98,24 @@ export function InteractiveExplorerModal({
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-6xl max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden"
             style={{
-              backgroundColor: BRAND.palette.ivory,
-              borderColor: 'rgba(185, 145, 98, 0.55)',
-              color: BRAND.palette.charcoal,
+              backgroundColor: 'var(--app-background)',
+              borderColor: 'var(--app-border)',
+              color: 'var(--app-text)',
             }}
           >
             {/* Top Bar */}
             <div
               className="px-4 sm:px-6 py-4 border-b flex flex-col gap-3 shrink-0"
               style={{
-                backgroundColor: BRAND.palette.white,
-                borderColor: 'rgba(185, 145, 98, 0.3)',
+                backgroundColor: 'var(--app-surface)',
+                borderColor: 'var(--app-border)',
               }}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p
                     className="text-[11px] font-medium uppercase tracking-[0.14em]"
-                    style={{ color: BRAND.palette.burgundy }}
+                    style={{ color: 'var(--app-primary)' }}
                   >
                     {copy.explorer.badge}
                   </p>
@@ -126,7 +125,7 @@ export function InteractiveExplorerModal({
                   >
                     {copy.explorer.title}
                   </h2>
-                  <p className="text-xs sm:text-sm mt-0.5" style={{ color: BRAND.palette.muted }}>
+                  <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--app-muted)' }}>
                     {copy.explorer.subtitle}
                   </p>
                 </div>
@@ -135,11 +134,7 @@ export function InteractiveExplorerModal({
                   <button
                     type="button"
                     onClick={() => onOpenStandaloneDemo(activeRoute)}
-                    className="hidden sm:inline-flex min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium items-center gap-1.5 hover:bg-[#FBF5EE] transition-colors whitespace-nowrap"
-                    style={{
-                      borderColor: 'rgba(185, 145, 98, 0.55)',
-                      color: BRAND.palette.charcoal,
-                    }}
+                    className="app-btn-secondary hidden sm:inline-flex min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium items-center gap-1.5 transition-colors whitespace-nowrap"
                   >
                     <span>{copy.explorer.openStandalone}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
@@ -148,8 +143,7 @@ export function InteractiveExplorerModal({
                   <button
                     type="button"
                     onClick={onCreateReal}
-                    className="hidden md:inline-flex min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium text-white items-center gap-1.5 hover:opacity-95 transition-opacity whitespace-nowrap"
-                    style={{ backgroundColor: BRAND.palette.burgundy }}
+                    className="app-btn-primary hidden md:inline-flex min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium items-center gap-1.5 hover:opacity-95 transition-opacity whitespace-nowrap"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>{isAuthenticated ? t('nav.myWorkspace') : copy.explorer.createReal}</span>
@@ -160,11 +154,7 @@ export function InteractiveExplorerModal({
                     type="button"
                     onClick={onClose}
                     aria-label={copy.explorer.close}
-                    className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center transition-colors hover:bg-[#FBF5EE]"
-                    style={{
-                      borderColor: 'rgba(185, 145, 98, 0.55)',
-                      color: BRAND.palette.charcoal,
-                    }}
+                    className="app-btn-secondary min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center transition-colors"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -190,14 +180,14 @@ export function InteractiveExplorerModal({
                       style={
                         active
                           ? {
-                              backgroundColor: BRAND.palette.burgundy,
-                              borderColor: BRAND.palette.burgundy,
-                              color: '#FFFFFF',
+                              backgroundColor: 'var(--app-primary)',
+                              borderColor: 'var(--app-primary)',
+                              color: 'var(--app-primary-fg)',
                             }
                           : {
-                              backgroundColor: BRAND.palette.ivory,
-                              borderColor: 'rgba(185, 145, 98, 0.4)',
-                              color: BRAND.palette.charcoal,
+                              backgroundColor: 'var(--app-background)',
+                              borderColor: 'var(--app-border)',
+                              color: 'var(--app-text)',
                             }
                       }
                     >
@@ -219,18 +209,14 @@ export function InteractiveExplorerModal({
             <div
               className="sm:hidden px-4 py-3 border-t flex items-center justify-between gap-2 shrink-0"
               style={{
-                backgroundColor: BRAND.palette.white,
-                borderColor: 'rgba(185, 145, 98, 0.3)',
+                backgroundColor: 'var(--app-surface)',
+                borderColor: 'var(--app-border)',
               }}
             >
               <button
                 type="button"
                 onClick={() => onOpenStandaloneDemo(activeRoute)}
-                className="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1"
-                style={{
-                  borderColor: 'rgba(185, 145, 98, 0.55)',
-                  color: BRAND.palette.charcoal,
-                }}
+                className="app-btn-secondary min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1"
               >
                 <span>{copy.explorer.openStandalone}</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -238,8 +224,7 @@ export function InteractiveExplorerModal({
               <button
                 type="button"
                 onClick={onCreateReal}
-                className="min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5"
-                style={{ backgroundColor: BRAND.palette.burgundy }}
+                className="app-btn-primary min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1.5"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{isAuthenticated ? t('nav.myWorkspace') : copy.explorer.createReal}</span>

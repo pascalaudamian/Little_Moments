@@ -204,6 +204,53 @@ export function GlobalThemeInteractivePreview({
                 viewport === 'mobile' ? '' : 'col-span-8 lg:col-span-9'
               } p-4 sm:p-5 space-y-4`}
             >
+              {/* Hero Banner & Demo Discovery Card Preview */}
+              <div
+                className="p-4 border space-y-3"
+                style={{
+                  backgroundColor: 'var(--app-soft-accent)',
+                  borderColor: 'var(--app-border)',
+                  borderRadius: 'var(--app-card-radius)',
+                }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md"
+                    style={{ backgroundColor: c.surface, color: c.primary }}
+                  >
+                    Public Homepage &amp; Demo Accent
+                  </span>
+                  <span className="text-[11px] font-mono" style={{ color: 'var(--app-soft-accent-fg)' }}>
+                    {def.id}
+                  </span>
+                </div>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h4
+                      className="text-lg font-medium leading-snug"
+                      style={{ fontFamily: headingFont, color: 'var(--app-soft-accent-fg)' }}
+                    >
+                      Every family has a story worth keeping.
+                    </h4>
+                    <p className="text-xs mt-0.5" style={{ color: c.muted }}>
+                      Landing sections, 6 demo experiences &amp; theme badges automatically harmonize with {def.name}.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className="px-3 py-1.5 text-[11px] font-medium"
+                      style={{
+                        backgroundColor: 'var(--app-btn-bg)',
+                        color: 'var(--app-btn-text)',
+                        borderRadius: 'var(--app-btn-radius)',
+                      }}
+                    >
+                      Try Live Demo
+                    </span>
+                  </div>
+                </div>
+              </div>
+
               {/* KPI Stats Row */}
               <div className="grid grid-cols-3 gap-2.5">
                 {[
@@ -507,6 +554,19 @@ export function GlobalThemeInteractivePreview({
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Sample Global Footer Strip */}
+          <div
+            className="px-4 py-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-[11px]"
+            style={{
+              backgroundColor: c.surface,
+              borderColor: 'var(--app-border)',
+              color: c.muted,
+            }}
+          >
+            <span>STORYNORA · Global Theme: {def.name}</span>
+            <span style={{ color: c.primary }}>Privacy · Cookies · Family Keepsakes</span>
           </div>
 
           {/* Interactive Photo Viewer Preview Overlay inside sandbox */}

@@ -17,7 +17,6 @@ import {
 } from '../../data/demoExperiences';
 import { getPdfTemplate } from '../../lib/pdfTemplates';
 import { FONT_FAMILY_MAP } from '../../lib/themes';
-import { BRAND } from '../../lib/brand';
 import { useI18n } from '../../lib/i18n';
 import { getLandingCopy } from '../../lib/landingI18n';
 import { getLandingV2Copy, type DigitalToKeepsakeId } from '../../lib/landingV2I18n';
@@ -74,28 +73,28 @@ export function KeepsakeBooksSection({
     <div
       className="h-full rounded-2xl border p-5 sm:p-6 flex flex-col justify-between gap-4"
       style={{
-        backgroundColor: BRAND.palette.ivory,
-        borderColor: 'rgba(185, 145, 98, 0.42)',
+        backgroundColor: 'var(--app-background)',
+        borderColor: 'var(--app-border)',
       }}
     >
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <span
             className="text-[11px] font-semibold uppercase tracking-[0.14em]"
-            style={{ color: BRAND.palette.burgundy }}
+            style={{ color: 'var(--app-primary)' }}
           >
             {dtk.digitalSideLabel}
           </span>
-          <span className="text-[11px] font-medium" style={{ color: BRAND.palette.gold }}>
+          <span className="text-[11px] font-medium" style={{ color: 'var(--app-accent)' }}>
             {activeCase.digitalLabel}
           </span>
         </div>
 
-        <h3 className="font-serif-display text-2xl font-medium" style={{ color: BRAND.palette.charcoal }}>
+        <h3 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
           {activeCase.digitalSubtitle}
         </h3>
 
-        <div className="aspect-[16/9] rounded-xl overflow-hidden border relative" style={{ borderColor: 'rgba(185, 145, 98, 0.35)' }}>
+        <div className="aspect-[16/9] rounded-xl overflow-hidden border relative" style={{ borderColor: 'var(--app-border)' }}>
           <img
             src={spreadImage}
             alt={activeCase.digitalLabel}
@@ -113,8 +112,8 @@ export function KeepsakeBooksSection({
 
         <ul className="space-y-2 pt-1">
           {activeCase.digitalItems.map((bullet) => (
-            <li key={bullet} className="flex items-start gap-2 text-xs leading-relaxed" style={{ color: BRAND.palette.muted }}>
-              <Check className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: BRAND.palette.burgundy }} />
+            <li key={bullet} className="flex items-start gap-2 text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
+              <Check className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--app-primary)' }} />
               <span>{bullet}</span>
             </li>
           ))}
@@ -124,13 +123,9 @@ export function KeepsakeBooksSection({
       <button
         type="button"
         onClick={() => onOpenKeepsakesDemo(activeCase.demoRoute)}
-        className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium bg-white hover:bg-[#FBF5EE] inline-flex items-center justify-center gap-1.5 transition-colors self-start"
-        style={{
-          borderColor: 'rgba(185, 145, 98, 0.55)',
-          color: BRAND.palette.charcoal,
-        }}
+        className="app-btn-secondary min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors self-start"
       >
-        <Play className="w-3.5 h-3.5" style={{ color: BRAND.palette.burgundy }} />
+        <Play className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
         <span>{dtk.openSampleCta}</span>
       </button>
     </div>
@@ -373,8 +368,8 @@ export function KeepsakeBooksSection({
       id="keepsakes"
       className="border-b"
       style={{
-        backgroundColor: BRAND.palette.white,
-        borderColor: 'rgba(185, 145, 98, 0.28)',
+        backgroundColor: 'var(--app-surface)',
+        borderColor: 'var(--app-border)',
       }}
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 space-y-8">
@@ -383,23 +378,23 @@ export function KeepsakeBooksSection({
           <div className="max-w-2xl">
             <p
               className="text-xs font-medium uppercase tracking-[0.14em]"
-              style={{ color: BRAND.palette.burgundy }}
+              style={{ color: 'var(--app-primary)' }}
             >
               {dtk.eyebrow} · {dtk.flowPill}
             </p>
             <h2
               className="mt-2 font-serif-display text-3xl sm:text-4xl lg:text-[2.6rem] font-medium leading-tight"
-              style={{ color: BRAND.palette.charcoal, textWrap: 'balance' }}
+              style={{ color: 'var(--app-text)', textWrap: 'balance' }}
             >
               {dtk.heading}
             </h2>
-            <p className="mt-2 text-sm sm:text-base leading-relaxed" style={{ color: BRAND.palette.muted }}>
+            <p className="mt-2 text-sm sm:text-base leading-relaxed" style={{ color: 'var(--app-muted)' }}>
               {dtk.subheading}
             </p>
           </div>
 
-          <p className="text-xs inline-flex items-start gap-1.5 max-w-xs" style={{ color: BRAND.palette.muted }}>
-            <FileDown className="w-4 h-4 shrink-0 mt-0.5" style={{ color: BRAND.palette.burgundy }} />
+          <p className="text-xs inline-flex items-start gap-1.5 max-w-xs" style={{ color: 'var(--app-muted)' }}>
+            <FileDown className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--app-primary)' }} />
             <span>{dtk.digitalNote}</span>
           </p>
         </div>
@@ -417,9 +412,9 @@ export function KeepsakeBooksSection({
                   aria-pressed={active}
                   className="min-h-[58px] px-3.5 py-2.5 rounded-xl border text-left transition-all flex flex-col justify-between"
                   style={{
-                    backgroundColor: active ? BRAND.palette.burgundy : BRAND.palette.ivory,
-                    borderColor: active ? BRAND.palette.burgundy : 'rgba(185, 145, 98, 0.4)',
-                    color: active ? '#FFFFFF' : BRAND.palette.charcoal,
+                    backgroundColor: active ? 'var(--app-primary)' : 'var(--app-background)',
+                    borderColor: active ? 'var(--app-primary)' : 'var(--app-border)',
+                    color: active ? 'var(--app-primary-fg)' : 'var(--app-text)',
                   }}
                 >
                   <span className="text-[11px] opacity-85 truncate">
@@ -435,8 +430,8 @@ export function KeepsakeBooksSection({
           <div
             className="inline-flex items-center p-1 rounded-xl border self-start lg:self-auto shrink-0"
             style={{
-              backgroundColor: BRAND.palette.ivory,
-              borderColor: 'rgba(185, 145, 98, 0.42)',
+              backgroundColor: 'var(--app-background)',
+              borderColor: 'var(--app-border)',
             }}
           >
             <button
@@ -445,8 +440,8 @@ export function KeepsakeBooksSection({
               className="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
               style={
                 compareMode === 'panels'
-                  ? { backgroundColor: BRAND.palette.burgundy, color: '#FFFFFF' }
-                  : { color: BRAND.palette.charcoal }
+                  ? { backgroundColor: 'var(--app-primary)', color: 'var(--app-primary-fg)' }
+                  : { color: 'var(--app-text)' }
               }
             >
               <Columns2 className="w-3.5 h-3.5" />
@@ -458,8 +453,8 @@ export function KeepsakeBooksSection({
               className="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
               style={
                 compareMode === 'slider'
-                  ? { backgroundColor: BRAND.palette.burgundy, color: '#FFFFFF' }
-                  : { color: BRAND.palette.charcoal }
+                  ? { backgroundColor: 'var(--app-primary)', color: 'var(--app-primary-fg)' }
+                  : { color: 'var(--app-text)' }
               }
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -480,7 +475,7 @@ export function KeepsakeBooksSection({
             <div
               className="relative rounded-2xl border overflow-hidden select-none h-[400px] sm:h-[430px]"
               style={{
-                borderColor: 'rgba(185, 145, 98, 0.45)',
+                borderColor: 'var(--app-border)',
                 backgroundColor: template.palette.paper,
               }}
             >
@@ -574,23 +569,23 @@ export function KeepsakeBooksSection({
               <div
                 className="absolute inset-0 p-5 sm:p-8 flex flex-col justify-between pointer-events-none"
                 style={{
-                  backgroundColor: BRAND.palette.ivory,
+                  backgroundColor: 'var(--app-background)',
                   clipPath: `inset(0 ${100 - sliderPos}% 0 0)`,
                 }}
               >
                 <div className="flex items-center justify-between gap-2 text-[11px]">
                   <span
                     className="uppercase tracking-[0.14em] font-semibold"
-                    style={{ color: BRAND.palette.burgundy }}
+                    style={{ color: 'var(--app-primary)' }}
                   >
                     {dtk.digitalSideLabel}
                   </span>
-                  <span className="font-medium" style={{ color: BRAND.palette.gold }}>
+                  <span className="font-medium" style={{ color: 'var(--app-accent)' }}>
                     {activeCase.digitalLabel}
                   </span>
                 </div>
 
-                <div className="flex-1 my-3 rounded-xl overflow-hidden border relative" style={{ borderColor: 'rgba(185, 145, 98, 0.35)' }}>
+                <div className="flex-1 my-3 rounded-xl overflow-hidden border relative" style={{ borderColor: 'var(--app-border)' }}>
                   <img
                     src={spreadImage}
                     alt={activeCase.digitalLabel}
@@ -610,7 +605,7 @@ export function KeepsakeBooksSection({
                   </div>
                 </div>
 
-                <p className="text-[11px]" style={{ color: BRAND.palette.muted }}>
+                <p className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
                   {activeCase.digitalItems[0]}
                 </p>
               </div>
@@ -621,15 +616,15 @@ export function KeepsakeBooksSection({
                 className="absolute top-0 bottom-0 w-0.5 pointer-events-none"
                 style={{
                   left: `${sliderPos}%`,
-                  backgroundColor: BRAND.palette.burgundy,
+                  backgroundColor: 'var(--app-primary)',
                 }}
               >
                 <div
                   className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full border-2 flex items-center justify-center shadow-md"
                   style={{
-                    backgroundColor: BRAND.palette.white,
-                    borderColor: BRAND.palette.burgundy,
-                    color: BRAND.palette.burgundy,
+                    backgroundColor: 'var(--app-surface)',
+                    borderColor: 'var(--app-primary)',
+                    color: 'var(--app-primary)',
                   }}
                 >
                   <MoveHorizontal className="w-4 h-4" />
@@ -639,7 +634,7 @@ export function KeepsakeBooksSection({
 
             {/* External Controls: Range Scrubber + Page & Style Switcher */}
             <div className="flex items-center gap-3">
-              <span className="text-xs font-medium whitespace-nowrap" style={{ color: BRAND.palette.charcoal }}>
+              <span className="text-xs font-medium whitespace-nowrap" style={{ color: 'var(--app-text)' }}>
                 {activeCase.digitalLabel}
               </span>
               <input
@@ -649,9 +644,10 @@ export function KeepsakeBooksSection({
                 value={sliderPos}
                 onChange={(e) => setSliderPos(Number(e.target.value))}
                 aria-label={dtk.sliderAriaLabel}
-                className="w-full accent-[#7D243B] cursor-ew-resize"
+                className="w-full cursor-ew-resize"
+                style={{ accentColor: 'var(--app-primary)' }}
               />
-              <span className="text-xs font-medium whitespace-nowrap" style={{ color: BRAND.palette.burgundy }}>
+              <span className="text-xs font-medium whitespace-nowrap" style={{ color: 'var(--app-primary)' }}>
                 {activeCase.keepsakeLabel}
               </span>
             </div>
@@ -680,9 +676,9 @@ export function KeepsakeBooksSection({
                               color: '#FFFFFF',
                             }
                           : {
-                              backgroundColor: BRAND.palette.ivory,
-                              borderColor: 'rgba(185, 145, 98, 0.42)',
-                              color: BRAND.palette.charcoal,
+                              backgroundColor: 'var(--app-background)',
+                              borderColor: 'var(--app-border)',
+                              color: 'var(--app-text)',
                             }
                       }
                     >
@@ -723,11 +719,7 @@ export function KeepsakeBooksSection({
           <button
             type="button"
             onClick={onJumpToCreator}
-            className="min-h-[42px] px-4 py-2 rounded-xl border text-xs font-medium bg-white hover:bg-[#FBF5EE] transition-colors"
-            style={{
-              borderColor: 'rgba(185, 145, 98, 0.55)',
-              color: BRAND.palette.charcoal,
-            }}
+            className="app-btn-secondary min-h-[42px] px-4 py-2 rounded-xl border text-xs font-medium transition-colors"
           >
             {dtk.tryCreatorCta}
           </button>
@@ -735,8 +727,7 @@ export function KeepsakeBooksSection({
           <button
             type="button"
             onClick={() => onOpenKeepsakesDemo(activeCase.demoRoute)}
-            className="min-h-[42px] px-5 py-2 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 hover:opacity-95 transition-opacity"
-            style={{ backgroundColor: BRAND.palette.burgundy }}
+            className="app-btn-primary min-h-[42px] px-5 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-95 transition-opacity"
           >
             <BookOpen className="w-3.5 h-3.5" />
             <span>{copy.keepsakes.exploreCta}</span>

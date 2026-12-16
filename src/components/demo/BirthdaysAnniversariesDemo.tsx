@@ -60,32 +60,27 @@ export function BirthdaysAnniversariesDemo() {
         <div
           className="rounded-2xl border p-6 space-y-5"
           style={{
-            backgroundColor: '#FFFFFF',
-            borderColor: 'rgba(216, 184, 173, 0.55)',
+            backgroundColor: 'var(--app-surface)',
+            borderColor: 'var(--app-border)',
           }}
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-medium inline-flex items-center gap-1.5" style={{ color: '#7D243B' }}>
+              <p className="text-xs font-medium inline-flex items-center gap-1.5" style={{ color: 'var(--app-primary)' }}>
                 <Cake className="w-3.5 h-3.5" />
                 <span>Birthday Countdown (Demo)</span>
               </p>
-              <h2 className="mt-1 font-serif-display text-2xl sm:text-3xl font-medium" style={{ color: '#403632' }}>
+              <h2 className="mt-1 font-serif-display text-2xl sm:text-3xl font-medium" style={{ color: 'var(--app-text)' }}>
                 {DEMO_CELEBRATION_DATA.birthdayTitle}
               </h2>
             </div>
-            <label className="text-xs space-y-1 block" style={{ color: '#6B5E58' }}>
+            <label className="text-xs space-y-1 block" style={{ color: 'var(--app-muted)' }}>
               <span>Test target date</span>
               <input
                 type="date"
                 value={birthdayDate}
                 onChange={(e) => e.target.value && setBirthdayDate(e.target.value)}
-                className="block min-h-[36px] px-2.5 py-1 rounded-lg border text-xs"
-                style={{
-                  backgroundColor: '#FBF7F1',
-                  borderColor: 'rgba(216, 184, 173, 0.7)',
-                  color: '#403632',
-                }}
+                className="block min-h-[36px] px-2.5 py-1 rounded-lg border text-xs app-input"
               />
             </label>
           </div>
@@ -101,14 +96,14 @@ export function BirthdaysAnniversariesDemo() {
                 key={u.label}
                 className="rounded-xl border py-3 px-2 text-center"
                 style={{
-                  backgroundColor: '#FBF7F1',
-                  borderColor: 'rgba(216, 184, 173, 0.5)',
+                  backgroundColor: 'var(--app-background)',
+                  borderColor: 'var(--app-border)',
                 }}
               >
-                <p className="font-serif-display text-2xl sm:text-3xl font-medium tabular-nums" style={{ color: '#403632' }}>
+                <p className="font-serif-display text-2xl sm:text-3xl font-medium tabular-nums" style={{ color: 'var(--app-text)' }}>
                   {String(u.value).padStart(2, '0')}
                 </p>
-                <p className="text-[11px] mt-0.5" style={{ color: '#6B5E58' }}>
+                <p className="text-[11px] mt-0.5" style={{ color: 'var(--app-muted)' }}>
                   {u.label}
                 </p>
               </div>
@@ -119,21 +114,21 @@ export function BirthdaysAnniversariesDemo() {
         <div
           className="rounded-2xl border p-6 space-y-5"
           style={{
-            backgroundColor: '#F5EEE5',
-            borderColor: 'rgba(216, 184, 173, 0.55)',
+            backgroundColor: 'var(--app-surface-tint)',
+            borderColor: 'var(--app-border)',
           }}
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-medium inline-flex items-center gap-1.5" style={{ color: '#7D243B' }}>
+              <p className="text-xs font-medium inline-flex items-center gap-1.5" style={{ color: 'var(--app-primary)' }}>
                 <Heart className="w-3.5 h-3.5" />
                 <span>Anniversary Countdown (Demo)</span>
               </p>
-              <h2 className="mt-1 font-serif-display text-2xl sm:text-3xl font-medium" style={{ color: '#403632' }}>
+              <h2 className="mt-1 font-serif-display text-2xl sm:text-3xl font-medium" style={{ color: 'var(--app-text)' }}>
                 {DEMO_CELEBRATION_DATA.anniversaryTitle}
               </h2>
             </div>
-            <label className="text-xs space-y-1 block" style={{ color: '#6B5E58' }}>
+            <label className="text-xs space-y-1 block" style={{ color: 'var(--app-muted)' }}>
               <span>Test target date</span>
               <input
                 type="date"
@@ -141,9 +136,9 @@ export function BirthdaysAnniversariesDemo() {
                 onChange={(e) => e.target.value && setAnniversaryDate(e.target.value)}
                 className="block min-h-[36px] px-2.5 py-1 rounded-lg border text-xs"
                 style={{
-                  backgroundColor: '#FFFFFF',
-                  borderColor: 'rgba(216, 184, 173, 0.7)',
-                  color: '#403632',
+                  backgroundColor: 'var(--app-surface)',
+                  borderColor: 'var(--app-border)',
+                  color: 'var(--app-text)',
                 }}
               />
             </label>
@@ -160,14 +155,14 @@ export function BirthdaysAnniversariesDemo() {
                 key={u.label}
                 className="rounded-xl border py-3 px-2 text-center"
                 style={{
-                  backgroundColor: '#FFFFFF',
-                  borderColor: 'rgba(216, 184, 173, 0.5)',
+                  backgroundColor: 'var(--app-surface)',
+                  borderColor: 'var(--app-border)',
                 }}
               >
-                <p className="font-serif-display text-2xl sm:text-3xl font-medium tabular-nums" style={{ color: '#403632' }}>
+                <p className="font-serif-display text-2xl sm:text-3xl font-medium tabular-nums" style={{ color: 'var(--app-text)' }}>
                   {String(u.value).padStart(2, '0')}
                 </p>
-                <p className="text-[11px] mt-0.5" style={{ color: '#6B5E58' }}>
+                <p className="text-[11px] mt-0.5" style={{ color: 'var(--app-muted)' }}>
                   {u.label}
                 </p>
               </div>
@@ -181,11 +176,11 @@ export function BirthdaysAnniversariesDemo() {
         <div
           className="lg:col-span-5 rounded-2xl border p-6 space-y-4"
           style={{
-            backgroundColor: '#FFFFFF',
-            borderColor: 'rgba(216, 184, 173, 0.55)',
+            backgroundColor: 'var(--app-surface)',
+            borderColor: 'var(--app-border)',
           }}
         >
-          <h3 className="font-serif-display text-2xl font-medium" style={{ color: '#403632' }}>
+          <h3 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
             Celebration Schedule
           </h3>
           <div className="space-y-3">
@@ -194,18 +189,18 @@ export function BirthdaysAnniversariesDemo() {
                 key={step.time}
                 className="rounded-xl border p-4 space-y-1"
                 style={{
-                  backgroundColor: '#FBF7F1',
-                  borderColor: 'rgba(216, 184, 173, 0.45)',
+                  backgroundColor: 'var(--app-background)',
+                  borderColor: 'var(--app-border)',
                 }}
               >
-                <p className="text-xs font-medium tabular-nums inline-flex items-center gap-1" style={{ color: '#7D243B' }}>
+                <p className="text-xs font-medium tabular-nums inline-flex items-center gap-1" style={{ color: 'var(--app-primary)' }}>
                   <Clock className="w-3 h-3" />
                   {step.time}
                 </p>
-                <p className="font-medium text-sm" style={{ color: '#403632' }}>
+                <p className="font-medium text-sm" style={{ color: 'var(--app-text)' }}>
                   {step.title}
                 </p>
-                <p className="text-xs leading-relaxed" style={{ color: '#6B5E58' }}>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                   {step.detail}
                 </p>
               </div>
@@ -219,8 +214,8 @@ export function BirthdaysAnniversariesDemo() {
               key={mem.id}
               className="rounded-2xl border overflow-hidden flex flex-col justify-between"
               style={{
-                backgroundColor: '#FFFFFF',
-                borderColor: 'rgba(216, 184, 173, 0.5)',
+                backgroundColor: 'var(--app-surface)',
+                borderColor: 'var(--app-border)',
               }}
             >
               <div className="aspect-[4/3] overflow-hidden">
@@ -233,10 +228,10 @@ export function BirthdaysAnniversariesDemo() {
                 />
               </div>
               <div className="p-4">
-                <h4 className="font-serif-display text-xl font-medium" style={{ color: '#403632' }}>
+                <h4 className="font-serif-display text-xl font-medium" style={{ color: 'var(--app-text)' }}>
                   {mem.title}
                 </h4>
-                <p className="mt-1 text-xs leading-relaxed" style={{ color: '#6B5E58' }}>
+                <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                   {mem.caption}
                 </p>
               </div>
@@ -250,13 +245,13 @@ export function BirthdaysAnniversariesDemo() {
         <div
           className="lg:col-span-7 rounded-2xl border p-6 space-y-4"
           style={{
-            backgroundColor: '#FFFFFF',
-            borderColor: 'rgba(216, 184, 173, 0.55)',
+            backgroundColor: 'var(--app-surface)',
+            borderColor: 'var(--app-border)',
           }}
         >
           <div className="flex items-center gap-2">
-            <Film className="w-4 h-4" style={{ color: '#7D243B' }} />
-            <h3 className="font-serif-display text-2xl font-medium" style={{ color: '#403632' }}>
+            <Film className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+            <h3 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
               Video Toast Previews (Demo Placeholders)
             </h3>
           </div>
@@ -268,19 +263,19 @@ export function BirthdaysAnniversariesDemo() {
                   key={toast.id}
                   className="rounded-xl border p-4 space-y-2.5 flex flex-col justify-between"
                   style={{
-                    backgroundColor: '#FBF7F1',
-                    borderColor: 'rgba(216, 184, 173, 0.55)',
+                    backgroundColor: 'var(--app-background)',
+                    borderColor: 'var(--app-border)',
                   }}
                 >
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs" style={{ color: '#C6A36B' }}>
+                    <div className="flex items-center justify-between text-xs" style={{ color: 'var(--app-accent)' }}>
                       <span>{toast.from}</span>
                       <span className="tabular-nums">{toast.duration}</span>
                     </div>
-                    <p className="font-medium text-sm" style={{ color: '#403632' }}>
+                    <p className="font-medium text-sm" style={{ color: 'var(--app-text)' }}>
                       {toast.title}
                     </p>
-                    <p className="text-xs italic leading-relaxed" style={{ color: '#6B5E58' }}>
+                    <p className="text-xs italic leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                       {toast.note}
                     </p>
                   </div>
@@ -295,9 +290,9 @@ export function BirthdaysAnniversariesDemo() {
                     }}
                     className="min-h-[36px] px-3.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 self-start"
                     style={{
-                      borderColor: '#7D243B',
-                      backgroundColor: playing ? '#7D243B' : '#FFFFFF',
-                      color: playing ? '#FFFFFF' : '#7D243B',
+                      borderColor: 'var(--app-primary)',
+                      backgroundColor: playing ? 'var(--app-primary)' : 'var(--app-surface)',
+                      color: playing ? 'var(--app-primary-fg)' : 'var(--app-primary)',
                     }}
                   >
                     {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -312,13 +307,13 @@ export function BirthdaysAnniversariesDemo() {
         <div
           className="lg:col-span-5 rounded-2xl border p-6 space-y-4"
           style={{
-            backgroundColor: '#F5EEE5',
-            borderColor: 'rgba(216, 184, 173, 0.55)',
+            backgroundColor: 'var(--app-surface-tint)',
+            borderColor: 'var(--app-border)',
           }}
         >
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4" style={{ color: '#7D243B' }} />
-            <h3 className="font-serif-display text-2xl font-medium" style={{ color: '#403632' }}>
+            <Sparkles className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+            <h3 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
               Celebration Notes
             </h3>
           </div>
@@ -328,14 +323,14 @@ export function BirthdaysAnniversariesDemo() {
                 key={w.author}
                 className="rounded-xl border p-4 space-y-1"
                 style={{
-                  backgroundColor: '#FFFFFF',
-                  borderColor: 'rgba(216, 184, 173, 0.45)',
+                  backgroundColor: 'var(--app-surface)',
+                  borderColor: 'var(--app-border)',
                 }}
               >
-                <p className="text-xs font-medium" style={{ color: '#7D243B' }}>
+                <p className="text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
                   {w.author}
                 </p>
-                <p className="text-sm leading-relaxed" style={{ color: '#403632' }}>
+                <p className="text-sm leading-relaxed" style={{ color: 'var(--app-text)' }}>
                   {w.message}
                 </p>
               </div>
@@ -348,20 +343,20 @@ export function BirthdaysAnniversariesDemo() {
       <div
         className="rounded-3xl border p-6 sm:p-8 space-y-6"
         style={{
-          backgroundColor: '#FFFFFF',
-          borderColor: 'rgba(216, 184, 173, 0.6)',
+          backgroundColor: 'var(--app-surface)',
+          borderColor: 'var(--app-border)',
         }}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider inline-flex items-center gap-1.5" style={{ color: '#7D243B' }}>
+            <p className="text-xs font-medium uppercase tracking-wider inline-flex items-center gap-1.5" style={{ color: 'var(--app-primary)' }}>
               <BookOpen className="w-3.5 h-3.5" />
               <span>Printable Keepsake Book Preview (Demo Layout Only)</span>
             </p>
-            <h3 className="mt-1 font-serif-display text-3xl font-medium" style={{ color: '#403632' }}>
+            <h3 className="mt-1 font-serif-display text-3xl font-medium" style={{ color: 'var(--app-text)' }}>
               {activeSpread.chapterTitle}
             </h3>
-            <p className="text-xs mt-0.5" style={{ color: '#6B5E58' }}>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--app-muted)' }}>
               {activeSpread.pageLabel} · Real PDF book exports are available inside your authenticated workspace. No orders or payments are initiated here.
             </p>
           </div>
@@ -371,11 +366,7 @@ export function BirthdaysAnniversariesDemo() {
               type="button"
               disabled={spreadIndex === 0}
               onClick={() => setSpreadIndex((i) => Math.max(0, i - 1))}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 disabled:opacity-40"
-              style={{
-                borderColor: 'rgba(216, 184, 173, 0.7)',
-                backgroundColor: '#FBF7F1',
-              }}
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 disabled:opacity-40 app-btn-secondary"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>Prev Spread</span>
@@ -388,8 +379,7 @@ export function BirthdaysAnniversariesDemo() {
                   Math.min(DEMO_CELEBRATION_DATA.bookSpreads.length - 1, i + 1)
                 )
               }
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1 disabled:opacity-40"
-              style={{ backgroundColor: '#7D243B' }}
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1 disabled:opacity-40 app-btn-primary"
             >
               <span>Next Spread</span>
               <ChevronRight className="w-4 h-4" />
@@ -400,12 +390,12 @@ export function BirthdaysAnniversariesDemo() {
         <div
           className="rounded-2xl border p-5 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-6 shadow-inner"
           style={{
-            backgroundColor: '#FBF7F1',
-            borderColor: 'rgba(198, 163, 107, 0.5)',
+            backgroundColor: 'var(--app-background)',
+            borderColor: 'var(--app-accent)',
           }}
         >
           <div className="space-y-3">
-            <div className="aspect-[4/3] rounded-xl overflow-hidden border" style={{ borderColor: 'rgba(216, 184, 173, 0.5)' }}>
+            <div className="aspect-[4/3] rounded-xl overflow-hidden border" style={{ borderColor: 'var(--app-border)' }}>
               <img
                 src={activeSpread.imageLeft}
                 alt={activeSpread.captionLeft}
@@ -414,13 +404,13 @@ export function BirthdaysAnniversariesDemo() {
                 className="w-full h-full object-cover"
               />
             </div>
-            <p className="text-xs text-center" style={{ color: '#6B5E58' }}>
+            <p className="text-xs text-center" style={{ color: 'var(--app-muted)' }}>
               {activeSpread.captionLeft}
             </p>
           </div>
 
           <div className="space-y-4 flex flex-col justify-between">
-            <div className="aspect-[4/3] rounded-xl overflow-hidden border" style={{ borderColor: 'rgba(216, 184, 173, 0.5)' }}>
+            <div className="aspect-[4/3] rounded-xl overflow-hidden border" style={{ borderColor: 'var(--app-border)' }}>
               <img
                 src={activeSpread.imageRight}
                 alt={activeSpread.captionRight}
@@ -430,10 +420,10 @@ export function BirthdaysAnniversariesDemo() {
               />
             </div>
             <div className="text-center space-y-1">
-              <p className="font-serif-display text-xl italic" style={{ color: '#403632' }}>
+              <p className="font-serif-display text-xl italic" style={{ color: 'var(--app-text)' }}>
                 {activeSpread.quote}
               </p>
-              <p className="text-xs" style={{ color: '#6B5E58' }}>
+              <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
                 {activeSpread.captionRight}
               </p>
             </div>

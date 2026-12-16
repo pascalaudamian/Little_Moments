@@ -88,6 +88,7 @@ import {
 import { resolveSafeVolumeStoragePath } from './s3Storage.ts';
 import { getTodayInTimezone, isDateUnlocked, isTodayInTimezone } from './timezone.ts';
 import { buildDefaultThemeConfig } from '../src/lib/themes.ts';
+import { VALID_GLOBAL_THEME_IDS } from '../src/lib/globalThemes.ts';
 import { getRailwayPgPool } from './pgBackend.ts';
 import dns from 'node:dns/promises';
 import {
@@ -3550,7 +3551,7 @@ export async function createApiApp(): Promise<Express> {
   app.post('/api/admin/global-appearance/apply-theme', requirePlatformAdmin, async (req: AuthenticatedRequest, res) => {
     try {
       const { theme_id } = (req.body || {}) as { theme_id?: GlobalThemeId };
-      if (!theme_id || !['ruby-christmas', 'nordic-festive', 'candy-christmas'].includes(theme_id)) {
+      if (!theme_id || !VALID_GLOBAL_THEME_IDS.includes(theme_id)) {
         res.status(400).json({ error: 'Please select one of the valid global themes.' });
         return;
       }

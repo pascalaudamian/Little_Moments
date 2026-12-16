@@ -33,16 +33,16 @@ export function DemoExperienceShell({
     <div
       className="min-h-screen"
       style={{
-        backgroundColor: '#FBF5EE',
-        color: '#40312F',
+        backgroundColor: 'var(--app-background)',
+        color: 'var(--app-text)',
       }}
     >
       {/* Top Demo Strip + Back Navigation */}
       <div
         className="border-b"
         style={{
-          backgroundColor: 'rgba(233, 213, 197, 0.42)',
-          borderColor: 'rgba(185, 145, 98, 0.35)',
+          backgroundColor: 'var(--app-surface-tint)',
+          borderColor: 'var(--app-border)',
         }}
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -50,20 +50,15 @@ export function DemoExperienceShell({
             <button
               type="button"
               onClick={onBackToExperiences}
-              className="min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors hover:bg-white whitespace-nowrap shrink-0"
-              style={{
-                borderColor: 'rgba(216, 184, 173, 0.7)',
-                backgroundColor: '#FFFFFF',
-                color: '#403632',
-              }}
+              className="min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 app-btn-secondary"
             >
-              <ArrowLeft className="w-3.5 h-3.5" style={{ color: '#7D243B' }} />
+              <ArrowLeft className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
               <span>Back to Experiences</span>
             </button>
 
-            <div className="flex items-center gap-2 text-xs" style={{ color: '#6B5E58' }}>
-              <Eye className="w-3.5 h-3.5 shrink-0" style={{ color: '#7D243B' }} />
-              <span className="font-semibold tracking-wider uppercase" style={{ color: '#7D243B' }}>
+            <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--app-muted)' }}>
+              <Eye className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
+              <span className="font-semibold tracking-wider uppercase" style={{ color: 'var(--app-primary)' }}>
                 DEMO MODE
               </span>
               <span aria-hidden="true">·</span>
@@ -74,8 +69,7 @@ export function DemoExperienceShell({
           <button
             type="button"
             onClick={isAuthenticated ? onOpenWorkspace : onSignUp}
-            className="min-h-[36px] px-4 py-1.5 rounded-lg text-xs font-medium text-white inline-flex items-center gap-1.5 transition-opacity hover:opacity-95 whitespace-nowrap shrink-0"
-            style={{ backgroundColor: '#7D243B' }}
+            className="min-h-[36px] px-4 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 app-btn-primary"
           >
             {isAuthenticated ? (
               <>
@@ -96,8 +90,8 @@ export function DemoExperienceShell({
       <div
         className="border-b"
         style={{
-          backgroundColor: '#FBF5EE',
-          borderColor: 'rgba(185, 145, 98, 0.28)',
+          backgroundColor: 'var(--app-background)',
+          borderColor: 'var(--app-border)',
         }}
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-1.5 overflow-x-auto">
@@ -112,12 +106,12 @@ export function DemoExperienceShell({
                 style={
                   active
                     ? {
-                        backgroundColor: '#7D243B',
-                        color: '#FFFFFF',
+                        backgroundColor: 'var(--app-primary)',
+                        color: 'var(--app-primary-fg)',
                       }
                     : {
                         backgroundColor: 'transparent',
-                        color: '#6B5E58',
+                        color: 'var(--app-muted)',
                       }
                 }
               >
@@ -132,19 +126,19 @@ export function DemoExperienceShell({
       <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-6 sm:pt-10 sm:pb-8">
         <div
           className="pb-6 border-b flex flex-col md:flex-row md:items-end justify-between gap-4"
-          style={{ borderColor: 'rgba(216, 184, 173, 0.45)' }}
+          style={{ borderColor: 'var(--app-border)' }}
         >
           <div className="max-w-2xl">
-            <p className="text-xs font-medium tracking-wider uppercase" style={{ color: '#B99162' }}>
+            <p className="text-xs font-medium tracking-wider uppercase" style={{ color: 'var(--app-accent)' }}>
               {meta.indexLabel} · {meta.category} · Interactive Demo
             </p>
             <h1
               className="mt-1.5 font-serif-display text-4xl sm:text-5xl font-medium tracking-tight"
-              style={{ color: '#40312F', textWrap: 'balance' }}
+              style={{ color: 'var(--app-text)', textWrap: 'balance' }}
             >
               {meta.title}
             </h1>
-            <p className="mt-2 text-sm sm:text-base leading-relaxed" style={{ color: '#6B5E58' }}>
+            <p className="mt-2 text-sm sm:text-base leading-relaxed" style={{ color: 'var(--app-muted)' }}>
               {meta.description}
             </p>
           </div>
@@ -152,8 +146,7 @@ export function DemoExperienceShell({
             <button
               type="button"
               onClick={isAuthenticated ? onOpenWorkspace : onSignUp}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-medium text-white inline-flex items-center gap-2 transition-transform duration-150 hover:opacity-95 active:scale-[0.98] whitespace-nowrap shrink-0"
-              style={{ backgroundColor: '#7D243B' }}
+              className="min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-medium inline-flex items-center gap-2 transition-transform duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 app-btn-primary"
             >
               <span>{isAuthenticated ? 'Create in My Workspace' : 'Start Your Own Keepsake'}</span>
               <ArrowRight className="w-4 h-4" />
@@ -169,8 +162,8 @@ export function DemoExperienceShell({
       <section
         className="border-t"
         style={{
-          backgroundColor: 'rgba(233, 213, 197, 0.42)',
-          borderColor: 'rgba(185, 145, 98, 0.35)',
+          backgroundColor: 'var(--app-surface-tint)',
+          borderColor: 'var(--app-border)',
         }}
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-8">
@@ -180,19 +173,19 @@ export function DemoExperienceShell({
               onClick={() => onNavigateDemo(prevMeta.route)}
               className="rounded-xl border p-5 text-left transition-all duration-150 hover:-translate-y-0.5 flex items-center justify-between gap-4"
               style={{
-                backgroundColor: '#FFFFFF',
-                borderColor: 'rgba(185, 145, 98, 0.38)',
+                backgroundColor: 'var(--app-surface)',
+                borderColor: 'var(--app-border)',
               }}
             >
               <div className="min-w-0">
-                <p className="text-xs font-medium" style={{ color: '#B99162' }}>
+                <p className="text-xs font-medium" style={{ color: 'var(--app-accent)' }}>
                   Previous Experience
                 </p>
-                <p className="mt-1 font-serif-display text-2xl truncate" style={{ color: '#40312F' }}>
+                <p className="mt-1 font-serif-display text-2xl truncate" style={{ color: 'var(--app-text)' }}>
                   {prevMeta.title}
                 </p>
               </div>
-              <ArrowLeft className="w-5 h-5 shrink-0" style={{ color: '#7D243B' }} />
+              <ArrowLeft className="w-5 h-5 shrink-0" style={{ color: 'var(--app-primary)' }} />
             </button>
 
             <button
@@ -200,16 +193,16 @@ export function DemoExperienceShell({
               onClick={() => onNavigateDemo(nextMeta.route)}
               className="rounded-xl border p-5 text-right transition-all duration-150 hover:-translate-y-0.5 flex items-center justify-between gap-4"
               style={{
-                backgroundColor: '#FFFFFF',
-                borderColor: 'rgba(185, 145, 98, 0.38)',
+                backgroundColor: 'var(--app-surface)',
+                borderColor: 'var(--app-border)',
               }}
             >
-              <ArrowRight className="w-5 h-5 shrink-0" style={{ color: '#7D243B' }} />
+              <ArrowRight className="w-5 h-5 shrink-0" style={{ color: 'var(--app-primary)' }} />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium" style={{ color: '#B99162' }}>
+                <p className="text-xs font-medium" style={{ color: 'var(--app-accent)' }}>
                   Next Experience
                 </p>
-                <p className="mt-1 font-serif-display text-2xl truncate" style={{ color: '#40312F' }}>
+                <p className="mt-1 font-serif-display text-2xl truncate" style={{ color: 'var(--app-text)' }}>
                   {nextMeta.title}
                 </p>
               </div>
@@ -219,18 +212,18 @@ export function DemoExperienceShell({
           <div
             className="rounded-2xl border p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-5"
             style={{
-              backgroundColor: '#FFFFFF',
-              borderColor: 'rgba(185, 145, 98, 0.45)',
+              backgroundColor: 'var(--app-surface)',
+              borderColor: 'var(--app-border)',
             }}
           >
             <div>
-              <p className="text-xs font-medium uppercase tracking-wider" style={{ color: '#7D243B' }}>
+              <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--app-primary)' }}>
                 Ready to preserve your family’s own story?
               </p>
-              <h2 className="mt-1 font-serif-display text-2xl sm:text-3xl font-medium" style={{ color: '#40312F' }}>
+              <h2 className="mt-1 font-serif-display text-2xl sm:text-3xl font-medium" style={{ color: 'var(--app-text)' }}>
                 Create your private STORYNORA workspace in seconds
               </h2>
-              <p className="mt-1 text-sm" style={{ color: '#6E5D59' }}>
+              <p className="mt-1 text-sm" style={{ color: 'var(--app-muted)' }}>
                 Invite relatives privately, customize every theme, and export printable PDF keepsake books anytime.
               </p>
             </div>
@@ -238,8 +231,7 @@ export function DemoExperienceShell({
               <button
                 type="button"
                 onClick={isAuthenticated ? onOpenWorkspace : onSignUp}
-                className="min-h-[44px] px-6 py-2.5 rounded-xl text-sm font-medium text-white inline-flex items-center gap-2 whitespace-nowrap shrink-0"
-                style={{ backgroundColor: '#7D243B' }}
+                className="min-h-[44px] px-6 py-2.5 rounded-xl text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 app-btn-primary"
               >
                 <span>{isAuthenticated ? 'Open My Workspace' : 'Create Your Account'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -247,12 +239,7 @@ export function DemoExperienceShell({
               <button
                 type="button"
                 onClick={onBackToExperiences}
-                className="min-h-[44px] px-4 py-2.5 rounded-xl border text-sm font-medium whitespace-nowrap shrink-0"
-                style={{
-                  borderColor: 'rgba(216, 184, 173, 0.7)',
-                  color: '#403632',
-                  backgroundColor: '#FBF7F1',
-                }}
+                className="min-h-[44px] px-4 py-2.5 rounded-xl border text-sm font-medium whitespace-nowrap shrink-0 app-btn-secondary"
               >
                 All Experiences
               </button>

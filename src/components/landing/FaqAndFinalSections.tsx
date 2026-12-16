@@ -48,37 +48,37 @@ export function FaqAndFinalSections({
         id="faq"
         className="border-b"
         style={{
-          backgroundColor: BRAND.palette.white,
-          borderColor: 'rgba(185, 145, 98, 0.28)',
+          backgroundColor: 'var(--app-surface)',
+          borderColor: 'var(--app-border)',
         }}
       >
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-14 sm:py-20 space-y-8">
           <div className="text-center space-y-2">
             <p
               className="text-xs font-medium uppercase tracking-[0.14em]"
-              style={{ color: BRAND.palette.burgundy }}
+              style={{ color: 'var(--app-primary)' }}
             >
               {copy.faq.eyebrow}
             </p>
             <h2
               className="font-serif-display text-3xl sm:text-4xl font-medium"
-              style={{ color: BRAND.palette.charcoal, textWrap: 'balance' }}
+              style={{ color: 'var(--app-text)', textWrap: 'balance' }}
             >
               {copy.faq.heading}
             </h2>
-            <p className="text-sm sm:text-base leading-relaxed max-w-xl mx-auto" style={{ color: BRAND.palette.muted }}>
+            <p className="text-sm sm:text-base leading-relaxed max-w-xl mx-auto" style={{ color: 'var(--app-muted)' }}>
               {copy.faq.subheading}
             </p>
           </div>
 
-          <div className="divide-y border-y" style={{ borderColor: 'rgba(185, 145, 98, 0.35)' }}>
+          <div className="divide-y border-y" style={{ borderColor: 'var(--app-border)' }}>
             {copy.faq.items.map((item, idx) => {
               const isOpen = openFaqIdx === idx;
               const panelId = `faq-panel-${idx}`;
               const triggerId = `faq-trigger-${idx}`;
 
               return (
-                <div key={item.question}>
+                <div key={item.question} style={{ borderColor: 'var(--app-border)' }}>
                   <button
                     id={triggerId}
                     type="button"
@@ -87,12 +87,12 @@ export function FaqAndFinalSections({
                     onClick={() => setOpenFaqIdx((cur) => (cur === idx ? null : idx))}
                     className="w-full py-4 sm:py-5 flex items-center justify-between gap-4 text-left focus-visible:outline-none focus-visible:ring-2 rounded"
                   >
-                    <span className="font-serif-display text-xl sm:text-2xl font-medium leading-snug" style={{ color: BRAND.palette.charcoal }}>
+                    <span className="font-serif-display text-xl sm:text-2xl font-medium leading-snug" style={{ color: 'var(--app-text)' }}>
                       {item.question}
                     </span>
                     <ChevronDown
                       className={`w-4 h-4 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
-                      style={{ color: BRAND.palette.burgundy }}
+                      style={{ color: 'var(--app-primary)' }}
                     />
                   </button>
 
@@ -108,7 +108,7 @@ export function FaqAndFinalSections({
                         transition={{ duration: 0.2 }}
                         className="overflow-hidden"
                       >
-                        <p className="pb-5 text-sm leading-relaxed pr-6" style={{ color: BRAND.palette.muted }}>
+                        <p className="pb-5 text-sm leading-relaxed pr-6" style={{ color: 'var(--app-muted)' }}>
                           {item.answer}
                         </p>
                       </motion.div>
@@ -129,17 +129,17 @@ export function FaqAndFinalSections({
           </div>
           <p
             className="text-xs font-medium uppercase tracking-[0.14em]"
-            style={{ color: BRAND.palette.burgundy }}
+            style={{ color: 'var(--app-primary)' }}
           >
             {copy.finalCta.eyebrow}
           </p>
           <h2
             className="font-serif-display text-4xl sm:text-5xl font-medium leading-tight"
-            style={{ color: BRAND.palette.charcoal, textWrap: 'balance' }}
+            style={{ color: 'var(--app-text)', textWrap: 'balance' }}
           >
             {copy.finalCta.heading}
           </h2>
-          <p className="text-sm sm:text-base leading-relaxed" style={{ color: BRAND.palette.muted }}>
+          <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--app-muted)' }}>
             {copy.finalCta.subheading}
           </p>
 
@@ -148,8 +148,7 @@ export function FaqAndFinalSections({
               <button
                 type="button"
                 onClick={onOpenWorkspace}
-                className="min-h-[48px] px-7 py-3 rounded-xl text-sm font-medium text-white inline-flex items-center gap-2 whitespace-nowrap shrink-0 hover:opacity-95 transition-opacity"
-                style={{ backgroundColor: BRAND.palette.burgundy }}
+                className="app-btn-primary min-h-[48px] px-7 py-3 rounded-xl text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 hover:opacity-95 transition-opacity"
               >
                 <Sparkles className="w-4 h-4" />
                 <span>{v2.smartCta.openWorkspace}</span>
@@ -159,8 +158,7 @@ export function FaqAndFinalSections({
               <button
                 type="button"
                 onClick={onSignUp}
-                className="min-h-[48px] px-7 py-3 rounded-xl text-sm font-medium text-white inline-flex items-center gap-2 whitespace-nowrap shrink-0 hover:opacity-95 transition-opacity"
-                style={{ backgroundColor: BRAND.palette.burgundy }}
+                className="app-btn-primary min-h-[48px] px-7 py-3 rounded-xl text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 hover:opacity-95 transition-opacity"
               >
                 <span>{v2.smartCta.createStory}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -170,14 +168,9 @@ export function FaqAndFinalSections({
             <button
               type="button"
               onClick={isAuthenticated ? () => onScrollToSection('experiences') : onExploreDemo}
-              className="min-h-[48px] px-6 py-3 rounded-xl border text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 hover:bg-[#E9D5C5]/35 transition-colors"
-              style={{
-                borderColor: 'rgba(185, 145, 98, 0.72)',
-                backgroundColor: BRAND.palette.white,
-                color: BRAND.palette.charcoal,
-              }}
+              className="app-btn-secondary min-h-[48px] px-6 py-3 rounded-xl border text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
             >
-              <Play className="w-3.5 h-3.5" style={{ color: BRAND.palette.burgundy }} />
+              <Play className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
               <span>
                 {isAuthenticated ? v2.smartCta.exploreExperiences : v2.smartCta.exploreLiveDemo}
               </span>
@@ -190,8 +183,8 @@ export function FaqAndFinalSections({
       <footer
         className="border-t"
         style={{
-          backgroundColor: 'rgba(233, 213, 197, 0.45)',
-          borderColor: 'rgba(185, 145, 98, 0.35)',
+          backgroundColor: 'color-mix(in srgb, var(--app-soft-accent) 48%, var(--app-background))',
+          borderColor: 'var(--app-border)',
         }}
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-8">
@@ -200,7 +193,7 @@ export function FaqAndFinalSections({
               <BrandMark variant="wordmark" tone="dark" size="md" />
               <p
                 className="mt-1.5 text-[11px] uppercase tracking-[0.14em]"
-                style={{ color: BRAND.palette.muted }}
+                style={{ color: 'var(--app-muted)' }}
               >
                 {t('brand.tagline')}
               </p>
@@ -209,7 +202,7 @@ export function FaqAndFinalSections({
             <nav
               aria-label="Footer links"
               className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium"
-              style={{ color: BRAND.palette.charcoal }}
+              style={{ color: 'var(--app-text)' }}
             >
               <button
                 type="button"
@@ -272,7 +265,7 @@ export function FaqAndFinalSections({
                   type="button"
                   onClick={onSignIn}
                   className="hover:underline whitespace-nowrap shrink-0"
-                  style={{ color: BRAND.palette.burgundy }}
+                  style={{ color: 'var(--app-primary)' }}
                 >
                   {t('nav.signIn')}
                 </button>
@@ -280,7 +273,7 @@ export function FaqAndFinalSections({
             </nav>
 
             <div className="flex items-center gap-2 shrink-0">
-              <Globe className="w-4 h-4" style={{ color: BRAND.palette.burgundy }} />
+              <Globe className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
               <label htmlFor="landing-language-select" className="sr-only">
                 Language
               </label>
@@ -290,9 +283,9 @@ export function FaqAndFinalSections({
                 onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
                 className="min-h-[36px] px-3 py-1 rounded-lg border text-xs font-medium"
                 style={{
-                  backgroundColor: BRAND.palette.white,
-                  borderColor: 'rgba(185, 145, 98, 0.55)',
-                  color: BRAND.palette.charcoal,
+                  backgroundColor: 'var(--app-surface)',
+                  borderColor: 'var(--app-border)',
+                  color: 'var(--app-text)',
                 }}
               >
                 {LANGUAGE_OPTIONS.map((opt) => (
@@ -307,8 +300,8 @@ export function FaqAndFinalSections({
           <div
             className="pt-5 border-t flex flex-col sm:flex-row items-center justify-between gap-2 text-xs"
             style={{
-              borderColor: 'rgba(185, 145, 98, 0.28)',
-              color: BRAND.palette.muted,
+              borderColor: 'var(--app-border)',
+              color: 'var(--app-muted)',
             }}
           >
             <p className="tabular-nums">
@@ -338,9 +331,9 @@ export function FaqAndFinalSections({
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-lg rounded-2xl border p-6 space-y-4 shadow-2xl"
               style={{
-                backgroundColor: BRAND.palette.ivory,
-                borderColor: 'rgba(185, 145, 98, 0.55)',
-                color: BRAND.palette.charcoal,
+                backgroundColor: 'var(--app-background)',
+                borderColor: 'var(--app-border)',
+                color: 'var(--app-text)',
               }}
             >
               <div className="flex items-center justify-between gap-3">
@@ -357,15 +350,16 @@ export function FaqAndFinalSections({
                   aria-label="Close modal"
                   className="min-h-[36px] min-w-[36px] rounded-lg border flex items-center justify-center"
                   style={{
-                    borderColor: 'rgba(185, 145, 98, 0.55)',
-                    backgroundColor: BRAND.palette.white,
+                    borderColor: 'var(--app-border)',
+                    backgroundColor: 'var(--app-surface)',
+                    color: 'var(--app-text)',
                   }}
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
               {infoModal === 'privacy' && (
-                <p className="text-sm leading-relaxed" style={{ color: BRAND.palette.muted }}>
+                <p className="text-sm leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                   Every calendar, memory wall, milestone journal, wedding guestbook, and time capsule
                   in STORYNORA is private by default and scoped strictly to its owner and invited
                   collaborators via per-resource authorization and signed media URLs. Public demo
@@ -373,19 +367,19 @@ export function FaqAndFinalSections({
                 </p>
               )}
               {infoModal === 'terms' && (
-                <p className="text-sm leading-relaxed" style={{ color: BRAND.palette.muted }}>
+                <p className="text-sm leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                   You retain full ownership of every photograph, audio wish, and written memory you
                   store in your STORYNORA workspace. Collaboration links and wedding QR guest shares
                   can be revoked or moderated at any time by the resource owner.
                 </p>
               )}
               {infoModal === 'contact' && (
-                <div className="space-y-3 text-sm" style={{ color: BRAND.palette.muted }}>
+                <div className="space-y-3 text-sm" style={{ color: 'var(--app-muted)' }}>
                   <p className="leading-relaxed">
                     Sign in to your STORYNORA workspace to manage family invitations, keepsake exports,
                     and security settings, or reach out through your configured workspace support channel.
                   </p>
-                  <div className="flex items-center gap-2 text-xs font-medium" style={{ color: BRAND.palette.burgundy }}>
+                  <div className="flex items-center gap-2 text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
                     <BrandMark variant="compact" tone="burgundy" size="sm" />
                     <span>· {BRAND.tagline}</span>
                   </div>

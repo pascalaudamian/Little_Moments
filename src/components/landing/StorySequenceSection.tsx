@@ -5,7 +5,6 @@ import {
   DEMO_EXPERIENCE_LIST,
   STORYNORA_HERO_IMAGE,
 } from '../../data/demoExperiences';
-import { BRAND } from '../../lib/brand';
 import { useI18n } from '../../lib/i18n';
 import { getLandingCopy } from '../../lib/landingI18n';
 import { getLandingV2Copy } from '../../lib/landingV2I18n';
@@ -53,8 +52,8 @@ export function StorySequenceSection() {
       id="story"
       className="border-b"
       style={{
-        backgroundColor: 'rgba(233, 213, 197, 0.36)',
-        borderColor: 'rgba(185, 145, 98, 0.28)',
+        backgroundColor: 'color-mix(in srgb, var(--app-soft-accent) 42%, var(--app-background))',
+        borderColor: 'var(--app-border)',
       }}
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 space-y-8">
@@ -62,17 +61,17 @@ export function StorySequenceSection() {
           <div className="max-w-2xl">
             <p
               className="text-xs font-medium uppercase tracking-[0.14em]"
-              style={{ color: BRAND.palette.burgundy }}
+              style={{ color: 'var(--app-primary)' }}
             >
               {copy.sequence.eyebrow}
             </p>
             <h2
               className="mt-2 font-serif-display text-3xl sm:text-4xl font-medium"
-              style={{ color: BRAND.palette.charcoal, textWrap: 'balance' }}
+              style={{ color: 'var(--app-text)', textWrap: 'balance' }}
             >
               {copy.sequence.heading}
             </h2>
-            <p className="mt-2 text-sm sm:text-base leading-relaxed" style={{ color: BRAND.palette.muted }}>
+            <p className="mt-2 text-sm sm:text-base leading-relaxed" style={{ color: 'var(--app-muted)' }}>
               {copy.sequence.subheading}
             </p>
           </div>
@@ -81,11 +80,7 @@ export function StorySequenceSection() {
             <button
               type="button"
               onClick={() => setIsPlaying((v) => !v)}
-              className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 bg-white hover:bg-[#FBF5EE] transition-colors"
-              style={{
-                borderColor: 'rgba(185, 145, 98, 0.55)',
-                color: BRAND.palette.charcoal,
-              }}
+              className="app-btn-secondary min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
             >
               {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
               <span>{isPlaying ? copy.sequence.pause : copy.sequence.play}</span>
@@ -98,11 +93,7 @@ export function StorySequenceSection() {
                 setIsPlaying(!prefersReducedMotion);
               }}
               aria-label={copy.sequence.replay}
-              className="min-h-[40px] px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 bg-white hover:bg-[#FBF5EE] transition-colors"
-              style={{
-                borderColor: 'rgba(185, 145, 98, 0.55)',
-                color: BRAND.palette.charcoal,
-              }}
+              className="app-btn-secondary min-h-[40px] px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">{copy.sequence.replay}</span>
@@ -114,9 +105,9 @@ export function StorySequenceSection() {
         <div
           className="rounded-2xl border overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch"
           style={{
-            backgroundColor: BRAND.palette.white,
-            borderColor: 'rgba(185, 145, 98, 0.42)',
-            boxShadow: '0 22px 48px -30px rgba(64, 49, 47, 0.28)',
+            backgroundColor: 'var(--app-surface)',
+            borderColor: 'var(--app-border)',
+            boxShadow: '0 22px 48px -30px rgba(31, 24, 22, 0.25)',
           }}
         >
           <div className="lg:col-span-7 relative aspect-[16/10] lg:aspect-auto lg:min-h-[380px] overflow-hidden">
@@ -150,7 +141,7 @@ export function StorySequenceSection() {
                 className="h-full transition-all duration-300"
                 style={{
                   width: `${progressPercent}%`,
-                  backgroundColor: BRAND.palette.gold,
+                  backgroundColor: 'var(--app-accent)',
                 }}
               />
             </div>
@@ -171,31 +162,31 @@ export function StorySequenceSection() {
                     }}
                     className="w-full min-h-[46px] px-3.5 py-2 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors"
                     style={{
-                      backgroundColor: active ? '#FBF5EE' : 'transparent',
-                      borderColor: active ? BRAND.palette.burgundy : 'rgba(185, 145, 98, 0.24)',
+                      backgroundColor: active ? 'var(--app-background)' : 'transparent',
+                      borderColor: active ? 'var(--app-primary)' : 'var(--app-border)',
                     }}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span
                         className="w-6 h-6 rounded-full border text-[11px] font-semibold tabular-nums flex items-center justify-center shrink-0"
                         style={{
-                          backgroundColor: active ? BRAND.palette.burgundy : BRAND.palette.white,
-                          borderColor: active ? BRAND.palette.burgundy : 'rgba(185, 145, 98, 0.5)',
-                          color: active ? '#FFFFFF' : BRAND.palette.charcoal,
+                          backgroundColor: active ? 'var(--app-primary)' : 'var(--app-surface)',
+                          borderColor: active ? 'var(--app-primary)' : 'var(--app-border)',
+                          color: active ? 'var(--app-primary-fg)' : 'var(--app-text)',
                         }}
                       >
                         {beat.step}
                       </span>
                       <span
                         className="text-xs sm:text-sm font-medium truncate"
-                        style={{ color: active ? BRAND.palette.charcoal : BRAND.palette.muted }}
+                        style={{ color: active ? 'var(--app-text)' : 'var(--app-muted)' }}
                       >
                         {beat.label}
                       </span>
                     </div>
                     <span
                       className="text-[11px] truncate max-w-[130px] hidden sm:inline"
-                      style={{ color: active ? BRAND.palette.burgundy : BRAND.palette.muted }}
+                      style={{ color: active ? 'var(--app-primary)' : 'var(--app-muted)' }}
                     >
                       {active ? v2.sequenceLabels.viewing : ''}
                     </span>

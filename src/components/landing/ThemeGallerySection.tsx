@@ -14,7 +14,6 @@ import {
   STORYNORA_HERO_IMAGE,
   type DemoRouteKey,
 } from '../../data/demoExperiences';
-import { BRAND } from '../../lib/brand';
 import { useI18n } from '../../lib/i18n';
 import { getLandingV2Copy, type ThemeGalleryCategoryId } from '../../lib/landingV2I18n';
 import {
@@ -112,8 +111,8 @@ export function ThemeGallerySection({
       id="themes"
       className="border-t border-b"
       style={{
-        backgroundColor: BRAND.palette.ivory,
-        borderColor: 'rgba(185, 145, 98, 0.28)',
+        backgroundColor: 'var(--app-background)',
+        borderColor: 'var(--app-border)',
       }}
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 space-y-8">
@@ -122,21 +121,21 @@ export function ThemeGallerySection({
           <div className="max-w-2xl">
             <p
               className="text-xs font-medium uppercase tracking-[0.14em]"
-              style={{ color: BRAND.palette.burgundy }}
+              style={{ color: 'var(--app-primary)' }}
             >
               {tg.eyebrow}
             </p>
             <h2
               className="mt-2 font-serif-display text-3xl sm:text-4xl lg:text-[2.6rem] font-medium leading-tight"
-              style={{ color: BRAND.palette.charcoal, textWrap: 'balance' }}
+              style={{ color: 'var(--app-text)', textWrap: 'balance' }}
             >
               {tg.heading}
             </h2>
-            <p className="mt-2 text-sm sm:text-base leading-relaxed" style={{ color: BRAND.palette.muted }}>
+            <p className="mt-2 text-sm sm:text-base leading-relaxed" style={{ color: 'var(--app-muted)' }}>
               {tg.subheading}
             </p>
           </div>
-          <p className="text-xs max-w-xs" style={{ color: BRAND.palette.muted }}>
+          <p className="text-xs max-w-xs" style={{ color: 'var(--app-muted)' }}>
             {tg.isolatedNotice}
           </p>
         </div>
@@ -160,14 +159,14 @@ export function ThemeGallerySection({
                 style={
                   active
                     ? {
-                        backgroundColor: BRAND.palette.burgundy,
-                        borderColor: BRAND.palette.burgundy,
-                        color: '#FFFFFF',
+                        backgroundColor: 'var(--app-primary)',
+                        borderColor: 'var(--app-primary)',
+                        color: 'var(--app-primary-fg)',
                       }
                     : {
-                        backgroundColor: BRAND.palette.white,
-                        borderColor: 'rgba(185, 145, 98, 0.42)',
-                        color: BRAND.palette.charcoal,
+                        backgroundColor: 'var(--app-surface)',
+                        borderColor: 'var(--app-border)',
+                        color: 'var(--app-text)',
                       }
                 }
               >
@@ -182,7 +181,7 @@ export function ThemeGallerySection({
           {/* Left: 4 Selectable Themes in Category */}
           <div className="lg:col-span-5 flex flex-col justify-between gap-4">
             <div className="space-y-2.5">
-              <p className="text-xs" style={{ color: BRAND.palette.muted }}>
+              <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
                 {tg.compareHint}
               </p>
 
@@ -197,24 +196,26 @@ export function ThemeGallerySection({
                       aria-pressed={active}
                       className="rounded-xl border p-4 text-left transition-all duration-150 flex items-start justify-between gap-3 focus-visible:outline-none focus-visible:ring-2"
                       style={{
-                        backgroundColor: BRAND.palette.white,
-                        borderColor: active ? BRAND.palette.burgundy : 'rgba(185, 145, 98, 0.36)',
-                        boxShadow: active ? '0 12px 28px -18px rgba(125, 36, 59, 0.45)' : 'none',
+                        backgroundColor: 'var(--app-surface)',
+                        borderColor: active ? 'var(--app-primary)' : 'var(--app-border)',
+                        boxShadow: active
+                          ? '0 12px 28px -18px color-mix(in srgb, var(--app-primary) 42%, transparent)'
+                          : 'none',
                       }}
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-2">
                           <span
                             className="font-serif-display text-lg font-medium truncate"
-                            style={{ color: BRAND.palette.charcoal }}
+                            style={{ color: 'var(--app-text)' }}
                           >
                             {themeItem.name}
                           </span>
                           {active && (
-                            <Check className="w-3.5 h-3.5 shrink-0" style={{ color: BRAND.palette.burgundy }} />
+                            <Check className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
                           )}
                         </div>
-                        <p className="text-xs line-clamp-2 leading-snug" style={{ color: BRAND.palette.muted }}>
+                        <p className="text-xs line-clamp-2 leading-snug" style={{ color: 'var(--app-muted)' }}>
                           {themeItem.tagline}
                         </p>
                       </div>
@@ -238,13 +239,13 @@ export function ThemeGallerySection({
             <div
               className="rounded-xl border p-4 space-y-3"
               style={{
-                backgroundColor: BRAND.palette.white,
-                borderColor: 'rgba(185, 145, 98, 0.36)',
+                backgroundColor: 'var(--app-surface)',
+                borderColor: 'var(--app-border)',
               }}
             >
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-medium inline-flex items-center gap-1.5" style={{ color: BRAND.palette.charcoal }}>
-                  <Palette className="w-3.5 h-3.5" style={{ color: BRAND.palette.burgundy }} />
+                <span className="font-medium inline-flex items-center gap-1.5" style={{ color: 'var(--app-text)' }}>
+                  <Palette className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                   <span>{tg.paletteLabel}</span>
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -252,7 +253,7 @@ export function ThemeGallerySection({
                     <span
                       key={hex}
                       className="inline-flex items-center gap-1 text-[11px] font-mono"
-                      style={{ color: BRAND.palette.muted }}
+                      style={{ color: 'var(--app-muted)' }}
                     >
                       <span
                         className="w-3 h-3 rounded-full border border-black/15 inline-block"
@@ -265,9 +266,9 @@ export function ThemeGallerySection({
                 </div>
               </div>
 
-              <div className="pt-2 border-t flex items-center justify-between gap-2 text-xs" style={{ borderColor: 'rgba(185, 145, 98, 0.24)' }}>
-                <span style={{ color: BRAND.palette.muted }}>{tg.typographyLabel}</span>
-                <span className="font-medium truncate" style={{ color: BRAND.palette.charcoal }}>
+              <div className="pt-2 border-t flex items-center justify-between gap-2 text-xs" style={{ borderColor: 'var(--app-border)' }}>
+                <span style={{ color: 'var(--app-muted)' }}>{tg.typographyLabel}</span>
+                <span className="font-medium truncate" style={{ color: 'var(--app-text)' }}>
                   {FONT_LABELS[activeTheme.defaults.typography_settings.titleFont]}
                 </span>
               </div>
@@ -440,8 +441,7 @@ export function ThemeGallerySection({
                 <button
                   type="button"
                   onClick={onCreateAction}
-                  className="min-h-[42px] px-5 py-2 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 transition-opacity hover:opacity-95 whitespace-nowrap shadow-xs"
-                  style={{ backgroundColor: BRAND.palette.burgundy }}
+                  className="app-btn-primary min-h-[42px] px-5 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 transition-opacity hover:opacity-95 whitespace-nowrap shadow-xs"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{isAuthenticated ? v2.smartCta.openWorkspace : tg.startLookCta}</span>

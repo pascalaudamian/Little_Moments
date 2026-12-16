@@ -67,7 +67,13 @@ export function BrandIdentityPreviewStudio({
           </span>
         </div>
 
-        <div className="p-3 sm:p-5 rounded-2xl border bg-[#EFE7DD] flex justify-center" style={{ borderColor: 'var(--app-border)' }}>
+        <div
+          className="p-3 sm:p-5 rounded-2xl border flex justify-center"
+          style={{
+            backgroundColor: 'var(--app-surface-tint)',
+            borderColor: 'var(--app-border)',
+          }}
+        >
           <div
             className="w-full rounded-2xl overflow-hidden border shadow-md transition-all duration-300"
             style={{

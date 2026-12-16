@@ -18,7 +18,6 @@ import {
   type DemoRouteKey,
 } from '../../data/demoExperiences';
 import { useAccessibility } from '../../lib/accessibility';
-import { BRAND } from '../../lib/brand';
 import { useI18n } from '../../lib/i18n';
 import { getLandingCopy } from '../../lib/landingI18n';
 import { getLandingV2Copy } from '../../lib/landingV2I18n';
@@ -89,6 +88,7 @@ interface CategoryVisualTheme {
   borderColor: string;
   hoverBorderColor: string;
   accentColor: string;
+  accentFgColor: string;
   microBg: string;
   scrimClass: string;
   restShadow: string;
@@ -97,70 +97,76 @@ interface CategoryVisualTheme {
 
 const CATEGORY_VISUAL_THEMES: Record<DemoRouteKey, CategoryVisualTheme> = {
   'demo-advent': {
-    cardBg: '#FFFFFF',
-    hoverCardBg: '#FFFDF9',
-    borderColor: 'rgba(125, 36, 59, 0.28)',
-    hoverBorderColor: 'rgba(125, 36, 59, 0.56)',
-    accentColor: '#7D243B',
-    microBg: '#FAF5EB',
+    cardBg: 'var(--app-surface)',
+    hoverCardBg: 'color-mix(in srgb, var(--app-surface) 92%, var(--app-soft-accent))',
+    borderColor: 'var(--app-border)',
+    hoverBorderColor: 'var(--app-primary)',
+    accentColor: 'var(--app-primary)',
+    accentFgColor: 'var(--app-primary-fg)',
+    microBg: 'var(--app-background)',
     scrimClass: 'from-[#143322]/90 via-[#143322]/25 to-transparent',
-    restShadow: '0 10px 28px -18px rgba(64, 49, 47, 0.16)',
-    hoverShadow: '0 26px 52px -22px rgba(125, 36, 59, 0.24), 0 12px 24px -16px rgba(185, 145, 98, 0.22)',
+    restShadow: '0 10px 28px -18px rgba(31, 24, 22, 0.14)',
+    hoverShadow: '0 24px 48px -22px color-mix(in srgb, var(--app-primary) 28%, transparent)',
   },
   'demo-memory-wall': {
-    cardBg: '#FDF9F3',
-    hoverCardBg: '#FFFFFF',
-    borderColor: 'rgba(185, 145, 98, 0.42)',
-    hoverBorderColor: 'rgba(185, 145, 98, 0.82)',
-    accentColor: '#9E784B',
-    microBg: '#FFFFFF',
+    cardBg: 'color-mix(in srgb, var(--app-surface) 92%, var(--app-background))',
+    hoverCardBg: 'var(--app-surface)',
+    borderColor: 'var(--app-border)',
+    hoverBorderColor: 'var(--app-primary)',
+    accentColor: 'var(--app-primary)',
+    accentFgColor: 'var(--app-primary-fg)',
+    microBg: 'var(--app-surface)',
     scrimClass: 'from-[#2A1D1B]/85 via-[#2A1D1B]/22 to-transparent',
-    restShadow: '0 10px 28px -18px rgba(64, 49, 47, 0.16)',
-    hoverShadow: '0 26px 52px -22px rgba(158, 120, 75, 0.26), 0 12px 24px -16px rgba(64, 49, 47, 0.16)',
+    restShadow: '0 10px 28px -18px rgba(31, 24, 22, 0.14)',
+    hoverShadow: '0 24px 48px -22px color-mix(in srgb, var(--app-accent) 30%, transparent)',
   },
   'demo-baby': {
-    cardBg: '#FAF8FD',
-    hoverCardBg: '#FFFFFF',
-    borderColor: 'rgba(138, 121, 184, 0.34)',
-    hoverBorderColor: 'rgba(117, 100, 176, 0.65)',
-    accentColor: '#7564B0',
-    microBg: '#FFFFFF',
+    cardBg: 'color-mix(in srgb, var(--app-surface) 90%, var(--app-soft-accent))',
+    hoverCardBg: 'var(--app-surface)',
+    borderColor: 'var(--app-border)',
+    hoverBorderColor: 'var(--app-primary)',
+    accentColor: 'var(--app-primary)',
+    accentFgColor: 'var(--app-primary-fg)',
+    microBg: 'var(--app-surface)',
     scrimClass: 'from-[#292442]/85 via-[#292442]/20 to-transparent',
-    restShadow: '0 10px 28px -18px rgba(41, 36, 66, 0.14)',
-    hoverShadow: '0 26px 52px -22px rgba(117, 100, 176, 0.24), 0 12px 24px -16px rgba(185, 145, 98, 0.16)',
+    restShadow: '0 10px 28px -18px rgba(31, 24, 22, 0.14)',
+    hoverShadow: '0 24px 48px -22px color-mix(in srgb, var(--app-primary) 26%, transparent)',
   },
   'demo-time-capsule': {
-    cardBg: '#F9F3EA',
-    hoverCardBg: '#FDF9F2',
-    borderColor: 'rgba(161, 114, 59, 0.38)',
-    hoverBorderColor: 'rgba(139, 90, 43, 0.72)',
-    accentColor: '#8B5A2B',
-    microBg: '#FFFFFF',
+    cardBg: 'color-mix(in srgb, var(--app-background) 85%, var(--app-soft-accent))',
+    hoverCardBg: 'var(--app-surface)',
+    borderColor: 'var(--app-border)',
+    hoverBorderColor: 'var(--app-primary)',
+    accentColor: 'var(--app-primary)',
+    accentFgColor: 'var(--app-primary-fg)',
+    microBg: 'var(--app-surface)',
     scrimClass: 'from-[#281E17]/88 via-[#281E17]/24 to-transparent',
-    restShadow: '0 10px 28px -18px rgba(64, 49, 47, 0.16)',
-    hoverShadow: '0 26px 52px -22px rgba(139, 90, 43, 0.26), 0 12px 24px -16px rgba(185, 145, 98, 0.2)',
+    restShadow: '0 10px 28px -18px rgba(31, 24, 22, 0.14)',
+    hoverShadow: '0 24px 48px -22px color-mix(in srgb, var(--app-accent) 28%, transparent)',
   },
   'demo-weddings': {
-    cardBg: '#FDF8F9',
-    hoverCardBg: '#FFFFFF',
-    borderColor: 'rgba(196, 128, 144, 0.38)',
-    hoverBorderColor: 'rgba(181, 91, 115, 0.68)',
-    accentColor: '#B55B73',
-    microBg: '#FFFFFF',
+    cardBg: 'color-mix(in srgb, var(--app-surface) 90%, var(--app-primary-soft))',
+    hoverCardBg: 'var(--app-surface)',
+    borderColor: 'var(--app-border)',
+    hoverBorderColor: 'var(--app-primary)',
+    accentColor: 'var(--app-primary)',
+    accentFgColor: 'var(--app-primary-fg)',
+    microBg: 'var(--app-surface)',
     scrimClass: 'from-[#36232B]/84 via-[#36232B]/20 to-transparent',
-    restShadow: '0 10px 28px -18px rgba(54, 35, 43, 0.14)',
-    hoverShadow: '0 26px 52px -22px rgba(181, 91, 115, 0.24), 0 12px 24px -16px rgba(185, 145, 98, 0.18)',
+    restShadow: '0 10px 28px -18px rgba(31, 24, 22, 0.14)',
+    hoverShadow: '0 24px 48px -22px color-mix(in srgb, var(--app-primary) 26%, transparent)',
   },
   'demo-birthdays': {
-    cardBg: '#FFFFFF',
-    hoverCardBg: '#FFFDF8',
-    borderColor: 'rgba(199, 141, 56, 0.38)',
-    hoverBorderColor: 'rgba(179, 104, 27, 0.72)',
-    accentColor: '#B3681B',
-    microBg: '#FFFBF2',
+    cardBg: 'var(--app-surface)',
+    hoverCardBg: 'color-mix(in srgb, var(--app-surface) 92%, var(--app-soft-accent))',
+    borderColor: 'var(--app-border)',
+    hoverBorderColor: 'var(--app-primary)',
+    accentColor: 'var(--app-primary)',
+    accentFgColor: 'var(--app-primary-fg)',
+    microBg: 'var(--app-background)',
     scrimClass: 'from-[#2E2018]/86 via-[#2E2018]/24 to-transparent',
-    restShadow: '0 10px 28px -18px rgba(64, 49, 47, 0.16)',
-    hoverShadow: '0 26px 52px -22px rgba(179, 104, 27, 0.24), 0 12px 24px -16px rgba(185, 145, 98, 0.22)',
+    restShadow: '0 10px 28px -18px rgba(31, 24, 22, 0.14)',
+    hoverShadow: '0 24px 48px -22px color-mix(in srgb, var(--app-accent) 30%, transparent)',
   },
 };
 
@@ -234,15 +240,15 @@ export function ExperienceDiscoverySection({
                 aria-pressed={adventDoorOpen}
                 className="min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2"
                 style={{
-                  backgroundColor: adventDoorOpen ? themeStyle.accentColor : BRAND.palette.white,
-                  borderColor: adventDoorOpen ? themeStyle.accentColor : 'rgba(185, 145, 98, 0.5)',
-                  color: adventDoorOpen ? '#FFFFFF' : BRAND.palette.charcoal,
+                  backgroundColor: adventDoorOpen ? themeStyle.accentColor : 'var(--app-surface)',
+                  borderColor: adventDoorOpen ? themeStyle.accentColor : 'var(--app-border)',
+                  color: adventDoorOpen ? themeStyle.accentFgColor : 'var(--app-text)',
                 }}
               >
                 {adventDoorOpen ? v2.experienceCards.closeDoor24 : v2.experienceCards.openDoor24}
               </button>
             </div>
-            <p className="text-xs leading-snug min-h-[34px]" style={{ color: BRAND.palette.muted }}>
+            <p className="text-xs leading-snug min-h-[34px]" style={{ color: 'var(--app-muted)' }}>
               {adventDoorOpen
                 ? '“Everyone gathered by the hearth as Grandma Elena read the final winter note.”'
                 : 'Sample preview: 24 dated doors with voice wishes, quizzes & gentle music.'}
@@ -275,14 +281,14 @@ export function ExperienceDiscoverySection({
                     style={
                       active
                         ? {
-                            backgroundColor: BRAND.palette.burgundy,
-                            borderColor: BRAND.palette.burgundy,
-                            color: '#FFFFFF',
+                            backgroundColor: 'var(--app-primary)',
+                            borderColor: 'var(--app-primary)',
+                            color: 'var(--app-primary-fg)',
                           }
                         : {
-                            backgroundColor: '#FBF5EE',
-                            borderColor: 'rgba(185, 145, 98, 0.35)',
-                            color: BRAND.palette.charcoal,
+                            backgroundColor: 'var(--app-background)',
+                            borderColor: 'var(--app-border)',
+                            color: 'var(--app-text)',
                           }
                     }
                   >
@@ -291,7 +297,7 @@ export function ExperienceDiscoverySection({
                 );
               })}
             </div>
-            <p className="text-xs leading-snug min-h-[34px]" style={{ color: BRAND.palette.muted }}>
+            <p className="text-xs leading-snug min-h-[34px]" style={{ color: 'var(--app-muted)' }}>
               {wallViewMode === 'Gallery'
                 ? 'Clean editorial grid across trips, home mornings & celebrations.'
                 : wallViewMode === 'Timeline'
@@ -323,8 +329,12 @@ export function ExperienceDiscoverySection({
                     setBabyMonthIdx((i) => (i > 0 ? i - 1 : 11));
                     markRouteTapped('demo-baby');
                   }}
-                  className="min-h-[36px] min-w-[36px] rounded-md border text-xs font-medium bg-white focus-visible:outline-none focus-visible:ring-2"
-                  style={{ borderColor: themeStyle.borderColor }}
+                  className="min-h-[36px] min-w-[36px] rounded-md border text-xs font-medium focus-visible:outline-none focus-visible:ring-2"
+                  style={{
+                    borderColor: themeStyle.borderColor,
+                    backgroundColor: 'var(--app-surface)',
+                    color: 'var(--app-text)',
+                  }}
                 >
                   −
                 </button>
@@ -335,14 +345,18 @@ export function ExperienceDiscoverySection({
                     setBabyMonthIdx((i) => (i < 11 ? i + 1 : 0));
                     markRouteTapped('demo-baby');
                   }}
-                  className="min-h-[36px] min-w-[36px] rounded-md border text-xs font-medium bg-white focus-visible:outline-none focus-visible:ring-2"
-                  style={{ borderColor: themeStyle.borderColor }}
+                  className="min-h-[36px] min-w-[36px] rounded-md border text-xs font-medium focus-visible:outline-none focus-visible:ring-2"
+                  style={{
+                    borderColor: themeStyle.borderColor,
+                    backgroundColor: 'var(--app-surface)',
+                    color: 'var(--app-text)',
+                  }}
                 >
                   +
                 </button>
               </div>
             </div>
-            <p className="text-xs leading-snug min-h-[34px] line-clamp-2" style={{ color: BRAND.palette.charcoal }}>
+            <p className="text-xs leading-snug min-h-[34px] line-clamp-2" style={{ color: 'var(--app-text)' }}>
               {activeBaby.milestoneTitle}
             </p>
           </div>
@@ -371,15 +385,15 @@ export function ExperienceDiscoverySection({
                 onClick={() => setCapsuleUnlocked((v) => !v)}
                 className="min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
                 style={{
-                  backgroundColor: capsuleUnlocked ? themeStyle.accentColor : '#FBF5EE',
-                  borderColor: 'rgba(185, 145, 98, 0.5)',
-                  color: capsuleUnlocked ? '#FFFFFF' : BRAND.palette.charcoal,
+                  backgroundColor: capsuleUnlocked ? themeStyle.accentColor : 'var(--app-background)',
+                  borderColor: 'var(--app-border)',
+                  color: capsuleUnlocked ? themeStyle.accentFgColor : 'var(--app-text)',
                 }}
               >
                 {capsuleUnlocked ? 'Seal Preview' : 'Sample Reveal'}
               </button>
             </div>
-            <p className="text-xs leading-snug min-h-[34px]" style={{ color: BRAND.palette.muted }}>
+            <p className="text-xs leading-snug min-h-[34px]" style={{ color: 'var(--app-muted)' }}>
               {capsuleUnlocked
                 ? '“To the two of you next winter: remember how warm the hearth felt tonight.” — Grandma Elena'
                 : 'Real capsules enforce reveal dates on the server until unlock day.'}
@@ -410,12 +424,12 @@ export function ExperienceDiscoverySection({
                     ? {
                         backgroundColor: themeStyle.accentColor,
                         borderColor: themeStyle.accentColor,
-                        color: '#FFFFFF',
+                        color: themeStyle.accentFgColor,
                       }
                     : {
-                        backgroundColor: '#FDF8F9',
+                        backgroundColor: 'var(--app-background)',
                         borderColor: themeStyle.borderColor,
-                        color: BRAND.palette.charcoal,
+                        color: 'var(--app-text)',
                       }
                 }
               >
@@ -434,19 +448,19 @@ export function ExperienceDiscoverySection({
                     ? {
                         backgroundColor: themeStyle.accentColor,
                         borderColor: themeStyle.accentColor,
-                        color: '#FFFFFF',
+                        color: themeStyle.accentFgColor,
                       }
                     : {
-                        backgroundColor: '#FDF8F9',
+                        backgroundColor: 'var(--app-background)',
                         borderColor: themeStyle.borderColor,
-                        color: BRAND.palette.charcoal,
+                        color: 'var(--app-text)',
                       }
                 }
               >
                 {copy.experiences.inlineLabels.pregnancyLabel}
               </button>
             </div>
-            <p className="text-xs leading-snug min-h-[34px]" style={{ color: BRAND.palette.muted }}>
+            <p className="text-xs leading-snug min-h-[34px]" style={{ color: 'var(--app-muted)' }}>
               {weddingTab === 'wedding'
                 ? 'Clara & Lucas · Vows, ceremony timeline & moderated QR guest photos.'
                 : 'Trimester 1–3 journal · Quiet ultrasound envelopes & nursery letters.'}
@@ -477,12 +491,12 @@ export function ExperienceDiscoverySection({
                     ? {
                         backgroundColor: themeStyle.accentColor,
                         borderColor: themeStyle.accentColor,
-                        color: '#FFFFFF',
+                        color: themeStyle.accentFgColor,
                       }
                     : {
-                        backgroundColor: '#FFFFFF',
+                        backgroundColor: 'var(--app-surface)',
                         borderColor: themeStyle.borderColor,
-                        color: BRAND.palette.charcoal,
+                        color: 'var(--app-text)',
                       }
                 }
               >
@@ -501,19 +515,19 @@ export function ExperienceDiscoverySection({
                     ? {
                         backgroundColor: themeStyle.accentColor,
                         borderColor: themeStyle.accentColor,
-                        color: '#FFFFFF',
+                        color: themeStyle.accentFgColor,
                       }
                     : {
-                        backgroundColor: '#FFFFFF',
+                        backgroundColor: 'var(--app-surface)',
                         borderColor: themeStyle.borderColor,
-                        color: BRAND.palette.charcoal,
+                        color: 'var(--app-text)',
                       }
                 }
               >
                 {v2.experienceCards.pdfBookTab}
               </button>
             </div>
-            <p className="text-xs leading-snug min-h-[34px]" style={{ color: BRAND.palette.muted }}>
+            <p className="text-xs leading-snug min-h-[34px]" style={{ color: 'var(--app-muted)' }}>
               {celebrationTab === 'countdown'
                 ? copy.experiences.inlineLabels.celebrationCountdown
                 : copy.experiences.inlineLabels.celebrationSpread}
@@ -529,21 +543,21 @@ export function ExperienceDiscoverySection({
         <div className="max-w-2xl">
           <p
             className="text-xs font-medium uppercase tracking-[0.14em]"
-            style={{ color: BRAND.palette.gold }}
+            style={{ color: 'var(--app-primary)' }}
           >
             {t('landing.expEyebrow')}
           </p>
           <h2
             className="mt-2 font-serif-display text-3xl sm:text-4xl lg:text-[2.65rem] font-medium leading-tight"
-            style={{ color: BRAND.palette.charcoal, textWrap: 'balance' }}
+            style={{ color: 'var(--app-text)', textWrap: 'balance' }}
           >
             {t('landing.expHeading')}
           </h2>
-          <p className="mt-2.5 text-sm sm:text-base leading-relaxed" style={{ color: BRAND.palette.muted }}>
+          <p className="mt-2.5 text-sm sm:text-base leading-relaxed" style={{ color: 'var(--app-muted)' }}>
             {t('landing.expSubheading')}
           </p>
         </div>
-        <p className="text-xs max-w-xs" style={{ color: BRAND.palette.muted }}>
+        <p className="text-xs max-w-xs" style={{ color: 'var(--app-muted)' }}>
           {copy.experiences.hint}
         </p>
       </div>
@@ -582,7 +596,7 @@ export function ExperienceDiscoverySection({
                   type="button"
                   onClick={() => onOpenExplorer(item.route)}
                   className="group/stage relative w-full aspect-[4/3] overflow-hidden block text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset"
-                  style={{ ['--tw-ring-color' as string]: BRAND.palette.gold }}
+                  style={{ ['--tw-ring-color' as string]: 'var(--app-accent)' }}
                   aria-label={`${copy.experiences.exploreExperience}: ${localizedTitle}`}
                 >
                   {!failedImages[item.route] ? (
@@ -599,7 +613,7 @@ export function ExperienceDiscoverySection({
                     <div
                       className="w-full h-full flex items-center justify-center p-6"
                       style={{
-                        background: `linear-gradient(135deg, ${BRAND.palette.ivory}, ${BRAND.palette.blush})`,
+                        background: 'linear-gradient(135deg, var(--app-background), var(--app-soft-accent))',
                       }}
                     >
                       <Icon className="w-8 h-8 opacity-60" style={{ color: themeStyle.accentColor }} />
@@ -645,7 +659,7 @@ export function ExperienceDiscoverySection({
 
                 <div className="p-5 space-y-3">
                   <div className="space-y-1.5">
-                    <p className="exp-card-cue text-sm leading-relaxed" style={{ color: BRAND.palette.muted }}>
+                    <p className="exp-card-cue text-sm leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                       {localizedDesc}
                     </p>
                     <p
@@ -667,8 +681,8 @@ export function ExperienceDiscoverySection({
                 <button
                   type="button"
                   onClick={onCreateYours}
-                  className="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors hover:bg-[#E9D5C5]/40 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2"
-                  style={{ color: BRAND.palette.charcoal }}
+                  className="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors hover:bg-black/5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2"
+                  style={{ color: 'var(--app-text)' }}
                 >
                   {isAuthenticated ? v2.smartCta.openWorkspace : copy.experiences.createYours}
                 </button>
@@ -676,9 +690,10 @@ export function ExperienceDiscoverySection({
                 <button
                   type="button"
                   onClick={() => onOpenExplorer(item.route)}
-                  className="exp-card-cta min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 transition-[opacity,transform,box-shadow] duration-200 hover:opacity-95 hover:-translate-y-0.5 hover:shadow-md whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                  className="exp-card-cta min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 transition-[opacity,transform,box-shadow] duration-200 hover:opacity-95 hover:-translate-y-0.5 hover:shadow-md whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                   style={{
                     backgroundColor: themeStyle.accentColor,
+                    color: themeStyle.accentFgColor,
                     ['--tw-ring-color' as string]: themeStyle.accentColor,
                   }}
                 >

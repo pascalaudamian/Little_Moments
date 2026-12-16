@@ -219,15 +219,15 @@ export function WeddingsPregnancyDemo() {
       <div
         className="rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         style={{
-          backgroundColor: '#FFFFFF',
-          borderColor: 'rgba(216, 184, 173, 0.5)',
+          backgroundColor: 'var(--app-surface)',
+          borderColor: 'var(--app-border)',
         }}
       >
         <div
           className="inline-flex items-center gap-1 p-1 rounded-xl border self-start"
           style={{
-            backgroundColor: '#F5EEE5',
-            borderColor: 'rgba(216, 184, 173, 0.45)',
+            backgroundColor: 'var(--app-soft-accent)',
+            borderColor: 'var(--app-border)',
           }}
           role="tablist"
           aria-label="Choose Pregnancy or Wedding demo"
@@ -240,8 +240,8 @@ export function WeddingsPregnancyDemo() {
             className="min-h-[40px] px-4 py-2 rounded-lg text-xs font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
             style={
               subExp === 'pregnancy'
-                ? { backgroundColor: '#7D243B', color: '#FFFFFF' }
-                : { color: '#403632' }
+                ? { backgroundColor: 'var(--app-primary)', color: 'var(--app-primary-fg)' }
+                : { color: 'var(--app-soft-accent-fg)' }
             }
           >
             <Baby className="w-4 h-4" />
@@ -255,8 +255,8 @@ export function WeddingsPregnancyDemo() {
             className="min-h-[40px] px-4 py-2 rounded-lg text-xs font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
             style={
               subExp === 'wedding'
-                ? { backgroundColor: '#7D243B', color: '#FFFFFF' }
-                : { color: '#403632' }
+                ? { backgroundColor: 'var(--app-primary)', color: 'var(--app-primary-fg)' }
+                : { color: 'var(--app-soft-accent-fg)' }
             }
           >
             <Heart className="w-4 h-4" />
@@ -264,7 +264,7 @@ export function WeddingsPregnancyDemo() {
           </button>
         </div>
 
-        <p className="text-xs" style={{ color: '#6B5E58' }}>
+        <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
           Switch seamlessly between Trimester Journals and Wedding Albums with QR Photo Sharing
         </p>
       </div>
@@ -283,18 +283,18 @@ export function WeddingsPregnancyDemo() {
             <div
               className="rounded-2xl border p-6 flex flex-col md:flex-row md:items-center justify-between gap-5"
               style={{
-                backgroundColor: '#F5EEE5',
-                borderColor: 'rgba(216, 184, 173, 0.55)',
+                backgroundColor: 'var(--app-surface-tint)',
+                borderColor: 'var(--app-border)',
               }}
             >
               <div>
-                <p className="text-xs font-medium uppercase tracking-wider" style={{ color: '#7D243B' }}>
+                <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--app-primary)' }}>
                   Pregnancy Journey · Fictional Sample Journal
                 </p>
-                <h2 className="mt-1 font-serif-display text-3xl font-medium" style={{ color: '#403632' }}>
+                <h2 className="mt-1 font-serif-display text-3xl font-medium" style={{ color: 'var(--app-text)' }}>
                   Waiting for Baby Laurent
                 </h2>
-                <p className="mt-1 text-sm" style={{ color: '#6B5E58' }}>
+                <p className="mt-1 text-sm" style={{ color: 'var(--app-muted)' }}>
                   Sample due-date countdown: 14 days remaining · Week 38 of 40
                 </p>
               </div>
@@ -311,14 +311,14 @@ export function WeddingsPregnancyDemo() {
                       style={
                         active
                           ? {
-                              backgroundColor: '#7D243B',
-                              borderColor: '#7D243B',
-                              color: '#FFFFFF',
+                              backgroundColor: 'var(--app-primary)',
+                              borderColor: 'var(--app-primary)',
+                              color: 'var(--app-primary-fg)',
                             }
                           : {
-                              backgroundColor: '#FFFFFF',
-                              borderColor: 'rgba(216, 184, 173, 0.7)',
-                              color: '#403632',
+                              backgroundColor: 'var(--app-surface)',
+                              borderColor: 'var(--app-border)',
+                              color: 'var(--app-text)',
                             }
                       }
                     >
@@ -333,8 +333,8 @@ export function WeddingsPregnancyDemo() {
             <div
               className="rounded-2xl border overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch"
               style={{
-                backgroundColor: '#FFFFFF',
-                borderColor: 'rgba(216, 184, 173, 0.55)',
+                backgroundColor: 'var(--app-surface)',
+                borderColor: 'var(--app-border)',
               }}
             >
               <div className="lg:col-span-5 relative min-h-[260px]">
@@ -347,13 +347,13 @@ export function WeddingsPregnancyDemo() {
               </div>
               <div className="lg:col-span-7 p-6 sm:p-8 space-y-5">
                 <div>
-                  <p className="text-xs font-medium" style={{ color: '#C6A36B' }}>
+                  <p className="text-xs font-medium" style={{ color: 'var(--app-accent)' }}>
                     {activeTrimester.label} · {activeTrimester.weeksRange}
                   </p>
-                  <h3 className="mt-1 font-serif-display text-3xl font-medium" style={{ color: '#403632' }}>
+                  <h3 className="mt-1 font-serif-display text-3xl font-medium" style={{ color: 'var(--app-text)' }}>
                     {activeTrimester.headline}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed" style={{ color: '#6B5E58' }}>
+                  <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                     {activeTrimester.summary}
                   </p>
                 </div>
@@ -364,19 +364,19 @@ export function WeddingsPregnancyDemo() {
                       key={entry.week}
                       className="rounded-xl border p-4 space-y-1"
                       style={{
-                        backgroundColor: '#FBF7F1',
-                        borderColor: 'rgba(216, 184, 173, 0.5)',
+                        backgroundColor: 'var(--app-background)',
+                        borderColor: 'var(--app-border)',
                       }}
                     >
-                      <div className="flex items-center gap-2 text-xs font-medium" style={{ color: '#7D243B' }}>
+                      <div className="flex items-center gap-2 text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
                         <span>{entry.week}</span>
                         <span aria-hidden="true">·</span>
-                        <span style={{ color: '#C6A36B' }}>{entry.tag}</span>
+                        <span style={{ color: 'var(--app-accent)' }}>{entry.tag}</span>
                       </div>
-                      <p className="font-serif-display text-xl font-medium" style={{ color: '#403632' }}>
+                      <p className="font-serif-display text-xl font-medium" style={{ color: 'var(--app-text)' }}>
                         {entry.title}
                       </p>
-                      <p className="text-sm leading-relaxed" style={{ color: '#6B5E58' }}>
+                      <p className="text-sm leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                         {entry.note}
                       </p>
                     </div>
@@ -398,27 +398,27 @@ export function WeddingsPregnancyDemo() {
             <div
               className="rounded-2xl border p-6 sm:p-8 space-y-6"
               style={{
-                backgroundColor: '#FFFFFF',
-                borderColor: 'rgba(216, 184, 173, 0.55)',
+                backgroundColor: 'var(--app-surface)',
+                borderColor: 'var(--app-border)',
               }}
             >
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wider" style={{ color: '#C6A36B' }}>
+                  <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--app-accent)' }}>
                     Wedding Memories · Fictional Couple Keepsake
                   </p>
-                  <h2 className="mt-1 font-serif-display text-3xl sm:text-4xl font-medium" style={{ color: '#403632' }}>
+                  <h2 className="mt-1 font-serif-display text-3xl sm:text-4xl font-medium" style={{ color: 'var(--app-text)' }}>
                     {DEMO_WEDDING_DATA.coupleHeadline}
                   </h2>
                 </div>
-                <div className="flex flex-wrap items-center gap-3 text-xs" style={{ color: '#6B5E58' }}>
+                <div className="flex flex-wrap items-center gap-3 text-xs" style={{ color: 'var(--app-muted)' }}>
                   <span className="inline-flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5" style={{ color: '#7D243B' }} />
+                    <Calendar className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                     {DEMO_WEDDING_DATA.weddingDate}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5" style={{ color: '#7D243B' }} />
+                    <MapPin className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                     {DEMO_WEDDING_DATA.location}
                   </span>
                 </div>
@@ -430,18 +430,18 @@ export function WeddingsPregnancyDemo() {
                     key={item.time}
                     className="rounded-xl border p-4 space-y-1.5"
                     style={{
-                      backgroundColor: '#FBF7F1',
-                      borderColor: 'rgba(216, 184, 173, 0.5)',
+                      backgroundColor: 'var(--app-background)',
+                      borderColor: 'var(--app-border)',
                     }}
                   >
-                    <p className="text-xs font-medium tabular-nums inline-flex items-center gap-1" style={{ color: '#7D243B' }}>
+                    <p className="text-xs font-medium tabular-nums inline-flex items-center gap-1" style={{ color: 'var(--app-primary)' }}>
                       <Clock className="w-3 h-3" />
                       {item.time}
                     </p>
-                    <h3 className="font-serif-display text-xl font-medium" style={{ color: '#403632' }}>
+                    <h3 className="font-serif-display text-xl font-medium" style={{ color: 'var(--app-text)' }}>
                       {item.moment}
                     </h3>
-                    <p className="text-xs leading-relaxed" style={{ color: '#6B5E58' }}>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                       {item.detail}
                     </p>
                   </div>
@@ -453,27 +453,27 @@ export function WeddingsPregnancyDemo() {
             <div
               className="rounded-2xl border p-6 sm:p-8 space-y-6"
               style={{
-                backgroundColor: '#FFFFFF',
-                borderColor: 'rgba(216, 184, 173, 0.6)',
+                backgroundColor: 'var(--app-surface)',
+                borderColor: 'var(--app-border)',
               }}
             >
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wider inline-flex items-center gap-1.5" style={{ color: '#7D243B' }}>
+                  <p className="text-xs font-medium uppercase tracking-wider inline-flex items-center gap-1.5" style={{ color: 'var(--app-primary)' }}>
                     <QrCode className="w-3.5 h-3.5" />
                     <span>Guest Photo Sharing (QR Demo)</span>
                   </p>
-                  <h3 className="mt-1 font-serif-display text-3xl font-medium" style={{ color: '#403632' }}>
+                  <h3 className="mt-1 font-serif-display text-3xl font-medium" style={{ color: 'var(--app-text)' }}>
                     Scan, Capture &amp; Preserve Every Table Moment
                   </h3>
-                  <p className="mt-1 text-xs sm:text-sm" style={{ color: '#6B5E58' }}>
+                  <p className="mt-1 text-xs sm:text-sm" style={{ color: 'var(--app-muted)' }}>
                     Preview the table card templates, simulate a guest smartphone upload, and test owner moderation (sandboxed in browser state).
                   </p>
                 </div>
 
                 <div
                   className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl border self-start"
-                  style={{ backgroundColor: '#F5EEE5', borderColor: 'rgba(216, 184, 173, 0.5)' }}
+                  style={{ backgroundColor: 'var(--app-soft-accent)', borderColor: 'var(--app-border)' }}
                 >
                   <button
                     type="button"
@@ -481,8 +481,8 @@ export function WeddingsPregnancyDemo() {
                     className="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                     style={
                       qrDemoTab === 'qr-card'
-                        ? { backgroundColor: '#7D243B', color: '#FFFFFF' }
-                        : { color: '#403632' }
+                        ? { backgroundColor: 'var(--app-primary)', color: 'var(--app-primary-fg)' }
+                        : { color: 'var(--app-soft-accent-fg)' }
                     }
                   >
                     <QrCode className="w-3.5 h-3.5" />
@@ -494,8 +494,8 @@ export function WeddingsPregnancyDemo() {
                     className="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                     style={
                       qrDemoTab === 'guest-mobile'
-                        ? { backgroundColor: '#7D243B', color: '#FFFFFF' }
-                        : { color: '#403632' }
+                        ? { backgroundColor: 'var(--app-primary)', color: 'var(--app-primary-fg)' }
+                        : { color: 'var(--app-soft-accent-fg)' }
                     }
                   >
                     <Smartphone className="w-3.5 h-3.5" />
@@ -507,8 +507,8 @@ export function WeddingsPregnancyDemo() {
                     className="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                     style={
                       qrDemoTab === 'moderation'
-                        ? { backgroundColor: '#7D243B', color: '#FFFFFF' }
-                        : { color: '#403632' }
+                        ? { backgroundColor: 'var(--app-primary)', color: 'var(--app-primary-fg)' }
+                        : { color: 'var(--app-soft-accent-fg)' }
                     }
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
@@ -583,7 +583,7 @@ export function WeddingsPregnancyDemo() {
 
                   <div className="lg:col-span-7 space-y-5">
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#7D243B' }}>
+                      <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--app-primary)' }}>
                         Print-Ready Table Card Templates
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -597,12 +597,12 @@ export function WeddingsPregnancyDemo() {
                               className="rounded-xl border p-3 text-left transition-colors"
                               style={
                                 active
-                                  ? { borderColor: '#7D243B', backgroundColor: '#FBF7F1' }
-                                  : { borderColor: 'rgba(216, 184, 173, 0.5)', backgroundColor: '#FFFFFF' }
+                                  ? { borderColor: 'var(--app-primary)', backgroundColor: 'var(--app-background)' }
+                                  : { borderColor: 'var(--app-border)', backgroundColor: 'var(--app-surface)' }
                               }
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-medium" style={{ color: '#403632' }}>
+                                <span className="text-xs font-medium" style={{ color: 'var(--app-text)' }}>
                                   {tpl.label}
                                 </span>
                                 <span
@@ -618,13 +618,20 @@ export function WeddingsPregnancyDemo() {
 
                     <div
                       className="rounded-xl border p-4 space-y-2"
-                      style={{ backgroundColor: '#FBF7F1', borderColor: 'rgba(216, 184, 173, 0.5)' }}
+                      style={{ backgroundColor: 'var(--app-background)', borderColor: 'var(--app-border)' }}
                     >
-                      <p className="text-xs font-medium" style={{ color: '#403632' }}>
+                      <p className="text-xs font-medium" style={{ color: 'var(--app-text)' }}>
                         Sample Public Guest URL (Cryptographic Token Scoped)
                       </p>
                       <div className="flex flex-wrap items-center gap-2">
-                        <code className="text-xs px-2.5 py-1.5 rounded-lg bg-white border flex-1 min-w-[200px] truncate" style={{ borderColor: 'rgba(216, 184, 173, 0.6)', color: '#7D243B' }}>
+                        <code
+                          className="text-xs px-2.5 py-1.5 rounded-lg border flex-1 min-w-[200px] truncate"
+                          style={{
+                            backgroundColor: 'var(--app-surface)',
+                            borderColor: 'var(--app-border)',
+                            color: 'var(--app-primary)',
+                          }}
+                        >
                           {DEMO_WEDDING_DATA.demoShareUrl}
                         </code>
                         <button
@@ -634,8 +641,7 @@ export function WeddingsPregnancyDemo() {
                             setCopiedDemoUrl(true);
                             window.setTimeout(() => setCopiedDemoUrl(false), 2000);
                           }}
-                          className="min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 bg-white"
-                          style={{ borderColor: 'rgba(216, 184, 173, 0.7)', color: '#403632' }}
+                          className="min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 app-btn-secondary"
                         >
                           {copiedDemoUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                           <span>{copiedDemoUrl ? 'Copied' : 'Copy Link'}</span>
@@ -643,8 +649,7 @@ export function WeddingsPregnancyDemo() {
                         <button
                           type="button"
                           onClick={() => setQrDemoTab('guest-mobile')}
-                          className="min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-medium text-white inline-flex items-center gap-1.5"
-                          style={{ backgroundColor: '#7D243B' }}
+                          className="min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 app-btn-primary"
                         >
                           <Smartphone className="w-3.5 h-3.5" />
                           <span>Try Guest Upload Flow</span>
@@ -661,23 +666,23 @@ export function WeddingsPregnancyDemo() {
                     <form
                       onSubmit={handleSimulateGuestUpload}
                       className="rounded-2xl border p-5 sm:p-6 space-y-4"
-                      style={{ backgroundColor: '#FBF7F1', borderColor: 'rgba(216, 184, 173, 0.6)' }}
+                      style={{ backgroundColor: 'var(--app-background)', borderColor: 'var(--app-border)' }}
                     >
-                      <div className="text-center space-y-1 pb-2 border-b" style={{ borderColor: 'rgba(216, 184, 173, 0.45)' }}>
-                        <p className="text-[11px] font-medium uppercase tracking-wider" style={{ color: '#C6A36B' }}>
+                      <div className="text-center space-y-1 pb-2 border-b" style={{ borderColor: 'var(--app-border)' }}>
+                        <p className="text-[11px] font-medium uppercase tracking-wider" style={{ color: 'var(--app-accent)' }}>
                           Simulated Mobile Page · /wedding-share/clara-lucas-demo
                         </p>
-                        <h4 className="font-serif-display text-2xl sm:text-3xl font-medium" style={{ color: '#403632' }}>
+                        <h4 className="font-serif-display text-2xl sm:text-3xl font-medium" style={{ color: 'var(--app-text)' }}>
                           Share the Love. Capture the Moments.
                         </h4>
-                        <p className="text-xs" style={{ color: '#6B5E58' }}>
+                        <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
                           Your photos and wishes help us remember every beautiful moment of our wedding day.
                         </p>
                       </div>
 
                       <div className="space-y-2">
-                        <p className="text-xs font-medium flex items-center gap-1.5" style={{ color: '#403632' }}>
-                          <Camera className="w-3.5 h-3.5" style={{ color: '#7D243B' }} />
+                        <p className="text-xs font-medium flex items-center gap-1.5" style={{ color: 'var(--app-text)' }}>
+                          <Camera className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                           <span>Pick Sample Wedding Photos to Upload</span>
                         </p>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -696,9 +701,9 @@ export function WeddingsPregnancyDemo() {
                                 }
                                 className="rounded-xl border overflow-hidden text-left transition-all"
                                 style={{
-                                  borderColor: selected ? '#7D243B' : 'rgba(216, 184, 173, 0.6)',
-                                  boxShadow: selected ? '0 0 0 2px rgba(125, 36, 59, 0.2)' : 'none',
-                                  backgroundColor: '#FFFFFF',
+                                  borderColor: selected ? 'var(--app-primary)' : 'var(--app-border)',
+                                  boxShadow: selected ? '0 0 0 2px var(--app-primary-soft)' : 'none',
+                                  backgroundColor: 'var(--app-surface)',
                                 }}
                               >
                                 <div className="aspect-[4/3] relative">
@@ -709,14 +714,14 @@ export function WeddingsPregnancyDemo() {
                                   />
                                   {selected && (
                                     <span
-                                      className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full text-white flex items-center justify-center"
-                                      style={{ backgroundColor: '#7D243B' }}
+                                      className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full flex items-center justify-center"
+                                      style={{ backgroundColor: 'var(--app-primary)', color: 'var(--app-primary-fg)' }}
                                     >
                                       <Check className="w-3 h-3" />
                                     </span>
                                   )}
                                 </div>
-                                <p className="p-1.5 text-[10px] truncate" style={{ color: '#403632' }}>
+                                <p className="p-1.5 text-[10px] truncate" style={{ color: 'var(--app-text)' }}>
                                   {sp.caption}
                                 </p>
                               </button>
@@ -732,15 +737,19 @@ export function WeddingsPregnancyDemo() {
                           value={simGuestName}
                           onChange={(e) => setSimGuestName(e.target.value)}
                           placeholder="Your name (optional)"
-                          className="min-h-[42px] px-3 py-2 rounded-xl border text-xs bg-white disabled:opacity-50"
-                          style={{ borderColor: 'rgba(216, 184, 173, 0.7)' }}
+                          className="min-h-[42px] px-3 py-2 rounded-xl border text-xs disabled:opacity-50"
+                          style={{
+                            backgroundColor: 'var(--app-surface)',
+                            borderColor: 'var(--app-border)',
+                            color: 'var(--app-text)',
+                          }}
                         />
-                        <label className="flex items-center gap-2 text-xs cursor-pointer px-2" style={{ color: '#403632' }}>
+                        <label className="flex items-center gap-2 text-xs cursor-pointer px-2" style={{ color: 'var(--app-text)' }}>
                           <input
                             type="checkbox"
                             checked={simAnonymous}
                             onChange={(e) => setSimAnonymous(e.target.checked)}
-                            style={{ accentColor: '#7D243B' }}
+                            style={{ accentColor: 'var(--app-primary)' }}
                           />
                           <span>Share anonymously</span>
                         </label>
@@ -751,17 +760,21 @@ export function WeddingsPregnancyDemo() {
                         value={simWish}
                         onChange={(e) => setSimWish(e.target.value)}
                         placeholder="Leave a personal wedding wish for Clara & Lucas..."
-                        className="w-full px-3 py-2 rounded-xl border text-xs bg-white"
-                        style={{ borderColor: 'rgba(216, 184, 173, 0.7)' }}
+                        className="w-full px-3 py-2 rounded-xl border text-xs"
+                        style={{
+                          backgroundColor: 'var(--app-surface)',
+                          borderColor: 'var(--app-border)',
+                          color: 'var(--app-text)',
+                        }}
                       />
 
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <label className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: '#6B5E58' }}>
+                        <label className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: 'var(--app-muted)' }}>
                           <input
                             type="checkbox"
                             checked={simConsent}
                             onChange={(e) => setSimConsent(e.target.checked)}
-                            style={{ accentColor: '#7D243B' }}
+                            style={{ accentColor: 'var(--app-primary)' }}
                           />
                           <span>I consent to share these photos in the couple&apos;s private guestbook</span>
                         </label>
@@ -769,15 +782,21 @@ export function WeddingsPregnancyDemo() {
                         <button
                           type="submit"
                           disabled={!simConsent || (selectedSamplePhotoIds.length === 0 && !simWish.trim())}
-                          className="min-h-[42px] px-5 py-2 rounded-xl text-xs font-medium text-white disabled:opacity-45 whitespace-nowrap"
-                          style={{ backgroundColor: '#7D243B' }}
+                          className="min-h-[42px] px-5 py-2 rounded-xl text-xs font-medium disabled:opacity-45 whitespace-nowrap app-btn-primary"
                         >
                           Upload &amp; Share Wishes
                         </button>
                       </div>
 
                       {simSuccessMsg && (
-                        <p className="text-xs font-medium px-3 py-2 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        <p
+                          className="text-xs font-medium px-3 py-2 rounded-lg border"
+                          style={{
+                            backgroundColor: 'var(--app-success-soft)',
+                            color: 'var(--app-success)',
+                            borderColor: 'var(--app-success)',
+                          }}
+                        >
                           {simSuccessMsg}
                         </p>
                       )}
@@ -787,22 +806,22 @@ export function WeddingsPregnancyDemo() {
                   <div className="lg:col-span-5 space-y-3">
                     <div
                       className="rounded-2xl border p-5 space-y-3"
-                      style={{ backgroundColor: '#FFFFFF', borderColor: 'rgba(216, 184, 173, 0.55)' }}
+                      style={{ backgroundColor: 'var(--app-surface)', borderColor: 'var(--app-border)' }}
                     >
-                      <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#7D243B' }}>
+                      <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--app-primary)' }}>
                         Demo Submission Mode
                       </p>
-                      <label className="flex items-start gap-2.5 text-xs cursor-pointer" style={{ color: '#403632' }}>
+                      <label className="flex items-start gap-2.5 text-xs cursor-pointer" style={{ color: 'var(--app-text)' }}>
                         <input
                           type="checkbox"
                           checked={requireDemoApproval}
                           onChange={(e) => setRequireDemoApproval(e.target.checked)}
                           className="mt-0.5"
-                          style={{ accentColor: '#7D243B' }}
+                          style={{ accentColor: 'var(--app-primary)' }}
                         />
                         <span>
                           <strong className="block">Require Owner Approval before publishing</strong>
-                          <span style={{ color: '#6B5E58' }}>
+                          <span style={{ color: 'var(--app-muted)' }}>
                             Toggle on to test the Moderation queue before photos appear in the guestbook &amp; gallery.
                           </span>
                         </span>
@@ -814,7 +833,7 @@ export function WeddingsPregnancyDemo() {
 
               {qrDemoTab === 'moderation' && (
                 <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs" style={{ color: '#6B5E58' }}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs" style={{ color: 'var(--app-muted)' }}>
                     <span>
                       Total: {qrContributions.length} · Approved: {approvedQrFeed.length} · Pending: {pendingQrCount}
                     </span>
@@ -826,8 +845,7 @@ export function WeddingsPregnancyDemo() {
                         )
                       }
                       disabled={pendingQrCount === 0}
-                      className="min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-medium text-white disabled:opacity-40"
-                      style={{ backgroundColor: '#7D243B' }}
+                      className="min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-medium disabled:opacity-40 app-btn-primary"
                     >
                       Approve All Pending
                     </button>
@@ -838,14 +856,14 @@ export function WeddingsPregnancyDemo() {
                       <div
                         key={item.id}
                         className="rounded-xl border p-4 space-y-3"
-                        style={{ backgroundColor: '#FBF7F1', borderColor: 'rgba(216, 184, 173, 0.55)' }}
+                        style={{ backgroundColor: 'var(--app-background)', borderColor: 'var(--app-border)' }}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <p className="text-xs font-medium" style={{ color: '#7D243B' }}>
+                            <p className="text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
                               {item.isAnonymous ? 'Wedding Guest' : item.guestName} · {item.createdAt}
                             </p>
-                            <p className="text-[11px] capitalize mt-0.5" style={{ color: '#6B5E58' }}>
+                            <p className="text-[11px] capitalize mt-0.5" style={{ color: 'var(--app-muted)' }}>
                               Status: <strong>{item.status}</strong>
                               {item.isHidden ? ' · Hidden' : ''}
                               {item.isFeatured ? ' · Featured' : ''}
@@ -862,7 +880,8 @@ export function WeddingsPregnancyDemo() {
                                   )
                                 }
                                 title="Approve"
-                                className="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-medium inline-flex items-center gap-1"
+                                className="px-2 py-1 rounded-lg text-white text-[11px] font-medium inline-flex items-center gap-1"
+                                style={{ backgroundColor: 'var(--app-success)' }}
                               >
                                 <Check className="w-3 h-3" />
                                 <span>Approve</span>
@@ -877,8 +896,12 @@ export function WeddingsPregnancyDemo() {
                                   )
                                 }
                                 title="Reject"
-                                className="p-1.5 rounded-lg border bg-white text-rose-700"
-                                style={{ borderColor: 'rgba(216, 184, 173, 0.6)' }}
+                                className="p-1.5 rounded-lg border"
+                                style={{
+                                  backgroundColor: 'var(--app-surface)',
+                                  borderColor: 'var(--app-border)',
+                                  color: 'var(--app-error)',
+                                }}
                               >
                                 <XCircle className="w-3.5 h-3.5" />
                               </button>
@@ -891,8 +914,12 @@ export function WeddingsPregnancyDemo() {
                                 )
                               }
                               title={item.isHidden ? 'Unhide' : 'Hide'}
-                              className="p-1.5 rounded-lg border bg-white"
-                              style={{ borderColor: 'rgba(216, 184, 173, 0.6)', color: '#403632' }}
+                              className="p-1.5 rounded-lg border"
+                              style={{
+                                backgroundColor: 'var(--app-surface)',
+                                borderColor: 'var(--app-border)',
+                                color: 'var(--app-text)',
+                              }}
                             >
                               {item.isHidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                             </button>
@@ -904,10 +931,11 @@ export function WeddingsPregnancyDemo() {
                                 )
                               }
                               title="Feature"
-                              className="p-1.5 rounded-lg border bg-white"
+                              className="p-1.5 rounded-lg border"
                               style={{
-                                borderColor: 'rgba(216, 184, 173, 0.6)',
-                                color: item.isFeatured ? '#C6A36B' : '#403632',
+                                backgroundColor: 'var(--app-surface)',
+                                borderColor: 'var(--app-border)',
+                                color: item.isFeatured ? 'var(--app-accent)' : 'var(--app-text)',
                               }}
                             >
                               <Star className={`w-3.5 h-3.5 ${item.isFeatured ? 'fill-current' : ''}`} />
@@ -916,7 +944,7 @@ export function WeddingsPregnancyDemo() {
                         </div>
 
                         {item.message && (
-                          <p className="text-xs leading-relaxed" style={{ color: '#403632' }}>
+                          <p className="text-xs leading-relaxed" style={{ color: 'var(--app-text)' }}>
                             “{item.message}”
                           </p>
                         )}
@@ -929,7 +957,7 @@ export function WeddingsPregnancyDemo() {
                                 src={p.image}
                                 alt={p.caption}
                                 className="w-16 h-16 rounded-lg object-cover border shrink-0"
-                                style={{ borderColor: 'rgba(216, 184, 173, 0.5)' }}
+                                style={{ borderColor: 'var(--app-border)' }}
                               />
                             ))}
                           </div>
@@ -950,8 +978,8 @@ export function WeddingsPregnancyDemo() {
                   onClick={() => setLightboxIdx(idx)}
                   className="group rounded-2xl border overflow-hidden text-left transition-all hover:-translate-y-0.5 hover:shadow-md"
                   style={{
-                    backgroundColor: '#FFFFFF',
-                    borderColor: 'rgba(216, 184, 173, 0.5)',
+                    backgroundColor: 'var(--app-surface)',
+                    borderColor: 'var(--app-border)',
                   }}
                 >
                   <div className="aspect-[4/3] overflow-hidden">
@@ -964,10 +992,10 @@ export function WeddingsPregnancyDemo() {
                     />
                   </div>
                   <div className="p-3.5">
-                    <p className="font-serif-display text-lg font-medium truncate" style={{ color: '#403632' }}>
+                    <p className="font-serif-display text-lg font-medium truncate" style={{ color: 'var(--app-text)' }}>
                       {photo.title}
                     </p>
-                    <p className="text-xs mt-0.5 truncate" style={{ color: '#6B5E58' }}>
+                    <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--app-muted)' }}>
                       {photo.caption}
                     </p>
                   </div>
@@ -983,14 +1011,14 @@ export function WeddingsPregnancyDemo() {
                     key={vow.speaker}
                     className="rounded-2xl border p-6 space-y-2"
                     style={{
-                      backgroundColor: '#F5EEE5',
-                      borderColor: 'rgba(216, 184, 173, 0.55)',
+                      backgroundColor: 'var(--app-surface-tint)',
+                      borderColor: 'var(--app-border)',
                     }}
                   >
-                    <p className="text-xs font-medium uppercase tracking-wider" style={{ color: '#7D243B' }}>
+                    <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--app-primary)' }}>
                       {vow.speaker}’s Vows (Fictional Sample)
                     </p>
-                    <p className="font-serif-display text-2xl italic leading-snug" style={{ color: '#403632' }}>
+                    <p className="font-serif-display text-2xl italic leading-snug" style={{ color: 'var(--app-text)' }}>
                       {vow.excerpt}
                     </p>
                   </blockquote>
@@ -999,17 +1027,17 @@ export function WeddingsPregnancyDemo() {
                 <div
                   className="rounded-2xl border p-6 space-y-1.5"
                   style={{
-                    backgroundColor: '#FFFFFF',
-                    borderColor: 'rgba(216, 184, 173, 0.55)',
+                    backgroundColor: 'var(--app-surface)',
+                    borderColor: 'var(--app-border)',
                   }}
                 >
-                  <p className="text-xs font-medium" style={{ color: '#C6A36B' }}>
+                  <p className="text-xs font-medium" style={{ color: 'var(--app-accent)' }}>
                     {DEMO_WEDDING_DATA.anniversaryReflection.date}
                   </p>
-                  <h3 className="font-serif-display text-2xl font-medium" style={{ color: '#403632' }}>
+                  <h3 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
                     {DEMO_WEDDING_DATA.anniversaryReflection.title}
                   </h3>
-                  <p className="text-sm leading-relaxed" style={{ color: '#6B5E58' }}>
+                  <p className="text-sm leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                     {DEMO_WEDDING_DATA.anniversaryReflection.note}
                   </p>
                 </div>
@@ -1018,18 +1046,18 @@ export function WeddingsPregnancyDemo() {
               <div
                 className="lg:col-span-7 rounded-2xl border p-6 space-y-5"
                 style={{
-                  backgroundColor: '#FFFFFF',
-                  borderColor: 'rgba(216, 184, 173, 0.55)',
+                  backgroundColor: 'var(--app-surface)',
+                  borderColor: 'var(--app-border)',
                 }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <MessageSquareHeart className="w-4 h-4" style={{ color: '#7D243B' }} />
-                    <h3 className="font-serif-display text-2xl font-medium" style={{ color: '#403632' }}>
+                    <MessageSquareHeart className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+                    <h3 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
                       Family Wishes &amp; Guestbook
                     </h3>
                   </div>
-                  <span className="text-xs" style={{ color: '#6B5E58' }}>
+                  <span className="text-xs" style={{ color: 'var(--app-muted)' }}>
                     {approvedQrFeed.length} QR guest contribution{approvedQrFeed.length === 1 ? '' : 's'}
                   </span>
                 </div>
@@ -1042,25 +1070,25 @@ export function WeddingsPregnancyDemo() {
                         key={contrib.id}
                         className="rounded-xl border p-4 space-y-2.5"
                         style={{
-                          backgroundColor: '#FBF7F1',
-                          borderColor: contrib.isFeatured ? '#C6A36B' : 'rgba(216, 184, 173, 0.5)',
+                          backgroundColor: 'var(--app-background)',
+                          borderColor: contrib.isFeatured ? 'var(--app-accent)' : 'var(--app-border)',
                         }}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-xs font-medium" style={{ color: '#7D243B' }}>
+                          <p className="text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
                             {contrib.isAnonymous ? 'Wedding Guest' : contrib.guestName} · {contrib.createdAt}
                           </p>
                           <span
                             className="inline-flex items-center gap-1 text-[11px] font-medium"
-                            style={{ color: '#6B5E58' }}
+                            style={{ color: 'var(--app-muted)' }}
                           >
-                            <Sparkles className="w-3 h-3" style={{ color: '#C6A36B' }} />
+                            <Sparkles className="w-3 h-3" style={{ color: 'var(--app-accent)' }} />
                             <span>QR Guest Upload</span>
                           </span>
                         </div>
 
                         {contrib.message && (
-                          <p className="text-sm leading-relaxed" style={{ color: '#403632' }}>
+                          <p className="text-sm leading-relaxed" style={{ color: 'var(--app-text)' }}>
                             {contrib.message}
                           </p>
                         )}
@@ -1070,8 +1098,11 @@ export function WeddingsPregnancyDemo() {
                             {contrib.photos.map((p) => (
                               <div
                                 key={p.id}
-                                className="rounded-lg overflow-hidden border bg-white"
-                                style={{ borderColor: 'rgba(216, 184, 173, 0.5)' }}
+                                className="rounded-lg overflow-hidden border"
+                                style={{
+                                  backgroundColor: 'var(--app-surface)',
+                                  borderColor: 'var(--app-border)',
+                                }}
                               >
                                 <img
                                   src={p.image}
@@ -1079,7 +1110,7 @@ export function WeddingsPregnancyDemo() {
                                   className="w-full aspect-[4/3] object-cover"
                                 />
                                 {p.caption && (
-                                  <p className="px-2 py-1 text-[10px] truncate" style={{ color: '#6B5E58' }}>
+                                  <p className="px-2 py-1 text-[10px] truncate" style={{ color: 'var(--app-muted)' }}>
                                     {p.caption}
                                   </p>
                                 )}
@@ -1092,35 +1123,26 @@ export function WeddingsPregnancyDemo() {
                   </div>
                 )}
 
-                <form onSubmit={handleAddGuestMessage} className="space-y-2.5 pt-2 border-t" style={{ borderColor: 'rgba(216, 184, 173, 0.45)' }}>
+                <form onSubmit={handleAddGuestMessage} className="space-y-2.5 pt-2 border-t" style={{ borderColor: 'var(--app-border)' }}>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <input
                       type="text"
                       value={guestName}
                       onChange={(e) => setGuestName(e.target.value)}
                       placeholder="Your name (demo preview)"
-                      className="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs"
-                      style={{
-                        backgroundColor: '#FBF7F1',
-                        borderColor: 'rgba(216, 184, 173, 0.7)',
-                      }}
+                      className="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs app-input"
                     />
                     <input
                       type="text"
                       value={guestMsg}
                       onChange={(e) => setGuestMsg(e.target.value)}
                       placeholder="Write a sample wedding wish..."
-                      className="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs"
-                      style={{
-                        backgroundColor: '#FBF7F1',
-                        borderColor: 'rgba(216, 184, 173, 0.7)',
-                      }}
+                      className="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs app-input"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="min-h-[36px] px-4 py-1.5 rounded-xl text-xs font-medium text-white"
-                    style={{ backgroundColor: '#7D243B' }}
+                    className="min-h-[36px] px-4 py-1.5 rounded-xl text-xs font-medium app-btn-primary"
                   >
                     Preview Guest Wish
                   </button>
@@ -1132,14 +1154,14 @@ export function WeddingsPregnancyDemo() {
                       key={msg.id}
                       className="rounded-xl border p-4 space-y-1"
                       style={{
-                        backgroundColor: '#FBF7F1',
-                        borderColor: 'rgba(216, 184, 173, 0.45)',
+                        backgroundColor: 'var(--app-background)',
+                        borderColor: 'var(--app-border)',
                       }}
                     >
-                      <p className="text-xs font-medium" style={{ color: '#7D243B' }}>
+                      <p className="text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
                         {msg.guest} · {msg.relation}
                       </p>
-                      <p className="text-sm leading-relaxed" style={{ color: '#403632' }}>
+                      <p className="text-sm leading-relaxed" style={{ color: 'var(--app-text)' }}>
                         {msg.message}
                       </p>
                     </div>
@@ -1168,8 +1190,8 @@ export function WeddingsPregnancyDemo() {
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-2xl rounded-2xl overflow-hidden border"
               style={{
-                backgroundColor: '#FBF7F1',
-                borderColor: 'rgba(216, 184, 173, 0.6)',
+                backgroundColor: 'var(--app-background)',
+                borderColor: 'var(--app-border)',
               }}
             >
               <img
@@ -1180,10 +1202,10 @@ export function WeddingsPregnancyDemo() {
               />
               <div className="p-4 flex items-center justify-between gap-3">
                 <div>
-                  <p className="font-serif-display text-xl font-medium" style={{ color: '#403632' }}>
+                  <p className="font-serif-display text-xl font-medium" style={{ color: 'var(--app-text)' }}>
                     {activePhoto.title}
                   </p>
-                  <p className="text-xs" style={{ color: '#6B5E58' }}>
+                  <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
                     {activePhoto.caption}
                   </p>
                 </div>
@@ -1193,8 +1215,7 @@ export function WeddingsPregnancyDemo() {
                     disabled={lightboxIdx === 0}
                     onClick={() => setLightboxIdx((i) => (i !== null && i > 0 ? i - 1 : i))}
                     aria-label="Previous photo"
-                    className="min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center disabled:opacity-40"
-                    style={{ borderColor: 'rgba(216, 184, 173, 0.7)', backgroundColor: '#FFFFFF' }}
+                    className="min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center disabled:opacity-40 app-btn-secondary"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -1207,8 +1228,7 @@ export function WeddingsPregnancyDemo() {
                       )
                     }
                     aria-label="Next photo"
-                    className="min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center disabled:opacity-40"
-                    style={{ borderColor: 'rgba(216, 184, 173, 0.7)', backgroundColor: '#FFFFFF' }}
+                    className="min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center disabled:opacity-40 app-btn-secondary"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -1216,8 +1236,7 @@ export function WeddingsPregnancyDemo() {
                     type="button"
                     onClick={() => setLightboxIdx(null)}
                     aria-label="Close lightbox"
-                    className="min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center"
-                    style={{ borderColor: 'rgba(216, 184, 173, 0.7)', backgroundColor: '#FFFFFF' }}
+                    className="min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center app-btn-secondary"
                   >
                     <X className="w-4 h-4" />
                   </button>

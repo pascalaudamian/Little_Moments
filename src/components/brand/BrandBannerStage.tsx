@@ -43,8 +43,8 @@ function getOverlayBackground(style: BrandBannerConfig['overlay_style'], fullBle
   }
   if (style === 'warm-scrim') {
     return fullBleed
-      ? 'linear-gradient(125deg, rgba(125,36,59,0.72) 0%, rgba(64,49,47,0.68) 65%, rgba(31,21,19,0.52) 100%)'
-      : 'linear-gradient(180deg, rgba(125,36,59,0.08) 28%, rgba(31,21,19,0.86) 100%)';
+      ? 'linear-gradient(125deg, color-mix(in srgb, var(--app-primary) 72%, transparent) 0%, color-mix(in srgb, var(--app-text) 68%, transparent) 65%, rgba(31,21,19,0.52) 100%)'
+      : 'linear-gradient(180deg, color-mix(in srgb, var(--app-primary) 10%, transparent) 28%, rgba(31,21,19,0.86) 100%)';
   }
   // default 'soft'
   return fullBleed
@@ -139,8 +139,8 @@ export function BrandBannerStage({
       <section
         className="relative overflow-hidden border-b"
         style={{
-          backgroundColor: BRAND.palette.ivory,
-          borderColor: 'rgba(185, 145, 98, 0.28)',
+          backgroundColor: 'var(--app-background)',
+          borderColor: 'var(--app-border)',
         }}
       >
         <div className={`max-w-6xl mx-auto ${paddingClass} space-y-6`}>
@@ -154,9 +154,9 @@ export function BrandBannerStage({
                 : 'min-h-[420px] sm:min-h-[490px] lg:min-h-[540px]'
             }`}
             style={{
-              backgroundColor: BRAND.palette.blush,
-              borderColor: 'rgba(185, 145, 98, 0.45)',
-              boxShadow: '0 26px 54px -28px rgba(64, 49, 47, 0.35)',
+              backgroundColor: 'var(--app-soft-accent)',
+              borderColor: 'var(--app-border)',
+              boxShadow: '0 26px 54px -28px rgba(31, 24, 22, 0.32)',
             }}
           >
             {activeArt.src && !imgError ? (
@@ -192,7 +192,10 @@ export function BrandBannerStage({
             ) : (
               <div
                 className="absolute inset-0"
-                style={{ background: preset.accentGradient, backgroundColor: BRAND.palette.ivory }}
+                style={{
+                  background:
+                    'linear-gradient(135deg, var(--app-background) 0%, var(--app-soft-accent) 100%)',
+                }}
               />
             )}
 
@@ -283,9 +286,10 @@ export function BrandBannerStage({
     <section
       className="relative overflow-hidden border-b"
       style={{
-        background: preset.accentGradient,
-        backgroundColor: BRAND.palette.ivory,
-        borderColor: 'rgba(185, 145, 98, 0.24)',
+        background:
+          'linear-gradient(135deg, var(--app-background) 0%, color-mix(in srgb, var(--app-soft-accent) 55%, var(--app-background)) 100%)',
+        backgroundColor: 'var(--app-background)',
+        borderColor: 'var(--app-border)',
       }}
     >
       <div className={`max-w-6xl mx-auto ${paddingClass}`}>
@@ -307,7 +311,7 @@ export function BrandBannerStage({
 
             <p
               className="text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase"
-              style={{ color: BRAND.palette.burgundy }}
+              style={{ color: 'var(--app-primary)' }}
             >
               {captionLabel}
             </p>
@@ -321,7 +325,7 @@ export function BrandBannerStage({
                     ? 'text-4xl'
                     : 'text-4xl sm:text-5xl lg:text-[3.6rem]'
                 }`}
-                style={{ color: BRAND.palette.charcoal, textWrap: 'balance' }}
+                style={{ color: 'var(--app-text)', textWrap: 'balance' }}
               >
                 {headline}
               </h1>
@@ -330,7 +334,7 @@ export function BrandBannerStage({
             {bannerConfig.show_supporting_text && (
               <p
                 className="mt-5 text-base sm:text-lg leading-relaxed max-w-xl"
-                style={{ color: BRAND.palette.muted }}
+                style={{ color: 'var(--app-muted)' }}
               >
                 {supporting}
               </p>
@@ -357,12 +361,12 @@ export function BrandBannerStage({
                 className={`mt-7 pt-5 border-t flex flex-wrap items-center gap-x-4 gap-y-2 text-xs w-full ${
                   isCenteredText ? 'justify-center' : ''
                 }`}
-                style={{ borderColor: 'rgba(185, 145, 98, 0.34)', color: BRAND.palette.muted }}
+                style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
               >
                 {trustItems.map((item, idx) => (
                   <span key={item} className="inline-flex items-center gap-4">
                     {idx > 0 && (
-                      <span aria-hidden="true" style={{ color: BRAND.palette.gold }}>
+                      <span aria-hidden="true" style={{ color: 'var(--app-accent)' }}>
                         ·
                       </span>
                     )}
@@ -386,7 +390,10 @@ export function BrandBannerStage({
                 aria-hidden="true"
                 className="hidden sm:flex absolute -top-3 -right-2 z-20 gap-1.5 pointer-events-none"
               >
-                <span className="w-12 h-14 rounded-lg bg-white p-1 border border-[#DFCBB9] shadow-md -rotate-3 overflow-hidden block">
+                <span
+                  className="w-12 h-14 rounded-lg p-1 border shadow-md -rotate-3 overflow-hidden block"
+                  style={{ backgroundColor: 'var(--app-surface)', borderColor: 'var(--app-border)' }}
+                >
                   <img
                     src={collageAccents[0].src}
                     alt=""
@@ -394,7 +401,10 @@ export function BrandBannerStage({
                     className="w-full h-full object-cover rounded-xs"
                   />
                 </span>
-                <span className="w-12 h-14 rounded-lg bg-white p-1 border border-[#DFCBB9] shadow-md rotate-3 overflow-hidden block mt-2">
+                <span
+                  className="w-12 h-14 rounded-lg p-1 border shadow-md rotate-3 overflow-hidden block mt-2"
+                  style={{ backgroundColor: 'var(--app-surface)', borderColor: 'var(--app-border)' }}
+                >
                   <img
                     src={collageAccents[1].src}
                     alt=""
@@ -415,9 +425,9 @@ export function BrandBannerStage({
                   : 'aspect-[4/3] sm:aspect-[16/12] lg:aspect-[5/4.2]'
               }`}
               style={{
-                backgroundColor: BRAND.palette.white,
-                borderColor: 'rgba(185, 145, 98, 0.45)',
-                boxShadow: '0 26px 54px -28px rgba(64, 49, 47, 0.35)',
+                backgroundColor: 'var(--app-surface)',
+                borderColor: 'var(--app-border)',
+                boxShadow: '0 26px 54px -28px rgba(31, 24, 22, 0.32)',
               }}
             >
               {activeArt.src && !imgError ? (
@@ -456,7 +466,7 @@ export function BrandBannerStage({
               ) : (
                 <div
                   className="w-full h-full flex flex-col items-center justify-center p-8 text-center gap-3"
-                  style={{ backgroundColor: BRAND.palette.blush }}
+                  style={{ backgroundColor: 'var(--app-soft-accent)' }}
                 >
                   <BrandLogoArtwork
                     logoId={logoConfig?.active_logo_id || 'primary'}
@@ -468,7 +478,7 @@ export function BrandBannerStage({
                       <GoldenMemoryThread variant="divider" />
                     </div>
                   )}
-                  <p className="text-xs tracking-[0.14em] uppercase" style={{ color: BRAND.palette.muted }}>
+                  <p className="text-xs tracking-[0.14em] uppercase" style={{ color: 'var(--app-muted)' }}>
                     {BRAND.tagline}
                   </p>
                 </div>

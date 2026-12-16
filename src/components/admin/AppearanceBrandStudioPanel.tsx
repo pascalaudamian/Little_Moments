@@ -95,6 +95,7 @@ const COLOR_TOKEN_FIELDS: Array<{
   { key: 'primary', label: 'Primary Brand', purpose: 'Primary buttons, active navigation, key focus accents' },
   { key: 'secondary', label: 'Secondary / Hover', purpose: 'Hover states, secondary CTAs, interactive fills' },
   { key: 'accent', label: 'Festive Accent', purpose: 'Badges, highlights, soft decorative trims' },
+  { key: 'softAccent', label: 'Soft Accent Surface', purpose: 'Tinted chips, soft callout fills, active badge backdrops' },
   { key: 'highlight', label: 'Golden Highlight', purpose: 'Small decorative icons, star sparks, featured callouts' },
   { key: 'christmasGreen', label: 'Christmas Green', purpose: 'Seasonal evergreen accents and positive confirmations' },
   { key: 'background', label: 'Canvas Background', purpose: 'Main dashboard, login, and studio page background' },
@@ -155,9 +156,13 @@ export function AppearanceBrandStudioPanel() {
     mergeGlobalAppearance(savedAppearance)
   );
   const [hexInputs, setHexInputs] = useState<Record<keyof GlobalColorTokens, string>>(
-    () => ({ ...savedAppearance.custom_color_tokens })
+    () => ({
+      ...savedAppearance.custom_color_tokens,
+      softAccent: savedAppearance.custom_color_tokens.softAccent || savedAppearance.custom_color_tokens.accent,
+    })
   );
   const [previewModeTarget, setPreviewModeTarget] = useState<GlobalThemeId | 'draft'>('draft');
+  const [themeFilter, setThemeFilter] = useState('');
 
   useEffect(() => {
     void refreshAdminAppearance();
@@ -168,7 +173,10 @@ export function AppearanceBrandStudioPanel() {
   useEffect(() => {
     const merged = mergeGlobalAppearance(savedAppearance);
     setDraft(merged);
-    setHexInputs({ ...merged.custom_color_tokens });
+    setHexInputs({
+      ...merged.custom_color_tokens,
+      softAccent: merged.custom_color_tokens.softAccent || merged.custom_color_tokens.accent,
+    });
   }, [savedAppearance]);
 
   useEffect(() => {
@@ -220,7 +228,7 @@ export function AppearanceBrandStudioPanel() {
   };
 
   const handleResetSingleToken = (key: keyof GlobalColorTokens) => {
-    const themeDefault = draftThemeDef.colors[key];
+    const themeDefault = draftThemeDef.colors[key] || draftThemeDef.colors.accent;
     setHexInputs((prev) => ({ ...prev, [key]: themeDefault }));
     setDraft((prev) => ({
       ...prev,
@@ -512,7 +520,7 @@ export function AppearanceBrandStudioPanel() {
               {/* Quick Studio Shortcuts */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
                 {[
-                  { id: 'themes' as const, label: '3 Global Themes', icon: Palette },
+                  { id: 'themes' as const, label: `${GLOBAL_THEMES.length} Global Themes`, icon: Palette },
                   { id: 'colors' as const, label: 'Edit Custom Colors', icon: Sliders },
                   { id: 'typography' as const, label: 'Typography Pairings', icon: Type },
                   { id: 'preview' as const, label: 'Interactive Preview', icon: Eye },
@@ -755,244 +763,314 @@ export function AppearanceBrandStudioPanel() {
             })}
           </nav>
 
-          {/* 2. GLOBAL COLOR THEMES (3 Built-in Themes) */}
+          {/* 2. GLOBAL COLOR THEMES (15 Built-in WCAG-verified Themes) */}
           {section === 'themes' && (
             <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <h3 className="font-serif-display text-2xl sm:text-3xl" style={{ color: 'var(--app-text)' }}>
-                    Built-In Global Color Themes
+                    Built-In Global Color Themes ({GLOBAL_THEMES.length})
                   </h3>
-              <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--app-muted)' }}>
-                Preview any theme safely before saving, or apply directly across the platform.
-              </p>
-            </div>
-            {previewAppearance && (
-              <button
-                type="button"
-                onClick={exitPreview}
-                className="app-btn-secondary min-h-[38px] px-3.5 py-1.5 text-xs font-medium"
-              >
-                Exit Active Preview
-              </button>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {GLOBAL_THEMES.map((theme) => {
-              const isActive = savedAppearance.active_theme_id === theme.id;
-              const isPreviewing = previewAppearance?.active_theme_id === theme.id;
-              const c = theme.colors;
-              const primaryFg = getReadableForegroundForBg(c.primary, c.text);
-
-              return (
-                <article
-                  key={theme.id}
-                  className="app-card overflow-hidden flex flex-col justify-between transition-all"
-                  style={{
-                    borderColor: isActive
-                      ? c.primary
-                      : isPreviewing
-                      ? c.highlight
-                      : 'var(--app-border)',
-                    boxShadow: isActive ? `0 0 0 2px ${c.primary}33, var(--app-shadow)` : 'var(--app-shadow)',
-                  }}
-                >
-                  {/* Mini-UI Visual Preview Header */}
-                  <div
-                    className="p-4 border-b space-y-3"
-                    style={{
-                      backgroundColor: c.background,
-                      borderColor: c.border,
-                    }}
-                  >
-                    {/* Mini Navbar */}
-                    <div
-                      className="px-3 py-2 rounded-xl border flex items-center justify-between gap-2"
-                      style={{ backgroundColor: c.surface, borderColor: c.border }}
+                  <p className="text-xs sm:text-sm mt-0.5 max-w-2xl" style={{ color: 'var(--app-muted)' }}>
+                    Preview any theme safely across the homepage, demos, and workspace before saving, or apply directly across the entire platform. Individual calendars and Memory Walls keep their own independent themes.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="search"
+                    value={themeFilter}
+                    onChange={(e) => setThemeFilter(e.target.value)}
+                    placeholder="Filter themes (e.g. sage, rose, nordic)..."
+                    aria-label="Filter global themes"
+                    className="app-input min-h-[38px] px-3 py-1.5 text-xs w-56 sm:w-64"
+                  />
+                  {previewAppearance && (
+                    <button
+                      type="button"
+                      onClick={exitPreview}
+                      className="app-btn-secondary min-h-[38px] px-3.5 py-1.5 text-xs font-medium"
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className="w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-semibold shrink-0"
-                          style={{ backgroundColor: c.primary, color: primaryFg }}
-                        >
-                          24
-                        </span>
-                        <span
-                          className="text-xs font-medium truncate"
-                          style={{
-                            fontFamily: FONT_FAMILY_MAP[theme.typography.headingFont],
-                            color: c.text,
-                          }}
-                        >
-                          {theme.name}
-                        </span>
-                      </div>
-                      {isActive && (
-                        <span
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0"
-                          style={{ backgroundColor: c.christmasGreen, color: '#FFFFFF' }}
-                        >
-                          <Check className="w-2.5 h-2.5" />
-                          Active
-                        </span>
-                      )}
-                    </div>
+                      Exit Active Preview
+                    </button>
+                  )}
+                </div>
+              </div>
 
-                    {/* Mini Cards, Buttons & Sample Tiles */}
-                    <div
-                      className="p-3 rounded-xl border space-y-2.5"
-                      style={{ backgroundColor: c.surface, borderColor: c.border }}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                {GLOBAL_THEMES.filter((theme) => {
+                  const q = themeFilter.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    theme.name.toLowerCase().includes(q) ||
+                    theme.id.toLowerCase().includes(q) ||
+                    theme.tagline.toLowerCase().includes(q) ||
+                    theme.personality.some((p) => p.toLowerCase().includes(q))
+                  );
+                }).map((theme) => {
+                  const isActive = savedAppearance.active_theme_id === theme.id;
+                  const isPreviewing = previewAppearance?.active_theme_id === theme.id;
+                  const c = theme.colors;
+                  const softAccent = c.softAccent || c.accent;
+                  const primaryFg = getReadableForegroundForBg(c.primary, c.text);
+                  const secondaryFg = getReadableForegroundForBg(c.secondary, c.text);
+                  const softAccentFg = getReadableForegroundForBg(softAccent, c.text);
+
+                  return (
+                    <article
+                      key={theme.id}
+                      data-theme-card={theme.id}
+                      className="app-card overflow-hidden flex flex-col justify-between transition-all"
+                      style={{
+                        borderColor: isActive
+                          ? c.primary
+                          : isPreviewing
+                          ? c.highlight
+                          : 'var(--app-border)',
+                        boxShadow: isActive ? `0 0 0 2px ${c.primary}33, var(--app-shadow)` : 'var(--app-shadow)',
+                      }}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className="text-xs font-medium"
-                          style={{
-                            fontFamily: FONT_FAMILY_MAP[theme.typography.headingFont],
-                            color: c.text,
-                          }}
+                      {/* Mini-UI Realistic Preview Specimen */}
+                      <div
+                        className="p-4 border-b space-y-2.5"
+                        style={{
+                          backgroundColor: c.background,
+                          borderColor: c.border,
+                        }}
+                      >
+                        {/* Mini Navbar Strip */}
+                        <div
+                          className="px-3 py-2 rounded-xl border flex items-center justify-between gap-2"
+                          style={{ backgroundColor: c.surface, borderColor: c.border }}
                         >
-                          Parent Studio Preview
-                        </span>
-                        <span
-                          className="w-2.5 h-2.5 rounded-full"
-                          style={{ backgroundColor: c.highlight }}
-                          title={`Highlight ${c.highlight}`}
-                        />
-                      </div>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className="w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-semibold shrink-0"
+                              style={{ backgroundColor: c.primary, color: primaryFg }}
+                            >
+                              SN
+                            </span>
+                            <span
+                              className="text-xs font-medium truncate"
+                              style={{
+                                fontFamily: FONT_FAMILY_MAP[theme.typography.headingFont],
+                                color: c.text,
+                              }}
+                            >
+                              {theme.name}
+                            </span>
+                          </div>
+                          {isActive ? (
+                            <span
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0"
+                              style={{ backgroundColor: c.primary, color: primaryFg }}
+                            >
+                              <Check className="w-2.5 h-2.5" />
+                              Active
+                            </span>
+                          ) : isPreviewing ? (
+                            <span
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0"
+                              style={{ backgroundColor: softAccent, color: softAccentFg }}
+                            >
+                              <Eye className="w-2.5 h-2.5" />
+                              Preview
+                            </span>
+                          ) : (
+                            <span
+                              className="px-2 py-0.5 rounded-md text-[10px] font-medium shrink-0"
+                              style={{ backgroundColor: softAccent, color: softAccentFg }}
+                            >
+                              Storynora
+                            </span>
+                          )}
+                        </div>
 
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {[
-                          { label: '01', bg: c.primary, fg: primaryFg, border: c.primary },
-                          { label: '02', bg: c.surface, fg: c.text, border: c.secondary },
-                          { label: '03', bg: c.background, fg: c.muted, border: c.border },
-                        ].map((tile) => (
+                        {/* Mini Card Surface + Sample Field + Buttons + Badges */}
+                        <div
+                          className="p-3 rounded-xl border space-y-2"
+                          style={{ backgroundColor: c.surface, borderColor: c.border }}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <p
+                                className="text-xs font-semibold leading-tight"
+                                style={{
+                                  fontFamily: FONT_FAMILY_MAP[theme.typography.headingFont],
+                                  color: c.text,
+                                }}
+                              >
+                                Family Memory Showcase
+                              </p>
+                              <p
+                                className="text-[10px] mt-0.5"
+                                style={{
+                                  fontFamily: FONT_FAMILY_MAP[theme.typography.bodyFont],
+                                  color: c.muted,
+                                }}
+                              >
+                                Heading &amp; subtle caption pairing
+                              </p>
+                            </div>
+                            <span
+                              className="px-2 py-0.5 rounded-md text-[10px] font-medium shrink-0"
+                              style={{ backgroundColor: softAccent, color: softAccentFg }}
+                            >
+                              Keepsake
+                            </span>
+                          </div>
+
+                          {/* Simulated Input Field */}
                           <div
-                            key={tile.label}
-                            className="py-1.5 rounded-lg border text-center text-xs font-semibold tabular-nums"
+                            className="px-2.5 py-1.5 rounded-lg border text-[10px] flex items-center justify-between"
                             style={{
-                              backgroundColor: tile.bg,
-                              color: tile.fg,
-                              borderColor: tile.border,
+                              backgroundColor: c.background,
+                              borderColor: c.border,
+                              color: c.muted,
                             }}
                           >
-                            {tile.label}
+                            <span>Search family albums...</span>
+                            <span
+                              className="w-2 h-2 rounded-full"
+                              style={{ backgroundColor: c.primary }}
+                            />
                           </div>
-                        ))}
-                      </div>
 
-                      <div className="flex items-center gap-1.5 pt-0.5">
-                        <span
-                          className="flex-1 py-1.5 rounded-lg text-[10px] font-medium text-center"
-                          style={{ backgroundColor: c.primary, color: primaryFg }}
-                        >
-                          Primary CTA
-                        </span>
-                        <span
-                          className="px-2.5 py-1.5 rounded-lg text-[10px] font-medium text-center"
-                          style={{
-                            backgroundColor: c.secondary,
-                            color: getReadableForegroundForBg(c.secondary, c.text),
-                          }}
-                        >
-                          Hover
-                        </span>
-                        <span
-                          className="px-2 py-1.5 rounded-lg text-[10px] font-medium text-center"
-                          style={{ backgroundColor: `${c.christmasGreen}1F`, color: c.christmasGreen }}
-                        >
-                          OK
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card Details & Actions */}
-                  <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
-                    <div className="space-y-3">
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <h3
-                            className="font-serif-display text-2xl font-medium"
-                            style={{ color: 'var(--app-text)' }}
-                          >
-                            {theme.name}
-                          </h3>
-                          <span className="text-[11px] font-mono" style={{ color: 'var(--app-muted)' }}>
-                            {theme.id}
-                          </span>
+                          <div className="flex items-center gap-1.5 pt-0.5">
+                            <span
+                              className="flex-1 py-1.5 rounded-lg text-[10px] font-medium text-center"
+                              style={{ backgroundColor: c.primary, color: primaryFg }}
+                            >
+                              Primary CTA
+                            </span>
+                            <span
+                              className="px-2.5 py-1.5 rounded-lg text-[10px] font-medium text-center"
+                              style={{
+                                backgroundColor: c.secondary,
+                                color: secondaryFg,
+                              }}
+                            >
+                              Hover
+                            </span>
+                            <span
+                              className="px-2 py-1.5 rounded-lg border text-[10px] font-medium text-center"
+                              style={{
+                                backgroundColor: c.surface,
+                                borderColor: c.border,
+                                color: c.text,
+                              }}
+                            >
+                              Outline
+                            </span>
+                          </div>
                         </div>
-                        <p className="text-xs font-medium mt-0.5" style={{ color: 'var(--app-primary)' }}>
-                          {theme.tagline}
-                        </p>
-                        <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
-                          {theme.description}
-                        </p>
                       </div>
 
-                      {/* Full Palette Swatch Row */}
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                        {[
-                          { label: 'Primary', hex: c.primary },
-                          { label: 'Secondary', hex: c.secondary },
-                          { label: 'Accent', hex: c.accent },
-                          { label: 'Highlight', hex: c.highlight },
-                          { label: 'Green', hex: c.christmasGreen },
-                          { label: 'Background', hex: c.background },
-                          { label: 'Text', hex: c.text },
-                        ].map((sw) => (
-                          <div
-                            key={sw.label}
-                            title={`${sw.label}: ${sw.hex}`}
-                            className="w-6 h-6 rounded-lg border border-black/15"
-                            style={{ backgroundColor: sw.hex }}
-                          />
-                        ))}
+                      {/* Card Details & Actions */}
+                      <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
+                        <div className="space-y-3">
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <h3
+                                className="font-serif-display text-2xl font-medium"
+                                style={{ color: 'var(--app-text)' }}
+                              >
+                                {theme.name}
+                              </h3>
+                              <span
+                                className="text-[10px] font-mono px-1.5 py-0.5 rounded border"
+                                style={{
+                                  color: 'var(--app-muted)',
+                                  borderColor: 'var(--app-border)',
+                                  backgroundColor: 'var(--app-background)',
+                                }}
+                              >
+                                {theme.id}
+                              </span>
+                            </div>
+                            <p className="text-xs font-medium mt-0.5" style={{ color: 'var(--app-primary)' }}>
+                              {theme.tagline}
+                            </p>
+                            <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
+                              {theme.description}
+                            </p>
+                          </div>
+
+                          {/* Complete 8-Swatch Palette Strip */}
+                          <div className="grid grid-cols-8 gap-1.5 pt-1">
+                            {[
+                              { label: 'Primary', hex: c.primary },
+                              { label: 'Secondary', hex: c.secondary },
+                              { label: 'Background', hex: c.background },
+                              { label: 'Surface', hex: c.surface },
+                              { label: 'Soft Accent', hex: softAccent },
+                              { label: 'Text', hex: c.text },
+                              { label: 'Muted', hex: c.muted },
+                              { label: 'Border', hex: c.border },
+                            ].map((sw) => (
+                              <div key={sw.label} className="flex flex-col items-center gap-1">
+                                <div
+                                  title={`${sw.label}: ${sw.hex}`}
+                                  className="w-full aspect-square rounded-md border border-black/15"
+                                  style={{ backgroundColor: sw.hex }}
+                                />
+                                <span
+                                  className="text-[9px] leading-none truncate max-w-full"
+                                  style={{ color: 'var(--app-muted)' }}
+                                >
+                                  {sw.label.split(' ')[0]}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-2">
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => {
+                              if (isPreviewing) {
+                                exitPreview();
+                                notify(`Exited preview of ${theme.name}.`, 'info');
+                                return;
+                              }
+                              const previewCfg = buildDefaultGlobalAppearance(theme.id);
+                              startPreview(previewCfg);
+                              setPreviewModeTarget(theme.id);
+                              notify(`Previewing ${theme.name} across the app.`, 'info');
+                            }}
+                            className="app-btn-secondary flex-1 min-h-[42px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>{isPreviewing ? 'Exit Preview' : 'Preview'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={saving || isActive}
+                            onClick={() => void applyTheme(theme.id)}
+                            className="app-btn-primary flex-1 min-h-[42px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-60"
+                          >
+                            {isActive ? (
+                              <>
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Active Theme</span>
+                              </>
+                            ) : (
+                              <>
+                                <Sparkles className="w-3.5 h-3.5" />
+                                <span>Apply Theme</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
                       </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-2">
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => {
-                          const previewCfg = buildDefaultGlobalAppearance(theme.id);
-                          startPreview(previewCfg);
-                          setPreviewModeTarget(theme.id);
-                          notify(`Previewing ${theme.name} across the app.`, 'info');
-                        }}
-                        className="app-btn-secondary flex-1 min-h-[42px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>{isPreviewing ? 'Previewing' : 'Preview'}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={saving || isActive}
-                        onClick={() => void applyTheme(theme.id)}
-                        className="app-btn-primary flex-1 min-h-[42px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-60"
-                      >
-                        {isActive ? (
-                          <>
-                            <Check className="w-3.5 h-3.5" />
-                            <span>Active Theme</span>
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="w-3.5 h-3.5" />
-                            <span>Apply Theme</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      )}
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
       {/* ===================================================================== */}
       {/* 3. CUSTOM COLORS                                                      */}
@@ -1091,9 +1169,9 @@ export function AppearanceBrandStudioPanel() {
               {COLOR_TOKEN_FIELDS.map((field) => {
                 const rawHex = hexInputs[field.key] || '';
                 const valid = isValidHexColor(rawHex);
-                const defaultHex = draftThemeDef.colors[field.key];
-                const isModified =
-                  draft.custom_color_tokens[field.key].toUpperCase() !== defaultHex.toUpperCase();
+                const defaultHex = draftThemeDef.colors[field.key] || draftThemeDef.colors.accent;
+                const currentHex = draft.custom_color_tokens[field.key] || defaultHex;
+                const isModified = currentHex.toUpperCase() !== defaultHex.toUpperCase();
 
                 return (
                   <div
@@ -1131,8 +1209,8 @@ export function AppearanceBrandStudioPanel() {
                         type="color"
                         aria-label={`${field.label} color picker`}
                         value={
-                          isValidHexColor(draft.custom_color_tokens[field.key])
-                            ? draft.custom_color_tokens[field.key]
+                          isValidHexColor(currentHex)
+                            ? currentHex
                             : defaultHex
                         }
                         onChange={(e) => handleColorInputChange(field.key, e.target.value)}
@@ -1461,37 +1539,47 @@ export function AppearanceBrandStudioPanel() {
       {section === 'preview' && (
         <div className="space-y-4">
           <div className="app-card p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: 'draft', label: 'Current Draft' },
-                  { id: 'ruby-christmas', label: 'Ruby Christmas' },
-                  { id: 'nordic-festive', label: 'Nordic Festive' },
-                  { id: 'candy-christmas', label: 'Candy Christmas' },
-                ] as const
-              ).map((opt) => {
-                const selected = previewModeTarget === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setPreviewModeTarget(opt.id)}
-                    className="min-h-[38px] px-3.5 py-1.5 text-xs font-medium transition-colors"
-                    style={{
-                      borderRadius: 'var(--app-btn-radius)',
-                      backgroundColor: selected
-                        ? 'var(--app-primary)'
-                        : 'var(--app-background)',
-                      color: selected ? 'var(--app-primary-fg)' : 'var(--app-text)',
-                      border: `1px solid ${
-                        selected ? 'var(--app-primary)' : 'var(--app-border)'
-                      }`,
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPreviewModeTarget('draft')}
+                className="min-h-[38px] px-3.5 py-1.5 text-xs font-medium transition-colors"
+                style={{
+                  borderRadius: 'var(--app-btn-radius)',
+                  backgroundColor:
+                    previewModeTarget === 'draft'
+                      ? 'var(--app-primary)'
+                      : 'var(--app-background)',
+                  color:
+                    previewModeTarget === 'draft'
+                      ? 'var(--app-primary-fg)'
+                      : 'var(--app-text)',
+                  border: `1px solid ${
+                    previewModeTarget === 'draft'
+                      ? 'var(--app-primary)'
+                      : 'var(--app-border)'
+                  }`,
+                }}
+              >
+                Current Draft
+              </button>
+
+              <label className="sr-only" htmlFor="studio-preview-theme-select">
+                Select built-in global theme to preview
+              </label>
+              <select
+                id="studio-preview-theme-select"
+                value={previewModeTarget}
+                onChange={(e) => setPreviewModeTarget(e.target.value as GlobalThemeId | 'draft')}
+                className="app-input min-h-[38px] px-3 py-1.5 text-xs font-medium"
+              >
+                <option value="draft">Custom Draft ({draftThemeDef.name})</option>
+                {GLOBAL_THEMES.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ({t.id})
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="flex items-center gap-2">

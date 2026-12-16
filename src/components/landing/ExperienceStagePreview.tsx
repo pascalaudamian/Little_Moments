@@ -43,8 +43,8 @@ export function ExperienceStagePreview({
                   key={d}
                   className="w-7 h-9 rounded-lg border text-[11px] font-serif-display font-medium tabular-nums flex items-center justify-center shadow-xs transition-transform duration-500 group-hover/stage:-translate-y-0.5"
                   style={{
-                    backgroundColor: 'rgba(24, 74, 50, 0.88)',
-                    borderColor: 'rgba(212, 165, 62, 0.72)',
+                    backgroundColor: 'color-mix(in srgb, var(--app-christmas-green) 88%, transparent)',
+                    borderColor: 'var(--app-accent)',
                     color: '#FAF5EB',
                   }}
                 >
@@ -57,7 +57,7 @@ export function ExperienceStagePreview({
                 {/* Interior revealed photograph */}
                 <div
                   className="absolute inset-0 rounded-lg border overflow-hidden shadow-md bg-[#FAF5EB]"
-                  style={{ borderColor: '#D4A53E' }}
+                  style={{ borderColor: 'var(--app-accent)' }}
                 >
                   <img
                     src={DEMO_STORY_IMAGE}
@@ -78,16 +78,19 @@ export function ExperienceStagePreview({
                 <div
                   className="exp-advent-door-leaf absolute inset-0 rounded-lg border flex flex-col items-center justify-center shadow-md"
                   style={{
-                    backgroundColor: '#7D243B',
-                    borderColor: '#D4A53E',
+                    backgroundColor: 'var(--app-primary)',
+                    borderColor: 'var(--app-accent)',
                     backfaceVisibility: 'hidden',
                     WebkitBackfaceVisibility: 'hidden',
                   }}
                 >
-                  <span className="font-serif-display text-sm font-semibold text-[#FAF5EB] tabular-nums leading-none">
+                  <span
+                    className="font-serif-display text-sm font-semibold tabular-nums leading-none"
+                    style={{ color: 'var(--app-primary-fg)' }}
+                  >
                     24
                   </span>
-                  <span className="mt-0.5 w-3 h-[1px] bg-[#D4A53E]/80" />
+                  <span className="mt-0.5 w-3 h-[1px]" style={{ backgroundColor: 'var(--app-accent)' }} />
                 </div>
 
                 {/* Restrained champagne-gold sparkle trio */}
@@ -124,7 +127,14 @@ export function ExperienceStagePreview({
               </div>
             </div>
 
-            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#184A32]/90 text-[#FAF5EB] border border-[#D4A53E]/60 shadow-xs">
+            <span
+              className="text-[10px] font-medium px-2 py-0.5 rounded-md border shadow-xs"
+              style={{
+                backgroundColor: 'var(--app-primary)',
+                color: 'var(--app-primary-fg)',
+                borderColor: 'var(--app-accent)',
+              }}
+            >
               {v2Cards.adventBadge}
             </span>
           </div>
@@ -214,7 +224,14 @@ export function ExperienceStagePreview({
               )}
             </div>
 
-            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-white/92 text-[#40312F] border border-[#DFCBB9] shadow-xs">
+            <span
+              className="text-[10px] font-medium px-2 py-0.5 rounded-md border shadow-xs"
+              style={{
+                backgroundColor: 'var(--app-surface)',
+                color: 'var(--app-text)',
+                borderColor: 'var(--app-border)',
+              }}
+            >
               {v2Cards.wallBadge}
             </span>
           </div>
@@ -250,30 +267,43 @@ export function ExperienceStagePreview({
               </div>
             </div>
 
-            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#FAF8FF]/92 text-[#4B3E70] border border-[#C6BBE6] shadow-xs">
+            <span
+              className="text-[10px] font-medium px-2 py-0.5 rounded-md border shadow-xs"
+              style={{
+                backgroundColor: 'var(--app-soft-accent)',
+                color: 'var(--app-soft-accent-fg)',
+                borderColor: 'var(--app-border)',
+              }}
+            >
               {v2Cards.babyBadge}
             </span>
           </div>
 
           {/* 12-Month Milestone Timeline Strip */}
           <div
-            className="exp-baby-timeline max-w-[235px] rounded-lg border px-2.5 py-1.5 bg-[#FAF8FD]/92 backdrop-blur-[2px] shadow-xs"
-            style={{ borderColor: 'rgba(198, 187, 230, 0.85)' }}
+            className="exp-baby-timeline max-w-[235px] rounded-lg border px-2.5 py-1.5 backdrop-blur-[2px] shadow-xs"
+            style={{
+              backgroundColor: 'var(--app-surface)',
+              borderColor: 'var(--app-border)',
+            }}
             aria-hidden="true"
           >
             <div className="flex items-center justify-between gap-1.5 mb-1">
-              <span className="text-[9px] font-semibold text-[#4B3E70] truncate">
+              <span className="text-[9px] font-semibold truncate" style={{ color: 'var(--app-text)' }}>
                 M{activeBaby.month} · {activeBaby.milestoneTitle}
               </span>
-              <span className="text-[9px] text-[#7564B0] tabular-nums shrink-0">
+              <span className="text-[9px] tabular-nums shrink-0" style={{ color: 'var(--app-primary)' }}>
                 {activeBaby.weightKg} kg
               </span>
             </div>
-            <div className="relative h-1.5 rounded-full bg-[#E8E2F4] overflow-hidden">
+            <div
+              className="relative h-1.5 rounded-full overflow-hidden"
+              style={{ backgroundColor: 'var(--app-soft-accent)' }}
+            >
               <div
                 className="exp-baby-progress h-full rounded-full"
                 style={{
-                  background: 'linear-gradient(90deg, #7564B0, #B99162)',
+                  background: 'linear-gradient(90deg, var(--app-primary), var(--app-accent))',
                   transform: `scaleX(${babyProgressRatio})`,
                 }}
               />
@@ -287,7 +317,9 @@ export function ExperienceStagePreview({
                     data-reached={reached ? 'true' : 'false'}
                     className="exp-baby-marker w-1.5 h-1.5 rounded-full"
                     style={{
-                      backgroundColor: reached ? '#7564B0' : 'rgba(117, 100, 176, 0.25)',
+                      backgroundColor: reached
+                        ? 'var(--app-primary)'
+                        : 'color-mix(in srgb, var(--app-primary) 26%, transparent)',
                       transitionDelay: `${mIdx * 28}ms`,
                     }}
                   />
@@ -341,14 +373,26 @@ export function ExperienceStagePreview({
 
                 {/* Burgundy wax seal */}
                 <span
-                  className="exp-capsule-seal absolute left-1/2 top-[22px] -translate-x-1/2 w-6 h-6 rounded-full bg-[#7D243B] border border-[#D4A53E] text-[8px] font-semibold text-[#FAF5EB] flex items-center justify-center tabular-nums shadow-sm"
+                  className="exp-capsule-seal absolute left-1/2 top-[22px] -translate-x-1/2 w-6 h-6 rounded-full border text-[8px] font-semibold flex items-center justify-center tabular-nums shadow-sm"
+                  style={{
+                    backgroundColor: 'var(--app-primary)',
+                    borderColor: 'var(--app-accent)',
+                    color: 'var(--app-primary-fg)',
+                  }}
                 >
                   2044
                 </span>
               </div>
             </div>
 
-            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#281E17]/84 text-[#FBF5EE] border border-[#C99A3B]/60 shadow-xs">
+            <span
+              className="text-[10px] font-medium px-2 py-0.5 rounded-md border shadow-xs"
+              style={{
+                backgroundColor: 'var(--app-surface)',
+                color: 'var(--app-text)',
+                borderColor: 'var(--app-border)',
+              }}
+            >
               {v2Cards.capsuleBadge}
             </span>
           </div>
@@ -414,7 +458,14 @@ export function ExperienceStagePreview({
               </div>
             </div>
 
-            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#FDF8F9]/92 text-[#5D2E3B] border border-[#E7B2C0] shadow-xs">
+            <span
+              className="text-[10px] font-medium px-2 py-0.5 rounded-md border shadow-xs"
+              style={{
+                backgroundColor: 'var(--app-soft-accent)',
+                color: 'var(--app-soft-accent-fg)',
+                borderColor: 'var(--app-border)',
+              }}
+            >
               {v2Cards.weddingBadge}
             </span>
           </div>
@@ -455,19 +506,29 @@ export function ExperienceStagePreview({
 
               {/* Greeting Card / Book Spread */}
               <div
-                className="exp-celebration-card relative rounded-lg border bg-[#FFFBF2]/95 px-2.5 py-2 shadow-md"
-                style={{ borderColor: '#E0B15C' }}
+                className="exp-celebration-card relative rounded-lg border px-2.5 py-2 shadow-md"
+                style={{
+                  backgroundColor: 'var(--app-surface)',
+                  borderColor: 'var(--app-accent)',
+                }}
               >
-                <p className="text-[8px] uppercase tracking-[0.14em] text-[#B3681B] font-semibold">
+                <p className="text-[8px] uppercase tracking-[0.14em] font-semibold" style={{ color: 'var(--app-primary)' }}>
                   {celebrationTab === 'countdown' ? 'Countdown' : 'Keepsake'}
                 </p>
-                <p className="font-serif-display text-sm font-semibold text-[#40312F] tabular-nums leading-tight">
+                <p className="font-serif-display text-sm font-semibold tabular-nums leading-tight" style={{ color: 'var(--app-text)' }}>
                   {celebrationTab === 'countdown' ? '18 Days · 70th' : '48-Page PDF'}
                 </p>
               </div>
             </div>
 
-            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#FFFBF2]/94 text-[#6B3E10] border border-[#E0B15C] shadow-xs">
+            <span
+              className="text-[10px] font-medium px-2 py-0.5 rounded-md border shadow-xs"
+              style={{
+                backgroundColor: 'var(--app-soft-accent)',
+                color: 'var(--app-soft-accent-fg)',
+                borderColor: 'var(--app-border)',
+              }}
+            >
               {v2Cards.birthdayBadge}
             </span>
           </div>

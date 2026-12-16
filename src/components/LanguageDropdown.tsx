@@ -22,16 +22,16 @@ export function LanguageDropdown({
   const isDark = Boolean(theme?.custom_design_settings?.isDark);
   const globeColor = hasCustomTheme
     ? theme?.typography_settings?.accentColor || BRAND.palette.gold
-    : BRAND.palette.burgundy;
+    : 'var(--app-primary)';
   const textColor = hasCustomTheme
     ? theme?.typography_settings?.titleColor || (isDark ? '#F5EFE2' : BRAND.palette.charcoal)
-    : BRAND.palette.charcoal;
+    : 'var(--app-text)';
   const borderColor = hasCustomTheme
     ? theme?.tile_settings?.borderColor || 'rgba(185, 145, 98, 0.45)'
-    : 'rgba(185, 145, 98, 0.52)';
+    : 'var(--app-border)';
   const bgColor = hasCustomTheme
     ? theme?.tile_settings?.cardBg || (isDark ? '#122821' : '#FFFFFF')
-    : '#FFFFFF';
+    : 'var(--app-surface)';
 
   const currentOption =
     LANGUAGE_OPTIONS.find((opt) => opt.code === language) || LANGUAGE_OPTIONS[0];

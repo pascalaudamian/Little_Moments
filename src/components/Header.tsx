@@ -111,38 +111,43 @@ export function Header({
 
   const titleFont = hasCustomTheme
     ? FONT_FAMILY_MAP[theme?.typography_settings?.titleFont || 'cormorant']
-    : '"Cormorant Garamond", Georgia, serif';
+    : 'var(--app-heading-font)';
   const titleColor = hasCustomTheme
     ? theme?.typography_settings?.titleColor || '#51483F'
-    : BRAND.palette.charcoal;
+    : 'var(--app-text)';
   const subtitleColor = hasCustomTheme
     ? theme?.typography_settings?.subtitleColor || '#7B7065'
-    : BRAND.palette.muted;
+    : 'var(--app-muted)';
   const accentColor = hasCustomTheme
     ? theme?.typography_settings?.accentColor || '#B99162'
-    : BRAND.palette.burgundy;
+    : 'var(--app-primary)';
+  const accentFgColor = hasCustomTheme
+    ? isDark
+      ? '#0E1F1A'
+      : '#FFFFFF'
+    : 'var(--app-primary-fg)';
   const underlineColor = hasCustomTheme
     ? accentColor
-    : BRAND.palette.burgundy;
+    : 'var(--app-primary)';
   const borderColor = hasCustomTheme
     ? theme?.tile_settings?.borderColor || '#E8DED0'
     : scrolled
-    ? 'rgba(185, 145, 98, 0.34)'
-    : 'rgba(185, 145, 98, 0.18)';
+    ? 'var(--app-border)'
+    : 'color-mix(in srgb, var(--app-border) 55%, transparent)';
   const cardBg = hasCustomTheme
     ? theme?.tile_settings?.cardBg || '#FFFFFF'
-    : '#FFFFFF';
+    : 'var(--app-surface)';
   const buttonRadius = hasCustomTheme
     ? getButtonRadiusPx(theme?.tile_settings?.buttonStyle || 'rounded')
-    : '12px';
+    : 'var(--app-btn-radius, 12px)';
 
   const headerBg =
     headerStyle === 'minimal' && hasCustomTheme
       ? 'transparent'
       : !hasCustomTheme
       ? scrolled
-        ? 'rgba(251, 245, 238, 0.96)'
-        : 'rgba(251, 245, 238, 0.84)'
+        ? 'var(--app-nav-bg)'
+        : 'color-mix(in srgb, var(--app-background) 86%, transparent)'
       : headerStyle === 'solid'
       ? isDark
         ? '#0E1F1A'
@@ -320,10 +325,11 @@ export function Header({
             <button
               type="button"
               onClick={() => handleNav(isAuthenticated ? 'workspace' : 'signup')}
-              className="hidden sm:inline-flex min-h-[40px] px-4 py-2 text-xs font-medium text-white transition-all duration-150 items-center gap-1.5 whitespace-nowrap shrink-0 hover:opacity-95 active:scale-[0.98]"
+              className="hidden sm:inline-flex min-h-[40px] px-4 py-2 text-xs font-medium transition-all duration-150 items-center gap-1.5 whitespace-nowrap shrink-0 hover:opacity-95 active:scale-[0.98]"
               style={{
                 borderRadius: buttonRadius,
                 backgroundColor: accentColor,
+                color: accentFgColor,
               }}
             >
               {isAuthenticated ? (
@@ -358,7 +364,7 @@ export function Header({
           className="lg:hidden border-t px-4 py-3 flex flex-col gap-1.5"
           style={{
             backgroundColor: !hasCustomTheme
-              ? BRAND.palette.ivory
+              ? 'var(--app-background)'
               : isDark
               ? '#0E1F1A'
               : theme?.background_color || '#FAF8F3',
@@ -470,10 +476,11 @@ export function Header({
               onClick={() =>
                 handleNav(isAuthenticated ? 'workspace' : 'signup')
               }
-              className="sm:hidden min-h-[44px] px-3.5 py-2 text-sm font-medium text-white inline-flex items-center justify-center gap-2 mt-1"
+              className="sm:hidden min-h-[44px] px-3.5 py-2 text-sm font-medium inline-flex items-center justify-center gap-2 mt-1"
               style={{
                 borderRadius: buttonRadius,
                 backgroundColor: accentColor,
+                color: accentFgColor,
               }}
             >
               {isAuthenticated ? (

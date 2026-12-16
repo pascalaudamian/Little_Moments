@@ -37,11 +37,19 @@ const WORDMARK_TEXT_CLASS_BY_SIZE: Record<BrandLogoSize, string> = {
 
 export function resolveBrandLogoColors(tone: 'dark' | 'light' | 'burgundy') {
   const primaryStroke =
-    tone === 'light' ? '#FBF5EE' : tone === 'dark' ? '#40312F' : '#7D243B';
-  const secondaryStroke = tone === 'light' ? '#E9D5C5' : '#B99162';
-  const accentBurgundy = tone === 'light' ? '#FBF5EE' : '#7D243B';
+    tone === 'light'
+      ? '#FBF5EE'
+      : tone === 'dark'
+      ? 'var(--app-text)'
+      : 'var(--app-primary)';
+  const secondaryStroke = tone === 'light' ? '#E9D5C5' : 'var(--app-accent)';
+  const accentBurgundy = tone === 'light' ? '#FBF5EE' : 'var(--app-primary)';
   const wordColor =
-    tone === 'light' ? '#FBF5EE' : tone === 'burgundy' ? '#7D243B' : '#40312F';
+    tone === 'light'
+      ? '#FBF5EE'
+      : tone === 'burgundy'
+      ? 'var(--app-primary)'
+      : 'var(--app-text)';
   return { primaryStroke, secondaryStroke, accentBurgundy, wordColor };
 }
 

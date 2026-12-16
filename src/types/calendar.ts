@@ -504,12 +504,28 @@ export interface AuthStatusResponse {
 // -----------------------------------------------------------------------------
 // Global Appearance & Brand Studio Types (strictly isolated from calendar_settings)
 // -----------------------------------------------------------------------------
-export type GlobalThemeId = 'ruby-christmas' | 'nordic-festive' | 'candy-christmas';
+export type GlobalThemeId =
+  | 'ruby-christmas'
+  | 'nordic-festive'
+  | 'candy-christmas'
+  | 'soft-champagne'
+  | 'blush-serenity'
+  | 'sage-linen'
+  | 'coastal-calm'
+  | 'lavender-mist'
+  | 'morning-light'
+  | 'olive-heritage'
+  | 'dusty-rose'
+  | 'forest-cream'
+  | 'blue-horizon'
+  | 'terracotta-earth'
+  | 'midnight-plum';
 
 export interface GlobalColorTokens {
   primary: string;
   secondary: string;
   accent: string;
+  softAccent?: string;
   highlight: string;
   christmasGreen: string;
   background: string;

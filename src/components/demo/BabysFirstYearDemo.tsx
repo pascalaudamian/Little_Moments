@@ -35,16 +35,16 @@ export function BabysFirstYearDemo() {
       <div
         className="rounded-2xl border p-5 space-y-4"
         style={{
-          backgroundColor: '#FFFFFF',
-          borderColor: 'rgba(216, 184, 173, 0.5)',
+          backgroundColor: 'var(--app-surface)',
+          borderColor: 'var(--app-border)',
         }}
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-medium" style={{ color: '#7D243B' }}>
+            <p className="text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
               Fictional Demo Baby Book · Baby Sofia Laurent
             </p>
-            <h2 className="font-serif-display text-2xl sm:text-3xl font-medium" style={{ color: '#403632' }}>
+            <h2 className="font-serif-display text-2xl sm:text-3xl font-medium" style={{ color: 'var(--app-text)' }}>
               12 Monthly Chapters · Growth &amp; First Milestones
             </h2>
           </div>
@@ -52,8 +52,8 @@ export function BabysFirstYearDemo() {
           <div
             className="inline-flex items-center gap-1 p-1 rounded-xl border self-start"
             style={{
-              backgroundColor: '#F5EEE5',
-              borderColor: 'rgba(216, 184, 173, 0.45)',
+              backgroundColor: 'var(--app-soft-accent)',
+              borderColor: 'var(--app-border)',
             }}
           >
             {(
@@ -73,8 +73,8 @@ export function BabysFirstYearDemo() {
                   className="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                   style={
                     active
-                      ? { backgroundColor: '#7D243B', color: '#FFFFFF' }
-                      : { color: '#403632' }
+                      ? { backgroundColor: 'var(--app-primary)', color: 'var(--app-primary-fg)' }
+                      : { color: 'var(--app-soft-accent-fg)' }
                   }
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -87,24 +87,25 @@ export function BabysFirstYearDemo() {
 
         {/* 12-Month Progress Indicator */}
         <div className="space-y-2.5">
-          <div className="flex items-center justify-between text-xs" style={{ color: '#6B5E58' }}>
+          <div className="flex items-center justify-between text-xs" style={{ color: 'var(--app-muted)' }}>
             <span className="tabular-nums font-medium">
               Chapter {selectedMonth} of 12 · {activeChapter.ageTag}
             </span>
             <span className="tabular-nums">{progressPercent}% of first year</span>
           </div>
-          <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: '#F5EEE5' }}>
+          <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--app-soft-accent)' }}>
             <div
               className="h-full transition-all duration-300"
               style={{
                 width: `${progressPercent}%`,
-                backgroundColor: '#C6A36B',
+                backgroundColor: 'var(--app-accent)',
               }}
             />
           </div>
           <div className="grid grid-cols-6 sm:grid-cols-12 gap-1.5 pt-1">
             {DEMO_BABY_MONTHS.map((m) => {
               const active = m.month === selectedMonth;
+              const visited = m.month < selectedMonth;
               return (
                 <button
                   key={m.month}
@@ -117,14 +118,14 @@ export function BabysFirstYearDemo() {
                   style={
                     active
                       ? {
-                          backgroundColor: '#7D243B',
-                          borderColor: '#7D243B',
-                          color: '#FFFFFF',
+                          backgroundColor: 'var(--app-primary)',
+                          borderColor: 'var(--app-primary)',
+                          color: 'var(--app-primary-fg)',
                         }
                       : {
-                          backgroundColor: m.month < selectedMonth ? '#F5EEE5' : '#FBF7F1',
-                          borderColor: 'rgba(216, 184, 173, 0.5)',
-                          color: '#403632',
+                          backgroundColor: visited ? 'var(--app-soft-accent)' : 'var(--app-background)',
+                          borderColor: 'var(--app-border)',
+                          color: visited ? 'var(--app-soft-accent-fg)' : 'var(--app-text)',
                         }
                   }
                 >
@@ -147,8 +148,8 @@ export function BabysFirstYearDemo() {
             transition={{ duration: 0.2 }}
             className="rounded-2xl border overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch"
             style={{
-              backgroundColor: '#FFFFFF',
-              borderColor: 'rgba(216, 184, 173, 0.55)',
+              backgroundColor: 'var(--app-surface)',
+              borderColor: 'var(--app-border)',
             }}
           >
             <div className="lg:col-span-6 relative min-h-[280px] sm:min-h-[360px]">
@@ -167,12 +168,12 @@ export function BabysFirstYearDemo() {
 
             <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between gap-6">
               <div className="space-y-4">
-                <div className="flex items-center gap-2 text-xs" style={{ color: '#C6A36B' }}>
+                <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--app-accent)' }}>
                   <span>{activeChapter.label}</span>
                   <span aria-hidden="true">·</span>
                   <span>{activeChapter.milestoneCategory}</span>
                 </div>
-                <h3 className="font-serif-display text-3xl sm:text-4xl font-medium" style={{ color: '#403632' }}>
+                <h3 className="font-serif-display text-3xl sm:text-4xl font-medium" style={{ color: 'var(--app-text)' }}>
                   {activeChapter.headline}
                 </h3>
 
@@ -181,15 +182,15 @@ export function BabysFirstYearDemo() {
                   <div
                     className="rounded-xl border p-3.5"
                     style={{
-                      backgroundColor: '#FBF7F1',
-                      borderColor: 'rgba(216, 184, 173, 0.5)',
+                      backgroundColor: 'var(--app-background)',
+                      borderColor: 'var(--app-border)',
                     }}
                   >
-                    <div className="flex items-center gap-1.5 text-xs" style={{ color: '#6B5E58' }}>
-                      <Scale className="w-3.5 h-3.5" style={{ color: '#7D243B' }} />
+                    <div className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--app-muted)' }}>
+                      <Scale className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                       <span>Weight (Demo)</span>
                     </div>
-                    <p className="mt-1 font-serif-display text-2xl font-medium tabular-nums" style={{ color: '#403632' }}>
+                    <p className="mt-1 font-serif-display text-2xl font-medium tabular-nums" style={{ color: 'var(--app-text)' }}>
                       {activeChapter.weightKg.toFixed(1)} kg
                     </p>
                   </div>
@@ -197,15 +198,15 @@ export function BabysFirstYearDemo() {
                   <div
                     className="rounded-xl border p-3.5"
                     style={{
-                      backgroundColor: '#FBF7F1',
-                      borderColor: 'rgba(216, 184, 173, 0.5)',
+                      backgroundColor: 'var(--app-background)',
+                      borderColor: 'var(--app-border)',
                     }}
                   >
-                    <div className="flex items-center gap-1.5 text-xs" style={{ color: '#6B5E58' }}>
-                      <Ruler className="w-3.5 h-3.5" style={{ color: '#7D243B' }} />
+                    <div className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--app-muted)' }}>
+                      <Ruler className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                       <span>Height (Demo)</span>
                     </div>
-                    <p className="mt-1 font-serif-display text-2xl font-medium tabular-nums" style={{ color: '#403632' }}>
+                    <p className="mt-1 font-serif-display text-2xl font-medium tabular-nums" style={{ color: 'var(--app-text)' }}>
                       {activeChapter.heightCm.toFixed(1)} cm
                     </p>
                   </div>
@@ -214,31 +215,27 @@ export function BabysFirstYearDemo() {
                 <div
                   className="rounded-xl border p-4 space-y-1.5"
                   style={{
-                    backgroundColor: '#F5EEE5',
-                    borderColor: 'rgba(216, 184, 173, 0.45)',
+                    backgroundColor: 'var(--app-soft-accent)',
+                    borderColor: 'var(--app-border)',
+                    color: 'var(--app-soft-accent-fg)',
                   }}
                 >
-                  <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: '#7D243B' }}>
+                  <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
                     <Smile className="w-3.5 h-3.5" />
                     <span>Featured Milestone: {activeChapter.milestoneTitle}</span>
                   </div>
-                  <p className="text-sm leading-relaxed" style={{ color: '#403632' }}>
+                  <p className="text-sm leading-relaxed" style={{ color: 'var(--app-soft-accent-fg)' }}>
                     {activeChapter.note}
                   </p>
                 </div>
               </div>
 
-              <div className="pt-4 border-t flex items-center justify-between gap-3" style={{ borderColor: 'rgba(216, 184, 173, 0.4)' }}>
+              <div className="pt-4 border-t flex items-center justify-between gap-3" style={{ borderColor: 'var(--app-border)' }}>
                 <button
                   type="button"
                   disabled={selectedMonth <= 1}
                   onClick={() => setSelectedMonth((m) => Math.max(1, m - 1))}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0"
-                  style={{
-                    borderColor: 'rgba(216, 184, 173, 0.7)',
-                    backgroundColor: '#FBF7F1',
-                    color: '#403632',
-                  }}
+                  className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0 app-btn-secondary"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   <span>Previous Month</span>
@@ -247,8 +244,7 @@ export function BabysFirstYearDemo() {
                   type="button"
                   disabled={selectedMonth >= 12}
                   onClick={() => setSelectedMonth((m) => Math.min(12, m + 1))}
-                  className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0"
-                  style={{ backgroundColor: '#7D243B' }}
+                  className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0 app-btn-primary"
                 >
                   <span>Next Month</span>
                   <ChevronRight className="w-4 h-4" />
@@ -267,15 +263,15 @@ export function BabysFirstYearDemo() {
             transition={{ duration: 0.2 }}
             className="rounded-2xl border p-6 space-y-4"
             style={{
-              backgroundColor: '#FFFFFF',
-              borderColor: 'rgba(216, 184, 173, 0.55)',
+              backgroundColor: 'var(--app-surface)',
+              borderColor: 'var(--app-border)',
             }}
           >
             <div>
-              <h3 className="font-serif-display text-2xl font-medium" style={{ color: '#403632' }}>
+              <h3 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
                 Growth Log Overview (Fictional Sample Measurements)
               </h3>
-              <p className="text-xs mt-0.5" style={{ color: '#6B5E58' }}>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--app-muted)' }}>
                 Click any month row to inspect its chapter photograph and milestone note.
               </p>
             </div>
@@ -284,7 +280,7 @@ export function BabysFirstYearDemo() {
                 <thead>
                   <tr
                     className="border-b text-xs uppercase tracking-wider"
-                    style={{ borderColor: 'rgba(216, 184, 173, 0.5)', color: '#6B5E58' }}
+                    style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
                   >
                     <th className="py-2.5 pr-4">Chapter</th>
                     <th className="py-2.5 pr-4">Age</th>
@@ -301,18 +297,18 @@ export function BabysFirstYearDemo() {
                         setSelectedMonth(row.month);
                         setViewTab('chapter');
                       }}
-                      className="border-b cursor-pointer transition-colors hover:bg-[#FBF7F1]"
-                      style={{ borderColor: 'rgba(216, 184, 173, 0.3)' }}
+                      className="border-b cursor-pointer transition-colors hover:bg-[var(--app-background)]"
+                      style={{ borderColor: 'var(--app-border)' }}
                     >
-                      <td className="py-3 pr-4 font-medium" style={{ color: '#7D243B' }}>
+                      <td className="py-3 pr-4 font-medium" style={{ color: 'var(--app-primary)' }}>
                         {row.label}
                       </td>
-                      <td className="py-3 pr-4 tabular-nums" style={{ color: '#6B5E58' }}>
+                      <td className="py-3 pr-4 tabular-nums" style={{ color: 'var(--app-muted)' }}>
                         {row.ageTag}
                       </td>
                       <td className="py-3 pr-4 tabular-nums font-medium">{row.weightKg.toFixed(1)} kg</td>
                       <td className="py-3 pr-4 tabular-nums font-medium">{row.heightCm.toFixed(1)} cm</td>
-                      <td className="py-3" style={{ color: '#403632' }}>
+                      <td className="py-3" style={{ color: 'var(--app-text)' }}>
                         {row.milestoneTitle}
                       </td>
                     </tr>
@@ -343,17 +339,17 @@ export function BabysFirstYearDemo() {
                   }}
                   className="rounded-2xl border p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-md"
                   style={{
-                    backgroundColor: '#FFFFFF',
-                    borderColor: 'rgba(216, 184, 173, 0.55)',
+                    backgroundColor: 'var(--app-surface)',
+                    borderColor: 'var(--app-border)',
                   }}
                 >
-                  <p className="text-xs font-medium" style={{ color: '#C6A36B' }}>
+                  <p className="text-xs font-medium" style={{ color: 'var(--app-accent)' }}>
                     Month {item.month}
                   </p>
-                  <h3 className="mt-1 font-serif-display text-2xl font-medium" style={{ color: '#403632' }}>
+                  <h3 className="mt-1 font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
                     {item.label}
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed" style={{ color: '#6B5E58' }}>
+                  <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                     {item.detail}
                   </p>
                 </button>
@@ -363,11 +359,11 @@ export function BabysFirstYearDemo() {
             <div
               className="rounded-2xl border p-6 space-y-4"
               style={{
-                backgroundColor: '#FFFFFF',
-                borderColor: 'rgba(216, 184, 173, 0.55)',
+                backgroundColor: 'var(--app-surface)',
+                borderColor: 'var(--app-border)',
               }}
             >
-              <h3 className="font-serif-display text-2xl font-medium" style={{ color: '#403632' }}>
+              <h3 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
                 Complete First-Year Milestone Timeline
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -379,8 +375,8 @@ export function BabysFirstYearDemo() {
                       setSelectedMonth(m.month);
                       setViewTab('chapter');
                     }}
-                    className="rounded-xl border p-4 text-left flex items-center gap-4 hover:bg-[#FBF7F1] transition-colors"
-                    style={{ borderColor: 'rgba(216, 184, 173, 0.45)' }}
+                    className="rounded-xl border p-4 text-left flex items-center gap-4 hover:bg-[var(--app-background)] transition-colors"
+                    style={{ borderColor: 'var(--app-border)' }}
                   >
                     <img
                       src={m.image}
@@ -390,13 +386,13 @@ export function BabysFirstYearDemo() {
                       className="w-16 h-16 rounded-lg object-cover shrink-0"
                     />
                     <div className="min-w-0">
-                      <p className="text-xs font-medium tabular-nums" style={{ color: '#7D243B' }}>
+                      <p className="text-xs font-medium tabular-nums" style={{ color: 'var(--app-primary)' }}>
                         {m.label} · {m.ageTag}
                       </p>
-                      <p className="font-medium text-sm truncate" style={{ color: '#403632' }}>
+                      <p className="font-medium text-sm truncate" style={{ color: 'var(--app-text)' }}>
                         {m.milestoneTitle}
                       </p>
-                      <p className="text-xs truncate" style={{ color: '#6B5E58' }}>
+                      <p className="text-xs truncate" style={{ color: 'var(--app-muted)' }}>
                         {m.weightKg.toFixed(1)} kg · {m.heightCm.toFixed(1)} cm
                       </p>
                     </div>

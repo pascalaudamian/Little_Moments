@@ -34,12 +34,17 @@
     --app-secondary-soft: rgba(153, 49, 75, 0.12);
     --app-accent: #B99162;
     --app-accent-soft: rgba(185, 145, 98, 0.16);
+    --app-soft-accent: #E9D5C5;
+    --app-soft-accent-fg: #40312F;
     --app-highlight: #B99162;
     --app-highlight-soft: rgba(185, 145, 98, 0.2);
     --app-christmas-green: #176B50;
     --app-background: #FBF5EE;
     --app-surface: #FFFFFF;
     --app-surface-tint: rgba(233, 213, 197, 0.34);
+    --app-nav-bg: rgba(251, 245, 238, 0.92);
+    --app-nav-surface: rgba(255, 255, 255, 0.94);
+    --app-scrim: rgba(64, 49, 47, 0.56);
     --app-text: #40312F;
     --app-muted: #6E5D59;
     --app-border: #E5D4C6;
@@ -64,6 +69,7 @@
     --color-primary: var(--app-primary);
     --color-secondary: var(--app-secondary);
     --color-accent: var(--app-accent);
+    --color-soft-accent: var(--app-soft-accent);
     --color-highlight: var(--app-highlight);
     --color-background: var(--app-background);
     --color-surface: var(--app-surface);
@@ -180,7 +186,7 @@
 
 .sn-hairline {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(185, 145, 98, 0.55), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--app-accent) 55%, transparent), transparent);
 }
 
 .pt-safe {
@@ -341,6 +347,10 @@ html.a11y-readable-font .calendar-scope h3 {
 html.a11y-high-contrast {
   --app-background: #FFFFFF;
   --app-surface: #FFFFFF;
+  --app-soft-accent: #EFEFEF;
+  --app-soft-accent-fg: #0D0B0A;
+  --app-nav-bg: #FFFFFF;
+  --app-nav-surface: #FFFFFF;
   --app-text: #0D0B0A;
   --app-muted: #2B2321;
   --app-border: #2B2321;
@@ -364,9 +374,9 @@ html.a11y-high-contrast nav button {
 
 html.a11y-strong-focus *:focus,
 html.a11y-strong-focus *:focus-visible {
-  outline: 3px solid #7D243B !important;
+  outline: 3px solid var(--app-primary) !important;
   outline-offset: 3px !important;
-  box-shadow: 0 0 0 5px rgba(185, 145, 98, 0.45) !important;
+  box-shadow: 0 0 0 5px var(--app-highlight-soft) !important;
 }
 
 /* Tabular numerals helper */

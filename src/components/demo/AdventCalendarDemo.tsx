@@ -25,12 +25,12 @@ const MOTIF_ACCENTS: Record<
   DemoAdventDoor['motif'],
   { border: string; badgeBg: string; accent: string; label: string }
 > = {
-  wreath: { border: '#C6A36B', badgeBg: '#F5EEE5', accent: '#7D243B', label: 'Pine Wreath' },
-  star: { border: '#C6A36B', badgeBg: '#FBF7F1', accent: '#9A743B', label: 'Starlight' },
-  seal: { border: '#D8B8AD', badgeBg: '#7D243B', accent: '#7D243B', label: 'Wax Seal' },
-  ribbon: { border: '#D8B8AD', badgeBg: '#F5EEE5', accent: '#7D243B', label: 'Silk Ribbon' },
-  pine: { border: '#B9BFA8', badgeBg: '#EEF2EA', accent: '#2E5A44', label: 'Evergreen' },
-  candle: { border: '#C6A36B', badgeBg: '#FDF6EA', accent: '#8F5D24', label: 'Candlelight' },
+  wreath: { border: 'var(--app-accent)', badgeBg: 'var(--app-soft-accent)', accent: 'var(--app-primary)', label: 'Pine Wreath' },
+  star: { border: 'var(--app-accent)', badgeBg: 'var(--app-background)', accent: 'var(--app-accent)', label: 'Starlight' },
+  seal: { border: 'var(--app-border)', badgeBg: 'var(--app-primary)', accent: 'var(--app-primary)', label: 'Wax Seal' },
+  ribbon: { border: 'var(--app-border)', badgeBg: 'var(--app-soft-accent)', accent: 'var(--app-primary)', label: 'Silk Ribbon' },
+  pine: { border: 'var(--app-success)', badgeBg: 'var(--app-success-soft)', accent: 'var(--app-success)', label: 'Evergreen' },
+  candle: { border: 'var(--app-accent)', badgeBg: 'var(--app-highlight-soft)', accent: 'var(--app-warning)', label: 'Candlelight' },
 };
 
 export function AdventCalendarDemo() {
@@ -154,15 +154,15 @@ export function AdventCalendarDemo() {
       <div
         className="rounded-2xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10"
         style={{
-          backgroundColor: '#FFFFFF',
-          borderColor: 'rgba(216, 184, 173, 0.5)',
+          backgroundColor: 'var(--app-surface)',
+          borderColor: 'var(--app-border)',
         }}
       >
         <div>
-          <p className="font-serif-display text-2xl font-medium" style={{ color: '#403632' }}>
+          <p className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
             The Laurent Family · December Keepsake Demo
           </p>
-          <p className="text-xs mt-0.5 tabular-nums" style={{ color: '#6B5E58' }}>
+          <p className="text-xs mt-0.5 tabular-nums" style={{ color: 'var(--app-muted)' }}>
             {openedDays.length} of 24 demo doors opened · Click any door to preview animations, voice notes, and quizzes
           </p>
         </div>
@@ -173,15 +173,15 @@ export function AdventCalendarDemo() {
             onClick={() => setSoundEnabled((v) => !v)}
             className="min-h-[40px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
             style={{
-              borderColor: 'rgba(216, 184, 173, 0.7)',
-              backgroundColor: soundEnabled ? '#F5EEE5' : '#FFFFFF',
-              color: '#403632',
+              borderColor: 'var(--app-border)',
+              backgroundColor: soundEnabled ? 'var(--app-soft-accent)' : 'var(--app-surface)',
+              color: soundEnabled ? 'var(--app-soft-accent-fg)' : 'var(--app-text)',
             }}
           >
             {soundEnabled ? (
-              <Volume2 className="w-3.5 h-3.5" style={{ color: '#7D243B' }} />
+              <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
             ) : (
-              <VolumeX className="w-3.5 h-3.5" style={{ color: '#6B5E58' }} />
+              <VolumeX className="w-3.5 h-3.5" style={{ color: 'var(--app-muted)' }} />
             )}
             <span>Chimes: {soundEnabled ? 'On' : 'Off'}</span>
           </button>
@@ -191,9 +191,9 @@ export function AdventCalendarDemo() {
             onClick={handleToggleLullaby}
             className="min-h-[40px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
             style={{
-              borderColor: lullabyPlaying ? '#7D243B' : 'rgba(216, 184, 173, 0.7)',
-              backgroundColor: lullabyPlaying ? '#7D243B' : '#FFFFFF',
-              color: lullabyPlaying ? '#FFFFFF' : '#403632',
+              borderColor: lullabyPlaying ? 'var(--app-primary)' : 'var(--app-border)',
+              backgroundColor: lullabyPlaying ? 'var(--app-primary)' : 'var(--app-surface)',
+              color: lullabyPlaying ? 'var(--app-primary-fg)' : 'var(--app-text)',
             }}
           >
             {lullabyPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -205,12 +205,12 @@ export function AdventCalendarDemo() {
             onClick={() => setSnowEnabled((v) => !v)}
             className="min-h-[40px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
             style={{
-              borderColor: 'rgba(216, 184, 173, 0.7)',
-              backgroundColor: snowEnabled ? '#F5EEE5' : '#FFFFFF',
-              color: '#403632',
+              borderColor: 'var(--app-border)',
+              backgroundColor: snowEnabled ? 'var(--app-soft-accent)' : 'var(--app-surface)',
+              color: snowEnabled ? 'var(--app-soft-accent-fg)' : 'var(--app-text)',
             }}
           >
-            <Snowflake className="w-3.5 h-3.5" style={{ color: '#C6A36B' }} />
+            <Snowflake className="w-3.5 h-3.5" style={{ color: 'var(--app-accent)' }} />
             <span>Snow: {snowEnabled ? 'On' : 'Off'}</span>
           </button>
 
@@ -218,8 +218,7 @@ export function AdventCalendarDemo() {
             <button
               type="button"
               onClick={() => handleSelectDoor(nextUnopenedDoor)}
-              className="min-h-[40px] px-4 py-1.5 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-              style={{ backgroundColor: '#7D243B' }}
+              className="min-h-[40px] px-4 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 app-btn-primary"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Open Door {nextUnopenedDoor.day}</span>
@@ -230,12 +229,8 @@ export function AdventCalendarDemo() {
             <button
               type="button"
               onClick={() => setOpenedDays([])}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-              style={{
-                borderColor: 'rgba(216, 184, 173, 0.7)',
-                color: '#6B5E58',
-                backgroundColor: '#FFFFFF',
-              }}
+              className="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 app-btn-secondary"
+              style={{ color: 'var(--app-muted)' }}
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
@@ -269,7 +264,7 @@ export function AdventCalendarDemo() {
               <button
                 type="button"
                 onClick={() => handleSelectDoor(door)}
-                className="group relative block w-full text-left rounded-2xl min-h-[144px] sm:min-h-[164px] [perspective:1100px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D243B] focus-visible:ring-offset-2"
+                className="group relative block w-full text-left rounded-2xl min-h-[144px] sm:min-h-[164px] [perspective:1100px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-primary)] focus-visible:ring-offset-2"
               >
                 <motion.div
                   initial={false}
@@ -306,12 +301,20 @@ export function AdventCalendarDemo() {
                     !skipMotion ? 'calendar-door-face--interactive' : ''
                   }`}
                   style={{
-                    borderColor: isOpened ? '#C6A36B' : motif.border,
-                    backgroundColor: isOpened ? '#FFFFFF' : isWaxSeal ? '#7D243B' : '#F5EEE5',
-                    color: !isOpened && isWaxSeal ? '#FFFFFF' : '#403632',
+                    borderColor: isOpened ? 'var(--app-accent)' : motif.border,
+                    backgroundColor: isOpened
+                      ? 'var(--app-surface)'
+                      : isWaxSeal
+                      ? 'var(--app-primary)'
+                      : 'var(--app-soft-accent)',
+                    color: !isOpened && isWaxSeal
+                      ? 'var(--app-primary-fg)'
+                      : isOpened
+                      ? 'var(--app-text)'
+                      : 'var(--app-soft-accent-fg)',
                     ['--door-shadow' as string]: '0 6px 18px -12px rgba(64, 54, 50, 0.16)',
                     ['--door-shadow-hover' as string]: isWaxSeal && !isOpened
-                      ? '0 16px 34px -12px rgba(125, 36, 59, 0.36)'
+                      ? '0 16px 34px -12px color-mix(in srgb, var(--app-primary) 36%, transparent)'
                       : '0 16px 34px -12px rgba(64, 54, 50, 0.24)',
                     backfaceVisibility: 'hidden',
                     WebkitBackfaceVisibility: 'hidden',
@@ -332,7 +335,11 @@ export function AdventCalendarDemo() {
                     <span
                       className="font-serif-display text-3xl sm:text-4xl font-medium tabular-nums leading-none"
                       style={{
-                        color: !isOpened && isWaxSeal ? '#FBF7F1' : '#403632',
+                        color: !isOpened && isWaxSeal
+                          ? 'var(--app-primary-fg)'
+                          : isOpened
+                          ? 'var(--app-text)'
+                          : 'var(--app-soft-accent-fg)',
                       }}
                     >
                       {door.day}
@@ -340,7 +347,9 @@ export function AdventCalendarDemo() {
                     <span
                       className="text-[11px] font-medium"
                       style={{
-                        color: !isOpened && isWaxSeal ? '#D8B8AD' : motif.accent,
+                        color: !isOpened && isWaxSeal
+                          ? 'color-mix(in srgb, var(--app-primary-fg) 84%, transparent)'
+                          : motif.accent,
                       }}
                     >
                       {isOpened ? 'Opened' : motif.label}
@@ -351,7 +360,11 @@ export function AdventCalendarDemo() {
                     <p
                       className="text-xs font-medium line-clamp-2"
                       style={{
-                        color: !isOpened && isWaxSeal ? '#FBF7F1' : '#403632',
+                        color: !isOpened && isWaxSeal
+                          ? 'var(--app-primary-fg)'
+                          : isOpened
+                          ? 'var(--app-text)'
+                          : 'var(--app-soft-accent-fg)',
                       }}
                     >
                       {isOpened ? door.title : 'Tap to unwrap memory'}
@@ -359,7 +372,9 @@ export function AdventCalendarDemo() {
                     <p
                       className="text-[11px]"
                       style={{
-                        color: !isOpened && isWaxSeal ? 'rgba(251,247,241,0.78)' : '#6B5E58',
+                        color: !isOpened && isWaxSeal
+                          ? 'color-mix(in srgb, var(--app-primary-fg) 78%, transparent)'
+                          : 'var(--app-muted)',
                       }}
                     >
                       {door.quiz
@@ -376,7 +391,7 @@ export function AdventCalendarDemo() {
                   aria-hidden="true"
                   className="absolute inset-0 rounded-2xl border p-4 flex flex-col justify-between overflow-hidden shadow-xl"
                   style={{
-                    borderColor: '#C6A36B',
+                    borderColor: 'var(--app-accent)',
                     backgroundColor: '#2B1F1B',
                     backfaceVisibility: 'hidden',
                     WebkitBackfaceVisibility: 'hidden',
@@ -446,26 +461,26 @@ export function AdventCalendarDemo() {
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-3xl rounded-2xl border overflow-hidden shadow-2xl my-6"
               style={{
-                backgroundColor: '#FBF7F1',
-                borderColor: 'rgba(216, 184, 173, 0.7)',
-                color: '#403632',
+                backgroundColor: 'var(--app-background)',
+                borderColor: 'var(--app-border)',
+                color: 'var(--app-text)',
               }}
             >
               <div
                 className="px-6 py-4 border-b flex items-center justify-between gap-4"
                 style={{
-                  backgroundColor: '#F5EEE5',
-                  borderColor: 'rgba(216, 184, 173, 0.45)',
+                  backgroundColor: 'var(--app-surface-tint)',
+                  borderColor: 'var(--app-border)',
                 }}
               >
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wider" style={{ color: '#7D243B' }}>
+                  <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--app-primary)' }}>
                     DEMO MODE · Door {activeDoor.day} of 24 · {activeDoor.dateLabel}
                   </p>
                   <h2
                     id="demo-door-modal-title"
                     className="font-serif-display text-2xl sm:text-3xl font-medium"
-                    style={{ color: '#403632' }}
+                    style={{ color: 'var(--app-text)' }}
                   >
                     {activeDoor.title}
                   </h2>
@@ -474,12 +489,7 @@ export function AdventCalendarDemo() {
                   type="button"
                   onClick={() => setActiveDoor(null)}
                   aria-label="Close door modal"
-                  className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center"
-                  style={{
-                    borderColor: 'rgba(216, 184, 173, 0.7)',
-                    backgroundColor: '#FFFFFF',
-                    color: '#403632',
-                  }}
+                  className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center app-btn-secondary"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -490,7 +500,7 @@ export function AdventCalendarDemo() {
                   <div className="md:col-span-6">
                     <div
                       className="rounded-xl overflow-hidden border aspect-[4/3]"
-                      style={{ borderColor: 'rgba(216, 184, 173, 0.5)' }}
+                      style={{ borderColor: 'var(--app-border)' }}
                     >
                       <img
                         src={activeDoor.image}
@@ -499,17 +509,17 @@ export function AdventCalendarDemo() {
                         className="w-full h-full object-cover"
                       />
                     </div>
-                    <p className="mt-2 font-handwritten text-xl text-center" style={{ color: '#6B5E58' }}>
+                    <p className="mt-2 font-handwritten text-xl text-center" style={{ color: 'var(--app-muted)' }}>
                       {activeDoor.caption}
                     </p>
                   </div>
 
                   <div className="md:col-span-6 space-y-4">
                     <div>
-                      <p className="text-xs font-medium" style={{ color: '#C6A36B' }}>
+                      <p className="text-xs font-medium" style={{ color: 'var(--app-accent)' }}>
                         Saved by {activeDoor.sender}
                       </p>
-                      <p className="mt-2 text-sm sm:text-base leading-relaxed" style={{ color: '#403632' }}>
+                      <p className="mt-2 text-sm sm:text-base leading-relaxed" style={{ color: 'var(--app-text)' }}>
                         {activeDoor.story}
                       </p>
                     </div>
@@ -518,18 +528,18 @@ export function AdventCalendarDemo() {
                       <div
                         className="rounded-xl border p-4 space-y-2.5"
                         style={{
-                          backgroundColor: '#FFFFFF',
-                          borderColor: 'rgba(216, 184, 173, 0.6)',
+                          backgroundColor: 'var(--app-surface)',
+                          borderColor: 'var(--app-border)',
                         }}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <Mic className="w-4 h-4" style={{ color: '#7D243B' }} />
-                            <span className="text-xs font-medium" style={{ color: '#403632' }}>
+                            <Mic className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+                            <span className="text-xs font-medium" style={{ color: 'var(--app-text)' }}>
                               {activeDoor.voiceTitle}
                             </span>
                           </div>
-                          <span className="text-xs tabular-nums" style={{ color: '#6B5E58' }}>
+                          <span className="text-xs tabular-nums" style={{ color: 'var(--app-muted)' }}>
                             {activeDoor.voiceDuration}
                           </span>
                         </div>
@@ -537,8 +547,7 @@ export function AdventCalendarDemo() {
                           <button
                             type="button"
                             onClick={handleToggleVoiceDemo}
-                            className="min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-medium text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-                            style={{ backgroundColor: '#7D243B' }}
+                            className="min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 app-btn-primary"
                           >
                             {voicePlaying ? (
                               <>
@@ -554,13 +563,13 @@ export function AdventCalendarDemo() {
                           </button>
                           <div
                             className="flex-1 h-2 rounded-full overflow-hidden"
-                            style={{ backgroundColor: '#F5EEE5' }}
+                            style={{ backgroundColor: 'var(--app-soft-accent)' }}
                           >
                             <div
                               className="h-full transition-all duration-150"
                               style={{
                                 width: `${voiceProgress}%`,
-                                backgroundColor: '#C6A36B',
+                                backgroundColor: 'var(--app-accent)',
                               }}
                             />
                           </div>
@@ -572,17 +581,17 @@ export function AdventCalendarDemo() {
                       <div
                         className="rounded-xl border p-4 space-y-3"
                         style={{
-                          backgroundColor: '#FFFFFF',
-                          borderColor: 'rgba(216, 184, 173, 0.6)',
+                          backgroundColor: 'var(--app-surface)',
+                          borderColor: 'var(--app-border)',
                         }}
                       >
                         <div className="flex items-center gap-2">
-                          <HelpCircle className="w-4 h-4" style={{ color: '#7D243B' }} />
-                          <span className="text-xs font-medium uppercase tracking-wider" style={{ color: '#7D243B' }}>
+                          <HelpCircle className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+                          <span className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--app-primary)' }}>
                             Interactive Family Quiz
                           </span>
                         </div>
-                        <p className="text-sm font-medium" style={{ color: '#403632' }}>
+                        <p className="text-sm font-medium" style={{ color: 'var(--app-text)' }}>
                           {activeDoor.quiz.question}
                         </p>
                         <div className="space-y-2">
@@ -598,27 +607,27 @@ export function AdventCalendarDemo() {
                                 style={{
                                   borderColor: selected
                                     ? isCorrect
-                                      ? '#2E5A44'
-                                      : '#7D243B'
-                                    : 'rgba(216, 184, 173, 0.6)',
+                                      ? 'var(--app-success)'
+                                      : 'var(--app-primary)'
+                                    : 'var(--app-border)',
                                   backgroundColor: selected
                                     ? isCorrect
-                                      ? '#EEF2EA'
-                                      : '#F5EEE5'
-                                    : '#FBF7F1',
-                                  color: '#403632',
+                                      ? 'var(--app-success-soft)'
+                                      : 'var(--app-soft-accent)'
+                                    : 'var(--app-background)',
+                                  color: selected && !isCorrect ? 'var(--app-soft-accent-fg)' : 'var(--app-text)',
                                 }}
                               >
                                 <span>{opt}</span>
                                 {selected && isCorrect && (
-                                  <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: '#2E5A44' }} />
+                                  <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--app-success)' }} />
                                 )}
                               </button>
                             );
                           })}
                         </div>
                         {selectedQuizIdx !== null && (
-                          <p className="text-xs leading-relaxed" style={{ color: '#2E5A44' }}>
+                          <p className="text-xs leading-relaxed" style={{ color: 'var(--app-success)' }}>
                             {selectedQuizIdx === activeDoor.quiz.answerIndex
                               ? activeDoor.quiz.revealNote
                               : 'Almost! Try another option to reveal the family memory note.'}
@@ -633,8 +642,8 @@ export function AdventCalendarDemo() {
               <div
                 className="px-6 py-4 border-t flex items-center justify-between gap-3"
                 style={{
-                  backgroundColor: '#F5EEE5',
-                  borderColor: 'rgba(216, 184, 173, 0.45)',
+                  backgroundColor: 'var(--app-surface-tint)',
+                  borderColor: 'var(--app-border)',
                 }}
               >
                 <button
@@ -644,12 +653,7 @@ export function AdventCalendarDemo() {
                     const prev = DEMO_ADVENT_DOORS.find((d) => d.day === activeDoor.day - 1);
                     if (prev) handleSelectDoor(prev, true);
                   }}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0"
-                  style={{
-                    borderColor: 'rgba(216, 184, 173, 0.7)',
-                    backgroundColor: '#FFFFFF',
-                    color: '#403632',
-                  }}
+                  className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0 app-btn-secondary"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   <span>Previous Day</span>
@@ -658,12 +662,7 @@ export function AdventCalendarDemo() {
                 <button
                   type="button"
                   onClick={() => setActiveDoor(null)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0"
-                  style={{
-                    borderColor: 'rgba(216, 184, 173, 0.7)',
-                    backgroundColor: '#FFFFFF',
-                    color: '#403632',
-                  }}
+                  className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 app-btn-secondary"
                 >
                   Close
                 </button>
@@ -675,8 +674,7 @@ export function AdventCalendarDemo() {
                     const next = DEMO_ADVENT_DOORS.find((d) => d.day === activeDoor.day + 1);
                     if (next) handleSelectDoor(next, true);
                   }}
-                  className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0"
-                  style={{ backgroundColor: '#7D243B' }}
+                  className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0 app-btn-primary"
                 >
                   <span>Next Day</span>
                   <ChevronRight className="w-4 h-4" />

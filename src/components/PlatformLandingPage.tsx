@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import type { DemoRouteKey } from '../data/demoExperiences';
-import { BRAND } from '../lib/brand';
 import { useI18n } from '../lib/i18n';
 import { getLandingV2Copy } from '../lib/landingV2I18n';
 import { LandingHeroSection } from './landing/LandingHeroSection';
@@ -77,8 +76,8 @@ export function PlatformLandingPage({
     <div
       className="relative z-20 overflow-x-clip"
       style={{
-        backgroundColor: BRAND.palette.ivory,
-        color: BRAND.palette.charcoal,
+        backgroundColor: 'var(--app-background)',
+        color: 'var(--app-text)',
       }}
     >
       {/* 1. Editorial Hero + Interactive Mini Preview Cards */}
@@ -169,10 +168,11 @@ export function PlatformLandingPage({
             <button
               type="button"
               onClick={handleCreateAction}
-              className="h-11 max-h-12 w-full max-w-sm px-5 rounded-xl text-xs font-medium text-white shadow-lg inline-flex items-center justify-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2"
+              className="h-11 max-h-12 w-full max-w-sm px-5 rounded-xl text-xs font-medium shadow-lg inline-flex items-center justify-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2"
               style={{
-                backgroundColor: BRAND.palette.burgundy,
-                boxShadow: '0 12px 26px -10px rgba(64, 49, 47, 0.5)',
+                backgroundColor: 'var(--app-primary)',
+                color: 'var(--app-primary-fg)',
+                boxShadow: '0 12px 26px -10px rgba(31, 24, 22, 0.45)',
               }}
             >
               {isAuthenticated && <Sparkles className="w-3.5 h-3.5 shrink-0" />}

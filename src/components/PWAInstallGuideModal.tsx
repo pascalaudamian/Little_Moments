@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { Download, Monitor, Share, Smartphone, X } from 'lucide-react';
-import { BRAND } from '../lib/brand';
 import { useI18n } from '../lib/i18n';
 import { getPwaStrings } from '../lib/pwaI18n';
 import { getInstallPopupStrings } from '../lib/installPopupI18n';
@@ -41,25 +40,25 @@ export function PWAInstallGuideModal() {
       <div
         className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border shadow-2xl overflow-hidden pb-safe"
         style={{
-          backgroundColor: '#FBF5EE',
-          borderColor: 'rgba(185, 145, 98, 0.42)',
-          color: BRAND.palette.charcoal,
+          backgroundColor: 'var(--app-background)',
+          borderColor: 'var(--app-border)',
+          color: 'var(--app-text)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
         <div
           className="px-5 py-4 sm:px-6 sm:py-5 border-b flex items-start justify-between gap-3"
           style={{
-            backgroundColor: '#FFFFFF',
-            borderColor: 'rgba(185, 145, 98, 0.25)',
+            backgroundColor: 'var(--app-surface)',
+            borderColor: 'var(--app-border)',
           }}
         >
           <div className="flex items-center gap-3 min-w-0">
             <div
               className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
               style={{
-                backgroundColor: BRAND.palette.burgundy,
-                color: '#FBF5EE',
+                backgroundColor: 'var(--app-primary)',
+                color: 'var(--app-primary-fg)',
               }}
               aria-hidden="true"
             >
@@ -69,11 +68,11 @@ export function PWAInstallGuideModal() {
               <h2
                 id="pwa-guide-modal-title"
                 className="font-serif-display text-xl sm:text-2xl font-medium leading-tight"
-                style={{ color: BRAND.palette.charcoal }}
+                style={{ color: 'var(--app-text)' }}
               >
                 {isAndroid ? popup.androidTitle : isIos ? copy.iosTitle : copy.desktopTitle}
               </h2>
-              <p className="mt-0.5 text-xs sm:text-sm" style={{ color: BRAND.palette.muted }}>
+              <p className="mt-0.5 text-xs sm:text-sm" style={{ color: 'var(--app-muted)' }}>
                 {isAndroid ? popup.androidSubtitle : isIos ? copy.iosSubtitle : copy.desktopSubtitle}
               </p>
             </div>
@@ -84,7 +83,7 @@ export function PWAInstallGuideModal() {
             onClick={closeGuide}
             aria-label={copy.close}
             className="min-h-[44px] min-w-[44px] -mr-2 rounded-xl flex items-center justify-center transition-colors hover:bg-black/5 shrink-0"
-            style={{ color: BRAND.palette.muted }}
+            style={{ color: 'var(--app-muted)' }}
           >
             <X className="w-5 h-5" />
           </button>
@@ -96,9 +95,9 @@ export function PWAInstallGuideModal() {
               <div
                 className="rounded-2xl border p-4 text-sm leading-relaxed"
                 style={{
-                  backgroundColor: '#FFFFFF',
-                  borderColor: 'rgba(185, 145, 98, 0.28)',
-                  color: BRAND.palette.charcoal,
+                  backgroundColor: 'var(--app-surface)',
+                  borderColor: 'var(--app-border)',
+                  color: 'var(--app-text)',
                 }}
               >
                 {popup.androidDownloadingNote}
@@ -106,13 +105,12 @@ export function PWAInstallGuideModal() {
               <a
                 href={ANDROID_APK_URL}
                 download
-                className="w-full min-h-[46px] rounded-xl text-sm font-medium text-white inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-95"
-                style={{ backgroundColor: BRAND.palette.burgundy }}
+                className="app-btn-primary w-full min-h-[46px] rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-95"
               >
                 <Download className="w-4 h-4" />
                 {popup.androidDownloadAction}
               </a>
-              <p className="text-xs leading-relaxed" style={{ color: BRAND.palette.muted }}>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                 {popup.androidInstallNote}
               </p>
             </div>
@@ -122,12 +120,10 @@ export function PWAInstallGuideModal() {
                 className="rounded-2xl border p-3.5 text-xs sm:text-sm leading-relaxed"
                 style={{
                   backgroundColor: isSafariIOS
-                    ? 'rgba(185, 145, 98, 0.12)'
-                    : 'rgba(125, 36, 59, 0.08)',
-                  borderColor: isSafariIOS
-                    ? 'rgba(185, 145, 98, 0.36)'
-                    : 'rgba(125, 36, 59, 0.28)',
-                  color: BRAND.palette.charcoal,
+                    ? 'var(--app-soft-accent)'
+                    : 'var(--app-primary-soft)',
+                  borderColor: 'var(--app-border)',
+                  color: 'var(--app-text)',
                 }}
               >
                 {copy.iosChromeNote}
@@ -139,25 +135,25 @@ export function PWAInstallGuideModal() {
                     key={step.title}
                     className="rounded-2xl border p-3.5 flex items-start gap-3"
                     style={{
-                      backgroundColor: '#FFFFFF',
-                      borderColor: 'rgba(185, 145, 98, 0.28)',
+                      backgroundColor: 'var(--app-surface)',
+                      borderColor: 'var(--app-border)',
                     }}
                   >
                     <span
                       className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-semibold shrink-0 mt-0.5"
                       style={{
-                        backgroundColor: index === 1 ? BRAND.palette.burgundy : '#F5ECE2',
-                        color: index === 1 ? '#FBF5EE' : BRAND.palette.burgundy,
+                        backgroundColor: index === 1 ? 'var(--app-primary)' : 'var(--app-soft-accent)',
+                        color: index === 1 ? 'var(--app-primary-fg)' : 'var(--app-primary)',
                       }}
                       aria-hidden="true"
                     >
                       {index === 1 ? <Share className="w-3.5 h-3.5" /> : index + 1}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold" style={{ color: BRAND.palette.charcoal }}>
+                      <p className="text-sm font-semibold" style={{ color: 'var(--app-text)' }}>
                         {step.title}
                       </p>
-                      <p className="mt-0.5 text-xs leading-relaxed" style={{ color: BRAND.palette.muted }}>
+                      <p className="mt-0.5 text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                         {step.detail}
                       </p>
                     </div>
@@ -172,8 +168,7 @@ export function PWAInstallGuideModal() {
                 onClick={() => {
                   void triggerInstall().then(() => closeGuide());
                 }}
-                className="w-full min-h-[46px] rounded-xl text-sm font-medium text-white inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-95"
-                style={{ backgroundColor: BRAND.palette.burgundy }}
+                className="app-btn-primary w-full min-h-[46px] rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-95"
               >
                 <Download className="w-4 h-4" />
                 {popup.desktopInstallNow}
@@ -183,9 +178,9 @@ export function PWAInstallGuideModal() {
               <div
                 className="rounded-2xl border p-4 text-sm leading-relaxed"
                 style={{
-                  backgroundColor: '#FFFFFF',
-                  borderColor: 'rgba(185, 145, 98, 0.28)',
-                  color: BRAND.palette.charcoal,
+                  backgroundColor: 'var(--app-surface)',
+                  borderColor: 'var(--app-border)',
+                  color: 'var(--app-text)',
                 }}
               >
                 {copy.desktopChromeEdge}
@@ -193,9 +188,9 @@ export function PWAInstallGuideModal() {
               <div
                 className="rounded-2xl border p-4 text-sm leading-relaxed"
                 style={{
-                  backgroundColor: '#FFFFFF',
-                  borderColor: 'rgba(185, 145, 98, 0.28)',
-                  color: BRAND.palette.charcoal,
+                  backgroundColor: 'var(--app-surface)',
+                  borderColor: 'var(--app-border)',
+                  color: 'var(--app-text)',
                 }}
               >
                 {copy.desktopSafariMac}
@@ -203,9 +198,9 @@ export function PWAInstallGuideModal() {
               <div
                 className="rounded-2xl border p-3.5 text-xs leading-relaxed"
                 style={{
-                  backgroundColor: 'rgba(185, 145, 98, 0.12)',
-                  borderColor: 'rgba(185, 145, 98, 0.34)',
-                  color: BRAND.palette.muted,
+                  backgroundColor: 'var(--app-soft-accent)',
+                  borderColor: 'var(--app-border)',
+                  color: 'var(--app-muted)',
                 }}
               >
                 {copy.desktopFirefoxNote}
@@ -217,8 +212,7 @@ export function PWAInstallGuideModal() {
           <button
             type="button"
             onClick={closeGuide}
-            className="w-full min-h-[46px] rounded-xl text-sm font-medium text-white transition-opacity hover:opacity-95"
-            style={{ backgroundColor: BRAND.palette.burgundy }}
+            className="app-btn-primary w-full min-h-[46px] rounded-xl text-sm font-medium transition-opacity hover:opacity-95"
           >
             {copy.gotIt}
           </button>
