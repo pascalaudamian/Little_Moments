@@ -10,6 +10,7 @@ import {
   Search,
   Sparkles,
   Users,
+  X,
 } from 'lucide-react';
 import type {
   CalendarSummary,
@@ -57,6 +58,13 @@ export function MobileMemoriesHub({
   const { language } = useI18n();
   const copy = getMobileCopy(language).hub;
   const [filter, setFilter] = useState<HubFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const matchesQuery = (parts: Array<string | null | undefined>) => {
+    if (!normalizedQuery) return true;
+    return parts.some((p) => Boolean(p && p.toLowerCase().includes(normalizedQuery)));
+  };
 
   const allCalendars = useMemo(
     () => [...ownedCalendars, ...sharedCalendars],
@@ -76,28 +84,44 @@ export function MobileMemoriesHub({
   );
 
   const visibleCalendars = useMemo(() => {
-    if (filter === 'all' || filter === 'calendars') return allCalendars;
-    if (filter === 'shared') return sharedCalendars;
-    return [];
-  }, [allCalendars, filter, sharedCalendars]);
+    const base =
+      filter === 'all' || filter === 'calendars'
+        ? allCalendars
+        : filter === 'shared'
+          ? sharedCalendars
+          : [];
+    return base.filter((c) => matchesQuery([c.calendar_title, String(c.calendar_year), c.baby_name]));
+  }, [allCalendars, filter, sharedCalendars, normalizedQuery]);
 
   const visibleWalls = useMemo(() => {
-    if (filter === 'all' || filter === 'walls') return allWalls;
-    if (filter === 'shared') return sharedMemoryWalls;
-    return [];
-  }, [allWalls, filter, sharedMemoryWalls]);
+    const base =
+      filter === 'all' || filter === 'walls'
+        ? allWalls
+        : filter === 'shared'
+          ? sharedMemoryWalls
+          : [];
+    return base.filter((w) => matchesQuery([w.title, w.description, w.layout_style]));
+  }, [allWalls, filter, sharedMemoryWalls, normalizedQuery]);
 
   const visibleMilestones = useMemo(() => {
-    if (filter === 'all' || filter === 'milestones') return allMilestones;
-    if (filter === 'shared') return sharedExperiences.filter((e) => e.experience_type !== 'time_capsule');
-    return [];
-  }, [allMilestones, filter, sharedExperiences]);
+    const base =
+      filter === 'all' || filter === 'milestones'
+        ? allMilestones
+        : filter === 'shared'
+          ? sharedExperiences.filter((e) => e.experience_type !== 'time_capsule')
+          : [];
+    return base.filter((e) => matchesQuery([e.title, e.subtitle, e.experience_type]));
+  }, [allMilestones, filter, sharedExperiences, normalizedQuery]);
 
   const visibleCapsules = useMemo(() => {
-    if (filter === 'all' || filter === 'capsules') return allCapsules;
-    if (filter === 'shared') return sharedExperiences.filter((e) => e.experience_type === 'time_capsule');
-    return [];
-  }, [allCapsules, filter, sharedExperiences]);
+    const base =
+      filter === 'all' || filter === 'capsules'
+        ? allCapsules
+        : filter === 'shared'
+          ? sharedExperiences.filter((e) => e.experience_type === 'time_capsule')
+          : [];
+    return base.filter((c) => matchesQuery([c.title, c.subtitle, c.capsule_status]));
+  }, [allCapsules, filter, sharedExperiences, normalizedQuery]);
 
   const totalVisible =
     visibleCalendars.length +
@@ -148,6 +172,35 @@ export function MobileMemoriesHub({
             <span>{copy.exploreTemplates}</span>
           </button>
         </div>
+      </div>
+
+      {/* Inline Instant Filter Bar */}
+      <div className="relative">
+        <Search
+          className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+          style={{ color: 'var(--app-muted)' }}
+          aria-hidden="true"
+        />
+        <input
+          type="search"
+          data-testid="memories-hub-search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder={copy.searchPlaceholder}
+          aria-label={copy.searchPlaceholder}
+          className="app-input w-full min-h-[44px] pl-10 pr-11 py-2 text-sm"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            aria-label="Clear filter"
+            className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg"
+            style={{ color: 'var(--app-muted)' }}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       {/* Horizontal Filter Tabs (clean underlined/button strip, no pill badges on counts) */}
@@ -354,18 +407,38 @@ export function MobileMemoriesHub({
                     key={exp.id}
                     type="button"
                     onClick={() => onOpenExperience(exp.id)}
-                    className="app-card p-4 text-left flex items-center justify-between gap-3 hover:opacity-90 transition-opacity"
+                    className="app-card p-4 text-left flex items-center justify-between gap-3 min-h-[72px] hover:opacity-90 transition-opacity"
                   >
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium capitalize" style={{ color: 'var(--app-primary)' }}>
-                        {exp.experience_type.replace(/_/g, ' ')} · {exp.resource_role}
-                      </p>
-                      <p className="text-sm font-medium truncate mt-0.5" style={{ color: 'var(--app-text)' }}>
-                        {exp.title}
-                      </p>
-                      <p className="text-xs tabular-nums" style={{ color: 'var(--app-muted)' }}>
-                        {exp.chapters_count} chapters · {exp.entries_count} memories
-                      </p>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className="w-12 h-12 rounded-xl border shrink-0 flex items-center justify-center overflow-hidden"
+                        style={{
+                          borderColor: 'var(--app-border)',
+                          backgroundColor: 'var(--app-surface-tint)',
+                        }}
+                      >
+                        {exp.cover_url ? (
+                          <img
+                            src={exp.cover_url}
+                            alt={exp.title}
+                            loading="lazy"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <Sparkles className="w-5 h-5" style={{ color: 'var(--app-primary)' }} />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium capitalize truncate" style={{ color: 'var(--app-primary)' }}>
+                          {exp.experience_type.replace(/_/g, ' ')} · {exp.resource_role}
+                        </p>
+                        <p className="text-sm font-medium truncate mt-0.5" style={{ color: 'var(--app-text)' }}>
+                          {exp.title}
+                        </p>
+                        <p className="text-xs tabular-nums truncate" style={{ color: 'var(--app-muted)' }}>
+                          {exp.chapters_count} chapters · {exp.entries_count} memories
+                        </p>
+                      </div>
                     </div>
                     <ExternalLink className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
                   </button>
@@ -391,23 +464,45 @@ export function MobileMemoriesHub({
                     key={cap.id}
                     type="button"
                     onClick={() => onOpenExperience(cap.id)}
-                    className="app-card p-4 text-left flex items-center justify-between gap-3 hover:opacity-90 transition-opacity"
+                    className="app-card p-4 text-left flex items-center justify-between gap-3 min-h-[72px] hover:opacity-90 transition-opacity"
                   >
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium capitalize flex items-center gap-1" style={{ color: 'var(--app-primary)' }}>
-                        {cap.is_capsule_locked && <Lock className="w-3 h-3 shrink-0" />}
-                        <span>{cap.capsule_status}</span>
-                        <span>·</span>
-                        <span>{cap.resource_role}</span>
-                      </p>
-                      <p className="text-sm font-medium truncate mt-0.5" style={{ color: 'var(--app-text)' }}>
-                        {cap.title}
-                      </p>
-                      {cap.capsule_open_at && (
-                        <p className="text-xs tabular-nums" style={{ color: 'var(--app-muted)' }}>
-                          {String(cap.capsule_open_at).slice(0, 10)}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className="w-12 h-12 rounded-xl border shrink-0 flex items-center justify-center overflow-hidden"
+                        style={{
+                          borderColor: 'var(--app-border)',
+                          backgroundColor: 'var(--app-surface-tint)',
+                        }}
+                      >
+                        {cap.cover_url ? (
+                          <img
+                            src={cap.cover_url}
+                            alt={cap.title}
+                            loading="lazy"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : cap.is_capsule_locked ? (
+                          <Lock className="w-5 h-5" style={{ color: 'var(--app-primary)' }} />
+                        ) : (
+                          <Clock className="w-5 h-5" style={{ color: 'var(--app-primary)' }} />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium capitalize flex items-center gap-1 truncate" style={{ color: 'var(--app-primary)' }}>
+                          {cap.is_capsule_locked && <Lock className="w-3 h-3 shrink-0" />}
+                          <span>{cap.capsule_status}</span>
+                          <span>·</span>
+                          <span>{cap.resource_role}</span>
                         </p>
-                      )}
+                        <p className="text-sm font-medium truncate mt-0.5" style={{ color: 'var(--app-text)' }}>
+                          {cap.title}
+                        </p>
+                        {cap.capsule_open_at && (
+                          <p className="text-xs tabular-nums truncate" style={{ color: 'var(--app-muted)' }}>
+                            {String(cap.capsule_open_at).slice(0, 10)}
+                          </p>
+                        )}
+                      </div>
                     </div>
                     {!cap.is_owner ? (
                       <Users className="w-4 h-4 shrink-0" style={{ color: 'var(--app-muted)' }} />

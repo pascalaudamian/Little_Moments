@@ -34,6 +34,8 @@ import { AccessibilityTrigger } from '../AccessibilityMenu';
 export type AdminTab =
   | 'overview'
   | 'mobile-memories'
+  | 'mobile-family'
+  | 'mobile-more'
   | 'my-calendars'
   | 'my-memory-walls'
   | 'my-milestones'
@@ -235,12 +237,20 @@ export function AdminSidebar({
         className="px-5 py-5 border-b flex items-center justify-between gap-2"
         style={{ borderColor: 'var(--app-border)' }}
       >
-        <div className="min-w-0">
+        <button
+          type="button"
+          onClick={() => {
+            onSelectTab('overview');
+            onCloseMobile();
+          }}
+          aria-label="STORYNORA Home"
+          className="min-w-0 text-left hover:opacity-85 transition-opacity focus-visible:outline-none focus-visible:ring-2 rounded py-0.5"
+        >
           <BrandMark variant="compact" tone="dark" size="md" allowStacked={false} />
           <p className="mt-1 text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
             Personal Studio
           </p>
-        </div>
+        </button>
         <button
           type="button"
           onClick={onCloseMobile}

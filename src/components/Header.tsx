@@ -219,52 +219,70 @@ export function Header({
           >
             {t('nav.home')}
           </button>
-          <button
-            type="button"
-            onClick={() => handleNav(adventNavTarget)}
-            aria-current={isAdventActive ? 'page' : undefined}
-            className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
-            style={{
-              color: isAdventActive ? titleColor : subtitleColor,
-              borderColor: isAdventActive ? underlineColor : 'transparent',
-            }}
-          >
-            {t('nav.publicAdvent')}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleNav(wallNavTarget)}
-            aria-current={isWallActive ? 'page' : undefined}
-            className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
-            style={{
-              color: isWallActive ? titleColor : subtitleColor,
-              borderColor: isWallActive ? underlineColor : 'transparent',
-            }}
-          >
-            {t('nav.publicWalls')}
-          </button>
-          {!hasCustomTheme && (
+          {(hasCustomTheme || !isAuthenticated) && (
+            <>
+              <button
+                type="button"
+                onClick={() => handleNav(adventNavTarget)}
+                aria-current={isAdventActive ? 'page' : undefined}
+                className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
+                style={{
+                  color: isAdventActive ? titleColor : subtitleColor,
+                  borderColor: isAdventActive ? underlineColor : 'transparent',
+                }}
+              >
+                {t('nav.publicAdvent')}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNav(wallNavTarget)}
+                aria-current={isWallActive ? 'page' : undefined}
+                className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
+                style={{
+                  color: isWallActive ? titleColor : subtitleColor,
+                  borderColor: isWallActive ? underlineColor : 'transparent',
+                }}
+              >
+                {t('nav.publicWalls')}
+              </button>
+            </>
+          )}
+          {!hasCustomTheme && !isAuthenticated && (
+            <>
+              <button
+                type="button"
+                onClick={handleExploreLifeExperiences}
+                aria-current={isLifeDemoActive ? 'page' : undefined}
+                className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
+                style={{
+                  color: isLifeDemoActive ? titleColor : subtitleColor,
+                  borderColor: isLifeDemoActive ? underlineColor : 'transparent',
+                }}
+              >
+                {t('nav.lifeExperiences')}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleAnchorJump('themes')}
+                className="py-1 whitespace-nowrap shrink-0 transition-colors border-b border-transparent hover:opacity-80"
+                style={{ color: subtitleColor }}
+              >
+                {v2Copy.nav.themes}
+              </button>
+            </>
+          )}
+          {isAuthenticated && !hasCustomTheme && (
             <button
               type="button"
-              onClick={handleExploreLifeExperiences}
-              aria-current={isLifeDemoActive ? 'page' : undefined}
+              onClick={() => handleNav('workspace')}
+              aria-current={isWorkspaceActive ? 'page' : undefined}
               className="py-1 whitespace-nowrap shrink-0 transition-colors border-b"
               style={{
-                color: isLifeDemoActive ? titleColor : subtitleColor,
-                borderColor: isLifeDemoActive ? underlineColor : 'transparent',
+                color: isWorkspaceActive ? titleColor : subtitleColor,
+                borderColor: isWorkspaceActive ? underlineColor : 'transparent',
               }}
             >
-              {t('nav.lifeExperiences')}
-            </button>
-          )}
-          {!hasCustomTheme && (
-            <button
-              type="button"
-              onClick={() => handleAnchorJump('themes')}
-              className="py-1 whitespace-nowrap shrink-0 transition-colors border-b border-transparent hover:opacity-80"
-              style={{ color: subtitleColor }}
-            >
-              {v2Copy.nav.themes}
+              {t('nav.myWorkspace')}
             </button>
           )}
           {!isAuthenticated && (
@@ -324,7 +342,7 @@ export function Header({
           ) : (
             <button
               type="button"
-              onClick={() => handleNav(isAuthenticated ? 'workspace' : 'signup')}
+              onClick={() => handleNav(isAuthenticated ? 'home' : 'signup')}
               className="hidden sm:inline-flex min-h-[40px] px-4 py-2 text-xs font-medium transition-all duration-150 items-center gap-1.5 whitespace-nowrap shrink-0 hover:opacity-95 active:scale-[0.98]"
               style={{
                 borderRadius: buttonRadius,
@@ -339,7 +357,7 @@ export function Header({
               )}
               <span>
                 {isAuthenticated
-                  ? v2Copy.smartCta.openWorkspace
+                  ? t('nav.backToHome')
                   : landingCopy.header.createStory}
               </span>
             </button>
@@ -384,31 +402,35 @@ export function Header({
           >
             {t('nav.home')}
           </button>
-          <button
-            type="button"
-            onClick={() => handleNav(adventNavTarget)}
-            className="min-h-[44px] px-3 rounded-xl text-left text-sm font-medium transition-colors"
-            style={{
-              backgroundColor: isAdventActive ? cardBg : 'transparent',
-              color: isAdventActive ? titleColor : subtitleColor,
-              border: isAdventActive ? `1px solid ${borderColor}` : '1px solid transparent',
-            }}
-          >
-            {t('nav.publicAdvent')}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleNav(wallNavTarget)}
-            className="min-h-[44px] px-3 rounded-xl text-left text-sm font-medium transition-colors"
-            style={{
-              backgroundColor: isWallActive ? cardBg : 'transparent',
-              color: isWallActive ? titleColor : subtitleColor,
-              border: isWallActive ? `1px solid ${borderColor}` : '1px solid transparent',
-            }}
-          >
-            {t('nav.publicWalls')}
-          </button>
-          {!hasCustomTheme && (
+          {(hasCustomTheme || !isAuthenticated) && (
+            <>
+              <button
+                type="button"
+                onClick={() => handleNav(adventNavTarget)}
+                className="min-h-[44px] px-3 rounded-xl text-left text-sm font-medium transition-colors"
+                style={{
+                  backgroundColor: isAdventActive ? cardBg : 'transparent',
+                  color: isAdventActive ? titleColor : subtitleColor,
+                  border: isAdventActive ? `1px solid ${borderColor}` : '1px solid transparent',
+                }}
+              >
+                {t('nav.publicAdvent')}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNav(wallNavTarget)}
+                className="min-h-[44px] px-3 rounded-xl text-left text-sm font-medium transition-colors"
+                style={{
+                  backgroundColor: isWallActive ? cardBg : 'transparent',
+                  color: isWallActive ? titleColor : subtitleColor,
+                  border: isWallActive ? `1px solid ${borderColor}` : '1px solid transparent',
+                }}
+              >
+                {t('nav.publicWalls')}
+              </button>
+            </>
+          )}
+          {!hasCustomTheme && !isAuthenticated && (
             <>
               <button
                 type="button"
@@ -445,7 +467,7 @@ export function Header({
                     : '1px solid transparent',
                 }}
               >
-                {v2Copy.smartCta.openWorkspace}
+                {t('nav.myWorkspace')}
               </button>
               <button
                 type="button"
@@ -456,7 +478,7 @@ export function Header({
                 className="min-h-[44px] px-3 rounded-xl text-left text-sm font-medium"
                 style={{ color: subtitleColor }}
               >
-                Sign Out
+                {t('nav.signOut')}
               </button>
             </>
           ) : (
@@ -474,7 +496,7 @@ export function Header({
             <button
               type="button"
               onClick={() =>
-                handleNav(isAuthenticated ? 'workspace' : 'signup')
+                handleNav(isAuthenticated ? 'home' : 'signup')
               }
               className="sm:hidden min-h-[44px] px-3.5 py-2 text-sm font-medium inline-flex items-center justify-center gap-2 mt-1"
               style={{
@@ -490,7 +512,7 @@ export function Header({
               )}
               <span>
                 {isAuthenticated
-                  ? v2Copy.smartCta.openWorkspace
+                  ? t('nav.backToHome')
                   : landingCopy.header.createStory}
               </span>
             </button>

@@ -610,7 +610,7 @@ export function PhotoModal({
                     role="region"
                     aria-label={viewerCopy.details}
                     data-no-swipe="true"
-                    className="max-h-[50dvh] overflow-y-auto overscroll-contain px-4 pt-3 pb-5 space-y-4 border-t"
+                    className="max-h-[50dvh] overflow-y-auto overscroll-contain px-4 pt-3 pb-5 pb-safe space-y-4 border-t"
                     style={{ borderColor: tile.borderColor }}
                   >
                     {detailsMounted && (

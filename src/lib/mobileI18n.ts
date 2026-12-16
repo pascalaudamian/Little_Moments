@@ -7,6 +7,8 @@ export interface MobileExperienceCopy {
     create: string;
     calendar: string;
     profile: string;
+    family: string;
+    more: string;
     createSheetTitle: string;
     createSheetSubtitle: string;
     quickCapture: string;
@@ -50,6 +52,7 @@ export interface MobileExperienceCopy {
   hub: {
     title: string;
     subtitle: string;
+    searchPlaceholder: string;
     tabAll: string;
     tabCalendars: string;
     tabWalls: string;
@@ -237,6 +240,95 @@ export interface MobileExperienceCopy {
       email_digest: string;
     };
   };
+  familyHub: {
+    title: string;
+    subtitle: string;
+    tabCalendar: string;
+    tabNotifications: string;
+    tabShared: string;
+    tabInvitations: string;
+    sharedEmpty: string;
+    sharedExploreHint: string;
+    openNotifications: string;
+  };
+  moreHub: {
+    title: string;
+    subtitle: string;
+    accountCardTitle: string;
+    accountCardAction: string;
+    storageTitle: string;
+    storageUsedOf: string;
+    storageManage: string;
+    brandStudioTitle: string;
+    brandStudioSubtitle: string;
+    languageLabel: string;
+    accessibilityTitle: string;
+    accessibilitySubtitle: string;
+    privacyCookiesTitle: string;
+    privacyCookiesSubtitle: string;
+    installPwaTitle: string;
+    installPwaSubtitle: string;
+    androidApkTitle: string;
+    androidApkSubtitle: string;
+    signOutBtn: string;
+  };
+  home: {
+    heroEyebrow: string;
+    heroTitle: string;
+    heroSubtitle: string;
+    welcomeEmptyTitle: string;
+    welcomeEmptyBody: string;
+    captureMemoryBtn: string;
+    createAdventBtn: string;
+    createWallBtn: string;
+    createExperienceBtn: string;
+    createCapsuleBtn: string;
+    uploadPhotoBtn: string;
+    recordVoiceBtn: string;
+    myExperiencesHeading: string;
+    myExperiencesSubtitle: string;
+    catAll: string;
+    catAdvent: string;
+    catWalls: string;
+    catBaby: string;
+    catCapsules: string;
+    catWeddings: string;
+    catBirthdays: string;
+    emptyCategoryPrompt: string;
+    createCta: string;
+    roleOwner: string;
+    roleEditor: string;
+    roleViewer: string;
+    statusActive: string;
+    statusSealed: string;
+    statusOpened: string;
+    statusArchived: string;
+    actionView: string;
+    actionOpen: string;
+    actionManage: string;
+    notificationsShortcut: string;
+    unreadAlertsLabel: string;
+    allCaughtUpLabel: string;
+    recentMemoriesEmptyCta: string;
+    errorTitle: string;
+    errorBody: string;
+    retryBtn: string;
+    workspaceLoading: string;
+    discoverBadge: string;
+    discoverTitle: string;
+    discoverSubtitle: string;
+    discoverSampleNote: string;
+    discoverExploreBtn: string;
+    discoverCreateBtn: string;
+    discoverCategories: {
+      advent: string;
+      memory_wall: string;
+      baby: string;
+      time_capsule: string;
+      wedding: string;
+      birthday: string;
+    };
+  };
 }
 
 const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
@@ -247,6 +339,8 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
       create: 'Create',
       calendar: 'Calendar',
       profile: 'Profile',
+      family: 'Family',
+      more: 'More',
       createSheetTitle: 'Capture a Family Memory',
       createSheetSubtitle: 'Add directly to an album or start a new family experience.',
       quickCapture: 'Quick Memory Capture',
@@ -290,6 +384,7 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
     hub: {
       title: 'Family Memories',
       subtitle: 'Browse your Advent Calendars, Memory Walls, Milestones, Time Capsules, and shared albums.',
+      searchPlaceholder: 'Filter calendars, walls, milestones, or capsules...',
       tabAll: 'All',
       tabCalendars: 'Calendars',
       tabWalls: 'Walls',
@@ -483,6 +578,97 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
         email_digest: 'Periodic email family digest',
       },
     },
+    familyHub: {
+      title: 'Family Circle',
+      subtitle: 'Dates, shared albums, activity notifications, and family invitations in one place.',
+      tabCalendar: 'Moments',
+      tabNotifications: 'Activity',
+      tabShared: 'Shared',
+      tabInvitations: 'Invites',
+      sharedEmpty: 'No shared keepsakes yet.',
+      sharedExploreHint: 'When family members invite you to a calendar, wall, or milestone, it appears here.',
+      openNotifications: 'Open Activity Center',
+    },
+    moreHub: {
+      title: 'Workspace & Settings',
+      subtitle: 'Account, storage, language, accessibility, privacy, and app installation.',
+      accountCardTitle: 'Account & Profile',
+      accountCardAction: 'Manage Profile',
+      storageTitle: 'Storage & Monthly Exports',
+      storageUsedOf: 'used',
+      storageManage: 'Storage Details',
+      brandStudioTitle: 'Appearance & Brand Studio',
+      brandStudioSubtitle: 'Manage global color themes and branding presets.',
+      languageLabel: 'Display Language',
+      accessibilityTitle: 'Accessibility Preferences',
+      accessibilitySubtitle: 'Motion, contrast, and typography legibility',
+      privacyCookiesTitle: 'Cookie & Privacy Settings',
+      privacyCookiesSubtitle: 'Manage optional privacy categories and view cookie inventory.',
+      installPwaTitle: 'Install STORYNORA App',
+      installPwaSubtitle: 'Add STORYNORA to your home screen for full-screen mobile launch.',
+      androidApkTitle: 'Android App (APK)',
+      androidApkSubtitle: 'Download the signed Android app package directly.',
+      signOutBtn: 'Sign Out',
+    },
+    home: {
+      heroEyebrow: 'Private Family Sanctuary',
+      heroTitle: 'Your Family Memories',
+      heroSubtitle: 'Every story you create deserves a place to live forever.',
+      welcomeEmptyTitle: 'Your family story starts here',
+      welcomeEmptyBody:
+        'Create your first Advent Calendar, Memory Wall, Baby Book, or Time Capsule — private by design and shared only with loved ones.',
+      captureMemoryBtn: 'Capture a Memory',
+      createAdventBtn: 'Create Advent Calendar',
+      createWallBtn: 'Create Memory Wall',
+      createExperienceBtn: 'Create Life Experience',
+      createCapsuleBtn: 'Create Time Capsule',
+      uploadPhotoBtn: 'Upload Photo',
+      recordVoiceBtn: 'Record Voice',
+      myExperiencesHeading: 'My Experiences',
+      myExperiencesSubtitle: 'Your created keepsakes and shared family chapters, organized in one private home.',
+      catAll: 'All',
+      catAdvent: 'Advent Calendars',
+      catWalls: 'Memory Walls',
+      catBaby: "Baby's First Year",
+      catCapsules: 'Digital Time Capsules',
+      catWeddings: 'Weddings & Pregnancy',
+      catBirthdays: 'Birthdays & Anniversaries',
+      emptyCategoryPrompt: 'No {category} yet.',
+      createCta: 'Create',
+      roleOwner: 'Owner',
+      roleEditor: 'Shared · Editor',
+      roleViewer: 'Shared · Viewer',
+      statusActive: 'Active',
+      statusSealed: 'Sealed',
+      statusOpened: 'Opened',
+      statusArchived: 'Archived',
+      actionView: 'View',
+      actionOpen: 'Open',
+      actionManage: 'Manage',
+      notificationsShortcut: 'Notifications',
+      unreadAlertsLabel: '{n} unread',
+      allCaughtUpLabel: 'All caught up',
+      recentMemoriesEmptyCta: 'Capture a Memory',
+      errorTitle: 'Unable to load your family memories',
+      errorBody: 'We could not refresh your private workspace right now. Please try again.',
+      retryBtn: 'Retry',
+      workspaceLoading: 'Opening your family sanctuary…',
+      discoverBadge: 'Example Showcase · Sample Inspiration',
+      discoverTitle: 'Discover Life Experiences',
+      discoverSubtitle:
+        'Preview interactive examples to inspire your next creation. Sample showcases stay completely separate from your personal archive and storage.',
+      discoverSampleNote: 'Fictional sample showcase · Never mixed with your data',
+      discoverExploreBtn: 'Explore Example',
+      discoverCreateBtn: 'Create Your Own',
+      discoverCategories: {
+        advent: '24 daily doors filled with photos, voice wishes, quizzes, and festive music.',
+        memory_wall: 'Gallery, Timeline, and Polaroid Scrapbook boards for year-round sharing.',
+        baby: '12 monthly chapters for growth logs, portraits, and precious first milestones.',
+        time_capsule: 'Seal letters and voice recordings until a meaningful reveal date arrives.',
+        wedding: 'Trimester journals, ceremony albums, vows, and heartfelt family tributes.',
+        birthday: 'Interactive countdowns, video toasts, and printable heirloom keepsake books.',
+      },
+    },
   },
   ro: {
     nav: {
@@ -491,6 +677,8 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
       create: 'Creează',
       calendar: 'Calendar',
       profile: 'Profil',
+      family: 'Familie',
+      more: 'Mai mult',
       createSheetTitle: 'Păstrează o amintire de familie',
       createSheetSubtitle: 'Adaugă rapid într-un album existent sau începe o experiență nouă.',
       quickCapture: 'Captură rapidă de amintire',
@@ -534,6 +722,7 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
     hub: {
       title: 'Amintirile familiei',
       subtitle: 'Răsfoiește Calendare Advent, Pereți de Amintiri, Repere, Capsule și albume partajate.',
+      searchPlaceholder: 'Filtrează calendare, pereți, repere sau capsule...',
       tabAll: 'Toate',
       tabCalendars: 'Calendare',
       tabWalls: 'Pereți',
@@ -727,6 +916,97 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
         email_digest: 'Rezumat periodic pe email',
       },
     },
+    familyHub: {
+      title: 'Cercul familiei',
+      subtitle: 'Date importante, albume partajate, notificări și invitații într-un singur loc.',
+      tabCalendar: 'Momente',
+      tabNotifications: 'Activitate',
+      tabShared: 'Partajate',
+      tabInvitations: 'Invitații',
+      sharedEmpty: 'Nicio amintire partajată încă.',
+      sharedExploreHint: 'Când familia te invită la un calendar, perete sau reper, acesta apare aici.',
+      openNotifications: 'Deschide centrul de activitate',
+    },
+    moreHub: {
+      title: 'Spațiu și setări',
+      subtitle: 'Cont, spațiu de stocare, limbă, accesibilitate, confidențialitate și instalare.',
+      accountCardTitle: 'Cont și profil',
+      accountCardAction: 'Gestionează profilul',
+      storageTitle: 'Stocare și exporturi lunare',
+      storageUsedOf: 'folosit',
+      storageManage: 'Detalii stocare',
+      brandStudioTitle: 'Aspect și Brand Studio',
+      brandStudioSubtitle: 'Gestionează temele globale de culoare și identitatea vizuală.',
+      languageLabel: 'Limba interfeței',
+      accessibilityTitle: 'Preferințe de accesibilitate',
+      accessibilitySubtitle: 'Mișcare redusă, contrast și lizibilitate',
+      privacyCookiesTitle: 'Setări cookie și confidențialitate',
+      privacyCookiesSubtitle: 'Gestionează categoriile opționale și inventarul cookie.',
+      installPwaTitle: 'Instalează aplicația STORYNORA',
+      installPwaSubtitle: 'Adaugă STORYNORA pe ecranul principal pentru lansare completă.',
+      androidApkTitle: 'Aplicație Android (APK)',
+      androidApkSubtitle: 'Descarcă direct pachetul semnat pentru Android.',
+      signOutBtn: 'Deconectare',
+    },
+    home: {
+      heroEyebrow: 'Sanctuar Privat de Familie',
+      heroTitle: 'Amintirile Familiei Tale',
+      heroSubtitle: 'Fiecare poveste pe care o creezi merită un loc în care să dăinuie.',
+      welcomeEmptyTitle: 'Povestea familiei tale începe aici',
+      welcomeEmptyBody:
+        'Creează primul tău Calendar Advent, Perete de Amintiri, Jurnal al Bebelușului sau Capsulă a Timpului — privat prin design și împărtășit doar cu cei dragi.',
+      captureMemoryBtn: 'Păstrează o amintire',
+      createAdventBtn: 'Creează Calendar Advent',
+      createWallBtn: 'Creează Perete de Amintiri',
+      createExperienceBtn: 'Creează Experiență de Viață',
+      createCapsuleBtn: 'Creează Capsulă a Timpului',
+      uploadPhotoBtn: 'Încarcă fotografie',
+      recordVoiceBtn: 'Înregistrează voce',
+      myExperiencesHeading: 'Experiențele Mele',
+      myExperiencesSubtitle: 'Creațiile tale personale și capitolele partajate cu tine, într-un singur cămin privat.',
+      catAll: 'Toate',
+      catAdvent: 'Calendare Advent',
+      catWalls: 'Pereți de Amintiri',
+      catBaby: 'Primul An al Bebelușului',
+      catCapsules: 'Capsule ale Timpului',
+      catWeddings: 'Nunți și Sarcină',
+      catBirthdays: 'Zile de Naștere și Aniversări',
+      emptyCategoryPrompt: 'Încă nu există {category}.',
+      createCta: 'Creează',
+      roleOwner: 'Proprietar',
+      roleEditor: 'Partajat · Editor',
+      roleViewer: 'Partajat · Vizitator',
+      statusActive: 'Activ',
+      statusSealed: 'Sigilată',
+      statusOpened: 'Deschisă',
+      statusArchived: 'Arhivată',
+      actionView: 'Vezi',
+      actionOpen: 'Deschide',
+      actionManage: 'Gestionează',
+      notificationsShortcut: 'Notificări',
+      unreadAlertsLabel: '{n} necitite',
+      allCaughtUpLabel: 'Ești la zi',
+      recentMemoriesEmptyCta: 'Păstrează o amintire',
+      errorTitle: 'Nu am putut încărca amintirile familiei',
+      errorBody: 'Spațiul tău privat nu a putut fi reîmprospătat momentan. Te rugăm să încerci din nou.',
+      retryBtn: 'Reîncearcă',
+      workspaceLoading: 'Se deschide sanctuarul familiei tale…',
+      discoverBadge: 'Exemple Interactive · Inspirație',
+      discoverTitle: 'Descoperă Experiențele de Viață',
+      discoverSubtitle:
+        'Explorează exemple interactive pentru a vedea ce poți crea în STORYNORA. Demonstrațiile rămân complet separate de arhiva și stocarea ta.',
+      discoverSampleNote: 'Conținut demonstrativ fictiv · Separat de datele tale',
+      discoverExploreBtn: 'Explorează Exemplul',
+      discoverCreateBtn: 'Creează al Tău',
+      discoverCategories: {
+        advent: '24 de ferestre zilnice cu fotografii, urări vocale, quiz-uri și muzică.',
+        memory_wall: 'Pereți tip Galerie, Cronologie și Scrapbook Polaroid pentru tot anul.',
+        baby: '12 capitole lunare cu greutate, înălțime, portrete și primele repere.',
+        time_capsule: 'Sigilează scrisori și înregistrări vocale până la data marii deschideri.',
+        wedding: 'Jurnale pe trimestre, albume de nuntă, jurăminte și urări de familie.',
+        birthday: 'Numărători interactive, toasturi video și cărți tipărite de colecție.',
+      },
+    },
   },
   es: {
     nav: {
@@ -735,6 +1015,8 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
       create: 'Crear',
       calendar: 'Calendario',
       profile: 'Perfil',
+      family: 'Familia',
+      more: 'Más',
       createSheetTitle: 'Guardar un recuerdo familiar',
       createSheetSubtitle: 'Añade directamente a un álbum o crea una nueva experiencia.',
       quickCapture: 'Captura rápida de recuerdo',
@@ -778,6 +1060,7 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
     hub: {
       title: 'Recuerdos familiares',
       subtitle: 'Explora Calendarios de Adviento, Muros, Hitos, Cápsulas del Tiempo y álbumes compartidos.',
+      searchPlaceholder: 'Filtrar calendarios, muros, hitos o cápsulas...',
       tabAll: 'Todos',
       tabCalendars: 'Calendarios',
       tabWalls: 'Muros',
@@ -971,6 +1254,97 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
         email_digest: 'Resumen periódico por correo',
       },
     },
+    familyHub: {
+      title: 'Círculo familiar',
+      subtitle: 'Fechas especiales, álbumes compartidos, actividad e invitaciones en un solo lugar.',
+      tabCalendar: 'Momentos',
+      tabNotifications: 'Actividad',
+      tabShared: 'Compartidos',
+      tabInvitations: 'Invitaciones',
+      sharedEmpty: 'Aún no tienes álbumes compartidos.',
+      sharedExploreHint: 'Cuando tu familia te invite a un calendario, muro o hito, aparecerá aquí.',
+      openNotifications: 'Abrir centro de actividad',
+    },
+    moreHub: {
+      title: 'Espacio y ajustes',
+      subtitle: 'Cuenta, almacenamiento, idioma, accesibilidad, privacidad e instalación.',
+      accountCardTitle: 'Cuenta y perfil',
+      accountCardAction: 'Gestionar perfil',
+      storageTitle: 'Almacenamiento y exportaciones',
+      storageUsedOf: 'usado',
+      storageManage: 'Detalles de espacio',
+      brandStudioTitle: 'Apariencia y Brand Studio',
+      brandStudioSubtitle: 'Gestiona los temas globales de color y la identidad.',
+      languageLabel: 'Idioma de la aplicación',
+      accessibilityTitle: 'Preferencias de accesibilidad',
+      accessibilitySubtitle: 'Movimiento reducido, contraste y lectura',
+      privacyCookiesTitle: 'Cookies y privacidad',
+      privacyCookiesSubtitle: 'Gestiona categorías opcionales y consulta el inventario de cookies.',
+      installPwaTitle: 'Instalar app STORYNORA',
+      installPwaSubtitle: 'Añade STORYNORA a tu pantalla de inicio en pantalla completa.',
+      androidApkTitle: 'App Android (APK)',
+      androidApkSubtitle: 'Descarga directamente el paquete firmado para Android.',
+      signOutBtn: 'Cerrar sesión',
+    },
+    home: {
+      heroEyebrow: 'Santuario Familiar Privado',
+      heroTitle: 'Tus Recuerdos Familiares',
+      heroSubtitle: 'Cada historia que creas merece un hogar donde vivir para siempre.',
+      welcomeEmptyTitle: 'La historia de tu familia empieza aquí',
+      welcomeEmptyBody:
+        'Crea tu primer Calendario de Adviento, Muro de Recuerdos, Álbum del Bebé o Cápsula del Tiempo — privado por diseño y compartido solo con los tuyos.',
+      captureMemoryBtn: 'Guardar un recuerdo',
+      createAdventBtn: 'Crear Calendario de Adviento',
+      createWallBtn: 'Crear Muro de Recuerdos',
+      createExperienceBtn: 'Crear Experiencia de Vida',
+      createCapsuleBtn: 'Crear Cápsula del Tiempo',
+      uploadPhotoBtn: 'Subir foto',
+      recordVoiceBtn: 'Grabar voz',
+      myExperiencesHeading: 'Mis Experiencias',
+      myExperiencesSubtitle: 'Tus creaciones privadas y álbumes compartidos contigo en un mismo hogar.',
+      catAll: 'Todos',
+      catAdvent: 'Calendarios de Adviento',
+      catWalls: 'Muros de Recuerdos',
+      catBaby: 'Primer Año del Bebé',
+      catCapsules: 'Cápsulas del Tiempo',
+      catWeddings: 'Bodas y Embarazo',
+      catBirthdays: 'Cumpleaños y Aniversarios',
+      emptyCategoryPrompt: 'Aún no hay {category}.',
+      createCta: 'Crear',
+      roleOwner: 'Propietario',
+      roleEditor: 'Compartido · Editor',
+      roleViewer: 'Compartido · Lector',
+      statusActive: 'Activo',
+      statusSealed: 'Sellada',
+      statusOpened: 'Abierta',
+      statusArchived: 'Archivada',
+      actionView: 'Ver',
+      actionOpen: 'Abrir',
+      actionManage: 'Gestionar',
+      notificationsShortcut: 'Notificaciones',
+      unreadAlertsLabel: '{n} sin leer',
+      allCaughtUpLabel: 'Todo al día',
+      recentMemoriesEmptyCta: 'Guardar un recuerdo',
+      errorTitle: 'No se pudieron cargar tus recuerdos familiares',
+      errorBody: 'No pudimos actualizar tu espacio privado en este momento. Inténtalo de nuevo.',
+      retryBtn: 'Reintentar',
+      workspaceLoading: 'Abriendo tu santuario familiar…',
+      discoverBadge: 'Ejemplos Interactivos · Inspiración',
+      discoverTitle: 'Descubre Experiencias de Vida',
+      discoverSubtitle:
+        'Explora ejemplos interactivos para inspirar tu próxima creación. Las muestras están separadas de tu archivo personal y nunca consumen espacio.',
+      discoverSampleNote: 'Muestra ficticia · Nunca se mezcla con tus datos',
+      discoverExploreBtn: 'Explorar Ejemplo',
+      discoverCreateBtn: 'Crear el Tuyo',
+      discoverCategories: {
+        advent: '24 puertas diarias con fotos, deseos de voz, quizzes y música.',
+        memory_wall: 'Tableros en Galería, Línea de Tiempo y Álbum Polaroid todo el año.',
+        baby: '12 capítulos mensuales para crecimiento, retratos y primeros hitos.',
+        time_capsule: 'Sella cartas y grabaciones hasta una fecha especial de apertura.',
+        wedding: 'Diarios por trimestre, álbumes de boda, votos y dedicatorias.',
+        birthday: 'Cuentas atrás interactivas, brindis en vídeo y libros PDF imprimibles.',
+      },
+    },
   },
   fr: {
     nav: {
@@ -979,6 +1353,8 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
       create: 'Créer',
       calendar: 'Calendrier',
       profile: 'Profil',
+      family: 'Famille',
+      more: 'Plus',
       createSheetTitle: 'Capturer un souvenir familial',
       createSheetSubtitle: 'Ajoutez directement à un album ou créez une nouvelle expérience.',
       quickCapture: 'Capture rapide de souvenir',
@@ -1022,6 +1398,7 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
     hub: {
       title: 'Souvenirs de famille',
       subtitle: 'Parcourez vos Calendriers de l’Avent, Murs, Moments clés, Capsules et albums partagés.',
+      searchPlaceholder: 'Filtrer calendriers, murs, étapes ou capsules...',
       tabAll: 'Tous',
       tabCalendars: 'Calendriers',
       tabWalls: 'Murs',
@@ -1213,6 +1590,97 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
         milestones: 'Rappels d’anniversaires et étapes',
         capsules: 'Dates de Capsules Temporelles',
         email_digest: 'Résumé périodique par e-mail',
+      },
+    },
+    familyHub: {
+      title: 'Cercle familial',
+      subtitle: 'Dates importantes, albums partagés, notifications et invitations au même endroit.',
+      tabCalendar: 'Moments',
+      tabNotifications: 'Activité',
+      tabShared: 'Partagés',
+      tabInvitations: 'Invitations',
+      sharedEmpty: 'Aucun album partagé pour le moment.',
+      sharedExploreHint: 'Lorsque votre famille vous invite à un calendrier, un mur ou une étape, il apparaît ici.',
+      openNotifications: 'Ouvrir le centre d’activité',
+    },
+    moreHub: {
+      title: 'Espace et réglages',
+      subtitle: 'Compte, stockage, langue, accessibilité, confidentialité et installation.',
+      accountCardTitle: 'Compte et profil',
+      accountCardAction: 'Gérer le profil',
+      storageTitle: 'Stockage et exports mensuels',
+      storageUsedOf: 'utilisé',
+      storageManage: 'Détails du stockage',
+      brandStudioTitle: 'Apparence et Brand Studio',
+      brandStudioSubtitle: 'Gérer les thèmes globaux et l’identité visuelle.',
+      languageLabel: 'Langue d’affichage',
+      accessibilityTitle: 'Préférences d’accessibilité',
+      accessibilitySubtitle: 'Mouvement réduit, contraste et lisibilité',
+      privacyCookiesTitle: 'Cookies et confidentialité',
+      privacyCookiesSubtitle: 'Gérer les catégories facultatives et consulter l’inventaire des cookies.',
+      installPwaTitle: 'Installer l’app STORYNORA',
+      installPwaSubtitle: 'Ajoutez STORYNORA à votre écran d’accueil en plein écran.',
+      androidApkTitle: 'Application Android (APK)',
+      androidApkSubtitle: 'Télécharger directement le paquet Android signé.',
+      signOutBtn: 'Déconnexion',
+    },
+    home: {
+      heroEyebrow: 'Sanctuaire Familial Privé',
+      heroTitle: 'Vos Souvenirs de Famille',
+      heroSubtitle: 'Chaque histoire que vous créez mérite un écrin pour vivre pour toujours.',
+      welcomeEmptyTitle: 'L’histoire de votre famille commence ici',
+      welcomeEmptyBody:
+        'Créez votre premier Calendrier de l’Avent, Mur de Souvenirs, Livre de Bébé ou Capsule Temporelle — privé par conception et partagé uniquement avec vos proches.',
+      captureMemoryBtn: 'Capturer un souvenir',
+      createAdventBtn: 'Créer un Calendrier de l’Avent',
+      createWallBtn: 'Créer un Mur de Souvenirs',
+      createExperienceBtn: 'Créer une Expérience de Vie',
+      createCapsuleBtn: 'Créer une Capsule Temporelle',
+      uploadPhotoBtn: 'Importer une photo',
+      recordVoiceBtn: 'Enregistrer une voix',
+      myExperiencesHeading: 'Mes Expériences',
+      myExperiencesSubtitle: 'Vos créations privées et chapitres partagés avec vous au sein d’un foyer serein.',
+      catAll: 'Tous',
+      catAdvent: 'Calendriers de l’Avent',
+      catWalls: 'Murs de Souvenirs',
+      catBaby: 'Première Année de Bébé',
+      catCapsules: 'Capsules Temporelles',
+      catWeddings: 'Mariages et Grossesse',
+      catBirthdays: 'Anniversaires et Fêtes',
+      emptyCategoryPrompt: 'Aucun élément dans {category}.',
+      createCta: 'Créer',
+      roleOwner: 'Propriétaire',
+      roleEditor: 'Partagé · Éditeur',
+      roleViewer: 'Partagé · Lecteur',
+      statusActive: 'Actif',
+      statusSealed: 'Scellée',
+      statusOpened: 'Ouverte',
+      statusArchived: 'Archivé',
+      actionView: 'Voir',
+      actionOpen: 'Ouvrir',
+      actionManage: 'Gérer',
+      notificationsShortcut: 'Notifications',
+      unreadAlertsLabel: '{n} non lues',
+      allCaughtUpLabel: 'Tout est lu',
+      recentMemoriesEmptyCta: 'Capturer un souvenir',
+      errorTitle: 'Impossible de charger vos souvenirs familiaux',
+      errorBody: 'Votre espace privé n’a pas pu être actualisé pour le moment. Veuillez réessayer.',
+      retryBtn: 'Réessayer',
+      workspaceLoading: 'Ouverture de votre sanctuaire familial…',
+      discoverBadge: 'Exemples Interactifs · Inspiration',
+      discoverTitle: 'Découvrir les Expériences de Vie',
+      discoverSubtitle:
+        'Parcourez des exemples interactifs pour imaginer votre prochaine création. Les démos restent totalement séparées de vos archives et de votre stockage.',
+      discoverSampleNote: 'Contenu fictif · Jamais mélangé à vos souvenirs',
+      discoverExploreBtn: 'Explorer l’exemple',
+      discoverCreateBtn: 'Créer le vôtre',
+      discoverCategories: {
+        advent: '24 fenêtres quotidiennes avec photos, vœux vocaux, quiz et musique.',
+        memory_wall: 'Tableaux Galerie, Chronologie et Scrapbook Polaroid toute l’année.',
+        baby: '12 chapitres mensuels avec mesures, portraits et premières étapes.',
+        time_capsule: 'Scellez lettres et enregistrements jusqu’au jour de révélation choisi.',
+        wedding: 'Journaux par trimestre, albums de mariage, vœux et témoignages.',
+        birthday: 'Comptes à rebours interactifs, vœux vidéo et livres PDF imprimables.',
       },
     },
   },

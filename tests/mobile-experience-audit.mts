@@ -116,6 +116,54 @@ function verifyMobileI18nAndViewerArchitecture(): void {
       mwSrc.includes('order-2 sm:order-1'),
     'MemoryWallViewerPage lightbox must show Title immediately below Photo on mobile while preserving desktop layout'
   );
+  assert.ok(
+    mwSrc.includes('data-testid="lightbox-view-details-toggle"') && mwSrc.includes('mobileHeaderMenuOpen'),
+    'MemoryWallViewerPage must support immersive mobile View Details toggle and overflow action menu'
+  );
+
+  // 5-tab MobileBottomNav
+  const bottomNavSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src', 'components', 'workspace', 'MobileBottomNav.tsx'),
+    'utf8'
+  );
+  for (const tid of ['bottom-nav-home', 'bottom-nav-memories', 'bottom-nav-create', 'bottom-nav-family', 'bottom-nav-more']) {
+    assert.ok(bottomNavSrc.includes(tid), `MobileBottomNav must render ${tid}`);
+  }
+
+  // MobileFamilyHub & MobileMoreHub RBAC / TWA APK checks
+  const familyHubSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src', 'components', 'workspace', 'MobileFamilyHub.tsx'),
+    'utf8'
+  );
+  assert.ok(
+    familyHubSrc.includes('hasOwnedResources || isCalendarAdmin'),
+    'MobileFamilyHub must gate invitations tab on ownership or calendar admin'
+  );
+  const moreHubSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src', 'components', 'workspace', 'MobileMoreHub.tsx'),
+    'utf8'
+  );
+  assert.ok(
+    moreHubSrc.includes("user.role === 'admin'") && moreHubSrc.includes('/downloads/storynora-latest.apk'),
+    'MobileMoreHub must gate Brand Studio to admins and keep signed Android TWA APK download'
+  );
+
+  // MobileMemoriesHub instant search
+  const memHubSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src', 'components', 'workspace', 'MobileMemoriesHub.tsx'),
+    'utf8'
+  );
+  assert.ok(memHubSrc.includes('memories-hub-search'), 'MobileMemoriesHub must include inline search input');
+
+  // ExperienceWorkspaceView tap-to-open photo lightbox
+  const expSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src', 'components', 'workspace', 'ExperienceWorkspaceView.tsx'),
+    'utf8'
+  );
+  assert.ok(
+    expSrc.includes('data-testid="experience-photo-lightbox"'),
+    'ExperienceWorkspaceView must provide a fullscreen photo lightbox for entries'
+  );
 }
 
 async function main(): Promise<void> {

@@ -152,7 +152,7 @@ export function PhotoGallery({
           </button>
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8">
           {unlockedMemories.map((memory) => (
             <article
               key={memory.day_number}
@@ -165,7 +165,7 @@ export function PhotoGallery({
               }}
               tabIndex={0}
               role="button"
-              className="group cursor-pointer hover:-translate-y-1 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2"
+              className="group cursor-pointer touch-manipulation hover:-translate-y-1 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2"
               style={{
                 ...frameStyles.containerStyle,
                 boxShadow:

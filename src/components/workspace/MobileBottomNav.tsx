@@ -7,9 +7,10 @@ import {
   Home,
   Images,
   Layers,
+  LayoutGrid,
   Mic,
   Plus,
-  UserCircle2,
+  Users,
   X,
 } from 'lucide-react';
 import type { AdminTab } from '../admin/AdminSidebar';
@@ -21,6 +22,7 @@ import { useOverlayBack } from '../../lib/overlayHistory';
 interface MobileBottomNavProps {
   activeTab: AdminTab;
   hidden?: boolean;
+  unreadNotificationsCount?: number;
   onSelectTab: (tab: AdminTab) => void;
   onOpenQuickCapture: (mode?: 'photo' | 'camera' | 'video' | 'voice' | 'note') => void;
   onCreateCalendar: () => void;
@@ -31,6 +33,7 @@ interface MobileBottomNavProps {
 export function MobileBottomNav({
   activeTab,
   hidden = false,
+  unreadNotificationsCount = 0,
   onSelectTab,
   onOpenQuickCapture,
   onCreateCalendar,
@@ -65,18 +68,26 @@ export function MobileBottomNav({
     activeTab === 'my-memory-walls' ||
     activeTab === 'my-milestones' ||
     activeTab === 'my-capsules' ||
-    activeTab === 'shared' ||
     activeTab === 'favorites' ||
+    activeTab === 'templates' ||
     activeTab === 'calendar' ||
     activeTab === 'photos' ||
+    activeTab === 'messages' ||
+    activeTab === 'design' ||
     activeTab === 'gallery' ||
+    activeTab === 'settings' ||
     activeTab === 'memory-wall-studio' ||
     activeTab === 'experience-studio';
-  const isCalendarActive = activeTab === 'family-moments';
-  const isProfileActive =
-    activeTab === 'account' ||
+  const isFamilyActive =
+    activeTab === 'mobile-family' ||
+    activeTab === 'family-moments' ||
     activeTab === 'notifications' ||
-    activeTab === 'settings' ||
+    activeTab === 'shared' ||
+    activeTab === 'invitations' ||
+    activeTab === 'family';
+  const isMoreActive =
+    activeTab === 'mobile-more' ||
+    activeTab === 'account' ||
     activeTab === 'brand-studio' ||
     activeTab === 'admin-storage';
 
@@ -92,18 +103,18 @@ export function MobileBottomNav({
           boxShadow: '0 -8px 26px -14px rgba(64, 49, 47, 0.16)',
         }}
       >
-        <div className="max-w-lg mx-auto grid grid-cols-5 items-center h-[64px] px-1">
+        <div className="max-w-lg mx-auto grid grid-cols-5 items-center h-[58px] px-1">
           <button
             type="button"
             data-testid="bottom-nav-home"
             onClick={() => onSelectTab('overview')}
             aria-current={isHomeActive ? 'page' : undefined}
-            className="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors px-1"
+            className="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors px-1 relative"
             style={{
               color: isHomeActive ? 'var(--app-primary)' : 'var(--app-muted)',
             }}
           >
-            <Home className="w-5 h-5 shrink-0" />
+            <Home className="w-[19px] h-[19px] shrink-0" />
             <span className="text-[10px] font-medium leading-tight truncate max-w-full">
               {copy.home}
             </span>
@@ -114,12 +125,12 @@ export function MobileBottomNav({
             data-testid="bottom-nav-memories"
             onClick={() => onSelectTab('mobile-memories')}
             aria-current={isMemoriesActive ? 'page' : undefined}
-            className="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors px-1"
+            className="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors px-1 relative"
             style={{
               color: isMemoriesActive ? 'var(--app-primary)' : 'var(--app-muted)',
             }}
           >
-            <Images className="w-5 h-5 shrink-0" />
+            <Images className="w-[19px] h-[19px] shrink-0" />
             <span className="text-[10px] font-medium leading-tight truncate max-w-full">
               {copy.memories}
             </span>
@@ -132,7 +143,7 @@ export function MobileBottomNav({
               onClick={() => setCreateSheetOpen(true)}
               aria-label={copy.create}
               aria-expanded={createSheetOpen}
-              className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-md active:scale-95 transition-transform"
+              className="w-11 h-11 rounded-2xl flex items-center justify-center shadow-md active:scale-95 transition-transform"
               style={{
                 backgroundColor: 'var(--app-primary)',
                 color: '#FFFFFF',
@@ -144,33 +155,42 @@ export function MobileBottomNav({
 
           <button
             type="button"
-            data-testid="bottom-nav-calendar"
-            onClick={() => onSelectTab('family-moments')}
-            aria-current={isCalendarActive ? 'page' : undefined}
-            className="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors px-1"
+            data-testid="bottom-nav-family"
+            onClick={() => onSelectTab('mobile-family')}
+            aria-current={isFamilyActive ? 'page' : undefined}
+            className="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors px-1 relative"
             style={{
-              color: isCalendarActive ? 'var(--app-primary)' : 'var(--app-muted)',
+              color: isFamilyActive ? 'var(--app-primary)' : 'var(--app-muted)',
             }}
           >
-            <CalendarHeart className="w-5 h-5 shrink-0" />
+            <span className="relative inline-flex">
+              <Users className="w-[19px] h-[19px] shrink-0" />
+              {unreadNotificationsCount > 0 && (
+                <span
+                  aria-label={`${unreadNotificationsCount} unread`}
+                  className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full"
+                  style={{ backgroundColor: 'var(--app-primary)' }}
+                />
+              )}
+            </span>
             <span className="text-[10px] font-medium leading-tight truncate max-w-full">
-              {copy.calendar}
+              {copy.family}
             </span>
           </button>
 
           <button
             type="button"
-            data-testid="bottom-nav-profile"
-            onClick={() => onSelectTab('account')}
-            aria-current={isProfileActive ? 'page' : undefined}
-            className="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors px-1"
+            data-testid="bottom-nav-more"
+            onClick={() => onSelectTab('mobile-more')}
+            aria-current={isMoreActive ? 'page' : undefined}
+            className="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors px-1 relative"
             style={{
-              color: isProfileActive ? 'var(--app-primary)' : 'var(--app-muted)',
+              color: isMoreActive ? 'var(--app-primary)' : 'var(--app-muted)',
             }}
           >
-            <UserCircle2 className="w-5 h-5 shrink-0" />
+            <LayoutGrid className="w-[19px] h-[19px] shrink-0" />
             <span className="text-[10px] font-medium leading-tight truncate max-w-full">
-              {copy.profile}
+              {copy.more}
             </span>
           </button>
         </div>

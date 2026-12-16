@@ -471,25 +471,26 @@ export function LiveBookPreviewModal({
         </div>
 
         {/* Right Actions: Thumbnails, Switch Template, Fullscreen, Download */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => setShowThumbnails((v) => !v)}
-            className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+            aria-label="Toggle Page Thumbnails"
+            className={`min-h-[44px] min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
               showThumbnails
                 ? 'bg-white/15 border-white/25 text-white'
                 : 'border-white/12 text-[#D5CBC0] hover:bg-white/8'
             }`}
             aria-pressed={showThumbnails}
           >
-            <LayoutGrid className="w-3.5 h-3.5" />
+            <LayoutGrid className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
             <span className="hidden sm:inline">Pages</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowTemplateDrawer((v) => !v)}
-            className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+            className={`min-h-[44px] px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               showTemplateDrawer
                 ? 'bg-[#D4A53E] text-[#1A1410] border-[#D4A53E]'
                 : 'border-white/18 bg-white/8 hover:bg-white/15 text-white'
@@ -497,14 +498,15 @@ export function LiveBookPreviewModal({
             aria-expanded={showTemplateDrawer}
           >
             <Palette className="w-3.5 h-3.5" />
-            <span>Switch Template</span>
+            <span className="sm:hidden">Templates</span>
+            <span className="hidden sm:inline">Switch Template</span>
           </button>
 
           <button
             type="button"
             onClick={() => void handleToggleFullscreen()}
             aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
-            className="hidden sm:flex min-h-[38px] min-w-[38px] rounded-xl border border-white/12 hover:bg-white/10 items-center justify-center"
+            className="hidden sm:flex min-h-[44px] min-w-[44px] rounded-xl border border-white/12 hover:bg-white/10 items-center justify-center"
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
@@ -513,14 +515,15 @@ export function LiveBookPreviewModal({
             type="button"
             onClick={() => void onDownloadPdf()}
             disabled={downloading || loadingPdf}
-            className="min-h-[38px] px-3.5 sm:px-4 py-1.5 rounded-xl bg-[#B51F2E] hover:bg-[#9E1927] text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 transition-colors"
+            className="min-h-[44px] px-3 sm:px-4 py-1.5 rounded-xl bg-[#B51F2E] hover:bg-[#9E1927] text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 transition-colors"
           >
             {downloading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
               <Download className="w-3.5 h-3.5" />
             )}
-            <span>{downloading ? 'Preparing PDF...' : 'Download PDF'}</span>
+            <span className="sm:hidden">{downloading ? 'PDF...' : 'PDF'}</span>
+            <span className="hidden sm:inline">{downloading ? 'Preparing PDF...' : 'Download PDF'}</span>
           </button>
         </div>
       </header>
@@ -726,29 +729,29 @@ export function LiveBookPreviewModal({
       )}
 
       {/* Bottom Page Navigation & Mobile Zoom Bar */}
-      <footer className="shrink-0 border-t border-white/10 bg-[#1F1A17] px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 lg:hidden">
+      <footer className="shrink-0 border-t border-white/10 bg-[#1F1A17] px-3 sm:px-6 py-2.5 pb-safe flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1 lg:hidden">
           <button
             type="button"
             onClick={handleZoomOut}
             aria-label="Zoom out"
-            className="min-h-[36px] min-w-[36px] rounded-lg bg-white/8 flex items-center justify-center"
+            className="min-h-[44px] min-w-[44px] rounded-lg bg-white/8 flex items-center justify-center"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
-          <span className="text-xs tabular-nums min-w-[42px] text-center">{effectiveZoomPct}%</span>
+          <span className="text-xs tabular-nums min-w-[38px] text-center">{effectiveZoomPct}%</span>
           <button
             type="button"
             onClick={handleZoomIn}
             aria-label="Zoom in"
-            className="min-h-[36px] min-w-[36px] rounded-lg bg-white/8 flex items-center justify-center"
+            className="min-h-[44px] min-w-[44px] rounded-lg bg-white/8 flex items-center justify-center"
           >
             <ZoomIn className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={() => setZoomMode((m) => (m === 'fit-page' ? 'fit-width' : 'fit-page'))}
-            className="min-h-[36px] px-2.5 rounded-lg bg-white/8 text-[11px] font-medium whitespace-nowrap"
+            className="hidden min-[380px]:inline-flex items-center min-h-[44px] px-2.5 rounded-lg bg-white/8 text-[11px] font-medium whitespace-nowrap"
           >
             {zoomMode === 'fit-page' ? 'Fit Width' : 'Fit Page'}
           </button>
@@ -758,18 +761,19 @@ export function LiveBookPreviewModal({
           Use Left / Right arrow keys to browse pages · Click any thumbnail to jump
         </div>
 
-        <div className="flex items-center gap-2 ml-auto">
+        <div className="flex items-center gap-1.5 sm:gap-2 ml-auto">
           <button
             type="button"
             onClick={() => goToPage(currentPage - 1)}
             disabled={currentPage <= 1 || loadingPdf}
-            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 disabled:opacity-35 text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+            aria-label="Previous Page"
+            className="min-h-[44px] min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 disabled:opacity-35 text-xs font-medium flex items-center justify-center gap-1 whitespace-nowrap"
           >
             <ChevronLeft className="w-4 h-4" />
             <span className="hidden sm:inline">Previous</span>
           </button>
 
-          <span className="text-xs sm:text-sm font-medium tabular-nums px-2 min-w-[76px] text-center">
+          <span className="text-xs sm:text-sm font-medium tabular-nums px-1.5 min-w-[54px] sm:min-w-[76px] text-center">
             {totalPages > 0 ? `${currentPage} / ${totalPages}` : '— / —'}
           </span>
 
@@ -777,7 +781,8 @@ export function LiveBookPreviewModal({
             type="button"
             onClick={() => goToPage(currentPage + 1)}
             disabled={currentPage >= totalPages || loadingPdf}
-            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 disabled:opacity-35 text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+            aria-label="Next Page"
+            className="min-h-[44px] min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 disabled:opacity-35 text-xs font-medium flex items-center justify-center gap-1 whitespace-nowrap"
           >
             <span className="hidden sm:inline">Next</span>
             <ChevronRight className="w-4 h-4" />

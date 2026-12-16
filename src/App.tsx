@@ -11,6 +11,7 @@ import type {
   CalendarThemeConfig,
   DailyMemoryStatus,
   DashboardStats,
+  ExperienceType,
   PlatformTemplate,
   PublicCalendarDay,
   PublicCalendarResponse,
@@ -112,6 +113,8 @@ const NotificationsCenterView = lazy(() => import('./components/workspace/Notifi
 const SlideshowPlayerModal = lazy(() => import('./components/workspace/SlideshowPlayerModal').then((m) => ({ default: m.SlideshowPlayerModal })));
 const MobileBottomNav = lazy(() => import('./components/workspace/MobileBottomNav').then((m) => ({ default: m.MobileBottomNav })));
 const MobileMemoriesHub = lazy(() => import('./components/workspace/MobileMemoriesHub').then((m) => ({ default: m.MobileMemoriesHub })));
+const MobileFamilyHub = lazy(() => import('./components/workspace/MobileFamilyHub').then((m) => ({ default: m.MobileFamilyHub })));
+const MobileMoreHub = lazy(() => import('./components/workspace/MobileMoreHub').then((m) => ({ default: m.MobileMoreHub })));
 const QuickMemoryCaptureModal = lazy(() => import('./components/workspace/QuickMemoryCaptureModal').then((m) => ({ default: m.QuickMemoryCaptureModal })));
 
 const OPENED_STORAGE_KEY = 'lm_opened_doors_v1';
@@ -156,6 +159,10 @@ const ADMIN_PATH_TO_TAB: Record<string, AdminTab> = {
   overview: 'overview',
   'mobile-memories': 'mobile-memories',
   memories: 'mobile-memories',
+  'mobile-family': 'mobile-family',
+  'family-hub': 'mobile-family',
+  'mobile-more': 'mobile-more',
+  more: 'mobile-more',
   'my-calendars': 'my-calendars',
   'my-memory-walls': 'my-memory-walls',
   'my-milestones': 'my-milestones',
@@ -461,6 +468,7 @@ function AppContent() {
   const [createMemoryWallModalOpen, setCreateMemoryWallModalOpen] = useState(false);
   const [experienceSelectorOpen, setExperienceSelectorOpen] = useState(false);
   const [preselectedTemplate, setPreselectedTemplate] = useState<PlatformTemplate | null>(null);
+  const [preselectedExperienceType, setPreselectedExperienceType] = useState<ExperienceType | null>(null);
   const [calendarPdfOpen, setCalendarPdfOpen] = useState(false);
   const [calendarSlideshowOpen, setCalendarSlideshowOpen] = useState(false);
   const [quickCaptureOpen, setQuickCaptureOpen] = useState(false);
@@ -482,6 +490,7 @@ function AppContent() {
   const pwaCopy = getPwaStrings(language);
 
   const [workspaceData, setWorkspaceData] = useState<WorkspaceOverviewResponse | null>(null);
+  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [calendars, setCalendars] = useState<CalendarSummary[]>([]);
   const [adminStats, setAdminStats] = useState<DashboardStats | null>(null);
   const [adminSettings, setAdminSettings] = useState<CalendarSettings | null>(null);
@@ -537,8 +546,14 @@ function AppContent() {
       experienceIdOverride?: string | null,
       weddingShareTokenOverride?: string | null
     ) => {
-      const isStudioRoute = route === 'admin' || route === 'workspace';
-      const isNextStudioRoute = nextRoute === 'admin' || nextRoute === 'workspace';
+      const isStudioRoute =
+        route === 'admin' ||
+        route === 'workspace' ||
+        (route === 'home' && Boolean(authStatus?.authenticated && authStatus?.user));
+      const isNextStudioRoute =
+        nextRoute === 'admin' ||
+        nextRoute === 'workspace' ||
+        (nextRoute === 'home' && Boolean(authStatus?.authenticated && authStatus?.user));
       if (
         isStudioRoute &&
         adminTab === 'design' &&
@@ -573,8 +588,8 @@ function AppContent() {
         setWeddingShareToken(weddingShareTokenOverride);
       }
       setRoute(nextRoute);
-      if (isNextStudioRoute) {
-        setAdminTab(nextAdminTab);
+      if (isNextStudioRoute || nextRoute === 'home') {
+        setAdminTab(nextRoute === 'home' ? 'overview' : nextAdminTab);
         setEditingDay(null);
       }
       const targetPath = buildPathForRoute(
@@ -594,6 +609,7 @@ function AppContent() {
     },
     [
       adminTab,
+      authStatus,
       confirmDiscardDesignIfDirty,
       pendingInviteToken,
       pushRouteHistory,
@@ -624,7 +640,21 @@ function AppContent() {
       }
       setEditingDay(null);
       setAdminTab(tab);
+
+      if (tab === 'overview') {
+        setRoute('home');
+        const currentFull = `${window.location.pathname}${window.location.search}`;
+        if (currentFull !== '/') {
+          pushRouteHistory('/');
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
       const studioRoute: AppRoute = route === 'admin' ? 'admin' : 'workspace';
+      if (route === 'home') {
+        setRoute('workspace');
+      }
       const targetPath = buildPathForRoute(
         studioRoute,
         tab,
@@ -709,6 +739,7 @@ function AppContent() {
 
   const loadWorkspaceOnly = useCallback(async () => {
     try {
+      setWorkspaceError(null);
       const [ws, listRes, recentRes] = await Promise.all([
         fetchWorkspaceOverview(),
         fetchCalendars().catch(() => ({ calendars: [] as CalendarSummary[] })),
@@ -720,8 +751,8 @@ function AppContent() {
       if (typeof ws.unreadNotificationsCount === 'number') {
         setUnreadNotificationsOverride(ws.unreadNotificationsCount);
       }
-    } catch {
-      // Ignore silent workspace refresh failures when unauthenticated
+    } catch (err) {
+      setWorkspaceError((err as Error).message || 'Unable to load workspace data.');
     }
   }, []);
 
@@ -732,6 +763,8 @@ function AppContent() {
           ? calendarIdOverride || undefined
           : selectedCalendarId || undefined;
       try {
+        setWorkspaceError(null);
+        let wsFetchFailed: string | null = null;
         const [overviewResult, listRes, ws, recentRes] = await Promise.all([
           fetchAdminOverview(calId).catch(async (err) => {
             if (calendarIdOverride === undefined && selectedCalendarId) {
@@ -741,7 +774,10 @@ function AppContent() {
             throw err;
           }),
           fetchCalendars().catch(() => ({ calendars: [] as CalendarSummary[] })),
-          fetchWorkspaceOverview().catch(() => null),
+          fetchWorkspaceOverview().catch((err) => {
+            wsFetchFailed = (err as Error).message || 'Unable to load your personal workspace.';
+            return null;
+          }),
           fetchRecentlyOpened().catch(() => ({ items: [] })),
         ]);
         const overview = overviewResult;
@@ -750,6 +786,8 @@ function AppContent() {
           if (typeof ws.unreadNotificationsCount === 'number') {
             setUnreadNotificationsOverride(ws.unreadNotificationsCount);
           }
+        } else if (wsFetchFailed) {
+          setWorkspaceError(wsFetchFailed);
         }
         setRecentlyOpened(recentRes.items || []);
         setCalendars(listRes.calendars || []);
@@ -782,7 +820,9 @@ function AppContent() {
           persistSelectedCalendarId(overview.settings.id);
         }
       } catch (err) {
-        notify((err as Error).message, 'error');
+        const msg = (err as Error).message || 'Unable to load workspace overview.';
+        setWorkspaceError(msg);
+        notify(msg, 'error');
       }
     },
     [notify, persistSelectedCalendarId, selectedCalendarId]
@@ -802,12 +842,23 @@ function AppContent() {
       if (nextTabOverride) setAdminTab(nextTabOverride);
       persistSelectedCalendarId(nextCalendarId);
       const studioRoute: AppRoute = route === 'admin' ? 'admin' : 'workspace';
+      const nextRouteForSelect: AppRoute =
+        route === 'home' && targetTab !== 'overview' ? 'workspace' : route;
+      if (nextRouteForSelect !== route) {
+        setRoute(nextRouteForSelect);
+      }
       const nextUrl = buildPathForRoute(
-        route === 'admin' || route === 'workspace' ? studioRoute : route,
+        nextRouteForSelect === 'admin' || nextRouteForSelect === 'workspace'
+          ? studioRoute
+          : nextRouteForSelect,
         targetTab,
         nextCalendarId
       );
-      window.history.replaceState({}, '', nextUrl);
+      if (nextRouteForSelect !== route) {
+        pushRouteHistory(nextUrl);
+      } else {
+        window.history.replaceState({}, '', nextUrl);
+      }
       await Promise.all([loadAdminOverview(nextCalendarId), loadPublic(nextCalendarId)]);
     },
     [
@@ -816,6 +867,7 @@ function AppContent() {
       loadAdminOverview,
       loadPublic,
       persistSelectedCalendarId,
+      pushRouteHistory,
       route,
       selectedCalendarId,
     ]
@@ -882,6 +934,8 @@ function AppContent() {
             setSelectedDay(null);
             setOpenedDoors([]);
             setWorkspaceData(null);
+            setWorkspaceError(null);
+            setDailyMemoryStatusOverride(null);
             setCalendars([]);
             setAdminStats(null);
             setAdminSettings(null);
@@ -899,6 +953,7 @@ function AppContent() {
             setCreateCalendarModalOpen(false);
             setCreateMemoryWallModalOpen(false);
             setExperienceSelectorOpen(false);
+            setPreselectedExperienceType(null);
             setCalendarPdfOpen(false);
             setCalendarSlideshowOpen(false);
             try {
@@ -1036,8 +1091,12 @@ function AppContent() {
 
       const targetTab = intendedAdminTab || 'overview';
       setAdminTab(targetTab);
-      setRoute('workspace');
-      const targetPath = buildPathForRoute('workspace', targetTab, selectedCalendarId);
+      const nextRouteAfterAuth: AppRoute = targetTab === 'overview' ? 'home' : 'workspace';
+      setRoute(nextRouteAfterAuth);
+      const targetPath =
+        nextRouteAfterAuth === 'home'
+          ? '/'
+          : buildPathForRoute('workspace', targetTab, selectedCalendarId);
       const currentFull = `${window.location.pathname}${window.location.search}`;
       if (currentFull !== targetPath) {
         window.history.replaceState({}, '', targetPath);
@@ -1153,10 +1212,15 @@ function AppContent() {
     const isAuthorizedCal =
       (route === 'calendar' || route === 'memories') &&
       Boolean(publicData && !publicData.requires_access && publicData.calendar?.calendar_title);
+    const isAuthedUser = Boolean(authStatus?.authenticated && authStatus?.user);
     if (isAuthorizedCal && publicData?.calendar?.calendar_title) {
       existingFaqScript?.remove();
       canonicalLink?.remove();
       document.title = formatBrandedTitle(publicData.calendar.calendar_title);
+    } else if (route === 'home' && isAuthedUser) {
+      existingFaqScript?.remove();
+      canonicalLink?.remove();
+      document.title = formatBrandedTitle('Home');
     } else if (route === 'home') {
       syncSeoMeta(DEFAULT_DOCUMENT_TITLE, BRAND.seo.defaultDescription, '/');
       if (!existingFaqScript) {
@@ -1200,7 +1264,7 @@ function AppContent() {
       canonicalLink?.remove();
       document.title = DEFAULT_DOCUMENT_TITLE;
     }
-  }, [publicData, route]);
+  }, [authStatus, publicData, route]);
 
   // Sync optional calendar custom background audio into MusicBox
   useEffect(() => {
@@ -1215,6 +1279,11 @@ function AppContent() {
   const handleLogout = async () => {
     savePendingInvite(null);
     clearAllClientQueryCaches();
+    try {
+      navigator.serviceWorker?.controller?.postMessage({ type: 'CLEAR_PRIVATE_CACHES' });
+    } catch {
+      // ignore SW messaging errors
+    }
     const sb = getSupabaseClient();
     if (sb) await sb.auth.signOut();
     await logoutAdmin();
@@ -1241,8 +1310,12 @@ function AppContent() {
     setAdminDays([]);
     setCalendars([]);
     setWorkspaceData(null);
+    setWorkspaceError(null);
+    setDailyMemoryStatusOverride(null);
+    setPreselectedExperienceType(null);
     setAdminTheme(null);
     setDesignDirty(false);
+    setIntendedAdminTab('overview');
     notify('Signed out.', 'info');
     await navigate('login', 'overview', '', null, null, null);
   };
@@ -1259,7 +1332,11 @@ function AppContent() {
       return;
     }
 
-    await navigate('workspace', intendedAdminTab || 'overview');
+    if (intendedAdminTab && intendedAdminTab !== 'overview') {
+      await navigate('workspace', intendedAdminTab);
+    } else {
+      await navigate('home', 'overview');
+    }
   };
 
   const activeStudioCalendarId =
@@ -1522,9 +1599,73 @@ function AppContent() {
   }
 
   // ---------------------------------------------------------------------------
-  // Personal Workspace & Studio Routes (/workspace/*, /admin/*)
+  // Root Auth Loading / Error Guard (Prevent Public Marketing Flash on /)
   // ---------------------------------------------------------------------------
-  if (route === 'admin' || route === 'workspace') {
+  const isAuthenticatedSession = Boolean(authStatus?.authenticated && authStatus?.user);
+
+  if (route === 'home' && authChecking) {
+    return (
+      <div
+        data-testid="home-auth-loading"
+        className="min-h-screen flex items-center justify-center px-4"
+        style={{ backgroundColor: 'var(--app-background)' }}
+        role="status"
+        aria-live="polite"
+      >
+        <div className="text-center space-y-2">
+          <p className="font-serif-display text-2xl sm:text-3xl" style={{ color: 'var(--app-text)' }}>
+            STORYNORA
+          </p>
+          <p className="text-xs sm:text-sm" style={{ color: 'var(--app-muted)' }}>
+            Loading…
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (route === 'home' && authError && !isAuthenticatedSession) {
+    return (
+      <div
+        data-testid="home-auth-error"
+        className="min-h-screen flex items-center justify-center px-4"
+        style={{ backgroundColor: 'var(--app-background)' }}
+      >
+        <div className="max-w-md w-full app-surface p-8 text-center">
+          <h1 className="font-serif-display text-3xl" style={{ color: 'var(--app-text)' }}>
+            Unable to Verify Session
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--app-muted)' }}>
+            {authError}
+          </p>
+          <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+            <button
+              type="button"
+              onClick={() => void checkAuthAndInit()}
+              className="app-btn-primary min-h-[44px] px-5 py-2.5 text-sm font-medium"
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthError(null);
+                void navigate('login');
+              }}
+              className="app-btn-secondary min-h-[44px] px-5 py-2.5 text-sm font-medium"
+            >
+              Sign In
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Personalized Authenticated Home (/), Workspace & Studio Routes (/workspace/*, /admin/*)
+  // ---------------------------------------------------------------------------
+  if (route === 'admin' || route === 'workspace' || (route === 'home' && isAuthenticatedSession)) {
     if (authChecking) {
       return (
         <div
@@ -1639,6 +1780,8 @@ function AppContent() {
       if (
         tab === 'overview' ||
         tab === 'mobile-memories' ||
+        tab === 'mobile-family' ||
+        tab === 'mobile-more' ||
         tab === 'my-calendars' ||
         tab === 'my-memory-walls' ||
         tab === 'my-milestones' ||
@@ -1664,7 +1807,8 @@ function AppContent() {
       return false;
     };
 
-    const effectiveTab: AdminTab = isAllowedTab(adminTab) ? adminTab : 'overview';
+    const effectiveTab: AdminTab =
+      route === 'home' ? 'overview' : isAllowedTab(adminTab) ? adminTab : 'overview';
 
     return (
       <div
@@ -1826,22 +1970,34 @@ function AppContent() {
                 recentlyOpened={recentlyOpened}
                 entitlements={workspaceData?.entitlements || null}
                 recentActivity={workspaceData?.recentActivity || adminActivity}
+                unreadNotificationsCount={unreadCount}
+                workspaceError={workspaceError}
+                onRetryWorkspace={() =>
+                  void Promise.all([
+                    loadWorkspaceOnly(),
+                    loadAdminOverview(activeStudioCalendarId || ''),
+                  ])
+                }
                 activeCalendarSettings={adminSettings}
                 activeCalendarStats={adminStats}
                 onCreateNewMemory={() => {
                   setPreselectedTemplate(null);
+                  setPreselectedExperienceType(null);
                   setExperienceSelectorOpen(true);
                 }}
                 onExploreExperiences={() => {
                   setPreselectedTemplate(null);
+                  setPreselectedExperienceType(null);
                   setExperienceSelectorOpen(true);
                 }}
                 onCreateCalendar={() => {
                   setPreselectedTemplate(null);
+                  setPreselectedExperienceType(null);
                   setCreateCalendarModalOpen(true);
                 }}
                 onCreateMemoryWall={() => {
                   setPreselectedTemplate(null);
+                  setPreselectedExperienceType(null);
                   setCreateMemoryWallModalOpen(true);
                 }}
                 onQuickCapture={(mode, fromDaily) => {
@@ -1851,8 +2007,23 @@ function AppContent() {
                 }}
                 onCreateTimeCapsule={() => {
                   setPreselectedTemplate(null);
+                  setPreselectedExperienceType('time_capsule');
                   setExperienceSelectorOpen(true);
                 }}
+                onCreateByCategory={(expType) => {
+                  setPreselectedTemplate(null);
+                  if (expType === 'calendar') {
+                    setPreselectedExperienceType(null);
+                    setCreateCalendarModalOpen(true);
+                  } else if (expType === 'memory_wall') {
+                    setPreselectedExperienceType(null);
+                    setCreateMemoryWallModalOpen(true);
+                  } else {
+                    setPreselectedExperienceType(expType);
+                    setExperienceSelectorOpen(true);
+                  }
+                }}
+                onExploreDemo={(demoRoute) => void navigate(demoRoute)}
                 onNavigateTab={(tab) => void selectAdminTab(tab)}
                 onSelectCalendar={(calId, tab) => void handleSelectCalendar(calId, tab)}
                 onOpenCalendarViewer={(calId) => {
@@ -1896,6 +2067,41 @@ function AppContent() {
                   setPreselectedTemplate(null);
                   setExperienceSelectorOpen(true);
                 }}
+              />
+            ) : effectiveTab === 'mobile-family' ? (
+              <MobileFamilyHub
+                ownedCalendars={ownedCalendars}
+                sharedCalendars={sharedCalendars}
+                ownedMemoryWalls={ownedMemoryWalls}
+                sharedMemoryWalls={sharedMemoryWalls}
+                ownedExperiences={ownedExperiences}
+                sharedExperiences={sharedExperiences}
+                activeCalendarId={activeStudioCalendarId}
+                activeCalendarTitle={adminSettings?.calendar_title}
+                babyName={adminSettings?.baby_name}
+                isCalendarAdmin={isCalendarAdmin}
+                hasOwnedResources={hasOwnedResources}
+                unreadNotificationsCount={unreadCount}
+                onUnreadCountChange={setUnreadNotificationsOverride}
+                onSelectCalendar={(calId, tab) => void handleSelectCalendar(calId, tab)}
+                onOpenCalendarViewer={(calId) => {
+                  persistSelectedCalendarId(calId);
+                  void loadPublic(calId);
+                  void navigate('calendar', 'overview', calId);
+                }}
+                onOpenMemoryWallViewer={(wallId) =>
+                  void navigate('memory-wall', 'overview', undefined, null, wallId)
+                }
+                onOpenExperience={(expId) => void selectAdminTab('experience-studio', undefined, expId)}
+                onOpenResource={handleOpenResource}
+                onInvitationsChanged={() => void loadAdminOverview(activeStudioCalendarId || '')}
+              />
+            ) : effectiveTab === 'mobile-more' ? (
+              <MobileMoreHub
+                user={authStatus.user}
+                entitlements={workspaceData?.entitlements || null}
+                onNavigateTab={(tab) => void selectAdminTab(tab)}
+                onLogout={() => void handleLogout()}
               />
             ) : effectiveTab === 'my-calendars' ||
               effectiveTab === 'my-memory-walls' ||
@@ -2156,7 +2362,8 @@ function AppContent() {
             persistSelectedCalendarId(created.calendar.id);
             const studioRoute: AppRoute = route === 'admin' ? 'admin' : 'workspace';
             const nextUrl = buildPathForRoute(studioRoute, 'design', created.calendar.id);
-            window.history.replaceState({}, '', nextUrl);
+            pushRouteHistory(nextUrl);
+            setRoute(studioRoute);
             setAdminTab('design');
             await Promise.all([
               loadAdminOverview(created.calendar.id),
@@ -2183,21 +2390,28 @@ function AppContent() {
         <ExperienceSelectorModal
           open={experienceSelectorOpen}
           preselectedTemplate={preselectedTemplate}
+          initialExperienceType={preselectedExperienceType}
           onClose={() => {
             setExperienceSelectorOpen(false);
             setPreselectedTemplate(null);
+            setPreselectedExperienceType(null);
           }}
-          onStartCalendar={() => {
+          onStartCalendar={(tpl) => {
             setExperienceSelectorOpen(false);
+            setPreselectedExperienceType(null);
+            setPreselectedTemplate(tpl || null);
             setCreateCalendarModalOpen(true);
           }}
-          onStartMemoryWall={() => {
+          onStartMemoryWall={(tpl) => {
             setExperienceSelectorOpen(false);
+            setPreselectedExperienceType(null);
+            setPreselectedTemplate(tpl || null);
             setCreateMemoryWallModalOpen(true);
           }}
           onCreatedExperience={async (detail) => {
             setExperienceSelectorOpen(false);
             setPreselectedTemplate(null);
+            setPreselectedExperienceType(null);
             await loadWorkspaceOnly();
             await selectAdminTab('experience-studio', undefined, detail.experience.id);
           }}
@@ -2259,6 +2473,7 @@ function AppContent() {
         <Suspense fallback={null}>
           <MobileBottomNav
             activeTab={effectiveTab}
+            unreadNotificationsCount={unreadCount}
             hidden={
               adminMobileOpen ||
               quickCaptureOpen ||
@@ -2410,19 +2625,43 @@ function AppContent() {
               ) : isDemoRoute ? (
                 <DemoExperienceShell
                   currentRoute={activeDemoRoute}
-                  isAuthenticated={Boolean(authStatus?.authenticated && authStatus?.user)}
+                  isAuthenticated={isAuthenticatedSession}
                   onNavigateDemo={(nextDemo) => void navigate(nextDemo)}
                   onBackToExperiences={() => {
+                    const targetAnchor = isAuthenticatedSession
+                      ? 'discover-life-experiences'
+                      : 'experiences';
                     void navigate('home').then(() => {
                       window.setTimeout(() => {
                         document
-                          .getElementById('experiences')
+                          .getElementById(targetAnchor)
                           ?.scrollIntoView({ behavior: 'smooth' });
                       }, 160);
                     });
                   }}
                   onSignUp={() => void navigate('signup')}
-                  onOpenWorkspace={() => void navigate('workspace', 'overview')}
+                  onOpenWorkspace={() => void navigate('home', 'overview')}
+                  onCreateFromDemo={(demoRoute) => {
+                    setPreselectedTemplate(null);
+                    if (demoRoute === 'demo-advent') {
+                      setPreselectedExperienceType(null);
+                      void navigate('home', 'overview').then(() => setCreateCalendarModalOpen(true));
+                    } else if (demoRoute === 'demo-memory-wall') {
+                      setPreselectedExperienceType(null);
+                      void navigate('home', 'overview').then(() => setCreateMemoryWallModalOpen(true));
+                    } else {
+                      const mapped: ExperienceType =
+                        demoRoute === 'demo-baby'
+                          ? 'baby_first_year'
+                          : demoRoute === 'demo-time-capsule'
+                          ? 'time_capsule'
+                          : demoRoute === 'demo-weddings'
+                          ? 'wedding'
+                          : 'birthday';
+                      setPreselectedExperienceType(mapped);
+                      void navigate('home', 'overview').then(() => setExperienceSelectorOpen(true));
+                    }
+                  }}
                 >
                   {renderDemoContent(activeDemoRoute)}
                 </DemoExperienceShell>

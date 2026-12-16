@@ -129,6 +129,7 @@ export const EXPERIENCE_CATALOG: ExperienceBlueprint[] = [
 interface ExperienceSelectorModalProps {
   open: boolean;
   preselectedTemplate?: PlatformTemplate | null;
+  initialExperienceType?: ExperienceType | null;
   onClose: () => void;
   onStartCalendar: (template?: PlatformTemplate | null) => void;
   onStartMemoryWall: (template?: PlatformTemplate | null) => void;
@@ -148,6 +149,7 @@ function getExperienceIcon(type: ExperienceType) {
 export function ExperienceSelectorModal({
   open,
   preselectedTemplate,
+  initialExperienceType = null,
   onClose,
   onStartCalendar,
   onStartMemoryWall,
@@ -203,8 +205,32 @@ export function ExperienceSelectorModal({
       if (firstType) {
         setSelectedType(firstType);
       }
+      return;
     }
-  }, [open, preselectedTemplate, onClose, onStartCalendar, onStartMemoryWall]);
+    if (initialExperienceType) {
+      if (initialExperienceType === 'calendar') {
+        onClose();
+        onStartCalendar(null);
+        return;
+      }
+      if (initialExperienceType === 'memory_wall') {
+        onClose();
+        onStartMemoryWall(null);
+        return;
+      }
+      const matchedBp = EXPERIENCE_CATALOG.find((x) => x.type === initialExperienceType);
+      setSelectedType(initialExperienceType);
+      if (matchedBp) {
+        setThemeId(matchedBp.defaultTheme);
+      }
+      const nextWeek = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+      setEventDate(nextWeek);
+      if (initialExperienceType === 'time_capsule') {
+        const nextYear = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 16);
+        setCapsuleOpenAt(nextYear);
+      }
+    }
+  }, [open, preselectedTemplate, initialExperienceType, onClose, onStartCalendar, onStartMemoryWall]);
 
   if (!open) return null;
 

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState, type CSSPrope
 import {
   ArrowLeft,
   BookOpen,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Heart,
@@ -9,6 +10,7 @@ import {
   LayoutGrid,
   Lock,
   MapPin,
+  MoreVertical,
   Play,
   Search,
   Settings,
@@ -117,6 +119,12 @@ export function MemoryWallViewerPage({
   const [favoritedIds, setFavoritedIds] = useState<Record<string, boolean>>({});
   const [pdfOpen, setPdfOpen] = useState(false);
   const [slideshowOpen, setSlideshowOpen] = useState(false);
+  const [mobileHeaderMenuOpen, setMobileHeaderMenuOpen] = useState(false);
+  const [lightboxDetailsOpen, setLightboxDetailsOpen] = useState(false);
+
+  useEffect(() => {
+    setLightboxDetailsOpen(false);
+  }, [lightboxIndex]);
 
   // Contribution drawer for authorized contributors
   const [addOpen, setAddOpen] = useState(false);
@@ -681,30 +689,31 @@ export function MemoryWallViewerPage({
             : 'inset 0 1px 0 rgba(255,255,255,0.65), 0 8px 24px -18px rgba(45,38,30,0.16)',
         }}
       >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="max-w-6xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={onBackWorkspace}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
+              className="min-h-[44px] px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
               style={{
                 borderColor: theme.tile_settings.borderColor,
                 backgroundColor: theme.tile_settings.cardBg,
                 color: theme.typography_settings.titleColor,
               }}
+              aria-label={isAuthenticated ? 'Back to Workspace' : 'Back to Home'}
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{isAuthenticated ? 'Workspace' : 'Home'}</span>
+              <span className="hidden min-[380px]:inline">{isAuthenticated ? 'Workspace' : 'Home'}</span>
             </button>
             <span
-              className="text-lg sm:text-xl font-medium truncate"
+              className="text-base sm:text-xl font-medium truncate"
               style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
             >
               {wall.title}
             </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="relative flex items-center gap-1 sm:gap-2 shrink-0">
             <LanguageDropdown id="memory-wall-language-select" theme={theme} compactOnMobile />
             <AccessibilityTrigger theme={theme} compact />
             {sortedEntries.length > 0 && (
@@ -712,7 +721,7 @@ export function MemoryWallViewerPage({
                 <button
                   type="button"
                   onClick={() => setSlideshowOpen(true)}
-                  className="min-h-[40px] px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5"
+                  className="hidden sm:inline-flex min-h-[44px] px-3 py-2 rounded-xl border text-xs font-medium items-center gap-1.5"
                   style={{
                     borderColor: theme.tile_settings.borderColor,
                     backgroundColor: theme.tile_settings.cardBg,
@@ -726,7 +735,7 @@ export function MemoryWallViewerPage({
                 <button
                   type="button"
                   onClick={() => setPdfOpen(true)}
-                  className="min-h-[40px] px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5"
+                  className="hidden sm:inline-flex min-h-[44px] px-3 py-2 rounded-xl border text-xs font-medium items-center gap-1.5"
                   style={{
                     borderColor: theme.tile_settings.borderColor,
                     backgroundColor: theme.tile_settings.cardBg,
@@ -743,11 +752,12 @@ export function MemoryWallViewerPage({
               <button
                 type="button"
                 onClick={() => setAddOpen((v) => !v)}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                aria-label="Contribute Memory"
+                className="min-h-[44px] px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                 style={{ backgroundColor: theme.typography_settings.accentColor }}
               >
-                <ImagePlus className="w-3.5 h-3.5" />
-                <span>Contribute</span>
+                <ImagePlus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                <span className="hidden min-[380px]:inline">Contribute</span>
               </button>
             )}
             {(detail.resource_role === 'owner' ||
@@ -756,7 +766,7 @@ export function MemoryWallViewerPage({
               <button
                 type="button"
                 onClick={() => onManageWall(wall.id)}
-                className="min-h-[40px] px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5"
+                className="hidden sm:inline-flex min-h-[44px] px-3 py-2 rounded-xl border text-xs font-medium items-center gap-1.5"
                 style={{
                   borderColor: theme.tile_settings.borderColor,
                   backgroundColor: theme.tile_settings.cardBg,
@@ -764,8 +774,83 @@ export function MemoryWallViewerPage({
                 }}
               >
                 <Settings className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Studio</span>
+                <span>Studio</span>
               </button>
+            )}
+
+            {(sortedEntries.length > 0 ||
+              detail.resource_role === 'owner' ||
+              detail.can_edit_content ||
+              detail.can_customize_theme) && (
+              <button
+                type="button"
+                onClick={() => setMobileHeaderMenuOpen((v) => !v)}
+                aria-expanded={mobileHeaderMenuOpen}
+                aria-label="More memory wall actions"
+                className="sm:hidden min-h-[44px] min-w-[44px] rounded-xl border flex items-center justify-center shrink-0"
+                style={{
+                  borderColor: theme.tile_settings.borderColor,
+                  backgroundColor: theme.tile_settings.cardBg,
+                  color: theme.typography_settings.titleColor,
+                }}
+              >
+                <MoreVertical className="w-4 h-4" />
+              </button>
+            )}
+
+            {mobileHeaderMenuOpen && (
+              <div
+                className="sm:hidden absolute right-0 top-full mt-2 w-48 rounded-2xl border shadow-xl p-1.5 space-y-1 z-40"
+                style={{
+                  borderColor: theme.tile_settings.borderColor,
+                  backgroundColor: theme.tile_settings.cardBg,
+                }}
+              >
+                {sortedEntries.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileHeaderMenuOpen(false);
+                        setSlideshowOpen(true);
+                      }}
+                      className="w-full min-h-[44px] px-3 rounded-xl text-left text-xs font-medium flex items-center gap-2 hover:bg-black/5"
+                      style={{ color: theme.typography_settings.titleColor }}
+                    >
+                      <Play className="w-4 h-4" />
+                      <span>Slideshow</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileHeaderMenuOpen(false);
+                        setPdfOpen(true);
+                      }}
+                      className="w-full min-h-[44px] px-3 rounded-xl text-left text-xs font-medium flex items-center gap-2 hover:bg-black/5"
+                      style={{ color: theme.typography_settings.titleColor }}
+                    >
+                      <BookOpen className="w-4 h-4" />
+                      <span>PDF Book</span>
+                    </button>
+                  </>
+                )}
+                {(detail.resource_role === 'owner' ||
+                  detail.can_edit_content ||
+                  detail.can_customize_theme) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileHeaderMenuOpen(false);
+                      onManageWall(wall.id);
+                    }}
+                    className="w-full min-h-[44px] px-3 rounded-xl text-left text-xs font-medium flex items-center gap-2 hover:bg-black/5"
+                    style={{ color: theme.typography_settings.titleColor }}
+                  >
+                    <Settings className="w-4 h-4" />
+                    <span>Studio &amp; Settings</span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -1766,7 +1851,7 @@ export function MemoryWallViewerPage({
             initial={effectiveReducedMotion ? false : 'hidden'}
             animate="visible"
             exit="exit"
-            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4"
+            className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-0 sm:p-4"
             onClick={() => setLightboxIndex(null)}
             role="dialog"
             aria-modal="true"
@@ -1779,7 +1864,7 @@ export function MemoryWallViewerPage({
               initial={effectiveReducedMotion ? false : 'hidden'}
               animate="visible"
               exit="exit"
-              className="max-w-4xl w-full max-h-[94dvh] rounded-3xl overflow-y-auto overscroll-contain shadow-2xl relative border"
+              className="w-full h-[100dvh] sm:h-auto sm:max-w-4xl sm:max-h-[94dvh] rounded-none sm:rounded-3xl flex flex-col sm:block overflow-hidden sm:overflow-y-auto overscroll-contain shadow-2xl relative border-0 sm:border"
               style={{
                 backgroundColor: isDark ? '#12241E' : '#FFFFFF',
                 borderColor: isDark ? 'rgba(255,255,255,0.14)' : 'rgba(226, 214, 197, 0.7)',
@@ -1866,9 +1951,12 @@ export function MemoryWallViewerPage({
               </button>
 
               {activeLightboxPhoto && (
-                <div data-testid="lightbox-photo" className="bg-black/95 flex flex-col items-center relative">
+                <div
+                  data-testid="lightbox-photo"
+                  className="bg-[#0d0c0b] flex-1 min-h-0 sm:flex-none flex flex-col items-center relative"
+                >
                   <div
-                    className="relative w-full max-h-[56dvh] sm:max-h-[75dvh] flex items-center justify-center p-2 overflow-hidden"
+                    className="relative flex-1 sm:flex-none w-full h-full sm:h-auto sm:max-h-[75dvh] flex items-center justify-center p-2 overflow-hidden"
                     onTouchStart={lbZoom.handlers.onTouchStart}
                     onTouchMove={lbZoom.handlers.onTouchMove}
                     onTouchEnd={lbZoom.handlers.onTouchEnd}
@@ -1881,9 +1969,9 @@ export function MemoryWallViewerPage({
                         animate={{ opacity: 1, scale: 1 }}
                         exit={effectiveReducedMotion ? undefined : { opacity: 0, scale: 0.99 }}
                         transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                        className="flex items-center justify-center max-h-[54dvh] sm:max-h-[73dvh] w-full"
+                        className="flex items-center justify-center h-full sm:h-auto sm:max-h-[73dvh] w-full"
                       >
-                        <div style={lbZoom.transformStyle} className="flex items-center justify-center max-h-[54dvh] sm:max-h-[73dvh] w-full">
+                        <div style={lbZoom.transformStyle} className="flex items-center justify-center h-full sm:h-auto sm:max-h-[73dvh] w-full">
                           <ResponsivePicture
                             variants={activeLightboxPhoto.variants}
                             photoUrl={activeLightboxPhoto.url}
@@ -1892,23 +1980,46 @@ export function MemoryWallViewerPage({
                             imageHeight={activeLightboxPhoto.imageHeight}
                             context="fullscreen"
                             alt={activeLightbox.title || 'Memory'}
-                            className="flex items-center justify-center max-h-[54dvh] sm:max-h-[73dvh] w-full"
-                            imgClassName="max-h-[54dvh] sm:max-h-[73dvh] max-w-full w-auto object-contain select-none"
+                            className="flex items-center justify-center h-full sm:h-auto sm:max-h-[73dvh] w-full"
+                            imgClassName="max-h-full sm:max-h-[73dvh] max-w-full w-auto object-contain select-none"
                           />
                         </div>
                       </motion.div>
                     </AnimatePresence>
 
+                    {/* Mobile bottom dark gradient title & date overlay */}
+                    <div
+                      className="sm:hidden pointer-events-none absolute inset-x-0 bottom-0 px-4 pt-12 pb-3"
+                      style={{
+                        background:
+                          'linear-gradient(to top, rgba(0,0,0,0.84) 0%, rgba(0,0,0,0.48) 60%, rgba(0,0,0,0) 100%)',
+                      }}
+                    >
+                      <p
+                        className="text-xl leading-snug font-medium break-words text-white"
+                        style={{ fontFamily: titleFont, textShadow: '0 1px 6px rgba(0,0,0,0.55)' }}
+                      >
+                        {activeLightbox.title || viewerCopy.untitledMemory}
+                      </p>
+                      <p
+                        className="mt-1 text-xs text-white/80 tabular-nums"
+                        style={{ textShadow: '0 1px 4px rgba(0,0,0,0.55)' }}
+                      >
+                        {formatLocalizedDate(activeLightbox.entry_date, language)}
+                        {activeLightbox.location ? ` · ${activeLightbox.location}` : ''}
+                      </p>
+                    </div>
+
                     {lbZoom.isZoomed ? (
                       <button
                         type="button"
                         onClick={() => lbZoom.reset()}
-                        className="absolute bottom-3 left-3 z-20 min-h-[40px] px-3 rounded-full bg-black/70 text-white text-xs font-medium"
+                        className="absolute top-3 left-3 sm:top-auto sm:bottom-3 z-20 min-h-[40px] px-3 rounded-full bg-black/70 text-white text-xs font-medium"
                       >
                         {viewerCopy.resetZoom}
                       </button>
                     ) : (
-                      <span className="pointer-events-none sm:hidden absolute bottom-2 right-3 text-[10px] text-white/55">
+                      <span className="pointer-events-none sm:hidden absolute top-3 left-3 rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] text-white/80">
                         {viewerCopy.zoomInHint}
                       </span>
                     )}
@@ -1937,7 +2048,7 @@ export function MemoryWallViewerPage({
                     )}
                   </div>
                   {activeLightboxPhotos.length > 1 && (
-                    <div data-no-swipe="true" className="flex items-center gap-2 p-2.5 overflow-x-auto max-w-full">
+                    <div data-no-swipe="true" className="shrink-0 flex items-center gap-2 p-2.5 overflow-x-auto max-w-full">
                       {activeLightboxPhotos.map((ph, idx) => (
                         <button
                           key={ph.url}
@@ -1957,7 +2068,85 @@ export function MemoryWallViewerPage({
                 </div>
               )}
 
-              <div className="p-4 sm:p-6 space-y-4">
+              {/* Mobile View Details Toggle + Entry Prev/Next Thumb Bar */}
+              <div
+                className="sm:hidden shrink-0 px-3 py-2 border-t flex items-center gap-2 pb-safe"
+                style={{
+                  backgroundColor: isDark ? '#12241E' : '#FFFFFF',
+                  borderColor: isDark ? 'rgba(255,255,255,0.14)' : '#E7E5E4',
+                }}
+              >
+                <button
+                  type="button"
+                  data-testid="lightbox-view-details-toggle"
+                  aria-expanded={lightboxDetailsOpen}
+                  onClick={() => setLightboxDetailsOpen((v) => !v)}
+                  className="flex-1 min-h-[44px] px-4 rounded-xl border flex items-center justify-center gap-2 text-sm font-medium transition-colors"
+                  style={{
+                    borderColor: isDark ? 'rgba(255,255,255,0.18)' : '#E7E5E4',
+                    backgroundColor: isDark ? '#183028' : '#FBF5EE',
+                    color: theme.typography_settings.accentColor,
+                  }}
+                >
+                  <span>{lightboxDetailsOpen ? viewerCopy.hideDetails : viewerCopy.viewDetails}</span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={`w-4 h-4 transition-transform duration-200 ${lightboxDetailsOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
+
+                {sortedEntries.length > 1 && (
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLightboxPhotoIndex(0);
+                        setLightboxIndex((i) =>
+                          i === null ? 0 : (i - 1 + sortedEntries.length) % sortedEntries.length
+                        );
+                      }}
+                      className="min-h-[44px] min-w-[44px] rounded-xl border flex items-center justify-center"
+                      style={{
+                        borderColor: isDark ? 'rgba(255,255,255,0.18)' : '#E7E5E4',
+                        color: isDark ? '#F5EFE2' : '#44403C',
+                      }}
+                      aria-label={viewerCopy.previousMemory}
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+                    <span
+                      className="text-xs tabular-nums px-1"
+                      style={{ color: isDark ? 'rgba(245, 239, 226, 0.72)' : '#78716C' }}
+                    >
+                      {(lightboxIndex ?? 0) + 1}/{sortedEntries.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLightboxPhotoIndex(0);
+                        setLightboxIndex((i) => (i === null ? 0 : (i + 1) % sortedEntries.length));
+                      }}
+                      className="min-h-[44px] min-w-[44px] rounded-xl border flex items-center justify-center"
+                      style={{
+                        borderColor: isDark ? 'rgba(255,255,255,0.18)' : '#E7E5E4',
+                        color: isDark ? '#F5EFE2' : '#44403C',
+                      }}
+                      aria-label={viewerCopy.nextMemory}
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div
+                className={`${
+                  lightboxDetailsOpen ? 'block max-h-[50dvh] overflow-y-auto overscroll-contain border-t pb-safe' : 'hidden'
+                } sm:block sm:max-h-none sm:overflow-visible sm:border-t-0 p-4 sm:p-6 space-y-4`}
+                style={{
+                  borderColor: isDark ? 'rgba(255,255,255,0.14)' : '#E7E5E4',
+                }}
+              >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex flex-col min-w-0">
                     {/* Mobile-first: Photo Title immediately under photo; Desktop preserves Date -> Title */}

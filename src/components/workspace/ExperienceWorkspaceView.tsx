@@ -7,6 +7,8 @@ import {
   BookOpen,
   CalendarHeart,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Copy,
   Download,
@@ -27,6 +29,7 @@ import {
   Trash2,
   Unlock,
   Users,
+  X,
 } from 'lucide-react';
 import type {
   AccessMode,
@@ -85,6 +88,8 @@ import { useI18n } from '../../lib/i18n';
 import { createShareTranslator } from '../../lib/shareI18n';
 import { ShareExperienceModal } from '../sharing/ShareExperienceModal';
 import { ShareManagementPanel } from '../sharing/ShareManagementPanel';
+import { useOverlayBack } from '../../lib/overlayHistory';
+import { usePinchZoom } from '../../lib/usePinchZoom';
 
 const EXPERIENCE_TIMEZONES = [
   'Europe/Bucharest',
@@ -239,6 +244,14 @@ export function ExperienceWorkspaceView({
   const [pdfOpen, setPdfOpen] = useState(false);
   const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [expFavorited, setExpFavorited] = useState(false);
+  const [lightboxEntryId, setLightboxEntryId] = useState<string | null>(null);
+  const expZoom = usePinchZoom();
+  useOverlayBack('experience-entry-lightbox', Boolean(lightboxEntryId), () => setLightboxEntryId(null));
+
+  useEffect(() => {
+    expZoom.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lightboxEntryId]);
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -821,18 +834,18 @@ export function ExperienceWorkspaceView({
         style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-surface)' }}
       >
         <div
-          className="px-6 py-6 border-b"
+          className="px-4 sm:px-6 py-5 sm:py-6 border-b"
           style={{
             borderColor: 'var(--app-border)',
             background: `linear-gradient(135deg, ${preset.swatches[0]}28 0%, ${preset.swatches[1]}22 100%)`,
           }}
         >
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 min-w-0">
               <button
                 type="button"
                 onClick={onBack}
-                className="text-xs font-medium inline-flex items-center gap-1.5 hover:underline"
+                className="min-h-[44px] -ml-1 px-1 text-xs font-medium inline-flex items-center gap-1.5 hover:underline"
                 style={{ color: 'var(--app-primary)' }}
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
@@ -1165,7 +1178,7 @@ export function ExperienceWorkspaceView({
                 <button
                   type="button"
                   onClick={() => setSelectedChapterId('all')}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
+                  className="min-h-[44px] px-3.5 py-1.5 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
                   style={
                     selectedChapterId === 'all'
                       ? { backgroundColor: 'var(--app-primary)', borderColor: 'var(--app-primary)', color: '#FFFFFF' }
@@ -1181,7 +1194,7 @@ export function ExperienceWorkspaceView({
                       key={ch.id}
                       type="button"
                       onClick={() => setSelectedChapterId(ch.id)}
-                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
+                      className="min-h-[44px] px-3.5 py-1.5 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
                       style={
                         active
                           ? { backgroundColor: 'var(--app-primary)', borderColor: 'var(--app-primary)', color: '#FFFFFF' }
@@ -1209,7 +1222,7 @@ export function ExperienceWorkspaceView({
                     <button
                       type="button"
                       onClick={() => setSubTab('chapters')}
-                      className="text-xs font-medium hover:underline whitespace-nowrap shrink-0"
+                      className="min-h-[44px] px-2 text-xs font-medium hover:underline whitespace-nowrap shrink-0"
                       style={{ color: 'var(--app-primary)' }}
                     >
                       Edit Monthly Log
@@ -1517,7 +1530,13 @@ export function ExperienceWorkspaceView({
                 return (
                   <article key={entry.id} className="app-card overflow-hidden flex flex-col">
                     {entry.photo_url && (
-                      <div className="aspect-[16/10] bg-black/5 overflow-hidden border-b" style={{ borderColor: 'var(--app-border)' }}>
+                      <button
+                        type="button"
+                        onClick={() => setLightboxEntryId(entry.id)}
+                        aria-label={`View photo: ${entry.title}`}
+                        className="group block w-full aspect-[16/10] bg-black/5 overflow-hidden border-b focus-visible:outline-none focus-visible:ring-2"
+                        style={{ borderColor: 'var(--app-border)' }}
+                      >
                         <ResponsivePicture
                           variants={entry.variants}
                           photoUrl={entry.photo_url}
@@ -1528,18 +1547,18 @@ export function ExperienceWorkspaceView({
                           loading="lazy"
                           alt={entry.title}
                           className="block w-full h-full"
-                          imgClassName="w-full h-full object-cover"
+                          imgClassName="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                         />
-                      </div>
+                      </button>
                     )}
 
-                    <div className="p-5 space-y-3 flex-1">
+                    <div className="p-4 sm:p-5 space-y-3 flex-1">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-xs font-medium capitalize" style={{ color: 'var(--app-primary)' }}>
                             {entry.entry_type} {entry.author_name ? `· ${entry.author_name}` : ''}
                           </p>
-                          <h3 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
+                          <h3 className="font-serif-display text-2xl font-medium break-words" style={{ color: 'var(--app-text)' }}>
                             {entry.title}
                           </h3>
                           {metaParts.length > 0 && (
@@ -1548,12 +1567,12 @@ export function ExperienceWorkspaceView({
                             </p>
                           )}
                         </div>
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex items-center gap-0.5 shrink-0">
                           <button
                             type="button"
                             onClick={() => void handleToggleFavEntry(entry)}
                             aria-label="Favorite entry"
-                            className="p-2 rounded-lg"
+                            className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center hover:bg-black/5"
                             style={{ color: entry.is_favorited ? '#E11D48' : 'var(--app-muted)' }}
                           >
                             <Heart className={`w-4 h-4 ${entry.is_favorited ? 'fill-current' : ''}`} />
@@ -1569,7 +1588,7 @@ export function ExperienceWorkspaceView({
                                   setEditBody(entry.body || '');
                                 }}
                                 aria-label="Edit entry"
-                                className="p-2 rounded-lg"
+                                className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center hover:bg-black/5"
                                 style={{ color: 'var(--app-muted)' }}
                               >
                                 <Edit3 className="w-4 h-4" />
@@ -1578,7 +1597,7 @@ export function ExperienceWorkspaceView({
                                 type="button"
                                 onClick={() => void handleDeleteEntry(entry)}
                                 aria-label="Delete entry"
-                                className="p-2 rounded-lg hover:text-rose-600"
+                                className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center hover:text-rose-600 hover:bg-rose-50"
                                 style={{ color: 'var(--app-muted)' }}
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -2475,6 +2494,119 @@ export function ExperienceWorkspaceView({
         }
         chapterCount={chapters.length}
       />
+
+      {/* Fullscreen Photo Lightbox for Experience Entries */}
+      {(() => {
+        const photoEntries = visibleEntries.filter((e) => Boolean(e.photo_url || e.thumbnail_url));
+        const activeIdx = lightboxEntryId ? photoEntries.findIndex((e) => e.id === lightboxEntryId) : -1;
+        const activePhotoEntry = activeIdx >= 0 ? photoEntries[activeIdx] : null;
+        if (!activePhotoEntry) return null;
+
+        return (
+          <div
+            data-testid="experience-photo-lightbox"
+            className="fixed inset-0 z-50 bg-black/95 flex flex-col"
+            role="dialog"
+            aria-modal="true"
+            aria-label={activePhotoEntry.title}
+            onClick={() => setLightboxEntryId(null)}
+          >
+            <div className="shrink-0 flex items-center justify-between gap-2 px-3 pt-safe py-2 bg-black/60 text-white border-b border-white/10" onClick={(e) => e.stopPropagation()}>
+              <span className="text-xs font-medium truncate">
+                {photoEntries.length > 1 ? `${activeIdx + 1} / ${photoEntries.length}` : activePhotoEntry.entry_type}
+              </span>
+              <div className="flex items-center gap-1">
+                {expZoom.isZoomed && (
+                  <button
+                    type="button"
+                    onClick={() => expZoom.reset()}
+                    className="min-h-[44px] px-3 rounded-xl text-xs font-medium text-white/90 hover:bg-white/10"
+                  >
+                    Reset Zoom
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setLightboxEntryId(null)}
+                  aria-label="Close photo viewer"
+                  className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-white hover:bg-white/10"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div
+              className="relative flex-1 min-h-0 flex items-center justify-center p-2 overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+              onTouchStart={expZoom.handlers.onTouchStart}
+              onTouchMove={expZoom.handlers.onTouchMove}
+              onTouchEnd={expZoom.handlers.onTouchEnd}
+              onDoubleClick={() => expZoom.toggleDoubleTap()}
+            >
+              <div style={expZoom.transformStyle} className="w-full h-full flex items-center justify-center">
+                <ResponsivePicture
+                  variants={activePhotoEntry.variants}
+                  photoUrl={activePhotoEntry.photo_url}
+                  thumbnailUrl={activePhotoEntry.thumbnail_url}
+                  imageWidth={activePhotoEntry.image_width}
+                  imageHeight={activePhotoEntry.image_height}
+                  context="fullscreen"
+                  alt={activePhotoEntry.title}
+                  className="w-full h-full flex items-center justify-center"
+                  imgClassName="max-h-full max-w-full object-contain select-none"
+                />
+              </div>
+
+              {photoEntries.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightboxEntryId(
+                        photoEntries[(activeIdx - 1 + photoEntries.length) % photoEntries.length].id
+                      )
+                    }
+                    aria-label="Previous photo"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightboxEntryId(photoEntries[(activeIdx + 1) % photoEntries.length].id)
+                    }
+                    aria-label="Next photo"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </>
+              )}
+
+              <div
+                className="pointer-events-none absolute inset-x-0 bottom-0 px-4 pt-12 pb-4 pb-safe"
+                style={{
+                  background:
+                    'linear-gradient(to top, rgba(0,0,0,0.86) 0%, rgba(0,0,0,0.5) 60%, rgba(0,0,0,0) 100%)',
+                }}
+              >
+                <p className="font-serif-display text-xl text-white break-words">
+                  {activePhotoEntry.title}
+                </p>
+                {(activePhotoEntry.entry_date || activePhotoEntry.location || activePhotoEntry.caption) && (
+                  <p className="text-xs text-white/80 mt-0.5 break-words">
+                    {[activePhotoEntry.entry_date, activePhotoEntry.location, activePhotoEntry.caption]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

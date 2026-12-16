@@ -620,22 +620,22 @@ export function PdfBookExportModal({
 
             {/* Footer Action Bar */}
             <div
-              className="px-4 sm:px-6 py-3.5 border-t flex flex-wrap items-center justify-between gap-3"
+              className="px-4 sm:px-6 py-3.5 pb-safe border-t flex flex-wrap items-center justify-between gap-2.5 sm:gap-3"
               style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-surface)' }}
             >
               <button
                 type="button"
                 onClick={onClose}
-                className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium"
+                className="app-btn-secondary min-h-[44px] px-4 py-2 text-xs font-medium"
               >
                 Cancel
               </button>
 
-              <div className="flex flex-wrap items-center gap-2.5 ml-auto">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 ml-auto">
                 <button
                   type="button"
                   onClick={() => setLivePreviewOpen(true)}
-                  className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-semibold flex items-center gap-2 whitespace-nowrap"
+                  className="app-btn-secondary min-h-[44px] px-3.5 sm:px-4 py-2 text-xs font-semibold flex items-center gap-2 whitespace-nowrap"
                 >
                   <Eye className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
                   <span>Preview My Book</span>
@@ -644,7 +644,7 @@ export function PdfBookExportModal({
                 <button
                   type="submit"
                   disabled={exporting}
-                  className="app-btn-primary min-h-[42px] px-5 py-2 text-xs font-semibold flex items-center gap-2 disabled:opacity-50 whitespace-nowrap"
+                  className="app-btn-primary min-h-[44px] px-4 sm:px-5 py-2 text-xs font-semibold flex items-center gap-2 disabled:opacity-50 whitespace-nowrap"
                 >
                   <Download className="w-4 h-4" />
                   <span>{exporting ? 'Generating PDF Book...' : 'Generate & Download PDF'}</span>

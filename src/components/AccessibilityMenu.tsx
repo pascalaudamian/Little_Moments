@@ -154,13 +154,15 @@ export function AccessibilityDialog({
   if (!menuOpen) return null;
 
   const sectionLandmarks: LandmarkSection[] = [];
-  if (activeRoute === 'home') {
+  if (activeRoute === 'home' && !isAuthenticated) {
     sectionLandmarks.push(
       { id: 'experiences', label: t('a11y.jumpExperiences') },
       { id: 'how-it-works', label: t('a11y.jumpHow') },
       { id: 'story', label: t('a11y.jumpStory') },
       { id: 'privacy', label: t('a11y.jumpPrivacy') }
     );
+  } else if (activeRoute === 'home' && isAuthenticated) {
+    sectionLandmarks.push({ id: 'discover-life-experiences', label: t('nav.discoverExperiences') });
   } else if (activeRoute === 'calendar') {
     sectionLandmarks.push({ id: 'advent-grid', label: t('a11y.jumpDoors') });
   }
@@ -321,30 +323,34 @@ export function AccessibilityDialog({
                 >
                   {t('nav.home')}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleRouteJump('demo-advent', t('nav.publicAdvent'))}
-                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left text-sm font-medium transition-colors"
-                  style={{
-                    backgroundColor: activeRoute === 'demo-advent' ? 'var(--app-primary-soft)' : 'var(--app-background)',
-                    borderColor: activeRoute === 'demo-advent' ? 'var(--app-primary)' : 'var(--app-border)',
-                    color: 'var(--app-text)',
-                  }}
-                >
-                  {t('nav.publicAdvent')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleRouteJump('demo-memory-wall', t('nav.publicWalls'))}
-                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left text-sm font-medium transition-colors"
-                  style={{
-                    backgroundColor: activeRoute === 'demo-memory-wall' ? 'var(--app-primary-soft)' : 'var(--app-background)',
-                    borderColor: activeRoute === 'demo-memory-wall' ? 'var(--app-primary)' : 'var(--app-border)',
-                    color: 'var(--app-text)',
-                  }}
-                >
-                  {t('nav.publicWalls')}
-                </button>
+                {!isAuthenticated && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleRouteJump('demo-advent', t('nav.publicAdvent'))}
+                      className="min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left text-sm font-medium transition-colors"
+                      style={{
+                        backgroundColor: activeRoute === 'demo-advent' ? 'var(--app-primary-soft)' : 'var(--app-background)',
+                        borderColor: activeRoute === 'demo-advent' ? 'var(--app-primary)' : 'var(--app-border)',
+                        color: 'var(--app-text)',
+                      }}
+                    >
+                      {t('nav.publicAdvent')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRouteJump('demo-memory-wall', t('nav.publicWalls'))}
+                      className="min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left text-sm font-medium transition-colors"
+                      style={{
+                        backgroundColor: activeRoute === 'demo-memory-wall' ? 'var(--app-primary-soft)' : 'var(--app-background)',
+                        borderColor: activeRoute === 'demo-memory-wall' ? 'var(--app-primary)' : 'var(--app-border)',
+                        color: 'var(--app-text)',
+                      }}
+                    >
+                      {t('nav.publicWalls')}
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() =>

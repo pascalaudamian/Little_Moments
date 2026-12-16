@@ -250,7 +250,7 @@ export function CalendarDoor({
           ? `Open Day ${day.day_number} memory`
           : `Day ${day.day_number}, waiting for today's surprise`
       }
-      className={`group relative block w-full min-h-[108px] sm:min-h-[148px] text-left [perspective:1100px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+      className={`group relative block w-full min-h-[108px] sm:min-h-[148px] text-left touch-manipulation [perspective:1100px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
         isLockedFuture
           ? 'cursor-not-allowed opacity-85'
           : 'cursor-pointer'

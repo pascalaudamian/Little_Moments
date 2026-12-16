@@ -9,6 +9,7 @@ interface DemoExperienceShellProps {
   onBackToExperiences: () => void;
   onSignUp: () => void;
   onOpenWorkspace: () => void;
+  onCreateFromDemo?: (route: DemoRouteKey) => void;
   children: ReactNode;
 }
 
@@ -19,6 +20,7 @@ export function DemoExperienceShell({
   onBackToExperiences,
   onSignUp,
   onOpenWorkspace,
+  onCreateFromDemo,
   children,
 }: DemoExperienceShellProps) {
   const currentIndex = DEMO_EXPERIENCE_LIST.findIndex((item) => item.route === currentRoute);
@@ -53,7 +55,7 @@ export function DemoExperienceShell({
               className="min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 app-btn-secondary"
             >
               <ArrowLeft className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
-              <span>Back to Experiences</span>
+              <span>{isAuthenticated ? 'Back to My Home' : 'Back to Experiences'}</span>
             </button>
 
             <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--app-muted)' }}>
@@ -68,13 +70,17 @@ export function DemoExperienceShell({
 
           <button
             type="button"
-            onClick={isAuthenticated ? onOpenWorkspace : onSignUp}
+            onClick={
+              isAuthenticated
+                ? () => (onCreateFromDemo ? onCreateFromDemo(currentRoute) : onOpenWorkspace())
+                : onSignUp
+            }
             className="min-h-[36px] px-4 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 app-btn-primary"
           >
             {isAuthenticated ? (
               <>
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Open My Workspace</span>
+                <span>Create Your Own</span>
               </>
             ) : (
               <>
@@ -145,7 +151,11 @@ export function DemoExperienceShell({
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <button
               type="button"
-              onClick={isAuthenticated ? onOpenWorkspace : onSignUp}
+              onClick={
+                isAuthenticated
+                  ? () => (onCreateFromDemo ? onCreateFromDemo(currentRoute) : onOpenWorkspace())
+                  : onSignUp
+              }
               className="min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-medium inline-flex items-center gap-2 transition-transform duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 app-btn-primary"
             >
               <span>{isAuthenticated ? 'Create in My Workspace' : 'Start Your Own Keepsake'}</span>
@@ -230,10 +240,14 @@ export function DemoExperienceShell({
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <button
                 type="button"
-                onClick={isAuthenticated ? onOpenWorkspace : onSignUp}
+                onClick={
+                  isAuthenticated
+                    ? () => (onCreateFromDemo ? onCreateFromDemo(currentRoute) : onOpenWorkspace())
+                    : onSignUp
+                }
                 className="min-h-[44px] px-6 py-2.5 rounded-xl text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 app-btn-primary"
               >
-                <span>{isAuthenticated ? 'Open My Workspace' : 'Create Your Account'}</span>
+                <span>{isAuthenticated ? 'Create Your Own' : 'Create Your Account'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
@@ -241,7 +255,7 @@ export function DemoExperienceShell({
                 onClick={onBackToExperiences}
                 className="min-h-[44px] px-4 py-2.5 rounded-xl border text-sm font-medium whitespace-nowrap shrink-0 app-btn-secondary"
               >
-                All Experiences
+                {isAuthenticated ? 'Back to My Home' : 'All Experiences'}
               </button>
             </div>
           </div>
