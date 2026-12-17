@@ -172,6 +172,11 @@ function safeErrorMessage(err: unknown, fallback = 'Unable to complete request.'
     lower.includes('econnrefused') ||
     lower.includes('enotfound') ||
     lower.includes('getaddrinfo') ||
+    lower.includes('enoent:') ||
+    lower.includes('eacces:') ||
+    lower.includes('eperm:') ||
+    lower.includes('unexpected token') ||
+    lower.includes('syntaxerror') ||
     lower.includes('relation "') ||
     lower.includes('column "') ||
     lower.includes('syntax error at') ||
@@ -1066,7 +1071,7 @@ export async function createApiApp(): Promise<Express> {
         ...(authError ? { authError } : {}),
       });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to verify authentication status.') });
     }
   });
 
@@ -1500,7 +1505,7 @@ export async function createApiApp(): Promise<Express> {
         },
       });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load account details.') });
     }
   });
 
@@ -1554,7 +1559,7 @@ export async function createApiApp(): Promise<Express> {
       res.setHeader('Cache-Control', 'private, no-store, max-age=0');
       res.json(preview);
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to preview invitation.') });
     }
   });
 
@@ -1795,7 +1800,11 @@ export async function createApiApp(): Promise<Express> {
       res.json({ token: familyToken, calendarId: result.calendarId });
     } catch (err) {
       const msg = (err as Error).message || '';
-      res.status(msg === 'Calendar not found.' ? 404 : 500).json({ error: msg });
+      if (msg === 'Calendar not found.') {
+        res.status(404).json({ error: msg });
+        return;
+      }
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to verify family passphrase.') });
     }
   });
 
@@ -1839,7 +1848,7 @@ export async function createApiApp(): Promise<Express> {
         },
       });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load workspace.') });
     }
   });
 
@@ -1849,7 +1858,7 @@ export async function createApiApp(): Promise<Express> {
       res.setHeader('Cache-Control', 'private, no-store, max-age=0');
       res.json({ calendars });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load calendars.') });
     }
   });
 
@@ -1968,7 +1977,7 @@ export async function createApiApp(): Promise<Express> {
       res.setHeader('Cache-Control', 'private, no-store, max-age=0');
       res.json(result);
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load Memory Walls.') });
     }
   });
 
@@ -2026,7 +2035,11 @@ export async function createApiApp(): Promise<Express> {
       res.json(detail);
     } catch (err) {
       const msg = (err as Error).message || '';
-      res.status(msg === 'Memory Wall not found.' ? 404 : 500).json({ error: msg });
+      if (msg === 'Memory Wall not found.') {
+        res.status(404).json({ error: msg });
+        return;
+      }
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load Memory Wall.') });
     }
   });
 
@@ -2372,7 +2385,7 @@ export async function createApiApp(): Promise<Express> {
       const members = await repository.listMemoryWallMembers(wallId);
       res.json({ members });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load collaborators.') });
     }
   });
 
@@ -2866,7 +2879,11 @@ export async function createApiApp(): Promise<Express> {
       res.json(response);
     } catch (err) {
       const msg = (err as Error).message || '';
-      res.status(msg === 'Calendar not found.' ? 404 : 500).json({ error: msg });
+      if (msg === 'Calendar not found.') {
+        res.status(404).json({ error: msg });
+        return;
+      }
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load calendar.') });
     }
   };
 
@@ -3104,7 +3121,11 @@ export async function createApiApp(): Promise<Express> {
       });
     } catch (err) {
       const msg = (err as Error).message || '';
-      res.status(msg === 'Calendar not found.' ? 404 : 500).json({ error: msg });
+      if (msg === 'Calendar not found.') {
+        res.status(404).json({ error: msg });
+        return;
+      }
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load calendar overview.') });
     }
   });
 
@@ -3122,7 +3143,11 @@ export async function createApiApp(): Promise<Express> {
       res.json({ days });
     } catch (err) {
       const msg = (err as Error).message || '';
-      res.status(msg === 'Calendar not found.' ? 404 : 500).json({ error: msg });
+      if (msg === 'Calendar not found.') {
+        res.status(404).json({ error: msg });
+        return;
+      }
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load calendar days.') });
     }
   });
 
@@ -3307,7 +3332,11 @@ export async function createApiApp(): Promise<Express> {
       res.json({ settings });
     } catch (err) {
       const msg = (err as Error).message || '';
-      res.status(msg === 'Calendar not found.' ? 404 : 500).json({ error: msg });
+      if (msg === 'Calendar not found.') {
+        res.status(404).json({ error: msg });
+        return;
+      }
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load calendar settings.') });
     }
   });
 
@@ -3438,7 +3467,11 @@ export async function createApiApp(): Promise<Express> {
       res.json({ theme, canCustomize });
     } catch (err) {
       const msg = (err as Error).message || '';
-      res.status(msg === 'Calendar not found.' ? 404 : 500).json({ error: msg });
+      if (msg === 'Calendar not found.') {
+        res.status(404).json({ error: msg });
+        return;
+      }
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load calendar theme.') });
     }
   });
 
@@ -3524,7 +3557,7 @@ export async function createApiApp(): Promise<Express> {
       res.setHeader('Vary', 'Accept-Encoding');
       res.json(data);
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load global appearance settings.') });
     }
   });
 
@@ -3534,7 +3567,7 @@ export async function createApiApp(): Promise<Express> {
       res.setHeader('Cache-Control', 'private, no-store, max-age=0');
       res.json(data);
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load admin appearance settings.') });
     }
   });
 
@@ -3599,7 +3632,7 @@ export async function createApiApp(): Promise<Express> {
       res.setHeader('Vary', 'Accept-Encoding');
       res.json(data);
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load brand identity settings.') });
     }
   });
 
@@ -3609,7 +3642,7 @@ export async function createApiApp(): Promise<Express> {
       res.setHeader('Cache-Control', 'private, no-store, max-age=0');
       res.json(data);
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load brand banner settings.') });
     }
   });
 
@@ -3658,7 +3691,7 @@ export async function createApiApp(): Promise<Express> {
       res.setHeader('Cache-Control', 'private, no-store, max-age=0');
       res.json(data);
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load brand logo settings.') });
     }
   });
 
@@ -3718,7 +3751,7 @@ export async function createApiApp(): Promise<Express> {
       const invitations = await repository.listFamilyInvitations(calId, memoryWallId, experienceId);
       res.json({ invitations });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load invitations.') });
     }
   });
 
@@ -3874,7 +3907,7 @@ export async function createApiApp(): Promise<Express> {
       const invites = await repository.listFamilyInvitations(calId);
       res.json({ invites });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load invitations.') });
     }
   });
 
@@ -3922,7 +3955,7 @@ export async function createApiApp(): Promise<Express> {
       const members = await repository.listCalendarMembers(calId);
       res.json({ members });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load collaborators.') });
     }
   });
 
@@ -4014,7 +4047,7 @@ export async function createApiApp(): Promise<Express> {
       const result = await platformStore.listUserExperiences(req.authUser!);
       res.json(result);
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load experiences.') });
     }
   });
 
@@ -4094,7 +4127,11 @@ export async function createApiApp(): Promise<Express> {
         res.status(403).json({ error: msg.replace('FORBIDDEN:', '').trim() });
         return;
       }
-      res.status(msg === 'Experience not found.' ? 404 : 500).json({ error: msg });
+      if (msg === 'Experience not found.') {
+        res.status(404).json({ error: msg });
+        return;
+      }
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load experience.') });
     }
   });
 
@@ -4590,7 +4627,7 @@ export async function createApiApp(): Promise<Express> {
       }
       res.json({ info });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load guest sharing details.') });
     }
   });
 
@@ -4772,7 +4809,7 @@ export async function createApiApp(): Promise<Express> {
       const members = await platformStore.listExperienceMembers(req.params.id);
       res.json({ members });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load collaborators.') });
     }
   });
 
@@ -5093,7 +5130,7 @@ export async function createApiApp(): Promise<Express> {
       }
       res.json({ templates });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load templates.') });
     }
   });
 
@@ -5132,7 +5169,7 @@ export async function createApiApp(): Promise<Express> {
       const favorites = await platformStore.listFavorites(req.authUser!.id);
       res.json({ favorites });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load saved favorites.') });
     }
   });
 
@@ -5177,7 +5214,7 @@ export async function createApiApp(): Promise<Express> {
       });
       res.json({ results });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to search memories.') });
     }
   });
 
@@ -5399,7 +5436,7 @@ export async function createApiApp(): Promise<Express> {
       const items = await platformStore.listPendingApprovals(req.authUser!);
       res.json({ items });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load pending approvals.') });
     }
   });
 
@@ -5411,7 +5448,7 @@ export async function createApiApp(): Promise<Express> {
       const events = await platformStore.listFamilyEvents(req.authUser!);
       res.json({ events });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load family events.') });
     }
   });
 
@@ -5474,7 +5511,7 @@ export async function createApiApp(): Promise<Express> {
       const data = await platformStore.listNotifications(req.authUser!.id);
       res.json(data);
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load notifications.') });
     }
   });
 
@@ -5493,7 +5530,7 @@ export async function createApiApp(): Promise<Express> {
       const preferences = await platformStore.getNotificationPreferences(req.authUser!.id);
       res.json({ preferences });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load notification preferences.') });
     }
   });
 
@@ -5520,7 +5557,7 @@ export async function createApiApp(): Promise<Express> {
       res.setHeader('Cache-Control', 'private, no-store, max-age=0');
       res.json({ status });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load daily memory status.') });
     }
   });
 
@@ -5980,7 +6017,7 @@ export async function createApiApp(): Promise<Express> {
       const entitlements = await platformStore.getEntitlements(req.authUser!.id);
       res.json({ entitlements });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load entitlements.') });
     }
   });
 
@@ -5989,7 +6026,7 @@ export async function createApiApp(): Promise<Express> {
       const referral = await platformStore.getOrCreateReferral(req.authUser!);
       res.json(referral);
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load referral information.') });
     }
   });
 

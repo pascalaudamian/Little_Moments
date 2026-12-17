@@ -22,6 +22,9 @@ function escapeHtmlAttr(value: string): string {
   });
 }
 
+const SAFE_HOST_RE =
+  /^(?:localhost|127\.0\.0\.1|\[::1\]|[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+)(?::\d{1,5})?$/i;
+
 export function resolveBaseOriginFromRequest(req: Request): string {
   const configuredAppUrl = cleanEnv(process.env.APP_URL);
   if (
@@ -39,9 +42,10 @@ export function resolveBaseOriginFromRequest(req: Request): string {
     .trim()
     .toLowerCase();
   const proto = forwardedProto === 'https' || forwardedProto === 'http' ? forwardedProto : req.protocol;
-  const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost:3000')
+  const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost:3000')
     .split(',')[0]
     .trim();
+  const host = SAFE_HOST_RE.test(rawHost) ? rawHost : 'localhost:3000';
   return `${proto}://${host}`;
 }
 

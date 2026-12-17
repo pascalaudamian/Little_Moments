@@ -61,6 +61,7 @@ import { useI18n } from './lib/i18n';
 import { getPwaStrings } from './lib/pwaI18n';
 import { BRAND, formatBrandedTitle } from './lib/brand';
 import { CookieConsentManager } from './components/CookieConsentManager';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
 
 const ThemeBackgroundLayer = lazy(() => import('./components/ThemeBackgroundLayer').then((m) => ({ default: m.ThemeBackgroundLayer })));
 const ThemeEffectsCanvas = lazy(() => import('./components/ThemeEffectsCanvas').then((m) => ({ default: m.ThemeEffectsCanvas })));
@@ -2887,9 +2888,11 @@ export default function App() {
           <OverlayHistoryProvider>
             <GlobalAppearanceProvider>
               <PWAProvider>
-                <Suspense fallback={<div className="min-h-screen flex items-center justify-center px-4" role="status" aria-live="polite"><span className="text-sm" style={{ color: 'var(--app-muted)' }}>Loading STORYNORA…</span></div>}>
-                  <AppContent />
-                </Suspense>
+                <AppErrorBoundary>
+                  <Suspense fallback={<div className="min-h-screen flex items-center justify-center px-4" role="status" aria-live="polite"><span className="text-sm" style={{ color: 'var(--app-muted)' }}>Loading STORYNORA…</span></div>}>
+                    <AppContent />
+                  </Suspense>
+                </AppErrorBoundary>
                 <CookieConsentManager />
               </PWAProvider>
             </GlobalAppearanceProvider>

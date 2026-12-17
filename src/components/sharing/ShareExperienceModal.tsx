@@ -708,7 +708,9 @@ export function ShareExperienceModal({
                         </button>
                       )}
 
-                      {guidedPlatform === 'tiktok' && videoUrl && (
+                      {guidedPlatform === 'tiktok' &&
+                        videoUrl &&
+                        /^(\/|https?:\/\/)/i.test(videoUrl) && (
                         <a
                           href={videoUrl}
                           download

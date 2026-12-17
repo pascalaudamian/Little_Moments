@@ -463,7 +463,8 @@ export function PublicSharePage({
                             {st('share.publicDayBadge', { day: item.day_number })}
                           </span>
                         )}
-                        {share?.allow_media_download && (
+                        {share?.allow_media_download &&
+                          /^(\/|https?:\/\/)/i.test(item.photo_url) && (
                           <a
                             href={item.photo_url}
                             download

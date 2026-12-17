@@ -25,6 +25,15 @@ export function isAiStudioConfigured(): boolean {
   return Boolean(cleanEnv(process.env.GEMINI_API_KEY));
 }
 
+function parseAiJsonResponse<T>(rawText: string | undefined): T {
+  const trimmed = (rawText ?? '{}').trim();
+  try {
+    return JSON.parse(trimmed) as T;
+  } catch {
+    throw new Error('The writing assistant returned an unexpected format. Please try again.');
+  }
+}
+
 export async function generateAiMemoryAssist(input: {
   task: 'caption' | 'story' | 'album_titles' | 'book_chapter' | 'smart_organize';
   notes?: string;
@@ -84,7 +93,7 @@ export async function generateAiMemoryAssist(input: {
         },
       },
     });
-    const parsed = JSON.parse((response.text ?? '{}').trim()) as { captions?: string[] };
+    const parsed = parseAiJsonResponse<{ captions?: string[] }>(response.text);
     return {
       aiAvailable: true,
       suggestions: Array.isArray(parsed.captions) ? parsed.captions.slice(0, 5) : [],
@@ -109,7 +118,7 @@ export async function generateAiMemoryAssist(input: {
         },
       },
     });
-    const parsed = JSON.parse((response.text ?? '{}').trim()) as { stories?: string[] };
+    const parsed = parseAiJsonResponse<{ stories?: string[] }>(response.text);
     return {
       aiAvailable: true,
       suggestions: Array.isArray(parsed.stories) ? parsed.stories.slice(0, 3) : [],
@@ -134,7 +143,7 @@ export async function generateAiMemoryAssist(input: {
         },
       },
     });
-    const parsed = JSON.parse((response.text ?? '{}').trim()) as { titles?: string[] };
+    const parsed = parseAiJsonResponse<{ titles?: string[] }>(response.text);
     return {
       aiAvailable: true,
       suggestions: Array.isArray(parsed.titles) ? parsed.titles.slice(0, 5) : [],
@@ -157,10 +166,10 @@ export async function generateAiMemoryAssist(input: {
         },
       },
     });
-    const parsed = JSON.parse((response.text ?? '{}').trim()) as {
+    const parsed = parseAiJsonResponse<{
       introduction?: string;
       shortCaption?: string;
-    };
+    }>(response.text);
     return {
       aiAvailable: true,
       suggestions: [parsed.introduction || '', parsed.shortCaption || ''].filter(Boolean),
@@ -192,10 +201,10 @@ export async function generateAiMemoryAssist(input: {
       },
     },
   });
-  const parsed = JSON.parse((response.text ?? '{}').trim()) as {
+  const parsed = parseAiJsonResponse<{
     suggestedCategories?: string[];
     groupingSummary?: string;
-  };
+  }>(response.text);
   return {
     aiAvailable: true,
     suggestions: Array.isArray(parsed.suggestedCategories) ? parsed.suggestedCategories : [],

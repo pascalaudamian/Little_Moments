@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Baby,
   Cake,
@@ -170,6 +170,15 @@ export function ExperienceSelectorModal({
   const [accessMode, setAccessMode] = useState<AccessMode>('invite');
   const [saving, setSaving] = useState(false);
 
+  const onCloseRef = useRef(onClose);
+  const onStartCalendarRef = useRef(onStartCalendar);
+  const onStartMemoryWallRef = useRef(onStartMemoryWall);
+  onCloseRef.current = onClose;
+  onStartCalendarRef.current = onStartCalendar;
+  onStartMemoryWallRef.current = onStartMemoryWall;
+
+  const lastInitKeyRef = useRef<string | null>(null);
+
   useEffect(() => {
     if (!open) return;
     fetchTemplates()
@@ -179,6 +188,7 @@ export function ExperienceSelectorModal({
 
   useEffect(() => {
     if (!open) {
+      lastInitKeyRef.current = null;
       setSelectedType(null);
       setSelectedTemplateId('');
       setTitle('');
@@ -188,18 +198,25 @@ export function ExperienceSelectorModal({
       setCapsuleOpenAt('');
       return;
     }
+
+    const initKey = `${preselectedTemplate?.id || ''}|${initialExperienceType || ''}`;
+    if (lastInitKeyRef.current === initKey) {
+      return;
+    }
+    lastInitKeyRef.current = initKey;
+
     if (preselectedTemplate) {
       setSelectedTemplateId(preselectedTemplate.id);
       setThemeId(preselectedTemplate.theme_id);
       const firstType = preselectedTemplate.supported_types[0];
       if (firstType === 'calendar') {
-        onClose();
-        onStartCalendar(preselectedTemplate);
+        onCloseRef.current();
+        onStartCalendarRef.current(preselectedTemplate);
         return;
       }
       if (firstType === 'memory_wall') {
-        onClose();
-        onStartMemoryWall(preselectedTemplate);
+        onCloseRef.current();
+        onStartMemoryWallRef.current(preselectedTemplate);
         return;
       }
       if (firstType) {
@@ -209,13 +226,13 @@ export function ExperienceSelectorModal({
     }
     if (initialExperienceType) {
       if (initialExperienceType === 'calendar') {
-        onClose();
-        onStartCalendar(null);
+        onCloseRef.current();
+        onStartCalendarRef.current(null);
         return;
       }
       if (initialExperienceType === 'memory_wall') {
-        onClose();
-        onStartMemoryWall(null);
+        onCloseRef.current();
+        onStartMemoryWallRef.current(null);
         return;
       }
       const matchedBp = EXPERIENCE_CATALOG.find((x) => x.type === initialExperienceType);
@@ -230,7 +247,7 @@ export function ExperienceSelectorModal({
         setCapsuleOpenAt(nextYear);
       }
     }
-  }, [open, preselectedTemplate, initialExperienceType, onClose, onStartCalendar, onStartMemoryWall]);
+  }, [open, preselectedTemplate, initialExperienceType]);
 
   if (!open) return null;
 
