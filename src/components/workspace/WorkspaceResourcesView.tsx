@@ -310,15 +310,15 @@ export function WorkspaceResourcesView({
         </div>
 
         <div
-          className="px-5 py-3.5 border-t flex flex-wrap items-center gap-2"
+          className="px-4 sm:px-5 py-3.5 border-t app-btn-row"
           style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
         >
           <button
             type="button"
             onClick={() => onOpenCalendarViewer(cal.id)}
-            className="app-btn-secondary min-h-[36px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+            className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
           >
-            <ExternalLink className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
             <span>Open Viewer</span>
           </button>
 
@@ -327,7 +327,7 @@ export function WorkspaceResourcesView({
               <button
                 type="button"
                 onClick={() => onSelectCalendar(cal.id, 'calendar')}
-                className="app-btn-primary min-h-[36px] px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0"
+                className="app-btn-primary min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium sm:whitespace-nowrap shrink-0"
               >
                 Manage
               </button>
@@ -344,9 +344,9 @@ export function WorkspaceResourcesView({
                     itemCount: cal.days_count ?? 24,
                   })
                 }
-                className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 whitespace-nowrap shrink-0"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 sm:whitespace-nowrap shrink-0"
               >
-                <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+                <Share2 className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
                 <span>{st('share.button')}</span>
               </button>
               <button
@@ -355,9 +355,9 @@ export function WorkspaceResourcesView({
                 onClick={() => void handleDuplicateCalendar(cal)}
                 title="Duplicate calendar"
                 aria-label={`Duplicate ${cal.calendar_title}`}
-                className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 sm:whitespace-nowrap shrink-0 disabled:opacity-50"
               >
-                <Copy className="w-3.5 h-3.5" style={{ color: 'var(--app-muted)' }} />
+                <Copy className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-muted)' }} />
                 <span>Duplicate</span>
               </button>
             </>
@@ -369,9 +369,9 @@ export function WorkspaceResourcesView({
                 type="button"
                 onClick={() => onSelectCalendar(cal.id, 'invitations')}
                 title="Invite & Share"
-                className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1"
               >
-                <MailPlus className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+                <MailPlus className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
                 <span>Invite</span>
               </button>
               <button
@@ -379,7 +379,7 @@ export function WorkspaceResourcesView({
                 onClick={() => onSelectCalendar(cal.id, 'settings')}
                 title="Calendar Settings"
                 aria-label={`Settings for ${cal.calendar_title}`}
-                className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs flex items-center justify-center"
+                className="app-btn-secondary min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2.5 py-1.5 text-xs flex items-center justify-center"
               >
                 <Settings className="w-3.5 h-3.5" style={{ color: 'var(--app-muted)' }} />
               </button>
@@ -389,7 +389,7 @@ export function WorkspaceResourcesView({
                 onClick={() => void handleToggleArchiveCalendar(cal)}
                 title={cal.is_archived ? 'Restore calendar' : 'Archive calendar'}
                 aria-label={cal.is_archived ? `Restore ${cal.calendar_title}` : `Archive ${cal.calendar_title}`}
-                className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs flex items-center justify-center disabled:opacity-50"
+                className="app-btn-secondary min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2.5 py-1.5 text-xs flex items-center justify-center disabled:opacity-50"
               >
                 {cal.is_archived ? (
                   <ArchiveRestore className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
@@ -403,7 +403,7 @@ export function WorkspaceResourcesView({
                 onClick={() => void handleDeleteCalendar(cal)}
                 title="Delete calendar"
                 aria-label={`Delete ${cal.calendar_title}`}
-                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center disabled:opacity-50"
+                className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2.5 py-1.5 rounded-xl border hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center disabled:opacity-50"
                 style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -491,15 +491,15 @@ export function WorkspaceResourcesView({
         </div>
 
         <div
-          className="px-5 py-3.5 border-t flex flex-wrap items-center gap-2"
+          className="px-4 sm:px-5 py-3.5 border-t app-btn-row"
           style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
         >
           <button
             type="button"
             onClick={() => onOpenMemoryWallViewer(wall.id)}
-            className="app-btn-secondary min-h-[36px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+            className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
           >
-            <ExternalLink className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
             <span>Open Viewer</span>
           </button>
 
@@ -507,7 +507,7 @@ export function WorkspaceResourcesView({
             <button
               type="button"
               onClick={() => onManageMemoryWall(wall.id, 'entries')}
-              className="app-btn-primary min-h-[36px] px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0"
+              className="app-btn-primary min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium sm:whitespace-nowrap shrink-0"
             >
               Manage
             </button>
@@ -527,9 +527,9 @@ export function WorkspaceResourcesView({
                     itemCount: wall.entries_count,
                   })
                 }
-                className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 whitespace-nowrap shrink-0"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 sm:whitespace-nowrap shrink-0"
               >
-                <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+                <Share2 className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
                 <span>{st('share.button')}</span>
               </button>
               <button
@@ -538,9 +538,9 @@ export function WorkspaceResourcesView({
                 onClick={() => void handleDuplicateWall(wall)}
                 title="Duplicate Memory Wall"
                 aria-label={`Duplicate ${wall.title}`}
-                className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 sm:whitespace-nowrap shrink-0 disabled:opacity-50"
               >
-                <Copy className="w-3.5 h-3.5" style={{ color: 'var(--app-muted)' }} />
+                <Copy className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-muted)' }} />
                 <span>Duplicate</span>
               </button>
             </>
@@ -552,9 +552,9 @@ export function WorkspaceResourcesView({
                 type="button"
                 onClick={() => onManageMemoryWall(wall.id, 'sharing')}
                 title="Invite & Collaborators"
-                className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1"
               >
-                <MailPlus className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+                <MailPlus className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
                 <span>Invite</span>
               </button>
               <button
@@ -562,7 +562,7 @@ export function WorkspaceResourcesView({
                 onClick={() => onManageMemoryWall(wall.id, 'settings')}
                 title="Memory Wall Settings"
                 aria-label={`Settings for ${wall.title}`}
-                className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs flex items-center justify-center"
+                className="app-btn-secondary min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2.5 py-1.5 text-xs flex items-center justify-center"
               >
                 <Settings className="w-3.5 h-3.5" style={{ color: 'var(--app-muted)' }} />
               </button>
@@ -572,7 +572,7 @@ export function WorkspaceResourcesView({
                 onClick={() => void handleToggleArchiveWall(wall)}
                 title={wall.is_archived ? 'Restore wall' : 'Archive wall'}
                 aria-label={wall.is_archived ? `Restore ${wall.title}` : `Archive ${wall.title}`}
-                className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs flex items-center justify-center disabled:opacity-50"
+                className="app-btn-secondary min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2.5 py-1.5 text-xs flex items-center justify-center disabled:opacity-50"
               >
                 {wall.is_archived ? (
                   <ArchiveRestore className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
@@ -586,7 +586,7 @@ export function WorkspaceResourcesView({
                 onClick={() => void handleDeleteWall(wall)}
                 title="Delete Memory Wall"
                 aria-label={`Delete ${wall.title}`}
-                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center disabled:opacity-50"
+                className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2.5 py-1.5 rounded-xl border hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center disabled:opacity-50"
                 style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -634,9 +634,9 @@ export function WorkspaceResourcesView({
               Calendars you created and own. Each calendar has independent photos, themes, and family invitations.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="app-btn-row">
             <div
-              className="flex items-center gap-1 p-1 rounded-xl border"
+              className="flex flex-wrap items-center gap-1 p-1 rounded-xl border"
               style={{ backgroundColor: 'var(--app-surface-tint)', borderColor: 'var(--app-border)' }}
             >
               {(['active', 'archived', 'all'] as const).map((tab) => (
@@ -644,7 +644,7 @@ export function WorkspaceResourcesView({
                   key={tab}
                   type="button"
                   onClick={() => setArchiveFilter(tab)}
-                  className="px-3 py-1 min-h-[32px] text-xs font-medium rounded-lg capitalize"
+                  className="px-3 py-1 min-h-[40px] sm:min-h-[32px] text-xs font-medium rounded-lg capitalize"
                   style={
                     archiveFilter === tab
                       ? { backgroundColor: 'var(--app-surface)', color: 'var(--app-text)' }
@@ -658,9 +658,9 @@ export function WorkspaceResourcesView({
             <button
               type="button"
               onClick={onCreateCalendar}
-              className="app-btn-primary min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2"
+              className="app-btn-primary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2"
             >
-              <CalendarPlus className="w-4 h-4" />
+              <CalendarPlus className="w-4 h-4 shrink-0" />
               <span>Create Advent Calendar</span>
             </button>
           </div>
@@ -717,9 +717,9 @@ export function WorkspaceResourcesView({
               Standalone photo walls with customizable layouts, themes, backgrounds, and private collaborator sharing.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="app-btn-row">
             <div
-              className="flex items-center gap-1 p-1 rounded-xl border"
+              className="flex flex-wrap items-center gap-1 p-1 rounded-xl border"
               style={{ backgroundColor: 'var(--app-surface-tint)', borderColor: 'var(--app-border)' }}
             >
               {(['active', 'archived', 'all'] as const).map((tab) => (
@@ -727,7 +727,7 @@ export function WorkspaceResourcesView({
                   key={tab}
                   type="button"
                   onClick={() => setArchiveFilter(tab)}
-                  className="px-3 py-1 min-h-[32px] text-xs font-medium rounded-lg capitalize"
+                  className="px-3 py-1 min-h-[40px] sm:min-h-[32px] text-xs font-medium rounded-lg capitalize"
                   style={
                     archiveFilter === tab
                       ? { backgroundColor: 'var(--app-surface)', color: 'var(--app-text)' }
@@ -741,9 +741,9 @@ export function WorkspaceResourcesView({
             <button
               type="button"
               onClick={onCreateMemoryWall}
-              className="app-btn-primary min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2"
+              className="app-btn-primary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2"
             >
-              <ImagePlus className="w-4 h-4" />
+              <ImagePlus className="w-4 h-4 shrink-0" />
               <span>Create Memory Wall</span>
             </button>
           </div>
@@ -872,15 +872,15 @@ export function WorkspaceResourcesView({
         </div>
 
         <div
-          className="px-5 py-3.5 border-t flex flex-wrap items-center gap-2"
+          className="px-4 sm:px-5 py-3.5 border-t app-btn-row"
           style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
         >
           <button
             type="button"
             onClick={() => onOpenExperience?.(exp.id)}
-            className="app-btn-primary min-h-[36px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="app-btn-primary min-h-[44px] sm:min-h-[36px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5 sm:whitespace-nowrap shrink-0"
           >
-            {exp.is_capsule_locked && <Lock className="w-3.5 h-3.5" />}
+            {exp.is_capsule_locked && <Lock className="w-3.5 h-3.5 shrink-0" />}
             <span>Open Studio</span>
           </button>
           {exp.can_edit_content && (
@@ -899,9 +899,9 @@ export function WorkspaceResourcesView({
                   chapterCount: exp.chapters_count,
                 })
               }
-              className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 whitespace-nowrap shrink-0"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 sm:whitespace-nowrap shrink-0"
             >
-              <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+              <Share2 className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
               <span>{st('share.button')}</span>
             </button>
           )}
@@ -912,9 +912,9 @@ export function WorkspaceResourcesView({
               onClick={() => void handleDuplicateExperience(exp)}
               title="Duplicate experience"
               aria-label={`Duplicate ${exp.title}`}
-              className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 sm:whitespace-nowrap shrink-0 disabled:opacity-50"
             >
-              <Copy className="w-3.5 h-3.5" style={{ color: 'var(--app-muted)' }} />
+              <Copy className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-muted)' }} />
               <span>Duplicate</span>
             </button>
           )}
@@ -925,7 +925,8 @@ export function WorkspaceResourcesView({
                 disabled={isBusy}
                 onClick={() => void handleToggleArchiveExperience(exp)}
                 title={exp.is_archived ? 'Restore' : 'Archive'}
-                className="app-btn-secondary min-h-[36px] px-2.5 py-1.5 text-xs flex items-center justify-center disabled:opacity-50"
+                aria-label={exp.is_archived ? `Restore ${exp.title}` : `Archive ${exp.title}`}
+                className="app-btn-secondary min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2.5 py-1.5 text-xs flex items-center justify-center disabled:opacity-50"
               >
                 {exp.is_archived ? <ArchiveRestore className="w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5" />}
               </button>
@@ -934,7 +935,8 @@ export function WorkspaceResourcesView({
                 disabled={isBusy}
                 onClick={() => void handleDeleteExperience(exp)}
                 title="Delete experience"
-                className="min-h-[36px] px-2.5 py-1.5 rounded-xl border hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center disabled:opacity-50"
+                aria-label={`Delete ${exp.title}`}
+                className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2.5 py-1.5 rounded-xl border hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center disabled:opacity-50"
                 style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -972,9 +974,9 @@ export function WorkspaceResourcesView({
                 : "Baby's First Year, Birthdays, Anniversaries, Weddings, Pregnancy Journeys, and Custom Collections."}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="app-btn-row">
             <div
-              className="flex items-center gap-1 p-1 rounded-xl border"
+              className="flex flex-wrap items-center gap-1 p-1 rounded-xl border"
               style={{ backgroundColor: 'var(--app-surface-tint)', borderColor: 'var(--app-border)' }}
             >
               {(['active', 'archived', 'all'] as const).map((tab) => (
@@ -982,7 +984,7 @@ export function WorkspaceResourcesView({
                   key={tab}
                   type="button"
                   onClick={() => setArchiveFilter(tab)}
-                  className="px-3 py-1 min-h-[32px] text-xs font-medium rounded-lg capitalize"
+                  className="px-3 py-1 min-h-[40px] sm:min-h-[32px] text-xs font-medium rounded-lg capitalize"
                   style={
                     archiveFilter === tab
                       ? { backgroundColor: 'var(--app-surface)', color: 'var(--app-text)' }
@@ -997,9 +999,9 @@ export function WorkspaceResourcesView({
               <button
                 type="button"
                 onClick={onCreateExperience}
-                className="app-btn-primary min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2"
+                className="app-btn-primary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2"
               >
-                <Sparkles className="w-4 h-4" />
+                <Sparkles className="w-4 h-4 shrink-0" />
                 <span>Create New Memory</span>
               </button>
             )}

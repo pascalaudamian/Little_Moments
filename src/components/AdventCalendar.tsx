@@ -64,7 +64,7 @@ export function AdventCalendar({
   const radius = getRadiusPx(theme?.tile_settings?.radius || 'lg');
 
   return (
-    <section id="advent-grid" className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 sm:pb-24">
+    <section id="advent-grid" className="max-w-6xl mx-auto px-4 sm:px-6 pb-20 sm:pb-24">
       <div
         className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-6 border-b"
         style={{ borderColor }}

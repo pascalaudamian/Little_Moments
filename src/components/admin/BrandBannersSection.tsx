@@ -111,13 +111,13 @@ export function BrandBannersSection({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="app-btn-row">
           {hasPreviousBanner && (
             <button
               type="button"
               disabled={bannerSaving}
               onClick={() => void restorePreviousBanner()}
-              className="app-btn-secondary min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
             >
               <Undo2 className="w-3.5 h-3.5" />
               <span>Restore Previous Banner</span>
@@ -127,7 +127,7 @@ export function BrandBannersSection({
             type="button"
             disabled={bannerSaving}
             onClick={() => void resetBanner('story-forever')}
-            className="app-btn-secondary min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
+            className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Banner</span>
@@ -136,7 +136,7 @@ export function BrandBannersSection({
             type="button"
             disabled={bannerSaving}
             onClick={() => void publishBanner(draftBanner)}
-            className="app-btn-primary min-h-[40px] px-4 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-60"
+            className="app-btn-primary min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-60"
           >
             <Check className="w-3.5 h-3.5" />
             <span>{bannerSaving ? 'Publishing...' : studioCopy.actions.publishBanner}</span>
@@ -220,11 +220,11 @@ export function BrandBannersSection({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 pt-2">
+                <div className="app-btn-row pt-2">
                   <button
                     type="button"
                     onClick={() => handleSelectConcept(bannerId)}
-                    className="app-btn-secondary flex-1 min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
+                    className="app-btn-secondary flex-1 min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
                   >
                     <Eye className="w-3.5 h-3.5" />
                     <span>{isSelectedDraft ? 'Selected Draft' : 'Select & Preview'}</span>
@@ -243,7 +243,7 @@ export function BrandBannersSection({
                       onChangeDraft(nextCfg);
                       void publishBanner(nextCfg);
                     }}
-                    className="app-btn-primary flex-1 min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
+                    className="app-btn-primary flex-1 min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>{isPublished ? 'Re-Publish' : 'Publish'}</span>
@@ -271,7 +271,7 @@ export function BrandBannersSection({
             <button
               type="button"
               onClick={onOpenCombinedPreview}
-              className="app-btn-secondary min-h-[38px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5"
             >
               <Layers className="w-3.5 h-3.5" />
               <span>Open Full Preview Studio</span>
@@ -289,7 +289,7 @@ export function BrandBannersSection({
               onChange={(e) =>
                 onChangeDraft({ ...draftBanner, desktop_artwork_key: e.target.value })
               }
-              className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+              className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-xs"
             >
               {ARTWORK_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -308,7 +308,7 @@ export function BrandBannersSection({
               onChange={(e) =>
                 onChangeDraft({ ...draftBanner, tablet_artwork_key: e.target.value })
               }
-              className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+              className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-xs"
             >
               {ARTWORK_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -327,7 +327,7 @@ export function BrandBannersSection({
               onChange={(e) =>
                 onChangeDraft({ ...draftBanner, mobile_artwork_key: e.target.value })
               }
-              className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+              className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-xs"
             >
               {ARTWORK_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -349,7 +349,7 @@ export function BrandBannersSection({
                   focal_point: e.target.value as BrandBannerFocalPoint,
                 })
               }
-              className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+              className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-xs"
             >
               <option value="center">Center Balanced (50% 50%)</option>
               <option value="top">Upper Focus (50% 20%)</option>
@@ -371,7 +371,7 @@ export function BrandBannersSection({
                   overlay_style: e.target.value as BrandBannerOverlayStyle,
                 })
               }
-              className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+              className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-xs"
             >
               <option value="soft">Soft Warm Gradient</option>
               <option value="editorial">Editorial Vignette Scrim</option>
@@ -392,7 +392,7 @@ export function BrandBannersSection({
                   text_placement: e.target.value as BrandBannerTextPlacement,
                 })
               }
-              className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+              className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-xs"
             >
               <option value="split-left">Editorial Split (Text + Framed Art)</option>
               <option value="overlay-bottom">Full-Bleed Overlay (Lower Text)</option>
@@ -415,7 +415,7 @@ export function BrandBannersSection({
                 onChangeDraft({ ...draftBanner, custom_headline: e.target.value })
               }
               placeholder={selectedPreset.headline}
-              className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+              className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-xs"
             />
           </div>
 
@@ -431,7 +431,7 @@ export function BrandBannersSection({
                 onChangeDraft({ ...draftBanner, custom_supporting_text: e.target.value })
               }
               placeholder={selectedPreset.supportingText}
-              className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+              className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-xs"
             />
           </div>
 
@@ -447,7 +447,7 @@ export function BrandBannersSection({
                   text_alignment: e.target.value as BrandBannerTextAlignment,
                 })
               }
-              className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+              className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-xs"
             >
               <option value="left">Left</option>
               <option value="center">Center</option>
@@ -495,7 +495,7 @@ export function BrandBannersSection({
             <span>Isolated Banner Draft Preview (Unpublished until confirmed)</span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="app-btn-row">
             {(['desktop', 'tablet', 'mobile'] as const).map((vp) => {
               const active = previewViewport === vp;
               return (
@@ -503,7 +503,7 @@ export function BrandBannersSection({
                   key={vp}
                   type="button"
                   onClick={() => setPreviewViewport(vp)}
-                  className="min-h-[34px] px-3 py-1 text-xs font-medium capitalize transition-colors"
+                  className="min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium capitalize transition-colors"
                   style={{
                     borderRadius: 'var(--app-btn-radius)',
                     backgroundColor: active ? 'var(--app-primary)' : 'var(--app-background)',
@@ -551,7 +551,7 @@ export function BrandBannersSection({
             A subtle continuous champagne-gold &amp; burgundy vector curve uniting an open book and heart—woven calmly across STORYNORA banners, dividers, shared stories, and keepsake covers.
           </p>
         </div>
-        <div className="w-56 shrink-0">
+        <div className="w-full max-w-[14rem] shrink-0">
           <GoldenMemoryThread variant="ribbon" />
         </div>
       </div>

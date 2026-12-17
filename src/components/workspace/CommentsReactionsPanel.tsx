@@ -212,7 +212,7 @@ export function CommentsReactionsPanel({
           data-testid="viewer-reactions-section"
           className="flex flex-wrap items-center justify-between gap-2"
         >
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
             {REACTION_OPTIONS.map((opt) => {
               const match = reactions.find((r) => r.reaction_type === opt.id);
               const active = Boolean(match?.user_reacted);
@@ -357,7 +357,7 @@ export function CommentsReactionsPanel({
                   aria-label={viewerCopy.commentPlaceholder}
                   maxLength={500}
                   rows={2}
-                  className="app-input w-full min-h-[76px] px-3 py-2 text-sm resize-y"
+                  className="app-input w-full min-h-[76px] px-3 py-2 text-base sm:text-sm resize-y"
                 />
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[11px] tabular-nums" style={{ color: 'var(--app-muted)' }} aria-live="polite">
@@ -431,7 +431,7 @@ export function CommentsReactionsPanel({
                     aria-label={viewerCopy.familyNotes}
                     maxLength={500}
                     rows={3}
-                    className="app-input w-full min-h-[88px] px-3 py-2 text-sm resize-y"
+                    className="app-input w-full min-h-[88px] px-3 py-2 text-base sm:text-sm resize-y"
                   />
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] tabular-nums" style={{ color: 'var(--app-muted)' }}>

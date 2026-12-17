@@ -135,12 +135,12 @@ export function AdminStorageDashboard() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+        <div className="app-btn-row self-start lg:self-auto">
           <button
             type="button"
             onClick={() => void handleRunDryRunAudit()}
             disabled={reconciling}
-            className="app-btn-secondary min-h-[40px] px-4 py-2 text-xs font-medium flex items-center gap-2 disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium flex items-center gap-2 disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <ShieldCheck className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
             <span>{reconciling ? 'Auditing Storage...' : 'Run Dry-Run Audit'}</span>
@@ -152,7 +152,7 @@ export function AdminStorageDashboard() {
               void loadUsers();
             }}
             disabled={loadingOverview || loadingUsers}
-            className="app-btn-primary min-h-[40px] px-4 py-2 text-xs font-medium flex items-center gap-2 disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="app-btn-primary min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium flex items-center gap-2 disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loadingOverview || loadingUsers ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -175,13 +175,13 @@ export function AdminStorageDashboard() {
 
       {/* KPI Strip */}
       {loadingOverview && !overview ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-4">
           {[0, 1, 2, 3].map((idx) => (
             <div key={idx} className="app-card p-5 h-24 animate-pulse bg-black/5" />
           ))}
         </div>
       ) : overview ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="app-card p-5">
             <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
               Total Storage Used
@@ -363,7 +363,7 @@ export function AdminStorageDashboard() {
       {/* User Storage Table */}
       <div className="app-card p-5 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg border" style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}>
+          <div className="app-scroll-row sm:flex-wrap max-w-full gap-1 p-1 rounded-lg border" style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}>
             {(
               [
                 { id: 'all', label: 'All Users' },
@@ -379,7 +379,7 @@ export function AdminStorageDashboard() {
                   setFilter(opt.id);
                   setPage(0);
                 }}
-                className="px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0"
                 style={{
                   backgroundColor: filter === opt.id ? 'var(--app-surface)' : 'transparent',
                   color: filter === opt.id ? 'var(--app-primary)' : 'var(--app-muted)',
@@ -402,7 +402,7 @@ export function AdminStorageDashboard() {
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search user name or email..."
               aria-label="Search storage users"
-              className="app-input w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs"
+              className="app-input w-full min-h-[44px] sm:min-h-[38px] pl-9 pr-3 py-1.5 text-base sm:text-xs"
             />
           </div>
         </div>
@@ -507,19 +507,19 @@ export function AdminStorageDashboard() {
 
         {/* Pagination */}
         <div
-          className="pt-3 border-t flex items-center justify-between gap-3 text-xs"
+          className="pt-3 border-t flex flex-wrap items-center justify-between gap-3 text-xs"
           style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
         >
           <span className="tabular-nums">
             Showing {totalUsers === 0 ? 0 : page * PAGE_SIZE + 1}–
             {Math.min((page + 1) * PAGE_SIZE, totalUsers)} of {totalUsers} accounts
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={page === 0 || loadingUsers}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
-              className="app-btn-secondary min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1 disabled:opacity-40"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1 disabled:opacity-40"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               <span>Previous</span>
@@ -531,7 +531,7 @@ export function AdminStorageDashboard() {
               type="button"
               disabled={page + 1 >= totalPages || loadingUsers}
               onClick={() => setPage((p) => p + 1)}
-              className="app-btn-secondary min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1 disabled:opacity-40"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1 disabled:opacity-40"
             >
               <span>Next</span>
               <ChevronRight className="w-3.5 h-3.5" />

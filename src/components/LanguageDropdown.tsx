@@ -57,7 +57,7 @@ export function LanguageDropdown({
           className={`peer appearance-none rounded-xl border text-xs font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 ${
             compactOnMobile && !fullWidth
               ? 'absolute inset-0 w-full h-full opacity-0 sm:static sm:inset-auto sm:w-auto sm:h-auto sm:opacity-100 sm:min-h-[38px] sm:pl-3.5 sm:pr-8'
-              : `min-h-[40px] sm:min-h-[38px] pl-3.5 pr-8 ${fullWidth ? 'w-full' : ''}`
+              : `min-h-[44px] sm:min-h-[38px] pl-3.5 pr-8 ${fullWidth ? 'w-full' : ''}`
           }`}
           style={{
             backgroundColor: bgColor,
@@ -75,7 +75,7 @@ export function LanguageDropdown({
           <span
             aria-hidden="true"
             data-testid={`${id}-compact-label`}
-            className="sm:hidden inline-flex items-center justify-center gap-1 min-h-[40px] px-2.5 rounded-xl border text-xs font-semibold uppercase tracking-wide pointer-events-none select-none peer-focus-visible:ring-2"
+            className="sm:hidden inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-2.5 rounded-xl border text-xs font-semibold uppercase tracking-wide pointer-events-none select-none peer-focus-visible:ring-2"
             style={{
               backgroundColor: bgColor,
               borderColor,

@@ -89,7 +89,7 @@ export function GlobalThemeInteractivePreview({
                 key={vp.id}
                 type="button"
                 onClick={() => setViewport(vp.id)}
-                className="min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+                className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
                 style={{
                   backgroundColor: active ? 'var(--app-primary)' : 'transparent',
                   color: active ? 'var(--app-primary-fg)' : 'var(--app-muted)',
@@ -252,7 +252,7 @@ export function GlobalThemeInteractivePreview({
               </div>
 
               {/* KPI Stats Row */}
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2.5">
                 {[
                   { label: 'Published', value: '18' },
                   { label: 'Photos', value: '24' },

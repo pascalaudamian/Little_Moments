@@ -228,7 +228,7 @@ export function ExperienceDiscoverySection({
               borderColor: themeStyle.borderColor,
             }}
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11px] font-medium" style={{ color: themeStyle.accentColor }}>
                 {adventDoorOpen
                   ? copy.experiences.inlineLabels.adventDoorOpen
@@ -238,7 +238,7 @@ export function ExperienceDiscoverySection({
                 type="button"
                 onClick={() => setAdventDoorOpen((v) => !v)}
                 aria-pressed={adventDoorOpen}
-                className="min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2"
+                className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors sm:whitespace-nowrap focus-visible:outline-none focus-visible:ring-2"
                 style={{
                   backgroundColor: adventDoorOpen ? themeStyle.accentColor : 'var(--app-surface)',
                   borderColor: adventDoorOpen ? themeStyle.accentColor : 'var(--app-border)',
@@ -265,7 +265,7 @@ export function ExperienceDiscoverySection({
               borderColor: themeStyle.borderColor,
             }}
           >
-            <div className="flex items-center justify-between gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
               {(['Gallery', 'Timeline', 'Polaroid'] as const).map((mode) => {
                 const active = wallViewMode === mode;
                 return (
@@ -277,7 +277,7 @@ export function ExperienceDiscoverySection({
                       setWallViewMode(mode);
                       markRouteTapped('demo-memory-wall');
                     }}
-                    className="flex-1 min-h-[34px] px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
+                    className="flex-1 min-w-0 min-h-[44px] sm:min-h-[34px] px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
                     style={
                       active
                         ? {
@@ -321,7 +321,7 @@ export function ExperienceDiscoverySection({
                 {copy.experiences.inlineLabels.babyMonthLabel} {activeBaby.month} · {activeBaby.weightKg} kg ·{' '}
                 {activeBaby.heightCm} cm
               </span>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
                   aria-label="Previous baby month"
@@ -329,7 +329,7 @@ export function ExperienceDiscoverySection({
                     setBabyMonthIdx((i) => (i > 0 ? i - 1 : 11));
                     markRouteTapped('demo-baby');
                   }}
-                  className="min-h-[36px] min-w-[36px] rounded-md border text-xs font-medium focus-visible:outline-none focus-visible:ring-2"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-md border text-xs font-medium focus-visible:outline-none focus-visible:ring-2"
                   style={{
                     borderColor: themeStyle.borderColor,
                     backgroundColor: 'var(--app-surface)',
@@ -345,7 +345,7 @@ export function ExperienceDiscoverySection({
                     setBabyMonthIdx((i) => (i < 11 ? i + 1 : 0));
                     markRouteTapped('demo-baby');
                   }}
-                  className="min-h-[36px] min-w-[36px] rounded-md border text-xs font-medium focus-visible:outline-none focus-visible:ring-2"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-md border text-xs font-medium focus-visible:outline-none focus-visible:ring-2"
                   style={{
                     borderColor: themeStyle.borderColor,
                     backgroundColor: 'var(--app-surface)',
@@ -383,7 +383,7 @@ export function ExperienceDiscoverySection({
                 type="button"
                 aria-pressed={capsuleUnlocked}
                 onClick={() => setCapsuleUnlocked((v) => !v)}
-                className="min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
+                className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
                 style={{
                   backgroundColor: capsuleUnlocked ? themeStyle.accentColor : 'var(--app-background)',
                   borderColor: 'var(--app-border)',
@@ -410,7 +410,7 @@ export function ExperienceDiscoverySection({
               borderColor: themeStyle.borderColor,
             }}
           >
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 aria-pressed={weddingTab === 'wedding'}
@@ -418,7 +418,7 @@ export function ExperienceDiscoverySection({
                   setWeddingTab('wedding');
                   markRouteTapped('demo-weddings');
                 }}
-                className="flex-1 min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
+                className="flex-1 min-w-0 min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
                 style={
                   weddingTab === 'wedding'
                     ? {
@@ -442,7 +442,7 @@ export function ExperienceDiscoverySection({
                   setWeddingTab('pregnancy');
                   markRouteTapped('demo-weddings');
                 }}
-                className="flex-1 min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
+                className="flex-1 min-w-0 min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
                 style={
                   weddingTab === 'pregnancy'
                     ? {
@@ -477,7 +477,7 @@ export function ExperienceDiscoverySection({
               borderColor: themeStyle.borderColor,
             }}
           >
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 aria-pressed={celebrationTab === 'countdown'}
@@ -485,7 +485,7 @@ export function ExperienceDiscoverySection({
                   setCelebrationTab('countdown');
                   markRouteTapped('demo-birthdays');
                 }}
-                className="flex-1 min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
+                className="flex-1 min-w-0 min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
                 style={
                   celebrationTab === 'countdown'
                     ? {
@@ -509,7 +509,7 @@ export function ExperienceDiscoverySection({
                   setCelebrationTab('pdf');
                   markRouteTapped('demo-birthdays');
                 }}
-                className="flex-1 min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
+                className="flex-1 min-w-0 min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
                 style={
                   celebrationTab === 'pdf'
                     ? {
@@ -675,13 +675,13 @@ export function ExperienceDiscoverySection({
               </div>
 
               <div
-                className="px-5 py-3.5 border-t flex items-center justify-between gap-2"
+                className="px-4 sm:px-5 py-3.5 border-t app-btn-row app-mobile-stack justify-between gap-2"
                 style={{ borderColor: themeStyle.borderColor }}
               >
                 <button
                   type="button"
                   onClick={onCreateYours}
-                  className="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors hover:bg-black/5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2"
+                  className="min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-lg text-xs font-medium inline-flex items-center justify-center transition-colors hover:bg-black/5 sm:whitespace-nowrap focus-visible:outline-none focus-visible:ring-2"
                   style={{ color: 'var(--app-text)' }}
                 >
                   {isAuthenticated ? v2.smartCta.openWorkspace : copy.experiences.createYours}
@@ -690,7 +690,7 @@ export function ExperienceDiscoverySection({
                 <button
                   type="button"
                   onClick={() => onOpenExplorer(item.route)}
-                  className="exp-card-cta min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 transition-[opacity,transform,box-shadow] duration-200 hover:opacity-95 hover:-translate-y-0.5 hover:shadow-md whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                  className="exp-card-cta min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-[opacity,transform,box-shadow] duration-200 hover:opacity-95 hover:-translate-y-0.5 hover:shadow-md sm:whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                   style={{
                     backgroundColor: themeStyle.accentColor,
                     color: themeStyle.accentFgColor,

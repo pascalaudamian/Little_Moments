@@ -47,18 +47,18 @@ export function DemoExperienceShell({
           borderColor: 'var(--app-border)',
         }}
       >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3 text-xs">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs min-w-0">
             <button
               type="button"
               onClick={onBackToExperiences}
-              className="min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 app-btn-secondary"
+              className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors sm:whitespace-nowrap shrink-0 app-btn-secondary"
             >
-              <ArrowLeft className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
               <span>{isAuthenticated ? 'Back to My Home' : 'Back to Experiences'}</span>
             </button>
 
-            <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--app-muted)' }}>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs min-w-0" style={{ color: 'var(--app-muted)' }}>
               <Eye className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
               <span className="font-semibold tracking-wider uppercase" style={{ color: 'var(--app-primary)' }}>
                 DEMO MODE
@@ -75,16 +75,16 @@ export function DemoExperienceShell({
                 ? () => (onCreateFromDemo ? onCreateFromDemo(currentRoute) : onOpenWorkspace())
                 : onSignUp
             }
-            className="min-h-[36px] px-4 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 app-btn-primary"
+            className="min-h-[44px] sm:min-h-[36px] w-full sm:w-auto px-4 py-1.5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 sm:whitespace-nowrap shrink-0 app-btn-primary"
           >
             {isAuthenticated ? (
               <>
-                <Sparkles className="w-3.5 h-3.5" />
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
                 <span>Create Your Own</span>
               </>
             ) : (
               <>
-                <UserPlus className="w-3.5 h-3.5" />
+                <UserPlus className="w-3.5 h-3.5 shrink-0" />
                 <span>Create Real Experience</span>
               </>
             )}
@@ -100,7 +100,7 @@ export function DemoExperienceShell({
           borderColor: 'var(--app-border)',
         }}
       >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-1.5 overflow-x-auto">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 app-scroll-row">
           {DEMO_EXPERIENCE_LIST.map((item) => {
             const active = item.route === currentRoute;
             return (
@@ -108,7 +108,7 @@ export function DemoExperienceShell({
                 key={item.route}
                 type="button"
                 onClick={() => onNavigateDemo(item.route)}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 whitespace-nowrap shrink-0"
+                className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 whitespace-nowrap shrink-0"
                 style={
                   active
                     ? {
@@ -148,7 +148,7 @@ export function DemoExperienceShell({
               {meta.description}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto shrink-0">
             <button
               type="button"
               onClick={
@@ -156,10 +156,10 @@ export function DemoExperienceShell({
                   ? () => (onCreateFromDemo ? onCreateFromDemo(currentRoute) : onOpenWorkspace())
                   : onSignUp
               }
-              className="min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-medium inline-flex items-center gap-2 transition-transform duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 app-btn-primary"
+              className="min-h-[44px] w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2 transition-transform duration-150 active:scale-[0.98] sm:whitespace-nowrap shrink-0 app-btn-primary"
             >
               <span>{isAuthenticated ? 'Create in My Workspace' : 'Start Your Own Keepsake'}</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 shrink-0" />
             </button>
           </div>
         </div>
@@ -220,13 +220,13 @@ export function DemoExperienceShell({
           </div>
 
           <div
-            className="rounded-2xl border p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-5"
+            className="rounded-2xl border p-5 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-5"
             style={{
               backgroundColor: 'var(--app-surface)',
               borderColor: 'var(--app-border)',
             }}
           >
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--app-primary)' }}>
                 Ready to preserve your family’s own story?
               </p>
@@ -237,7 +237,7 @@ export function DemoExperienceShell({
                 Invite relatives privately, customize every theme, and export printable PDF keepsake books anytime.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="app-btn-row app-mobile-stack w-full md:w-auto shrink-0">
               <button
                 type="button"
                 onClick={
@@ -245,15 +245,15 @@ export function DemoExperienceShell({
                     ? () => (onCreateFromDemo ? onCreateFromDemo(currentRoute) : onOpenWorkspace())
                     : onSignUp
                 }
-                className="min-h-[44px] px-6 py-2.5 rounded-xl text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 app-btn-primary"
+                className="min-h-[44px] px-6 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2 sm:whitespace-nowrap shrink-0 app-btn-primary"
               >
                 <span>{isAuthenticated ? 'Create Your Own' : 'Create Your Account'}</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
               <button
                 type="button"
                 onClick={onBackToExperiences}
-                className="min-h-[44px] px-4 py-2.5 rounded-xl border text-sm font-medium whitespace-nowrap shrink-0 app-btn-secondary"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl border text-sm font-medium sm:whitespace-nowrap shrink-0 app-btn-secondary"
               >
                 {isAuthenticated ? 'Back to My Home' : 'All Experiences'}
               </button>

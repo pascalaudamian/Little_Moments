@@ -143,34 +143,34 @@ export function FaqAndFinalSections({
             {copy.finalCta.subheading}
           </p>
 
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+          <div className="pt-2 app-btn-row app-mobile-stack justify-center gap-3">
             {isAuthenticated ? (
               <button
                 type="button"
                 onClick={onOpenWorkspace}
-                className="app-btn-primary min-h-[48px] px-7 py-3 rounded-xl text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 hover:opacity-95 transition-opacity"
+                className="app-btn-primary min-h-[48px] px-7 py-3 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2 sm:whitespace-nowrap shrink-0 hover:opacity-95 transition-opacity"
               >
-                <Sparkles className="w-4 h-4" />
+                <Sparkles className="w-4 h-4 shrink-0" />
                 <span>{v2.smartCta.openWorkspace}</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={onSignUp}
-                className="app-btn-primary min-h-[48px] px-7 py-3 rounded-xl text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 hover:opacity-95 transition-opacity"
+                className="app-btn-primary min-h-[48px] px-7 py-3 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2 sm:whitespace-nowrap shrink-0 hover:opacity-95 transition-opacity"
               >
                 <span>{v2.smartCta.createStory}</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
             )}
 
             <button
               type="button"
               onClick={isAuthenticated ? () => onScrollToSection('experiences') : onExploreDemo}
-              className="app-btn-secondary min-h-[48px] px-6 py-3 rounded-xl border text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
+              className="app-btn-secondary min-h-[48px] px-6 py-3 rounded-xl border text-sm font-medium inline-flex items-center justify-center gap-2 sm:whitespace-nowrap shrink-0 transition-colors"
             >
-              <Play className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+              <Play className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
               <span>
                 {isAuthenticated ? v2.smartCta.exploreExperiences : v2.smartCta.exploreLiveDemo}
               </span>
@@ -201,62 +201,62 @@ export function FaqAndFinalSections({
 
             <nav
               aria-label="Footer links"
-              className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium"
+              className="flex flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-1 text-xs font-medium"
               style={{ color: 'var(--app-text)' }}
             >
               <button
                 type="button"
                 onClick={() => onScrollToSection('experiences')}
-                className="hover:underline whitespace-nowrap shrink-0"
+                className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-0 px-1.5 sm:px-0 inline-flex items-center justify-center sm:justify-start hover:underline sm:whitespace-nowrap shrink-0"
               >
                 {v2.smartCta.exploreExperiences}
               </button>
               <button
                 type="button"
                 onClick={() => onScrollToSection('themes')}
-                className="hover:underline whitespace-nowrap shrink-0"
+                className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-0 px-1.5 sm:px-0 inline-flex items-center justify-center sm:justify-start hover:underline sm:whitespace-nowrap shrink-0"
               >
                 {v2.nav.themes}
               </button>
               <button
                 type="button"
                 onClick={() => onScrollToSection('keepsakes')}
-                className="hover:underline whitespace-nowrap shrink-0"
+                className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-0 px-1.5 sm:px-0 inline-flex items-center justify-center sm:justify-start hover:underline sm:whitespace-nowrap shrink-0"
               >
                 {copy.footer.keepsakesLink}
               </button>
               <button
                 type="button"
                 onClick={() => onScrollToSection('faq')}
-                className="hover:underline whitespace-nowrap shrink-0"
+                className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-0 px-1.5 sm:px-0 inline-flex items-center justify-center sm:justify-start hover:underline sm:whitespace-nowrap shrink-0"
               >
                 {copy.footer.faqLink}
               </button>
               <button
                 type="button"
                 onClick={() => setInfoModal('privacy')}
-                className="hover:underline whitespace-nowrap shrink-0"
+                className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-0 px-1.5 sm:px-0 inline-flex items-center justify-center sm:justify-start hover:underline sm:whitespace-nowrap shrink-0"
               >
                 {copy.footer.privacyLink}
               </button>
               <button
                 type="button"
                 onClick={() => openCookieSettings()}
-                className="hover:underline whitespace-nowrap shrink-0"
+                className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-0 px-1.5 sm:px-0 inline-flex items-center justify-center sm:justify-start hover:underline sm:whitespace-nowrap shrink-0"
               >
                 {COOKIE_SETTINGS_LABEL[language]}
               </button>
               <button
                 type="button"
                 onClick={() => setInfoModal('terms')}
-                className="hover:underline whitespace-nowrap shrink-0"
+                className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-0 px-1.5 sm:px-0 inline-flex items-center justify-center sm:justify-start hover:underline sm:whitespace-nowrap shrink-0"
               >
                 {copy.footer.termsLink}
               </button>
               <button
                 type="button"
                 onClick={() => setInfoModal('contact')}
-                className="hover:underline whitespace-nowrap shrink-0"
+                className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-0 px-1.5 sm:px-0 inline-flex items-center justify-center sm:justify-start hover:underline sm:whitespace-nowrap shrink-0"
               >
                 {copy.footer.contactLink}
               </button>
@@ -264,7 +264,7 @@ export function FaqAndFinalSections({
                 <button
                   type="button"
                   onClick={onSignIn}
-                  className="hover:underline whitespace-nowrap shrink-0"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-0 px-1.5 sm:px-0 inline-flex items-center justify-center sm:justify-start hover:underline sm:whitespace-nowrap shrink-0"
                   style={{ color: 'var(--app-primary)' }}
                 >
                   {t('nav.signIn')}
@@ -273,7 +273,7 @@ export function FaqAndFinalSections({
             </nav>
 
             <div className="flex items-center gap-2 shrink-0">
-              <Globe className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+              <Globe className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
               <label htmlFor="landing-language-select" className="sr-only">
                 Language
               </label>
@@ -281,7 +281,7 @@ export function FaqAndFinalSections({
                 id="landing-language-select"
                 value={language}
                 onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
-                className="min-h-[36px] px-3 py-1 rounded-lg border text-xs font-medium"
+                className="min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg border text-xs font-medium"
                 style={{
                   backgroundColor: 'var(--app-surface)',
                   borderColor: 'var(--app-border)',
@@ -348,7 +348,7 @@ export function FaqAndFinalSections({
                   type="button"
                   onClick={() => setInfoModal(null)}
                   aria-label="Close modal"
-                  className="min-h-[36px] min-w-[36px] rounded-lg border flex items-center justify-center"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-lg border flex items-center justify-center shrink-0"
                   style={{
                     borderColor: 'var(--app-border)',
                     backgroundColor: 'var(--app-surface)',

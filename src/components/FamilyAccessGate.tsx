@@ -93,7 +93,7 @@ export function FamilyAccessGate({
           )}
         </div>
 
-        <div className="md:col-span-7 p-7 sm:p-10 flex flex-col justify-center">
+        <div className="md:col-span-7 p-5 sm:p-10 flex flex-col justify-center">
           <p className="text-xs font-medium tracking-wide" style={{ color: typo.accentColor }}>
             STORYNORA · Private Keepsake
           </p>
@@ -198,14 +198,14 @@ export function FamilyAccessGate({
           )}
 
           <div
-            className="mt-6 pt-5 border-t flex items-center justify-between text-xs"
+            className="mt-6 pt-5 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
             style={{ borderColor: tile.borderColor, color: typo.subtitleColor }}
           >
             <span>Private · Never indexed</span>
             <button
               type="button"
               onClick={onGoToLogin}
-              className="font-medium transition-colors"
+              className="min-h-[44px] sm:min-h-0 px-1 font-medium transition-colors"
               style={{ color: typo.accentColor }}
             >
               Account Sign In

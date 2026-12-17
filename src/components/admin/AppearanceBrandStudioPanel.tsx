@@ -310,11 +310,11 @@ export function AppearanceBrandStudioPanel() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="app-btn-row shrink-0">
           <button
             type="button"
             onClick={() => setPillar('live-preview')}
-            className="app-btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
+            className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
           >
             <MonitorSmartphone className="w-3.5 h-3.5" />
             <span>{studioCopy.pillars.preview}</span>
@@ -325,7 +325,7 @@ export function AppearanceBrandStudioPanel() {
       {/* Top-Level 3-Pillar Independent Navigation */}
       <nav
         aria-label="Brand Identity Management Sections"
-        className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl border"
+        className="app-scroll-row sm:flex-wrap max-w-full p-1.5 rounded-2xl border"
         style={{
           backgroundColor: 'var(--app-surface)',
           borderColor: 'var(--app-border)',
@@ -339,7 +339,7 @@ export function AppearanceBrandStudioPanel() {
               key={tab.id}
               type="button"
               onClick={() => setPillar(tab.id)}
-              className="min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap"
+              className="min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
               style={{
                 borderRadius: 'var(--app-btn-radius)',
                 backgroundColor: active ? 'var(--app-primary)' : 'transparent',
@@ -381,7 +381,7 @@ export function AppearanceBrandStudioPanel() {
               <button
                 type="button"
                 onClick={() => setPillar('banners')}
-                className="app-btn-secondary w-full min-h-[40px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
+                className="app-btn-secondary w-full min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
               >
                 <ImageIcon className="w-3.5 h-3.5" />
                 <span>Manage Brand Banners</span>
@@ -414,7 +414,7 @@ export function AppearanceBrandStudioPanel() {
               <button
                 type="button"
                 onClick={() => setPillar('logos')}
-                className="app-btn-secondary w-full min-h-[40px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
+                className="app-btn-secondary w-full min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
               >
                 <Stamp className="w-3.5 h-3.5" />
                 <span>Manage Logo Collection</span>
@@ -442,7 +442,7 @@ export function AppearanceBrandStudioPanel() {
               <button
                 type="button"
                 onClick={() => openThemeSubsection('themes')}
-                className="app-btn-secondary w-full min-h-[40px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
+                className="app-btn-secondary w-full min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
               >
                 <Palette className="w-3.5 h-3.5" />
                 <span>Manage Global Theme</span>
@@ -456,7 +456,7 @@ export function AppearanceBrandStudioPanel() {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Active Theme Summary Card */}
-            <div className="lg:col-span-7 app-card p-6 space-y-5">
+            <div className="lg:col-span-7 app-card p-5 sm:p-6 space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <p className="text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
@@ -475,7 +475,7 @@ export function AppearanceBrandStudioPanel() {
                 <button
                   type="button"
                   onClick={() => openThemeSubsection('themes')}
-                  className="app-btn-primary min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-1.5"
+                  className="app-btn-primary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-1.5"
                 >
                   <Palette className="w-3.5 h-3.5" />
                   <span>Switch Global Theme</span>
@@ -483,7 +483,7 @@ export function AppearanceBrandStudioPanel() {
               </div>
 
               {/* Active Color Swatches */}
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+              <div className="grid grid-cols-2 min-[380px]:grid-cols-3 sm:grid-cols-5 gap-2.5">
                 {(
                   [
                     { key: 'primary', label: 'Primary' },
@@ -708,13 +708,13 @@ export function AppearanceBrandStudioPanel() {
                 {studioCopy.independenceThemeNote} Switching or customizing the Global App Theme never replaces your Brand Banner or Logo Collection.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="app-btn-row shrink-0">
               {hasPrevious && (
                 <button
                   type="button"
                   disabled={saving}
                   onClick={() => void restorePrevious()}
-                  className="app-btn-secondary min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
+                  className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
                 >
                   <Undo2 className="w-3.5 h-3.5" />
                   <span>Restore Previous Theme</span>
@@ -724,7 +724,7 @@ export function AppearanceBrandStudioPanel() {
                 type="button"
                 disabled={saving}
                 onClick={() => void resetAppearance('all', 'ruby-christmas')}
-                className="app-btn-secondary min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset Theme</span>
@@ -734,7 +734,7 @@ export function AppearanceBrandStudioPanel() {
 
           <nav
             aria-label="Global theme settings tabs"
-            className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl border"
+            className="app-scroll-row sm:flex-wrap max-w-full p-1.5 rounded-2xl border"
             style={{
               backgroundColor: 'var(--app-surface)',
               borderColor: 'var(--app-border)',
@@ -748,7 +748,7 @@ export function AppearanceBrandStudioPanel() {
                   key={tab.id}
                   type="button"
                   onClick={() => setSection(tab.id)}
-                  className="min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap"
+                  className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
                   style={{
                     borderRadius: 'var(--app-btn-radius)',
                     backgroundColor: active ? 'var(--app-primary-soft)' : 'transparent',
@@ -775,20 +775,20 @@ export function AppearanceBrandStudioPanel() {
                     Preview any theme safely across the homepage, demos, and workspace before saving, or apply directly across the entire platform. Individual calendars and Memory Walls keep their own independent themes.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="app-btn-row w-full sm:w-auto">
                   <input
                     type="search"
                     value={themeFilter}
                     onChange={(e) => setThemeFilter(e.target.value)}
                     placeholder="Filter themes (e.g. sage, rose, nordic)..."
                     aria-label="Filter global themes"
-                    className="app-input min-h-[38px] px-3 py-1.5 text-xs w-56 sm:w-64"
+                    className="app-input min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-base sm:text-xs w-full sm:w-64"
                   />
                   {previewAppearance && (
                     <button
                       type="button"
                       onClick={exitPreview}
-                      className="app-btn-secondary min-h-[38px] px-3.5 py-1.5 text-xs font-medium"
+                      className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium"
                     >
                       Exit Active Preview
                     </button>
@@ -996,7 +996,7 @@ export function AppearanceBrandStudioPanel() {
                           </div>
 
                           {/* Complete 8-Swatch Palette Strip */}
-                          <div className="grid grid-cols-8 gap-1.5 pt-1">
+                          <div className="grid grid-cols-4 min-[400px]:grid-cols-8 gap-1.5 pt-1">
                             {[
                               { label: 'Primary', hex: c.primary },
                               { label: 'Secondary', hex: c.secondary },
@@ -1024,7 +1024,7 @@ export function AppearanceBrandStudioPanel() {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 pt-2">
+                        <div className="app-btn-row pt-2">
                           <button
                             type="button"
                             disabled={saving}
@@ -1039,7 +1039,7 @@ export function AppearanceBrandStudioPanel() {
                               setPreviewModeTarget(theme.id);
                               notify(`Previewing ${theme.name} across the app.`, 'info');
                             }}
-                            className="app-btn-secondary flex-1 min-h-[42px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
+                            className="app-btn-secondary flex-1 min-h-[44px] sm:min-h-[42px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>{isPreviewing ? 'Exit Preview' : 'Preview'}</span>
@@ -1049,7 +1049,7 @@ export function AppearanceBrandStudioPanel() {
                             type="button"
                             disabled={saving || isActive}
                             onClick={() => void applyTheme(theme.id)}
-                            className="app-btn-primary flex-1 min-h-[42px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-60"
+                            className="app-btn-primary flex-1 min-h-[44px] sm:min-h-[42px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-60"
                           >
                             {isActive ? (
                               <>
@@ -1088,7 +1088,7 @@ export function AppearanceBrandStudioPanel() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="app-btn-row">
                 <button
                   type="button"
                   onClick={() => {
@@ -1099,7 +1099,7 @@ export function AppearanceBrandStudioPanel() {
                     startPreview(draft);
                     notify('Live draft preview enabled.', 'info');
                   }}
-                  className="app-btn-secondary min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
+                  className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
                 >
                   <Eye className="w-3.5 h-3.5" />
                   <span>Preview Draft</span>
@@ -1108,7 +1108,7 @@ export function AppearanceBrandStudioPanel() {
                   type="button"
                   disabled={saving}
                   onClick={() => void resetAppearance('theme', draft.active_theme_id)}
-                  className="app-btn-secondary min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
+                  className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Reset Theme</span>
@@ -1117,7 +1117,7 @@ export function AppearanceBrandStudioPanel() {
                   type="button"
                   disabled={saving || invalidHexKeys.length > 0}
                   onClick={() => void handleSaveCustomColorsOrSettings()}
-                  className="app-btn-primary min-h-[40px] px-4 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+                  className="app-btn-primary min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>{saving ? 'Saving...' : 'Save Custom Theme'}</span>
@@ -1224,7 +1224,7 @@ export function AppearanceBrandStudioPanel() {
                         onChange={(e) => handleColorInputChange(field.key, e.target.value)}
                         maxLength={7}
                         placeholder="#8F1238"
-                        className="app-input flex-1 min-h-[40px] px-3 py-1.5 text-xs font-mono uppercase"
+                        className="app-input flex-1 min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-xs font-mono uppercase"
                       />
                     </div>
                     {!valid && (
@@ -1258,7 +1258,7 @@ export function AppearanceBrandStudioPanel() {
               type="button"
               disabled={saving}
               onClick={() => void handleSaveCustomColorsOrSettings()}
-              className="app-btn-primary min-h-[42px] px-5 py-2 text-xs font-medium flex items-center gap-1.5"
+              className="app-btn-primary min-h-[44px] sm:min-h-[42px] px-5 py-2 text-xs font-medium flex items-center gap-1.5"
             >
               <Check className="w-3.5 h-3.5" />
               <span>{saving ? 'Saving...' : 'Save Typography'}</span>
@@ -1364,14 +1364,14 @@ export function AppearanceBrandStudioPanel() {
                 Customize global button corners, card radii, borders, elevation shadows, button fill style, and spacing density.
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="app-btn-row">
               <button
                 type="button"
                 onClick={() => {
                   startPreview(draft);
                   notify('Previewing interface styling.', 'info');
                 }}
-                className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-1.5"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-1.5"
               >
                 <Eye className="w-3.5 h-3.5" />
                 <span>Preview</span>
@@ -1380,7 +1380,7 @@ export function AppearanceBrandStudioPanel() {
                 type="button"
                 disabled={saving}
                 onClick={() => void handleSaveCustomColorsOrSettings()}
-                className="app-btn-primary min-h-[42px] px-5 py-2 text-xs font-medium flex items-center gap-1.5"
+                className="app-btn-primary min-h-[44px] sm:min-h-[42px] px-5 py-2 text-xs font-medium flex items-center gap-1.5"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>{saving ? 'Saving...' : 'Save Interface Style'}</span>
@@ -1539,11 +1539,11 @@ export function AppearanceBrandStudioPanel() {
       {section === 'preview' && (
         <div className="space-y-4">
           <div className="app-card p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="app-btn-row w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setPreviewModeTarget('draft')}
-                className="min-h-[38px] px-3.5 py-1.5 text-xs font-medium transition-colors"
+                className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium transition-colors"
                 style={{
                   borderRadius: 'var(--app-btn-radius)',
                   backgroundColor:
@@ -1571,7 +1571,7 @@ export function AppearanceBrandStudioPanel() {
                 id="studio-preview-theme-select"
                 value={previewModeTarget}
                 onChange={(e) => setPreviewModeTarget(e.target.value as GlobalThemeId | 'draft')}
-                className="app-input min-h-[38px] px-3 py-1.5 text-xs font-medium"
+                className="app-input flex-1 sm:flex-initial min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-base sm:text-xs font-medium"
               >
                 <option value="draft">Custom Draft ({draftThemeDef.name})</option>
                 {GLOBAL_THEMES.map((t) => (
@@ -1582,14 +1582,14 @@ export function AppearanceBrandStudioPanel() {
               </select>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="app-btn-row">
               <button
                 type="button"
                 onClick={() => {
                   startPreview(previewConfigForPlayground);
                   notify('Applied to live browser preview.', 'info');
                 }}
-                className="app-btn-secondary min-h-[38px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5"
               >
                 <Eye className="w-3.5 h-3.5" />
                 <span>Test Live Across App</span>
@@ -1599,7 +1599,7 @@ export function AppearanceBrandStudioPanel() {
                   type="button"
                   disabled={saving}
                   onClick={() => void applyTheme(previewModeTarget)}
-                  className="app-btn-primary min-h-[38px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                  className="app-btn-primary min-h-[44px] sm:min-h-[38px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>Apply {getGlobalThemeDefinition(previewModeTarget).name}</span>
@@ -1610,7 +1610,7 @@ export function AppearanceBrandStudioPanel() {
                     type="button"
                     disabled={saving || invalidHexKeys.length > 0}
                     onClick={() => void handleSaveCustomColorsOrSettings()}
-                    className="app-btn-primary min-h-[38px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                    className="app-btn-primary min-h-[44px] sm:min-h-[38px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>Save Draft Globally</span>
@@ -1638,12 +1638,12 @@ export function AppearanceBrandStudioPanel() {
                 Safely restore the previous global theme snapshot or return the platform shell to Ruby Christmas defaults. Existing users, calendars, photos, invitations, and per-calendar themes are never touched.
               </p>
 
-              <div className="flex flex-wrap gap-3 pt-1">
+              <div className="app-btn-row pt-1">
                 <button
                   type="button"
                   disabled={saving || !hasPrevious}
                   onClick={() => void restorePrevious()}
-                  className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+                  className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Undo2 className="w-3.5 h-3.5" />
                   <span>Restore Previous Theme</span>
@@ -1652,7 +1652,7 @@ export function AppearanceBrandStudioPanel() {
                   type="button"
                   disabled={saving}
                   onClick={() => void resetAppearance('all', 'ruby-christmas')}
-                  className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-1.5"
+                  className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-1.5"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Reset to Ruby Christmas</span>

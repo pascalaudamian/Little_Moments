@@ -370,18 +370,18 @@ export function DailyContentEditor({
         className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b"
         style={{ borderColor: 'var(--app-border)' }}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="app-btn-secondary min-h-[44px] px-3.5 text-sm font-medium flex items-center gap-2"
+            className="app-btn-secondary min-h-[44px] px-3.5 text-sm font-medium flex items-center gap-2 shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back</span>
           </button>
-          <div>
+          <div className="min-w-0">
             <h1
-              className="font-serif-display text-3xl font-medium"
+              className="font-serif-display text-2xl sm:text-3xl font-medium"
               style={{ color: 'var(--app-text)' }}
             >
               Day {String(currentDay.day_number).padStart(2, '0')} Editor
@@ -392,11 +392,11 @@ export function DailyContentEditor({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="app-btn-row">
           <button
             type="button"
             onClick={() => setPreviewOpen(true)}
-            className="app-btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <Eye className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
             <span>Preview Day</span>
@@ -405,7 +405,7 @@ export function DailyContentEditor({
           <button
             type="button"
             onClick={() => setAiOpen(true)}
-            className="app-btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
             <span>AI Writing Studio</span>
@@ -415,7 +415,7 @@ export function DailyContentEditor({
             type="button"
             disabled={saving}
             onClick={handleDeleteAllContent}
-            className="min-h-[42px] px-4 py-2 rounded-xl border text-xs font-medium flex items-center gap-2 transition-colors disabled:opacity-50"
+            className="min-h-[44px] sm:min-h-[42px] px-4 py-2 rounded-xl border text-xs font-medium flex items-center gap-2 transition-colors disabled:opacity-50"
             style={{
               borderColor: 'var(--app-error)',
               color: 'var(--app-error)',
@@ -515,11 +515,11 @@ export function DailyContentEditor({
               className="hidden"
             />
 
-            <div className="flex flex-wrap gap-2">
+            <div className="app-btn-row">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="app-btn-secondary flex-1 min-h-[42px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-2"
+                className="app-btn-secondary flex-1 min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-2"
               >
                 <Upload className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                 <span>{activePhotoSrc ? 'Replace Photo' : 'Choose Photo'}</span>
@@ -530,7 +530,7 @@ export function DailyContentEditor({
                   type="button"
                   onClick={handleRemovePhoto}
                   disabled={saving}
-                  className="min-h-[42px] px-4 py-2 rounded-xl border hover:border-rose-300 hover:text-rose-700 text-xs font-medium transition-colors"
+                  className="min-h-[44px] sm:min-h-[42px] px-4 py-2 rounded-xl border hover:border-rose-300 hover:text-rose-700 text-xs font-medium transition-colors"
                   style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
                 >
                   Remove
@@ -558,7 +558,7 @@ export function DailyContentEditor({
                   type="button"
                   disabled={uploadingExtraPhoto}
                   onClick={() => extraPhotoRef.current?.click()}
-                  className="text-xs font-medium flex items-center gap-1"
+                  className="min-h-[44px] sm:min-h-0 px-2 text-xs font-medium flex items-center gap-1"
                   style={{ color: 'var(--app-primary)' }}
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -585,7 +585,7 @@ export function DailyContentEditor({
                           setMediaItems((prev) => prev.filter((x) => x.id !== item.id))
                         }
                         aria-label="Remove extra photo"
-                        className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center"
+                        className="absolute top-0.5 right-0.5 w-7 h-7 sm:w-5 sm:h-5 rounded-full bg-black/70 text-white flex items-center justify-center"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -602,11 +602,11 @@ export function DailyContentEditor({
               <h2 className="font-serif-display text-xl font-medium" style={{ color: 'var(--app-text)' }}>
                 Voice &amp; Video Clips
               </h2>
-              <div className="flex items-center gap-2">
+              <div className="app-btn-row">
                 <button
                   type="button"
                   onClick={() => setShowVoiceRecorder((v) => !v)}
-                  className="app-btn-secondary min-h-[34px] px-2.5 py-1 text-xs font-medium flex items-center gap-1"
+                  className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 sm:px-2.5 py-1 text-xs font-medium flex items-center gap-1"
                 >
                   <Mic className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                   <span>Voice</span>
@@ -614,7 +614,7 @@ export function DailyContentEditor({
                 <button
                   type="button"
                   onClick={() => setShowVideoUploader((v) => !v)}
-                  className="app-btn-secondary min-h-[34px] px-2.5 py-1 text-xs font-medium flex items-center gap-1"
+                  className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 sm:px-2.5 py-1 text-xs font-medium flex items-center gap-1"
                 >
                   <Film className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                   <span>Video</span>
@@ -629,7 +629,7 @@ export function DailyContentEditor({
                   <button
                     type="button"
                     onClick={() => setAudioUrl(null)}
-                    className="text-rose-600 hover:underline"
+                    className="min-h-[44px] sm:min-h-0 px-2 text-rose-600 hover:underline"
                   >
                     Remove
                   </button>
@@ -645,7 +645,7 @@ export function DailyContentEditor({
                   <button
                     type="button"
                     onClick={() => setVideoUrl(null)}
-                    className="text-rose-600 hover:underline"
+                    className="min-h-[44px] sm:min-h-0 px-2 text-rose-600 hover:underline"
                   >
                     Remove
                   </button>
@@ -790,7 +790,7 @@ export function DailyContentEditor({
                   value={activityPrompt}
                   onChange={(e) => setActivityPrompt(e.target.value)}
                   placeholder="e.g. Read a cozy holiday story together tonight"
-                  className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                  className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                 />
               </div>
 
@@ -803,7 +803,7 @@ export function DailyContentEditor({
                   value={externalLink}
                   onChange={(e) => setExternalLink(e.target.value)}
                   placeholder="https://example.com/playlist"
-                  className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                  className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                 />
               </div>
             </div>
@@ -817,7 +817,7 @@ export function DailyContentEditor({
                 value={surpriseNote}
                 onChange={(e) => setSurpriseNote(e.target.value)}
                 placeholder="Hidden message unveiled when family taps 'Tap to Unwrap'"
-                className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
               />
             </div>
 
@@ -831,7 +831,7 @@ export function DailyContentEditor({
                   value={quizQuestion}
                   onChange={(e) => setQuizQuestion(e.target.value)}
                   placeholder="What was baby's first word?"
-                  className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                  className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                 />
               </div>
               <div>
@@ -843,7 +843,7 @@ export function DailyContentEditor({
                   value={quizOptionsText}
                   onChange={(e) => setQuizOptionsText(e.target.value)}
                   placeholder="Mama, Dada, Ball"
-                  className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                  className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                 />
               </div>
               <div>
@@ -855,7 +855,7 @@ export function DailyContentEditor({
                   value={quizAnswer}
                   onChange={(e) => setQuizAnswer(e.target.value)}
                   placeholder="Mama"
-                  className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                  className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                 />
               </div>
             </div>
@@ -867,13 +867,13 @@ export function DailyContentEditor({
               <h3 className="font-serif-display text-lg font-medium" style={{ color: 'var(--app-text)' }}>
                 Modular Content Blocks ({contentBlocks.length})
               </h3>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="app-btn-row">
                 {(['message', 'activity', 'surprise', 'link'] as CalendarBlockType[]).map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => handleAddBlock(t)}
-                    className="app-btn-secondary min-h-[32px] px-2.5 py-1 text-[11px] font-medium capitalize flex items-center gap-1"
+                    className="app-btn-secondary min-h-[44px] sm:min-h-[32px] px-3 sm:px-2.5 py-1 text-xs sm:text-[11px] font-medium capitalize flex items-center gap-1"
                   >
                     <Plus className="w-3 h-3" />
                     <span>{t}</span>
@@ -897,7 +897,7 @@ export function DailyContentEditor({
                       type="button"
                       disabled={idx === 0}
                       onClick={() => moveBlock(idx, -1)}
-                      className="p-1 disabled:opacity-30"
+                      className="min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] flex items-center justify-center p-1 disabled:opacity-30"
                       aria-label="Move block up"
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
@@ -906,7 +906,7 @@ export function DailyContentEditor({
                       type="button"
                       disabled={idx === contentBlocks.length - 1}
                       onClick={() => moveBlock(idx, 1)}
-                      className="p-1 disabled:opacity-30"
+                      className="min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] flex items-center justify-center p-1 disabled:opacity-30"
                       aria-label="Move block down"
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
@@ -916,7 +916,7 @@ export function DailyContentEditor({
                       onClick={() =>
                         setContentBlocks((prev) => prev.filter((item) => item.id !== blk.id))
                       }
-                      className="p-1 text-rose-600"
+                      className="min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] flex items-center justify-center p-1 text-rose-600"
                       aria-label="Remove block"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -932,7 +932,7 @@ export function DailyContentEditor({
                     )
                   }
                   placeholder="Block title"
-                  className="app-input w-full min-h-[36px] px-3 py-1 text-xs"
+                  className="app-input w-full min-h-[44px] sm:min-h-[36px] px-3 py-1 text-base sm:text-xs"
                 />
                 {blk.type === 'link' ? (
                   <input
@@ -944,7 +944,7 @@ export function DailyContentEditor({
                       )
                     }
                     placeholder="https://..."
-                    className="app-input w-full min-h-[36px] px-3 py-1 text-xs"
+                    className="app-input w-full min-h-[44px] sm:min-h-[36px] px-3 py-1 text-base sm:text-xs"
                   />
                 ) : (
                   <textarea
@@ -956,7 +956,7 @@ export function DailyContentEditor({
                       )
                     }
                     placeholder="Write block text..."
-                    className="app-input w-full px-3 py-1.5 text-xs"
+                    className="app-input w-full px-3 py-1.5 text-base sm:text-xs"
                   />
                 )}
               </div>

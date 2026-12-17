@@ -142,14 +142,14 @@ export function MiniStoryCreatorSection({
           <button
             type="button"
             onClick={handleReset}
-            className="min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 self-start md:self-auto hover:opacity-90 transition-colors whitespace-nowrap"
+            className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 self-start md:self-auto hover:opacity-90 transition-colors sm:whitespace-nowrap"
             style={{
               backgroundColor: 'var(--app-background)',
               borderColor: 'var(--app-border)',
               color: 'var(--app-text)',
             }}
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
             <span>{copy.creator.resetCta}</span>
           </button>
         </div>
@@ -307,7 +307,7 @@ export function MiniStoryCreatorSection({
                     maxLength={48}
                     value={familyName}
                     onChange={(e) => setFamilyName(e.target.value)}
-                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border text-sm focus:outline-none focus:ring-2"
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border text-base sm:text-sm focus:outline-none focus:ring-2"
                     style={{
                       backgroundColor: 'var(--app-surface)',
                       borderColor: 'var(--app-border)',
@@ -330,7 +330,7 @@ export function MiniStoryCreatorSection({
                     maxLength={58}
                     value={storyTitle}
                     onChange={(e) => setStoryTitle(e.target.value)}
-                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border text-sm focus:outline-none focus:ring-2"
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border text-base sm:text-sm focus:outline-none focus:ring-2"
                     style={{
                       backgroundColor: 'var(--app-surface)',
                       borderColor: 'var(--app-border)',
@@ -351,7 +351,7 @@ export function MiniStoryCreatorSection({
                           key={opt.id}
                           type="button"
                           onClick={() => setAccentId(opt.id)}
-                          className="min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-2 transition-all"
+                          className="min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-2 transition-all"
                           style={{
                             backgroundColor: active
                               ? 'var(--app-surface)'
@@ -433,20 +433,20 @@ export function MiniStoryCreatorSection({
                   {copy.creator.previewFootnote}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <div className="app-btn-row app-mobile-stack gap-2.5 pt-1">
                   <button
                     type="button"
                     onClick={onCreateOwnStory}
-                    className="app-btn-primary min-h-[44px] px-5 py-2.5 rounded-xl text-xs font-medium inline-flex items-center gap-2 hover:opacity-95 transition-opacity whitespace-nowrap"
+                    className="app-btn-primary min-h-[44px] px-5 py-2.5 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-2 hover:opacity-95 transition-opacity sm:whitespace-nowrap"
                   >
-                    <Sparkles className="w-4 h-4" />
+                    <Sparkles className="w-4 h-4 shrink-0" />
                     <span>{isAuthenticated ? v2.smartCta.openWorkspace : v2.creatorConversion.cta}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenExplorer(selectedExp)}
-                    className="app-btn-secondary min-h-[44px] px-4 py-2.5 rounded-xl border text-xs font-medium transition-colors whitespace-nowrap"
+                    className="app-btn-secondary min-h-[44px] px-4 py-2.5 rounded-xl border text-xs font-medium transition-colors sm:whitespace-nowrap"
                   >
                     {copy.experiences.exploreExperience}
                   </button>
@@ -456,16 +456,16 @@ export function MiniStoryCreatorSection({
 
             {/* Step Footer Controls */}
             <div
-              className="pt-4 border-t flex items-center justify-between gap-3"
+              className="pt-4 border-t app-btn-row justify-between gap-2.5 sm:gap-3"
               style={{ borderColor: 'var(--app-border)' }}
             >
               <button
                 type="button"
                 disabled={step === 1}
                 onClick={() => setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : 1))}
-                className="app-btn-secondary min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-40"
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
+                <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
                 <span>{copy.creator.prevStep}</span>
               </button>
 
@@ -473,16 +473,16 @@ export function MiniStoryCreatorSection({
                 <button
                   type="button"
                   onClick={() => setStep((s) => (s < 4 ? ((s + 1) as 1 | 2 | 3 | 4) : 4))}
-                  className="app-btn-primary min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1.5"
+                  className="app-btn-primary min-h-[44px] sm:min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5"
                 >
                   <span>{copy.creator.nextStep}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => setPreviewSpreadOpen((v) => !v)}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-medium"
+                  className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-medium"
                   style={{
                     backgroundColor: 'var(--app-surface)',
                     borderColor: activeAccent.color,
@@ -610,11 +610,11 @@ export function MiniStoryCreatorSection({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div className="app-btn-row app-mobile-stack justify-between gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setPreviewSpreadOpen((v) => !v)}
-                className="text-xs font-medium underline underline-offset-4"
+                className="min-h-[44px] sm:min-h-[36px] inline-flex items-center justify-center text-xs font-medium underline underline-offset-4"
                 style={{ color: activeAccent.color }}
               >
                 {previewSpreadOpen ? 'Show Cover Preview' : 'Peek Open Book Spread'}
@@ -623,11 +623,11 @@ export function MiniStoryCreatorSection({
               <button
                 type="button"
                 onClick={onCreateOwnStory}
-                className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 hover:opacity-95 transition-opacity whitespace-nowrap"
+                className="min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium text-white inline-flex items-center justify-center gap-1.5 hover:opacity-95 transition-opacity sm:whitespace-nowrap"
                 style={{ backgroundColor: activeAccent.color }}
               >
                 <span>{isAuthenticated ? v2.smartCta.openWorkspace : v2.smartCta.createStory}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </button>
             </div>
           </motion.div>

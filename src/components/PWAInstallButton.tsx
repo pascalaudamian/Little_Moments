@@ -73,11 +73,11 @@ export function PWAInstallButton({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+        <div className="w-full sm:w-auto flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
           <button
             type="button"
             onClick={() => void handleInstallClick()}
-            className="app-btn-primary min-h-[44px] px-4 py-2 text-xs sm:text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap"
+            className="app-btn-primary min-h-[44px] px-4 py-2 text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 sm:whitespace-nowrap flex-1 sm:flex-initial"
           >
             <Download className="w-4 h-4 shrink-0" />
             <span>{copy.workspaceBannerAction}</span>
@@ -86,7 +86,7 @@ export function PWAInstallButton({
             type="button"
             onClick={dismissWorkspaceBanner}
             aria-label={copy.workspaceBannerDismiss}
-            className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center transition-colors hover:bg-black/5"
+            className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center transition-colors hover:bg-black/5 shrink-0"
             style={{ color: 'var(--app-muted)' }}
           >
             <X className="w-4 h-4" />
@@ -103,7 +103,7 @@ export function PWAInstallButton({
         onClick={() => void handleInstallClick()}
         aria-label={copy.navButton}
         title={copy.navButton}
-        className={`hidden md:inline-flex min-h-[40px] px-3 py-2 text-xs font-medium border rounded-xl items-center gap-1.5 whitespace-nowrap shrink-0 transition-opacity hover:opacity-90 ${className}`}
+        className={`hidden md:inline-flex min-h-[44px] lg:min-h-[40px] px-3 py-2 text-xs font-medium border rounded-xl items-center gap-1.5 whitespace-nowrap shrink-0 transition-opacity hover:opacity-90 ${className}`}
         style={{
           borderColor: 'var(--app-border)',
           backgroundColor: 'var(--app-surface)',
@@ -139,7 +139,7 @@ export function PWAInstallButton({
       <button
         type="button"
         onClick={() => void handleInstallClick()}
-        className={`min-h-[48px] px-5 py-3 rounded-xl border text-sm font-medium inline-flex items-center justify-center gap-2 transition-opacity duration-150 hover:opacity-90 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 ${className}`}
+        className={`min-h-[48px] px-5 py-3 rounded-xl border text-sm font-medium inline-flex items-center justify-center gap-2 transition-opacity duration-150 hover:opacity-90 sm:whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 w-full sm:w-auto ${className}`}
         style={{
           borderColor: 'var(--app-border)',
           backgroundColor: 'var(--app-surface)',
@@ -163,7 +163,7 @@ export function PWAInstallButton({
       onClick={() => void handleInstallClick()}
       aria-label={copy.workspaceHeaderButton}
       title={copy.workspaceHeaderButton}
-      className={`app-btn-secondary min-h-[42px] px-3 sm:px-3.5 py-2 text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${className}`}
+      className={`app-btn-secondary min-h-[44px] sm:min-h-[40px] min-w-[44px] px-3 sm:px-3.5 py-2 text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${className}`}
     >
       {platform === 'ios' ? (
         <Smartphone className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
@@ -190,9 +190,8 @@ export function OfflineIndicator({ isOnline }: { isOnline: boolean }) {
         backgroundColor: 'var(--app-text)',
         color: 'var(--app-background)',
         borderColor: 'var(--app-accent)',
-        bottom: 'max(1rem, env(safe-area-inset-bottom))',
       }}
-      className="fixed left-4 right-4 sm:right-auto z-50 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium shadow-lg"
+      className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-4 left-4 right-4 sm:right-auto z-50 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium shadow-lg"
     >
       <WifiOff className="w-4 h-4 shrink-0" style={{ color: 'var(--app-soft-accent)' }} />
       <span>{copy.offlineBanner}</span>

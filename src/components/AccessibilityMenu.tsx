@@ -85,8 +85,8 @@ export function AccessibilityTrigger({
       aria-haspopup="dialog"
       aria-expanded={menuOpen}
       title={t('a11y.panelTitle')}
-      className={`min-h-[40px] sm:min-h-[38px] rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 whitespace-nowrap shrink-0 ${
-        compact ? 'w-[40px] sm:w-auto sm:px-3' : 'px-3.5'
+      className={`min-h-[44px] sm:min-h-[38px] rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 whitespace-nowrap shrink-0 ${
+        compact ? 'min-w-[44px] w-auto px-2.5 sm:px-3' : 'px-3.5'
       } ${fullWidth ? 'w-full justify-start min-h-[44px]' : ''}`}
       style={{
         backgroundColor: activeCount > 0 ? activeBgColor : bgColor,
@@ -229,7 +229,7 @@ export function AccessibilityDialog({
       aria-labelledby="a11y-dialog-title"
     >
       <div
-        className="app-surface w-full max-w-xl max-h-[88dvh] overflow-y-auto p-6 sm:p-7 space-y-6 shadow-2xl"
+        className="app-surface w-full max-w-xl max-h-[88dvh] overflow-y-auto p-4 sm:p-7 space-y-5 sm:space-y-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         style={{
           backgroundColor: 'var(--app-surface)',
@@ -438,7 +438,7 @@ export function AccessibilityDialog({
         </section>
 
         {/* Footer actions */}
-        <div className="pt-3 border-t flex flex-wrap items-center justify-between gap-3" style={{ borderColor: 'var(--app-border)' }}>
+        <div className="pt-3 border-t app-btn-row app-mobile-stack justify-between gap-2.5 sm:gap-3" style={{ borderColor: 'var(--app-border)' }}>
           <button
             type="button"
             disabled={activeCount === 0}
@@ -446,14 +446,14 @@ export function AccessibilityDialog({
               resetPreferences();
               announce('Accessibility settings reset to default');
             }}
-            className="min-h-[44px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-45"
+            className="min-h-[44px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-45"
             style={{
               backgroundColor: 'var(--app-background)',
               borderColor: 'var(--app-border)',
               color: 'var(--app-text)',
             }}
           >
-            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{t('a11y.resetAll')}</span>
           </button>
 

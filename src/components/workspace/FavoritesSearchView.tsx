@@ -119,14 +119,14 @@ export function FavoritesSearchView({ onOpenResource }: FavoritesSearchViewProps
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search titles, stories, captions, or locations..."
-              className="app-input w-full min-h-[42px] pl-10 pr-3.5 py-2 text-sm"
+              className="app-input w-full min-h-[44px] pl-10 pr-3.5 py-2 text-base sm:text-sm"
             />
           </div>
           <div className="md:col-span-2">
             <select
               value={resourceType}
               onChange={(e) => setResourceType(e.target.value as ResourceType | 'all')}
-              className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+              className="app-input w-full min-h-[44px] px-3 py-2 text-base sm:text-xs"
             >
               <option value="all">All Types</option>
               <option value="calendar">Advent Calendars</option>
@@ -140,14 +140,14 @@ export function FavoritesSearchView({ onOpenResource }: FavoritesSearchViewProps
               aria-label="From date"
               value={toDateInputValue(fromDate)}
               onChange={(e) => setFromDate(e.target.value)}
-              className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+              className="app-input w-full min-h-[44px] px-3 py-2 text-base sm:text-xs"
             />
           </div>
           <div className="md:col-span-2">
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as 'newest' | 'oldest' | 'title')}
-              className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+              className="app-input w-full min-h-[44px] px-3 py-2 text-base sm:text-xs"
             >
               <option value="newest">Newest First</option>
               <option value="oldest">Oldest First</option>
@@ -158,7 +158,7 @@ export function FavoritesSearchView({ onOpenResource }: FavoritesSearchViewProps
             <button
               type="submit"
               disabled={searching}
-              className="app-btn-primary w-full min-h-[42px] px-3 py-2 text-xs font-medium"
+              className="app-btn-primary w-full min-h-[44px] px-3 py-2 text-xs font-medium"
             >
               {searching ? '...' : 'Go'}
             </button>
@@ -229,7 +229,7 @@ export function FavoritesSearchView({ onOpenResource }: FavoritesSearchViewProps
               {favorites.map((fav) => (
                 <div
                   key={fav.id}
-                  className="rounded-xl border p-3.5 flex items-center justify-between gap-3"
+                  className="rounded-xl border p-3.5 flex flex-col min-[420px]:flex-row min-[420px]:items-center justify-between gap-3"
                   style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
                 >
                   <div className="min-w-0">
@@ -240,11 +240,11 @@ export function FavoritesSearchView({ onOpenResource }: FavoritesSearchViewProps
                       {fav.subtitle_snapshot || fav.resource_type.replace('_', ' ')}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="app-btn-row w-full min-[420px]:w-auto shrink-0">
                     <button
                       type="button"
                       onClick={() => onOpenResource(fav.resource_type, fav.resource_id)}
-                      className="app-btn-secondary min-h-[34px] px-3 py-1 text-xs font-medium"
+                      className="app-btn-secondary flex-1 min-[420px]:flex-initial min-h-[44px] sm:min-h-[36px] px-3 py-1 text-xs font-medium"
                     >
                       Open
                     </button>
@@ -252,7 +252,7 @@ export function FavoritesSearchView({ onOpenResource }: FavoritesSearchViewProps
                       type="button"
                       onClick={() => void handleRemoveFavorite(fav)}
                       aria-label="Remove favorite"
-                      className="min-h-[34px] min-w-[34px] rounded-lg border flex items-center justify-center"
+                      className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-lg border flex items-center justify-center"
                       style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
                     >
                       <Trash2 className="w-3.5 h-3.5" />

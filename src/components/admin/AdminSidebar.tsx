@@ -197,7 +197,7 @@ export function AdminSidebar({
           onSelectTab(item.id);
           onCloseMobile();
         }}
-        className="w-full min-h-[38px] px-3.5 py-1.5 text-sm font-medium flex items-center justify-between gap-2 transition-colors whitespace-nowrap"
+        className="w-full min-h-[44px] lg:min-h-[38px] px-3.5 py-1.5 text-sm font-medium flex items-center justify-between gap-2 transition-colors whitespace-nowrap"
         style={{
           borderRadius: 'var(--app-btn-radius)',
           backgroundColor: active ? 'var(--app-primary-soft)' : 'transparent',
@@ -226,7 +226,7 @@ export function AdminSidebar({
 
   const sidebarContent = (
     <div
-      className="flex flex-col h-full border-r w-72"
+      className="flex flex-col h-full border-r w-[min(18rem,calc(100vw-2rem))] sm:w-72"
       style={{
         backgroundColor: 'var(--app-surface)',
         borderColor: 'var(--app-border)',
@@ -255,7 +255,7 @@ export function AdminSidebar({
           type="button"
           onClick={onCloseMobile}
           aria-label="Close navigation"
-          className="lg:hidden min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl"
+          className="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl shrink-0"
           style={{ color: 'var(--app-muted)' }}
         >
           <X className="w-5 h-5" />
@@ -302,7 +302,7 @@ export function AdminSidebar({
                   onOpenCreateCalendar();
                   onCloseMobile();
                 }}
-                className="text-[11px] font-medium flex items-center gap-0.5"
+                className="min-h-[36px] lg:min-h-0 px-1.5 text-xs lg:text-[11px] font-medium flex items-center gap-0.5"
                 style={{ color: 'var(--app-primary)' }}
               >
                 <Plus className="w-3 h-3" />
@@ -314,7 +314,7 @@ export function AdminSidebar({
                   onOpenCreateMemoryWall();
                   onCloseMobile();
                 }}
-                className="text-[11px] font-medium flex items-center gap-0.5"
+                className="min-h-[36px] lg:min-h-0 px-1.5 text-xs lg:text-[11px] font-medium flex items-center gap-0.5"
                 style={{ color: 'var(--app-primary)' }}
               >
                 <ImagePlus className="w-3 h-3" />
@@ -331,7 +331,7 @@ export function AdminSidebar({
               onSelectCalendar(e.target.value);
               onCloseMobile();
             }}
-            className="app-input w-full min-h-[38px] px-3 py-1.5 text-xs font-medium"
+            className="app-input w-full min-h-[44px] lg:min-h-[38px] px-3 py-1.5 text-base lg:text-xs font-medium"
             style={{ backgroundColor: 'var(--app-surface)' }}
           >
             {calendars.map((c) => (
@@ -347,7 +347,7 @@ export function AdminSidebar({
               onOpenCreateCalendar();
               onCloseMobile();
             }}
-            className="app-btn-secondary w-full min-h-[38px] px-3 py-1.5 text-xs font-medium"
+            className="app-btn-secondary w-full min-h-[44px] lg:min-h-[38px] px-3 py-1.5 text-xs font-medium"
           >
             + Create First Calendar
           </button>
@@ -473,7 +473,7 @@ export function AdminSidebar({
               onViewCalendar();
               onCloseMobile();
             }}
-            className="w-full min-h-[40px] px-3.5 py-2 text-sm font-medium flex items-center gap-3 transition-colors whitespace-nowrap"
+            className="w-full min-h-[44px] lg:min-h-[40px] px-3.5 py-2 text-sm font-medium flex items-center gap-3 transition-colors whitespace-nowrap"
             style={{
               borderRadius: 'var(--app-btn-radius)',
               color: 'var(--app-primary)',
@@ -487,7 +487,7 @@ export function AdminSidebar({
         <button
           type="button"
           onClick={onLogout}
-          className="w-full min-h-[40px] px-3.5 py-2 text-sm font-medium flex items-center gap-3 transition-colors whitespace-nowrap"
+          className="w-full min-h-[44px] lg:min-h-[40px] px-3.5 py-2 text-sm font-medium flex items-center gap-3 transition-colors whitespace-nowrap"
           style={{
             borderRadius: 'var(--app-btn-radius)',
             color: 'var(--app-muted)',

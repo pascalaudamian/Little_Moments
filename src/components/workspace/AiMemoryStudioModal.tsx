@@ -92,20 +92,20 @@ export function AiMemoryStudioModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="app-surface w-full max-w-xl max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden"
+        className="app-surface w-full max-w-xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="px-6 py-4 border-b flex items-center justify-between gap-3"
+          className="px-4 sm:px-6 py-4 border-b flex items-center justify-between gap-3"
           style={{ borderColor: 'var(--app-border)' }}
         >
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
-            <h2 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
+          <div className="flex items-center gap-2 min-w-0">
+            <Sparkles className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
+            <h2 className="font-serif-display text-xl sm:text-2xl font-medium truncate" style={{ color: 'var(--app-text)' }}>
               AI Memory Writing Studio
             </h2>
           </div>
@@ -113,14 +113,14 @@ export function AiMemoryStudioModal({
             type="button"
             onClick={onClose}
             aria-label="Close AI Studio"
-            className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] shrink-0 rounded-xl flex items-center justify-center"
             style={{ color: 'var(--app-muted)' }}
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
           {checking ? (
             <p className="text-sm" style={{ color: 'var(--app-muted)' }}>
               Checking optional AI writing assistant availability...
@@ -152,7 +152,7 @@ export function AiMemoryStudioModal({
                       key={opt.id}
                       type="button"
                       onClick={() => setTask(opt.id)}
-                      className="min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-medium text-left transition-colors"
+                      className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-medium text-left transition-colors"
                       style={
                         task === opt.id
                           ? {
@@ -182,7 +182,7 @@ export function AiMemoryStudioModal({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. First snowfall by the living room window"
-                  className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
+                  className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-base sm:text-sm"
                 />
               </div>
 
@@ -195,16 +195,16 @@ export function AiMemoryStudioModal({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Tell us who was there, what happened, or the mood you want to capture..."
-                  className="app-input w-full px-3.5 py-2 text-sm"
+                  className="app-input w-full px-3.5 py-2 text-base sm:text-sm"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="app-btn-primary min-h-[42px] px-5 py-2 text-xs font-medium flex items-center gap-2 disabled:opacity-50"
+                className="app-btn-primary w-full sm:w-auto min-h-[44px] sm:min-h-[42px] px-5 py-2 text-xs font-medium flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
                 <span>{loading ? 'Composing drafts...' : 'Generate Draft Ideas'}</span>
               </button>
             </form>
@@ -223,7 +223,7 @@ export function AiMemoryStudioModal({
                   {task === 'smart_organize' ? 'Suggested Categories & Chapters' : 'Suggested Drafts'}
                 </p>
                 {task === 'smart_organize' && (
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="app-btn-row">
                     {onApplyCategories && (
                       <button
                         type="button"
@@ -232,7 +232,7 @@ export function AiMemoryStudioModal({
                           notify('Applied suggested categories.', 'success');
                           onClose();
                         }}
-                        className="app-btn-primary min-h-[32px] px-3 py-1 text-xs font-medium flex items-center gap-1 whitespace-nowrap"
+                        className="app-btn-primary min-h-[44px] sm:min-h-[32px] px-3 py-1 text-xs font-medium flex items-center gap-1 whitespace-nowrap"
                       >
                         <Check className="w-3 h-3" />
                         <span>Apply Categories</span>
@@ -244,7 +244,7 @@ export function AiMemoryStudioModal({
                         void navigator.clipboard?.writeText(suggestions.join(', '));
                         notify('Categories copied to clipboard.', 'success');
                       }}
-                      className="app-btn-secondary min-h-[32px] px-3 py-1 text-xs font-medium whitespace-nowrap"
+                      className="app-btn-secondary min-h-[44px] sm:min-h-[32px] px-3 py-1 text-xs font-medium whitespace-nowrap"
                     >
                       Copy All
                     </button>
@@ -277,7 +277,7 @@ export function AiMemoryStudioModal({
                   <p className="text-sm leading-relaxed" style={{ color: 'var(--app-text)' }}>
                     {text}
                   </p>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="app-btn-row">
                     <button
                       type="button"
                       onClick={() => {
@@ -285,7 +285,7 @@ export function AiMemoryStudioModal({
                         notify('Applied to title.', 'success');
                         onClose();
                       }}
-                      className="app-btn-secondary min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1"
+                      className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1"
                     >
                       <Check className="w-3 h-3" />
                       <span>Use as Title</span>
@@ -297,7 +297,7 @@ export function AiMemoryStudioModal({
                         notify('Applied to caption.', 'success');
                         onClose();
                       }}
-                      className="app-btn-secondary min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1"
+                      className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1"
                     >
                       <Check className="w-3 h-3" />
                       <span>Use as Caption</span>
@@ -309,7 +309,7 @@ export function AiMemoryStudioModal({
                         notify('Applied to story.', 'success');
                         onClose();
                       }}
-                      className="app-btn-primary min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1"
+                      className="app-btn-primary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1"
                     >
                       <Check className="w-3 h-3" />
                       <span>Use as Story</span>

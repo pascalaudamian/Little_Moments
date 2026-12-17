@@ -318,24 +318,24 @@ export function ExperienceSelectorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/55 backdrop-blur-sm overflow-y-auto"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-5xl rounded-2xl border shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        className="w-full max-w-5xl rounded-2xl border shadow-2xl overflow-hidden my-auto max-h-[92dvh] flex flex-col"
         style={{ backgroundColor: 'var(--app-surface)', borderColor: 'var(--app-border)' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div
-          className="px-6 py-4 border-b flex items-center justify-between gap-4 shrink-0"
+          className="px-4 sm:px-6 py-4 border-b flex items-center justify-between gap-3 sm:gap-4 shrink-0"
           style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-surface-tint)' }}
         >
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
               {activeBlueprint ? 'Configure Experience' : 'Experience Selector'}
             </p>
-            <h2 className="font-serif-display text-2xl sm:text-3xl font-medium" style={{ color: 'var(--app-text)' }}>
+            <h2 className="font-serif-display text-xl sm:text-3xl font-medium" style={{ color: 'var(--app-text)' }}>
               {activeBlueprint ? `Create ${activeBlueprint.title}` : 'What Would You Like to Preserve?'}
             </h2>
           </div>
@@ -343,7 +343,7 @@ export function ExperienceSelectorModal({
             type="button"
             onClick={onClose}
             aria-label="Close selector"
-            className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center border"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] shrink-0 rounded-xl flex items-center justify-center border"
             style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
           >
             <X className="w-4 h-4" />
@@ -351,7 +351,7 @@ export function ExperienceSelectorModal({
         </div>
 
         {/* Body */}
-        <div className="p-6 overflow-y-auto flex-1">
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1">
           {!activeBlueprint ? (
             <div className="space-y-5">
               <p className="text-sm" style={{ color: 'var(--app-muted)' }}>
@@ -409,7 +409,7 @@ export function ExperienceSelectorModal({
                         <button
                           type="button"
                           onClick={() => handleChooseCard(bp)}
-                          className="app-btn-primary w-full min-h-[40px] px-4 py-2 text-xs font-medium"
+                          className="app-btn-primary w-full min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium"
                         >
                           Create {bp.title}
                         </button>
@@ -421,11 +421,11 @@ export function ExperienceSelectorModal({
             </div>
           ) : (
             <form onSubmit={(e) => void handleCreate(e)} className="space-y-5 max-w-2xl mx-auto">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => setSelectedType(null)}
-                  className="text-xs font-medium hover:underline"
+                  className="min-h-[44px] sm:min-h-0 flex items-center text-xs font-medium hover:underline"
                   style={{ color: 'var(--app-primary)' }}
                 >
                   ← Choose a different experience
@@ -448,7 +448,7 @@ export function ExperienceSelectorModal({
                       const found = matchingTemplates.find((t) => t.id === val);
                       if (found) setThemeId(found.theme_id);
                     }}
-                    className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
+                    className="app-input w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm"
                   >
                     <option value="">Blank Design (Start from scratch)</option>
                     {matchingTemplates.map((tpl) => (
@@ -476,7 +476,7 @@ export function ExperienceSelectorModal({
                       ? 'e.g., Letters for Your 18th Birthday'
                       : `e.g., Our ${activeBlueprint.title}`
                   }
-                  className="app-input w-full min-h-[44px] px-3.5 py-2.5 text-sm"
+                  className="app-input w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm"
                 />
               </div>
 
@@ -490,7 +490,7 @@ export function ExperienceSelectorModal({
                     value={subtitle}
                     onChange={(e) => setSubtitle(e.target.value)}
                     placeholder="Short keepsake dedication"
-                    className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
+                    className="app-input w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -501,7 +501,7 @@ export function ExperienceSelectorModal({
                     type="date"
                     value={toDateInputValue(eventDate)}
                     onChange={(e) => setEventDate(e.target.value)}
-                    className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
+                    className="app-input w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm"
                   />
                 </div>
               </div>
@@ -512,14 +512,14 @@ export function ExperienceSelectorModal({
                   style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-surface-tint)' }}
                 >
                   <div className="flex items-center gap-2 text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
-                    <Lock className="w-3.5 h-3.5" />
+                    <Lock className="w-3.5 h-3.5 shrink-0" />
                     <span>Scheduled Capsule Opening Date (Optional now — you can seal after adding letters)</span>
                   </div>
                   <input
                     type="datetime-local"
                     value={toDateTimeLocalValue(capsuleOpenAt)}
                     onChange={(e) => setCapsuleOpenAt(e.target.value)}
-                    className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
+                    className="app-input w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm"
                   />
                 </div>
               )}
@@ -533,7 +533,7 @@ export function ExperienceSelectorModal({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Describe the story or instructions for family collaborators..."
-                  className="app-input w-full px-3.5 py-2.5 text-sm"
+                  className="app-input w-full px-3.5 py-2.5 text-base sm:text-sm"
                 />
               </div>
 
@@ -544,7 +544,7 @@ export function ExperienceSelectorModal({
                 <select
                   value={accessMode}
                   onChange={(e) => setAccessMode(e.target.value as AccessMode)}
-                  className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
+                  className="app-input w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm"
                 >
                   <option value="invite">Private · Invitation Only</option>
                   <option value="public">Link Accessible (Signed View)</option>
@@ -567,20 +567,20 @@ export function ExperienceSelectorModal({
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-2">
+              <div className="app-btn-row app-mobile-stack sm:justify-end pt-2">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="app-btn-secondary min-h-[42px] px-5 py-2 text-xs font-medium"
+                  className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-5 py-2 text-xs font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="app-btn-primary min-h-[42px] px-6 py-2 text-xs font-medium flex items-center gap-2 disabled:opacity-50"
+                  className="app-btn-primary min-h-[44px] sm:min-h-[42px] px-6 py-2 text-xs font-medium flex items-center justify-center gap-2 disabled:opacity-50"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
                   <span>{saving ? 'Creating...' : `Create ${activeBlueprint.title}`}</span>
                 </button>
               </div>

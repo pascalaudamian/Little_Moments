@@ -140,7 +140,7 @@ export function TimeCapsuleDemo() {
           borderColor: 'var(--app-border)',
         }}
       >
-        <div className="lg:col-span-7 p-6 sm:p-8 space-y-6">
+        <div className="lg:col-span-7 p-4 sm:p-8 space-y-6">
           <div className="space-y-2">
             <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--app-accent)' }}>
               Recipient: {selectedCapsule.recipient} · Sealed {selectedCapsule.sealedAt}
@@ -155,15 +155,15 @@ export function TimeCapsuleDemo() {
 
           {selectedCapsule.status === 'sealed' ? (
             <div
-              className="rounded-2xl border p-6 space-y-5"
+              className="rounded-2xl border p-4 sm:p-6 space-y-5"
               style={{
                 backgroundColor: 'var(--app-background)',
                 borderColor: 'var(--app-border)',
               }}
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
-                  <Clock className="w-4 h-4" />
+                  <Clock className="w-4 h-4 shrink-0" />
                   <span>Countdown to {selectedCapsule.revealDateLabel}</span>
                 </div>
                 <span className="text-xs" style={{ color: 'var(--app-muted)' }}>
@@ -171,7 +171,7 @@ export function TimeCapsuleDemo() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-5 gap-2 sm:gap-3">
+              <div className="grid grid-cols-5 gap-1 min-[380px]:gap-2 sm:gap-3">
                 {[
                   { label: 'Years', value: countdown.years },
                   { label: 'Days', value: countdown.days },
@@ -181,19 +181,19 @@ export function TimeCapsuleDemo() {
                 ].map((unit) => (
                   <div
                     key={unit.label}
-                    className="rounded-xl border py-3 px-2 text-center"
+                    className="rounded-xl border py-2.5 sm:py-3 px-1 sm:px-2 text-center min-w-0"
                     style={{
                       backgroundColor: 'var(--app-surface)',
                       borderColor: 'var(--app-border)',
                     }}
                   >
                     <p
-                      className="font-serif-display text-2xl sm:text-3xl font-medium tabular-nums"
+                      className="font-serif-display text-lg min-[380px]:text-2xl sm:text-3xl font-medium tabular-nums truncate"
                       style={{ color: 'var(--app-text)' }}
                     >
                       {String(unit.value).padStart(2, '0')}
                     </p>
-                    <p className="text-[11px] mt-0.5" style={{ color: 'var(--app-muted)' }}>
+                    <p className="text-[10px] sm:text-[11px] mt-0.5 truncate" style={{ color: 'var(--app-muted)' }}>
                       {unit.label}
                     </p>
                   </div>
@@ -207,14 +207,14 @@ export function TimeCapsuleDemo() {
                 <button
                   type="button"
                   onClick={() => setLockedModalOpen(true)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                  className="min-h-[44px] sm:min-h-[40px] w-full sm:w-auto px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 sm:whitespace-nowrap shrink-0"
                   style={{
                     borderColor: 'var(--app-primary)',
                     color: 'var(--app-primary)',
                     backgroundColor: 'var(--app-surface)',
                   }}
                 >
-                  <Lock className="w-3.5 h-3.5" />
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
                   <span>Test Locked Seal</span>
                 </button>
               </div>
@@ -269,14 +269,14 @@ export function TimeCapsuleDemo() {
                 transition={{ duration: 0.28 }}
                 className="space-y-5"
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--app-success)' }}>
                     Opened Demo Capsule Contents
                   </p>
                   <button
                     type="button"
                     onClick={() => setDemoOpened(false)}
-                    className="text-xs font-medium hover:underline"
+                    className="min-h-[44px] sm:min-h-[32px] px-2.5 text-xs font-medium hover:underline"
                     style={{ color: 'var(--app-primary)' }}
                   >
                     Re-seal Demo Preview
@@ -346,7 +346,7 @@ export function TimeCapsuleDemo() {
                               setPlayingAudioTitle(audio.title);
                             }
                           }}
-                          className="min-h-[34px] px-3 py-1 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5"
+                          className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5"
                           style={{
                             borderColor: 'var(--app-border)',
                             backgroundColor: isPlaying ? 'var(--app-primary)' : 'var(--app-background)',
@@ -494,7 +494,7 @@ export function TimeCapsuleDemo() {
                   type="button"
                   onClick={() => setLockedModalOpen(false)}
                   aria-label="Close modal"
-                  className="min-h-[34px] min-w-[34px] rounded-lg flex items-center justify-center"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg flex items-center justify-center"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -517,7 +517,7 @@ export function TimeCapsuleDemo() {
               <p className="text-sm leading-relaxed" style={{ color: 'var(--app-muted)' }}>
                 This capsule is locked for {selectedCapsule.recipient}. To preview how a reveal looks when the future date arrives, select the <strong>Winter 2024 Family Capsule (Sample Reveal)</strong> card above.
               </p>
-              <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
+              <div className="pt-2 app-btn-row app-mobile-stack justify-center">
                 <button
                   type="button"
                   onClick={() => {
@@ -528,14 +528,14 @@ export function TimeCapsuleDemo() {
                       setDemoOpened(false);
                     }
                   }}
-                  className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium app-btn-primary"
+                  className="min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium app-btn-primary"
                 >
                   Switch to Openable Sample
                 </button>
                 <button
                   type="button"
                   onClick={() => setLockedModalOpen(false)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium app-btn-secondary"
+                  className="min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium app-btn-secondary"
                 >
                   Close
                 </button>

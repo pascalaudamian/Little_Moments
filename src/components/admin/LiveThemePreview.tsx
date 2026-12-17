@@ -98,7 +98,7 @@ export function LiveThemePreview({
             type="button"
             onClick={() => onChangeDevice('desktop')}
             aria-label="Preview Desktop view"
-            className="min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+            className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
             style={
               device === 'desktop'
                 ? {
@@ -115,7 +115,7 @@ export function LiveThemePreview({
             type="button"
             onClick={() => onChangeDevice('mobile')}
             aria-label="Preview Mobile view"
-            className="min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+            className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
             style={
               device === 'mobile'
                 ? {
@@ -139,7 +139,7 @@ export function LiveThemePreview({
         <div
           className={`calendar-scope relative overflow-hidden border transition-all duration-300 shadow-lg ${
             device === 'mobile'
-              ? 'w-[320px] rounded-[28px]'
+              ? 'w-full max-w-[320px] rounded-[28px]'
               : 'w-full rounded-2xl'
           }`}
           style={

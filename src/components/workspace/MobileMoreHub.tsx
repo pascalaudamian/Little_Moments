@@ -124,7 +124,7 @@ export function MobileMoreHub({
           </div>
 
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-xs tabular-nums">
               <span style={{ color: 'var(--app-text)' }}>
                 {formatStorageBytes(used)} / {formatStorageBytes(limit)} ({pct}% {copy.storageUsedOf})
               </span>

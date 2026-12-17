@@ -87,7 +87,7 @@ export function PhotoGallery({
         <button
           type="button"
           onClick={() => setSortOrder((s) => (s === 'asc' ? 'desc' : 'asc'))}
-          className="self-start sm:self-auto min-h-[44px] px-4 py-2 border text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+          className="self-start sm:self-auto min-h-[44px] max-w-full px-4 py-2 border text-xs font-medium flex items-center gap-2 transition-colors sm:whitespace-nowrap sm:shrink-0"
           style={{
             backgroundColor: tile.cardBg,
             borderColor: tile.borderColor,
@@ -95,7 +95,7 @@ export function PhotoGallery({
             borderRadius: buttonRadius,
           }}
         >
-          <ArrowUpDown className="w-3.5 h-3.5" style={{ color: typo.accentColor }} />
+          <ArrowUpDown className="w-3.5 h-3.5 shrink-0" style={{ color: typo.accentColor }} />
           <span>{sortOrder === 'asc' ? 'Oldest to Newest' : 'Newest First'}</span>
         </button>
       </div>

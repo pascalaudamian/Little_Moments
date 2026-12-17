@@ -123,9 +123,9 @@ export function KeepsakeBooksSection({
       <button
         type="button"
         onClick={() => onOpenKeepsakesDemo(activeCase.demoRoute)}
-        className="app-btn-secondary min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors self-start"
+        className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors self-start"
       >
-        <Play className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+        <Play className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
         <span>{dtk.openSampleCta}</span>
       </button>
     </div>
@@ -167,7 +167,7 @@ export function KeepsakeBooksSection({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActivePageIdx(tab.idx)}
-                className="min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium whitespace-nowrap transition-colors"
+                className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-medium sm:whitespace-nowrap transition-colors"
                 style={
                   active
                     ? {
@@ -342,7 +342,7 @@ export function KeepsakeBooksSection({
                 onClick={() =>
                   setSelectedStyleByCase((prev) => ({ ...prev, [activeCase.id]: tpl.id }))
                 }
-                className="min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[40px] sm:min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors"
                 style={{
                   backgroundColor: active ? tpl.palette.primaryAccent : tpl.palette.frameBg,
                   borderColor: active ? tpl.palette.primaryAccent : tpl.palette.frameBorder,
@@ -428,7 +428,7 @@ export function KeepsakeBooksSection({
 
           {/* Two-Panel vs. Comparison Slider Toggle */}
           <div
-            className="inline-flex items-center p-1 rounded-xl border self-start lg:self-auto shrink-0"
+            className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl border self-start lg:self-auto max-w-full"
             style={{
               backgroundColor: 'var(--app-background)',
               borderColor: 'var(--app-border)',
@@ -437,27 +437,27 @@ export function KeepsakeBooksSection({
             <button
               type="button"
               onClick={() => setCompareMode('panels')}
-              className="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors sm:whitespace-nowrap"
               style={
                 compareMode === 'panels'
                   ? { backgroundColor: 'var(--app-primary)', color: 'var(--app-primary-fg)' }
                   : { color: 'var(--app-text)' }
               }
             >
-              <Columns2 className="w-3.5 h-3.5" />
+              <Columns2 className="w-3.5 h-3.5 shrink-0" />
               <span>{dtk.sideBySideMode}</span>
             </button>
             <button
               type="button"
               onClick={() => setCompareMode('slider')}
-              className="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors sm:whitespace-nowrap"
               style={
                 compareMode === 'slider'
                   ? { backgroundColor: 'var(--app-primary)', color: 'var(--app-primary-fg)' }
                   : { color: 'var(--app-text)' }
               }
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
               <span>{dtk.sliderMode}</span>
             </button>
           </div>
@@ -633,8 +633,8 @@ export function KeepsakeBooksSection({
             </div>
 
             {/* External Controls: Range Scrubber + Page & Style Switcher */}
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-medium whitespace-nowrap" style={{ color: 'var(--app-text)' }}>
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3">
+              <span className="text-xs font-medium sm:whitespace-nowrap truncate" style={{ color: 'var(--app-text)' }}>
                 {activeCase.digitalLabel}
               </span>
               <input
@@ -644,10 +644,10 @@ export function KeepsakeBooksSection({
                 value={sliderPos}
                 onChange={(e) => setSliderPos(Number(e.target.value))}
                 aria-label={dtk.sliderAriaLabel}
-                className="w-full cursor-ew-resize"
+                className="w-full min-w-[120px] flex-1 cursor-ew-resize"
                 style={{ accentColor: 'var(--app-primary)' }}
               />
-              <span className="text-xs font-medium whitespace-nowrap" style={{ color: 'var(--app-primary)' }}>
+              <span className="text-xs font-medium sm:whitespace-nowrap truncate" style={{ color: 'var(--app-primary)' }}>
                 {activeCase.keepsakeLabel}
               </span>
             </div>
@@ -667,7 +667,7 @@ export function KeepsakeBooksSection({
                       role="tab"
                       aria-selected={active}
                       onClick={() => setActivePageIdx(tab.idx)}
-                      className="min-h-[32px] px-2.5 py-1 rounded-lg border text-[11px] font-medium whitespace-nowrap transition-colors"
+                      className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg border text-[11px] font-medium sm:whitespace-nowrap transition-colors"
                       style={
                         active
                           ? {
@@ -698,7 +698,7 @@ export function KeepsakeBooksSection({
                       onClick={() =>
                         setSelectedStyleByCase((prev) => ({ ...prev, [activeCase.id]: tpl.id }))
                       }
-                      className="min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors"
+                      className="min-h-[40px] sm:min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors"
                       style={{
                         backgroundColor: active ? tpl.palette.primaryAccent : tpl.palette.frameBg,
                         borderColor: active ? tpl.palette.primaryAccent : tpl.palette.frameBorder,
@@ -715,11 +715,11 @@ export function KeepsakeBooksSection({
         )}
 
         {/* Section Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="app-btn-row app-mobile-stack justify-between gap-2.5 sm:gap-3 pt-1">
           <button
             type="button"
             onClick={onJumpToCreator}
-            className="app-btn-secondary min-h-[42px] px-4 py-2 rounded-xl border text-xs font-medium transition-colors"
+            className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-4 py-2 rounded-xl border text-xs font-medium transition-colors"
           >
             {dtk.tryCreatorCta}
           </button>
@@ -727,11 +727,11 @@ export function KeepsakeBooksSection({
           <button
             type="button"
             onClick={() => onOpenKeepsakesDemo(activeCase.demoRoute)}
-            className="app-btn-primary min-h-[42px] px-5 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-95 transition-opacity"
+            className="app-btn-primary min-h-[44px] sm:min-h-[42px] px-5 py-2 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:opacity-95 transition-opacity"
           >
-            <BookOpen className="w-3.5 h-3.5" />
+            <BookOpen className="w-3.5 h-3.5 shrink-0" />
             <span>{copy.keepsakes.exploreCta}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
           </button>
         </div>
       </div>

@@ -238,12 +238,12 @@ export function SettingsPanel({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div className="app-btn-row self-start sm:self-auto">
           {onOpenDesignThemes && (
             <button
               type="button"
               onClick={onOpenDesignThemes}
-              className="app-btn-primary min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2"
+              className="app-btn-primary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2"
             >
               <Palette className="w-4 h-4" />
               <span>Design &amp; Themes</span>
@@ -252,7 +252,7 @@ export function SettingsPanel({
           <button
             type="button"
             onClick={() => setShowPreview((v) => !v)}
-            className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2"
+            className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2"
           >
             <Eye className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
             <span>{showPreview ? 'Hide Live Preview' : 'Preview Changes'}</span>
@@ -487,7 +487,7 @@ export function SettingsPanel({
                     : 'No custom track uploaded — uses the built-in gentle music-box lullaby.'}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="app-btn-row">
                 <input
                   ref={audioInputRef}
                   type="file"
@@ -502,7 +502,7 @@ export function SettingsPanel({
                   type="button"
                   disabled={uploadingAudio}
                   onClick={() => audioInputRef.current?.click()}
-                  className="app-btn-secondary min-h-[38px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                  className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5"
                 >
                   <Upload className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                   <span>{uploadingAudio ? `Uploading ${audioProgress}%` : 'Upload Audio'}</span>
@@ -512,7 +512,7 @@ export function SettingsPanel({
                     type="button"
                     disabled={saving}
                     onClick={() => void handleClearBackgroundAudio()}
-                    className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs"
+                    className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl border text-xs"
                     style={{ borderColor: 'var(--app-border)', color: 'var(--app-error)' }}
                   >
                     Remove
@@ -547,7 +547,7 @@ export function SettingsPanel({
                     },
                   })
                 }
-                className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
+                className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-base sm:text-sm"
               >
                 <option value="owner_only">Owner Only</option>
                 <option value="editors">Owner &amp; Invited Editors</option>
@@ -661,7 +661,7 @@ export function SettingsPanel({
           <button
             type="submit"
             disabled={saving}
-            className="app-btn-primary min-h-[46px] px-6 py-2.5 text-sm font-medium flex items-center gap-2 disabled:opacity-50"
+            className="app-btn-primary w-full sm:w-auto min-h-[46px] px-6 py-2.5 text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50"
           >
             <Check className="w-4 h-4" />
             <span>{saving ? 'Saving...' : 'Save Settings'}</span>
@@ -688,7 +688,7 @@ export function SettingsPanel({
             <button
               type="button"
               onClick={onOpenInvitations}
-              className="app-btn-secondary self-start min-h-[40px] px-4 py-2 text-xs font-medium flex items-center gap-2"
+              className="app-btn-secondary self-start min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium flex items-center gap-2"
             >
               <span>Manage Invitations</span>
               <ArrowRight className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
@@ -713,7 +713,7 @@ export function SettingsPanel({
             <button
               type="button"
               onClick={onOpenAccountSettings}
-              className="app-btn-secondary self-start min-h-[40px] px-4 py-2 text-xs font-medium flex items-center gap-2"
+              className="app-btn-secondary self-start min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium flex items-center gap-2"
             >
               <span>Open Account Settings</span>
               <ArrowRight className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
@@ -732,12 +732,12 @@ export function SettingsPanel({
               Archive this calendar to hide it from your active list while preserving photos, or permanently delete it.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="app-btn-row">
             <button
               type="button"
               disabled={lifecycleBusy}
               onClick={() => void handleToggleArchive()}
-              className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2 disabled:opacity-50"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2 disabled:opacity-50"
             >
               {settings.is_archived ? (
                 <>
@@ -756,7 +756,7 @@ export function SettingsPanel({
               type="button"
               disabled={lifecycleBusy}
               onClick={() => void handleDeleteCalendar()}
-              className="min-h-[42px] px-4 py-2 rounded-xl border border-rose-300 bg-rose-50 text-rose-700 text-xs font-medium flex items-center gap-2 disabled:opacity-50"
+              className="min-h-[44px] sm:min-h-[42px] px-4 py-2 rounded-xl border border-rose-300 bg-rose-50 text-rose-700 text-xs font-medium flex items-center gap-2 disabled:opacity-50"
             >
               <Trash2 className="w-4 h-4" />
               <span>Delete Calendar Permanently</span>

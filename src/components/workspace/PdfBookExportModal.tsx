@@ -242,7 +242,7 @@ export function PdfBookExportModal({
               type="button"
               onClick={onClose}
               aria-label="Close PDF Export"
-              className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center shrink-0"
+              className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] rounded-xl flex items-center justify-center shrink-0"
               style={{ color: 'var(--app-muted)' }}
             >
               <X className="w-5 h-5" />
@@ -265,7 +265,7 @@ export function PdfBookExportModal({
                     </div>
 
                     <div
-                      className="inline-flex items-center gap-1 p-1 rounded-lg border overflow-x-auto max-w-full"
+                      className="app-scroll-row p-1 rounded-lg border max-w-full"
                       style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
                     >
                       {(
@@ -279,7 +279,7 @@ export function PdfBookExportModal({
                           key={tab.id}
                           type="button"
                           onClick={() => setGalleryTab(tab.id)}
-                          className="px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors"
+                          className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors"
                           style={
                             galleryTab === tab.id
                               ? { backgroundColor: 'var(--app-surface)', color: 'var(--app-primary)' }
@@ -292,7 +292,7 @@ export function PdfBookExportModal({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3 gap-3">
                     {visibleTemplates.map((tpl) => (
                       <PdfTemplateCoverCard
                         key={tpl.id}
@@ -315,8 +315,8 @@ export function PdfBookExportModal({
                     className="rounded-2xl border p-4 space-y-4"
                     style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0">
                         <p className="text-xs font-semibold" style={{ color: 'var(--app-text)' }}>
                           Selected Design: {activeTemplate.name}
                         </p>
@@ -327,7 +327,7 @@ export function PdfBookExportModal({
                       <button
                         type="button"
                         onClick={() => setLivePreviewOpen(true)}
-                        className="shrink-0 min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors hover:opacity-90"
+                        className="shrink-0 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors hover:opacity-90"
                         style={{
                           borderColor: 'var(--app-primary)',
                           color: 'var(--app-primary)',
@@ -348,7 +348,7 @@ export function PdfBookExportModal({
                         required
                         value={coverTitle}
                         onChange={(e) => setCoverTitle(e.target.value)}
-                        className="app-input w-full min-h-[40px] px-3.5 py-2 text-sm"
+                        className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-base sm:text-sm"
                       />
                     </div>
 
@@ -361,11 +361,11 @@ export function PdfBookExportModal({
                         value={coverSubtitle}
                         onChange={(e) => setCoverSubtitle(e.target.value)}
                         placeholder="Preserved for our family"
-                        className="app-input w-full min-h-[40px] px-3.5 py-2 text-sm"
+                        className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-base sm:text-sm"
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-medium mb-1" style={{ color: 'var(--app-text)' }}>
                           Page Size
@@ -373,7 +373,7 @@ export function PdfBookExportModal({
                         <select
                           value={pageSize}
                           onChange={(e) => setPageSize(e.target.value as PdfBookExportOptions['pageSize'])}
-                          className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                          className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                         >
                           <option value="a4">A4 Print</option>
                           <option value="letter">US Letter</option>
@@ -388,7 +388,7 @@ export function PdfBookExportModal({
                         <select
                           value={orientation}
                           onChange={(e) => setOrientation(e.target.value as PdfBookExportOptions['orientation'])}
-                          className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                          className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                         >
                           <option value="portrait">Portrait</option>
                           <option value="landscape">Landscape</option>
@@ -402,7 +402,7 @@ export function PdfBookExportModal({
                         <select
                           value={fontChoice}
                           onChange={(e) => setFontChoice(e.target.value as FontChoice)}
-                          className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                          className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                         >
                           <option value="cormorant">Editorial Serif</option>
                           <option value="playfair">Classic Heirloom Serif</option>
@@ -421,7 +421,7 @@ export function PdfBookExportModal({
                         <select
                           value={photoLayout}
                           onChange={(e) => setPhotoLayout(e.target.value as PdfBookExportOptions['photoLayout'])}
-                          className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                          className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                         >
                           <option value="editorial">Editorial Feature</option>
                           <option value="single">Full Page Single</option>
@@ -429,14 +429,14 @@ export function PdfBookExportModal({
                         </select>
                       </div>
 
-                      <div className="col-span-2">
+                      <div className="col-span-1 min-[380px]:col-span-2">
                         <label className="block text-xs font-medium mb-1" style={{ color: 'var(--app-text)' }}>
                           Chapter &amp; Entry Order
                         </label>
                         <select
                           value={orderMode}
                           onChange={(e) => setOrderMode(e.target.value as 'chronological' | 'reverse')}
-                          className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                          className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                         >
                           <option value="chronological">Chronological (Oldest / Day 1 First)</option>
                           <option value="reverse">Reverse Chronological (Newest First)</option>
@@ -445,7 +445,7 @@ export function PdfBookExportModal({
                     </div>
 
                     <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1 text-xs" style={{ color: 'var(--app-text)' }}>
-                      <label className="flex items-center gap-2 cursor-pointer">
+                      <label className="min-h-[44px] sm:min-h-0 flex items-center gap-2 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={includeCaptions}
@@ -454,7 +454,7 @@ export function PdfBookExportModal({
                         />
                         <span>Captions &amp; Stories</span>
                       </label>
-                      <label className="flex items-center gap-2 cursor-pointer">
+                      <label className="min-h-[44px] sm:min-h-0 flex items-center gap-2 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={includeDates}
@@ -463,7 +463,7 @@ export function PdfBookExportModal({
                         />
                         <span>Include Dates</span>
                       </label>
-                      <label className="flex items-center gap-2 cursor-pointer">
+                      <label className="min-h-[44px] sm:min-h-0 flex items-center gap-2 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={includePageNumbers}
@@ -479,7 +479,7 @@ export function PdfBookExportModal({
                       <button
                         type="button"
                         onClick={() => setShowAdvancedColors((v) => !v)}
-                        className="text-xs font-medium flex items-center gap-1.5 hover:underline"
+                        className="min-h-[44px] sm:min-h-0 text-xs font-medium flex items-center gap-1.5 hover:underline"
                         style={{ color: 'var(--app-primary)' }}
                       >
                         <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -534,8 +534,8 @@ export function PdfBookExportModal({
                       className="rounded-xl border p-3.5 space-y-2.5"
                       style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <label className="flex items-center gap-2 text-xs font-medium cursor-pointer" style={{ color: 'var(--app-text)' }}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="min-h-[44px] sm:min-h-0 flex items-center gap-2 text-xs font-medium cursor-pointer" style={{ color: 'var(--app-text)' }}>
                           <input
                             type="checkbox"
                             checked={includeGuestContributions}
@@ -557,7 +557,7 @@ export function PdfBookExportModal({
                                   : approvedGuestContributions.map((c) => c.id)
                               )
                             }
-                            className="text-[11px] font-medium hover:underline"
+                            className="min-h-[44px] sm:min-h-0 px-2 text-[11px] font-medium hover:underline"
                             style={{ color: 'var(--app-primary)' }}
                           >
                             {selectedGuestIds.length === approvedGuestContributions.length ? 'Clear All' : 'Select All'}
@@ -620,7 +620,7 @@ export function PdfBookExportModal({
 
             {/* Footer Action Bar */}
             <div
-              className="px-4 sm:px-6 py-3.5 pb-safe border-t flex flex-wrap items-center justify-between gap-2.5 sm:gap-3"
+              className="px-4 sm:px-6 py-3.5 pb-safe border-t app-btn-row app-mobile-stack sm:justify-between"
               style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-surface)' }}
             >
               <button
@@ -631,22 +631,22 @@ export function PdfBookExportModal({
                 Cancel
               </button>
 
-              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 ml-auto">
+              <div className="app-btn-row app-mobile-stack sm:ml-auto">
                 <button
                   type="button"
                   onClick={() => setLivePreviewOpen(true)}
-                  className="app-btn-secondary min-h-[44px] px-3.5 sm:px-4 py-2 text-xs font-semibold flex items-center gap-2 whitespace-nowrap"
+                  className="app-btn-secondary min-h-[44px] px-3.5 sm:px-4 py-2 text-xs font-semibold flex items-center justify-center gap-2 sm:whitespace-nowrap"
                 >
-                  <Eye className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+                  <Eye className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
                   <span>Preview My Book</span>
                 </button>
 
                 <button
                   type="submit"
                   disabled={exporting}
-                  className="app-btn-primary min-h-[44px] px-4 sm:px-5 py-2 text-xs font-semibold flex items-center gap-2 disabled:opacity-50 whitespace-nowrap"
+                  className="app-btn-primary min-h-[44px] px-4 sm:px-5 py-2 text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50 sm:whitespace-nowrap"
                 >
-                  <Download className="w-4 h-4" />
+                  <Download className="w-4 h-4 shrink-0" />
                   <span>{exporting ? 'Generating PDF Book...' : 'Generate & Download PDF'}</span>
                 </button>
               </div>

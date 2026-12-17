@@ -56,7 +56,7 @@ export function DiscoverLifeExperiencesSection({
       id="discover-life-experiences"
       data-testid="discover-life-experiences"
       aria-labelledby="discover-life-experiences-heading"
-      className="rounded-2xl border p-5 sm:p-7 space-y-5"
+      className="rounded-2xl border p-4 sm:p-7 space-y-5"
       style={{
         backgroundColor: 'var(--app-surface-tint)',
         borderColor: 'var(--app-border)',
@@ -125,11 +125,11 @@ export function DiscoverLifeExperiencesSection({
                 </div>
               </div>
 
-              <div className="px-4 pb-4 pt-1 flex flex-wrap items-center gap-2">
+              <div className="px-4 pb-4 pt-1 app-btn-row app-mobile-stack w-full">
                 <button
                   type="button"
                   onClick={() => onExploreDemo(item.route)}
-                  className="app-btn-secondary flex-1 min-h-[44px] px-3 py-2 text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  className="app-btn-secondary w-full sm:w-auto sm:flex-1 min-h-[44px] px-3 py-2 text-xs font-medium inline-flex items-center justify-center gap-1.5 sm:whitespace-nowrap"
                 >
                   <span>{homeCopy.discoverExploreBtn}</span>
                   <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -137,7 +137,7 @@ export function DiscoverLifeExperiencesSection({
                 <button
                   type="button"
                   onClick={() => onCreateOwn(item.route)}
-                  className="app-btn-primary flex-1 min-h-[44px] px-3 py-2 text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  className="app-btn-primary w-full sm:w-auto sm:flex-1 min-h-[44px] px-3 py-2 text-xs font-medium inline-flex items-center justify-center gap-1.5 sm:whitespace-nowrap"
                 >
                   <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{homeCopy.discoverCreateBtn}</span>

@@ -146,6 +146,12 @@ export function CookieConsentManager() {
   }, []);
 
   useEffect(() => {
+    if (!serverUnavailable) return;
+    const timer = window.setTimeout(() => setServerUnavailable(false), 4500);
+    return () => window.clearTimeout(timer);
+  }, [serverUnavailable]);
+
+  useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -221,10 +227,10 @@ export function CookieConsentManager() {
           animate={{ opacity: 1, y: 0 }}
           exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
           transition={{ duration: prefersReducedMotion ? 0.1 : 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed bottom-2 right-2 sm:bottom-4 sm:right-4 z-[100] flex flex-col items-end gap-2"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-4 right-3 left-3 sm:left-auto sm:right-4 z-[60] pointer-events-none flex flex-col items-end gap-2"
         >
           <span
-            className="max-w-xs rounded-md border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-xs text-[var(--app-muted)] shadow-md"
+            className="max-w-xs rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-xs text-[var(--app-muted)] shadow-md"
             role="status"
           >
             {copy.localOnly}
@@ -238,15 +244,15 @@ export function CookieConsentManager() {
           animate={{ opacity: 1, y: 0 }}
           exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 24 }}
           transition={{ duration: prefersReducedMotion ? 0.12 : 0.28, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-x-0 bottom-0 z-[100] border-t border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text)] shadow-[0_-12px_40px_rgba(40,30,25,0.16)]"
+          className="fixed inset-x-0 bottom-0 z-[100] border-t border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text)] shadow-[0_-12px_40px_rgba(40,30,25,0.16)] pb-safe"
           aria-labelledby="cookie-consent-title"
           role="dialog"
           aria-modal={open ? 'true' : 'false'}
         >
-      <div className="mx-auto flex max-h-[88vh] max-w-6xl flex-col gap-4 overflow-y-auto px-5 py-5 sm:px-8 sm:py-6">
-        <div className="flex items-start justify-between gap-4">
-          <div className="max-w-3xl">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--app-primary)]">
+      <div className="mx-auto flex max-h-[80dvh] sm:max-h-[88vh] max-w-6xl flex-col gap-4 overflow-y-auto px-4 py-4 sm:px-8 sm:py-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+          <div className="min-w-0 flex-1 max-w-3xl">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--app-primary)]">
               STORYNORA · PRIVACY · {copy.policyLabel}: {POLICY_VERSION}
             </p>
             <h2 id="cookie-consent-title" className="font-serif-display text-2xl sm:text-3xl">
@@ -263,7 +269,7 @@ export function CookieConsentManager() {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-md px-3 py-2 text-sm underline underline-offset-4 focus-visible:outline focus-visible:outline-2"
+              className="min-h-[44px] sm:min-h-[38px] rounded-md px-3 py-2 text-sm underline underline-offset-4 shrink-0 focus-visible:outline focus-visible:outline-2"
             >
               {copy.close}
             </button>

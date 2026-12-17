@@ -916,7 +916,7 @@ export function PhotoModal({
                                 <button
                                   type="button"
                                   onClick={() => setSurpriseRevealed(true)}
-                                  className="min-h-[36px] text-xs font-medium underline"
+                                  className="min-h-[44px] px-2 text-xs font-medium underline shrink-0"
                                   style={{ color: typo.accentColor }}
                                 >
                                   Tap to Unwrap
@@ -1022,18 +1022,18 @@ export function PhotoModal({
                 type="button"
                 disabled={!prevDay}
                 onClick={() => prevDay && onNavigateDay(prevDay)}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-medium flex items-center gap-1 disabled:opacity-40 whitespace-nowrap"
+                className="min-h-[44px] max-w-[42%] px-3 min-[380px]:px-3.5 py-2 rounded-xl border text-xs font-medium flex items-center gap-1 disabled:opacity-40 min-w-0"
                 style={{
                   backgroundColor: tile.cardBg,
                   borderColor: tile.borderColor,
                   color: typo.titleColor,
                 }}
               >
-                <ChevronLeft className="w-4 h-4" />
-                <span>{prevDay ? `Day ${prevDay.day_number}` : viewerCopy.previousMemory}</span>
+                <ChevronLeft className="w-4 h-4 shrink-0" />
+                <span className="truncate">{prevDay ? `Day ${prevDay.day_number}` : viewerCopy.previousMemory}</span>
               </button>
 
-              <span className="text-xs tabular-nums" style={{ color: typo.subtitleColor }}>
+              <span className="text-xs tabular-nums shrink-0" style={{ color: typo.subtitleColor }}>
                 {currentIdx >= 0 ? `${currentIdx + 1} / ${availableDays.length}` : ''}
               </span>
 
@@ -1041,15 +1041,15 @@ export function PhotoModal({
                 type="button"
                 disabled={!nextDay}
                 onClick={() => nextDay && onNavigateDay(nextDay)}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-medium flex items-center gap-1 disabled:opacity-40 whitespace-nowrap"
+                className="min-h-[44px] max-w-[42%] px-3 min-[380px]:px-3.5 py-2 rounded-xl border text-xs font-medium flex items-center gap-1 disabled:opacity-40 min-w-0"
                 style={{
                   backgroundColor: tile.cardBg,
                   borderColor: tile.borderColor,
                   color: typo.titleColor,
                 }}
               >
-                <span>{nextDay ? `Day ${nextDay.day_number}` : viewerCopy.nextMemory}</span>
-                <ChevronRight className="w-4 h-4" />
+                <span className="truncate">{nextDay ? `Day ${nextDay.day_number}` : viewerCopy.nextMemory}</span>
+                <ChevronRight className="w-4 h-4 shrink-0" />
               </button>
             </div>
           </motion.div>
@@ -1386,7 +1386,7 @@ export function PhotoModal({
                               whileTap={skipMotion ? undefined : { scale: 0.985 }}
                               type="button"
                               onClick={() => setSelectedQuizOption(opt)}
-                              className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium text-left transition-colors"
+                              className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium text-left transition-colors"
                               style={{
                                 borderColor: chosen ? typo.accentColor : tile.borderColor,
                                 backgroundColor: chosen ? surfaceBg : tile.cardBg,
@@ -1431,7 +1431,7 @@ export function PhotoModal({
                         <button
                           type="button"
                           onClick={() => setSurpriseRevealed(true)}
-                          className="text-xs font-medium underline"
+                          className="min-h-[44px] sm:min-h-0 px-2 sm:px-0 text-xs font-medium underline shrink-0"
                           style={{ color: typo.accentColor }}
                         >
                           Tap to Unwrap
@@ -1471,7 +1471,7 @@ export function PhotoModal({
                       href={safeHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-medium"
+                      className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl border text-xs font-medium"
                       style={{
                         borderColor: tile.borderColor,
                         backgroundColor: tile.cardBg,

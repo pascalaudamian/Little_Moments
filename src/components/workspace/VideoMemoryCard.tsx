@@ -137,9 +137,9 @@ export function VideoMemoryCard({
         borderColor: 'var(--app-border)',
       }}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Film className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <Film className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
           <span className="text-xs font-semibold" style={{ color: 'var(--app-text)' }}>
             Short Video Memory (MP4 / WEBM / MOV · up to 50 MB)
           </span>
@@ -169,7 +169,7 @@ export function VideoMemoryCard({
             type="button"
             disabled={disabled}
             onClick={() => fileInputRef.current?.click()}
-            className="app-btn-secondary min-h-[40px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+            className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
           >
             <Upload className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
             <span>Choose Video Clip</span>
@@ -211,14 +211,14 @@ export function VideoMemoryCard({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Title for this video clip"
-            className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+            className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
           />
           <input
             type="text"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Optional description or memory context"
-            className="app-input w-full min-h-[38px] px-3 py-1.5 text-xs"
+            className="app-input w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-base sm:text-xs"
           />
           {uploading && progress > 0 && (
             <div className="space-y-1">
@@ -234,12 +234,12 @@ export function VideoMemoryCard({
               </div>
             </div>
           )}
-          <div className="flex flex-wrap gap-2">
+          <div className="app-btn-row">
             <button
               type="button"
               disabled={uploading || disabled}
               onClick={() => void handleUpload()}
-              className="app-btn-primary min-h-[40px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+              className="app-btn-primary min-h-[44px] sm:min-h-[40px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
             >
               <Check className="w-3.5 h-3.5" />
               <span>{uploading ? 'Uploading...' : 'Attach Video Memory'}</span>
@@ -248,7 +248,7 @@ export function VideoMemoryCard({
               type="button"
               disabled={uploading}
               onClick={clearSelection}
-              className="app-btn-secondary min-h-[40px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5"
             >
               <X className="w-3.5 h-3.5" />
               <span>Cancel</span>

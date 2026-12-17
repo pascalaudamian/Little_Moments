@@ -175,7 +175,7 @@ export function NotificationsCenterView({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 app-card overflow-hidden">
-          <div className="px-5 py-4 border-b flex items-center justify-between gap-2" style={{ borderColor: 'var(--app-border)' }}>
+          <div className="px-5 py-4 border-b flex flex-wrap items-center justify-between gap-2" style={{ borderColor: 'var(--app-border)' }}>
             <div className="flex items-center gap-2">
               <Bell className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
               <h2 className="font-serif-display text-2xl" style={{ color: 'var(--app-text)' }}>
@@ -303,7 +303,7 @@ export function NotificationsCenterView({
                 {prefItems.map((item) => (
                   <label
                     key={item.key}
-                    className="flex items-center justify-between gap-3 text-xs cursor-pointer min-h-[36px]"
+                    className="flex items-center justify-between gap-3 text-xs cursor-pointer min-h-[44px]"
                     style={{ color: 'var(--app-text)' }}
                   >
                     <span className="leading-relaxed">{item.label}</span>

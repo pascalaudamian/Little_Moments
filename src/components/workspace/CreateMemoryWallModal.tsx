@@ -159,23 +159,23 @@ export function CreateMemoryWallModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
       onClick={onClose}
     >
       <div
-        className="app-surface w-full max-w-4xl shadow-2xl overflow-hidden my-6 flex flex-col max-h-[90dvh]"
+        className="app-surface w-full max-w-4xl shadow-2xl overflow-hidden my-auto sm:my-6 flex flex-col max-h-[92dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="px-6 py-5 border-b flex items-center justify-between gap-4 shrink-0"
+          className="px-4 sm:px-6 py-4 sm:py-5 border-b flex items-center justify-between gap-3 sm:gap-4 shrink-0"
           style={{ borderColor: 'var(--app-border)' }}
         >
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
               Personal Memory Wall
             </p>
             <h2
-              className="mt-0.5 font-serif-display text-3xl font-medium"
+              className="mt-0.5 font-serif-display text-2xl sm:text-3xl font-medium"
               style={{ color: 'var(--app-text)' }}
             >
               Create New Memory Wall
@@ -185,14 +185,14 @@ export function CreateMemoryWallModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] shrink-0 rounded-xl flex items-center justify-center"
             style={{ color: 'var(--app-muted)' }}
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-6">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label
@@ -231,7 +231,7 @@ export function CreateMemoryWallModal({
             </div>
 
             <div className="sm:col-span-2 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label
                   htmlFor="mw-initial-photo"
                   className="block text-xs font-medium"
@@ -295,7 +295,7 @@ export function CreateMemoryWallModal({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+                    className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0"
                   >
                     <Upload className="w-4 h-4" />
                     <span>Upload Picture</span>
@@ -329,7 +329,7 @@ export function CreateMemoryWallModal({
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="app-btn-secondary min-h-[36px] px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                          className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                         >
                           <Upload className="w-3.5 h-3.5" />
                           <span>Change Picture</span>
@@ -337,7 +337,7 @@ export function CreateMemoryWallModal({
                         <button
                           type="button"
                           onClick={clearSelectedPhoto}
-                          className="min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                          className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                           style={{
                             borderColor: 'var(--app-border)',
                             color: 'var(--app-muted)',
@@ -365,7 +365,7 @@ export function CreateMemoryWallModal({
                         value={initialPhotoTitle}
                         onChange={(e) => setInitialPhotoTitle(e.target.value)}
                         placeholder={title.trim() || 'e.g. First Family Portrait'}
-                        className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                        className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                       />
                     </div>
                     <div>
@@ -382,7 +382,7 @@ export function CreateMemoryWallModal({
                         value={initialPhotoCaption}
                         onChange={(e) => setInitialPhotoCaption(e.target.value)}
                         placeholder="Short note for this picture"
-                        className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                        className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                       />
                     </div>
                   </div>
@@ -448,7 +448,7 @@ export function CreateMemoryWallModal({
           </div>
 
           <div
-            className="pt-4 border-t flex items-center justify-end gap-3"
+            className="pt-4 border-t app-btn-row app-mobile-stack sm:justify-end"
             style={{ borderColor: 'var(--app-border)' }}
           >
             <button
@@ -461,9 +461,9 @@ export function CreateMemoryWallModal({
             <button
               type="submit"
               disabled={creating}
-              className="app-btn-primary min-h-[44px] px-6 py-2.5 text-sm font-medium flex items-center gap-2 disabled:opacity-60 whitespace-nowrap shrink-0"
+              className="app-btn-primary min-h-[44px] px-6 py-2.5 text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-60 sm:whitespace-nowrap shrink-0"
             >
-              <Images className="w-4 h-4" />
+              <Images className="w-4 h-4 shrink-0" />
               <span>
                 {creating
                   ? uploadPercent !== null

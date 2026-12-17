@@ -208,14 +208,14 @@ export function FamilyMembersManager({
         <button
           type="button"
           onClick={onGoToInvitations}
-          className="app-btn-primary min-h-[42px] px-4 py-2 text-xs font-medium self-start sm:self-auto"
+          className="app-btn-primary w-full sm:w-auto justify-center min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium self-start sm:self-auto"
         >
           Generate New Invitation
         </button>
       </div>
 
       <div
-        className="flex items-center gap-1 p-1 rounded-xl border w-fit"
+        className="app-scroll-row max-w-full gap-1 p-1 rounded-xl border w-fit"
         style={{
           backgroundColor: 'var(--app-surface-tint)',
           borderColor: 'var(--app-border)',
@@ -226,7 +226,7 @@ export function FamilyMembersManager({
             key={tab}
             type="button"
             onClick={() => setFilter(tab)}
-            className={`px-3.5 py-1.5 min-h-[36px] text-xs font-medium rounded-lg capitalize transition-colors ${
+            className={`px-3.5 py-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-medium rounded-lg capitalize transition-colors whitespace-nowrap shrink-0 ${
               filter === tab ? 'shadow-xs' : ''
             }`}
             style={
@@ -316,7 +316,7 @@ export function FamilyMembersManager({
                 </div>
 
                 {!isMemberOwner && (
-                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <div className="app-btn-row w-full lg:w-auto shrink-0">
                     {member.user_id && (
                       <>
                         <select
@@ -328,7 +328,7 @@ export function FamilyMembersManager({
                               e.target.value as 'editor' | 'viewer'
                             )
                           }
-                          className="app-input min-h-[38px] px-3 py-1 text-xs font-medium"
+                          className="app-input min-h-[44px] sm:min-h-[38px] px-3 py-1 text-base sm:text-xs font-medium"
                         >
                           <option value="viewer">Viewer (Read Only)</option>
                           <option value="editor">Editor (Can Upload &amp; Edit)</option>
@@ -336,7 +336,7 @@ export function FamilyMembersManager({
 
                         {effectiveResourceRole === 'editor' && (
                           <label
-                            className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs flex items-center gap-2 cursor-pointer"
+                            className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl border text-xs flex items-center gap-2 cursor-pointer"
                             style={{
                               backgroundColor: 'var(--app-background)',
                               borderColor: 'var(--app-border)',
@@ -362,7 +362,7 @@ export function FamilyMembersManager({
                       <button
                         type="button"
                         onClick={() => void handleRevoke(member)}
-                        className="min-h-[38px] px-3 py-1.5 rounded-xl border hover:border-rose-300 hover:bg-rose-50 text-xs font-medium hover:text-rose-700 flex items-center gap-1.5"
+                        className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl border hover:border-rose-300 hover:bg-rose-50 text-xs font-medium hover:text-rose-700 flex items-center gap-1.5"
                         style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
                       >
                         <Ban className="w-3.5 h-3.5" />
@@ -374,7 +374,7 @@ export function FamilyMembersManager({
                       type="button"
                       onClick={() => void handleRemove(member)}
                       aria-label={`Remove ${member.member_name || 'member'}`}
-                      className="min-h-[38px] min-w-[38px] px-2.5 py-1.5 rounded-xl border hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center"
+                      className="min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] px-2.5 py-1.5 rounded-xl border hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center"
                       style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -402,12 +402,12 @@ export function FamilyMembersManager({
               value={transferTarget}
               onChange={(e) => setTransferTarget(e.target.value)}
               placeholder="Recipient account email or user ID"
-              className="app-input flex-1 min-h-[42px] px-3.5 py-2 text-sm"
+              className="app-input flex-1 min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-base sm:text-sm"
             />
             <button
               type="submit"
               disabled={transferring}
-              className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-2 disabled:opacity-60"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-2 disabled:opacity-60"
             >
               <Send className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
               <span>{transferring ? 'Transferring...' : 'Transfer Ownership'}</span>

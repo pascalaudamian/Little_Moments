@@ -92,20 +92,20 @@ export function ShareCalendarModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="app-surface w-full max-w-lg p-6 sm:p-8 shadow-2xl space-y-5 max-h-[92dvh] overflow-y-auto"
+        className="app-surface w-full max-w-lg p-4 sm:p-8 shadow-2xl space-y-5 max-h-[92dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4">
-          <div>
+        <div className="flex items-start justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
             <p className="text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
               Private Family Access
             </p>
             <h2
-              className="mt-1 font-serif-display text-3xl font-medium"
+              className="mt-1 font-serif-display text-2xl sm:text-3xl font-medium"
               style={{ color: 'var(--app-text)' }}
             >
               Share My Advent Calendar
@@ -118,7 +118,7 @@ export function ShareCalendarModal({
             type="button"
             onClick={onClose}
             aria-label="Close sharing dialog"
-            className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] shrink-0 rounded-xl flex items-center justify-center"
             style={{ color: 'var(--app-muted)' }}
           >
             <X className="w-5 h-5" />
@@ -135,7 +135,7 @@ export function ShareCalendarModal({
               value={invitedName}
               onChange={(e) => setInvitedName(e.target.value)}
               placeholder="e.g. Grandma & Grandpa"
-              className="app-input w-full min-h-[42px] px-3.5 py-2 text-base sm:text-sm"
+              className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-base sm:text-sm"
             />
           </div>
           <div>
@@ -147,20 +147,20 @@ export function ShareCalendarModal({
               value={invitedEmail}
               onChange={(e) => setInvitedEmail(e.target.value)}
               placeholder="grandma@family.com"
-              className="app-input w-full min-h-[42px] px-3.5 py-2 text-base sm:text-sm"
+              className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-base sm:text-sm"
             />
           </div>
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <label className="block text-xs font-medium mb-1" style={{ color: 'var(--app-text)' }}>
               Link Expiration
             </label>
             <select
               value={expiresInDays}
               onChange={(e) => setExpiresInDays(Number(e.target.value))}
-              className="app-input w-full min-h-[42px] px-3.5 py-2 text-base sm:text-sm"
+              className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-base sm:text-sm"
             >
               <option value={7}>Expires in 7 days</option>
               <option value={30}>Expires in 30 days</option>
@@ -172,9 +172,9 @@ export function ShareCalendarModal({
             type="button"
             disabled={creating}
             onClick={handleGenerate}
-            className="app-btn-primary min-h-[42px] px-5 py-2 text-sm font-medium flex items-center justify-center gap-2 whitespace-nowrap disabled:opacity-60"
+            className="app-btn-primary min-h-[44px] sm:min-h-[42px] px-5 py-2 text-sm font-medium flex items-center justify-center gap-2 sm:whitespace-nowrap disabled:opacity-60"
           >
-            <Sparkles className="w-4 h-4" />
+            <Sparkles className="w-4 h-4 shrink-0" />
             <span>{creating ? 'Generating...' : 'Generate New Invitation'}</span>
           </button>
         </div>
@@ -200,7 +200,7 @@ export function ShareCalendarModal({
               <button
                 type="button"
                 onClick={handleCopy}
-                className="app-btn-secondary min-h-[42px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
               >
                 {copied ? (
                   <Check className="w-3.5 h-3.5" style={{ color: 'var(--app-success)' }} />
@@ -214,7 +214,7 @@ export function ShareCalendarModal({
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="app-btn-secondary min-h-[42px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
               >
                 <MessageCircle className="w-3.5 h-3.5" style={{ color: 'var(--app-success)' }} />
                 <span>WhatsApp</span>
@@ -222,7 +222,7 @@ export function ShareCalendarModal({
 
               <a
                 href={emailHref}
-                className="app-btn-secondary min-h-[42px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5"
               >
                 <Mail className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                 <span>Email</span>
@@ -231,7 +231,7 @@ export function ShareCalendarModal({
 
             {qrDataUrl && (
               <div
-                className="pt-3 border-t flex items-center gap-4"
+                className="pt-3 border-t flex flex-col min-[380px]:flex-row items-start min-[380px]:items-center gap-4"
                 style={{ borderColor: 'var(--app-border)' }}
               >
                 <img
@@ -242,7 +242,7 @@ export function ShareCalendarModal({
                 />
                 <div className="space-y-2 min-w-0">
                   <p className="text-xs flex items-center gap-1.5 font-medium" style={{ color: 'var(--app-text)' }}>
-                    <QrCode className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+                    <QrCode className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
                     <span>Printable Family QR Code</span>
                   </p>
                   <p className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
@@ -251,9 +251,9 @@ export function ShareCalendarModal({
                   <a
                     href={qrDataUrl}
                     download="advent-calendar-invite-qr.png"
-                    className="app-btn-secondary min-h-[34px] px-3 py-1 text-xs font-medium inline-flex items-center gap-1.5"
+                    className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium inline-flex items-center gap-1.5"
                   >
-                    <Download className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+                    <Download className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
                     <span>Download QR PNG</span>
                   </a>
                 </div>

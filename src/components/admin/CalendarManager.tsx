@@ -167,12 +167,12 @@ export function CalendarManager({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="app-btn-row">
           {onOpenLivePreview && (
             <button
               type="button"
               onClick={onOpenLivePreview}
-              className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
             >
               <Eye className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
               <span>Live Preview</span>
@@ -182,7 +182,7 @@ export function CalendarManager({
             <button
               type="button"
               onClick={onOpenSlideshow}
-              className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
             >
               <Play className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
               <span>Slideshow</span>
@@ -192,7 +192,7 @@ export function CalendarManager({
             <button
               type="button"
               onClick={onOpenPdfExport}
-              className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
             >
               <BookOpen className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
               <span>PDF Book</span>
@@ -203,7 +203,7 @@ export function CalendarManager({
               <button
                 type="button"
                 onClick={() => setSocialShareOpen(true)}
-                className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
               >
                 <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                 <span>{st('share.buttonExperience')}</span>
@@ -214,7 +214,7 @@ export function CalendarManager({
                   setDuplicateTitle(`${calendarTitle} (Copy)`);
                   setShowDuplicateBox((v) => !v);
                 }}
-                className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
               >
                 <Copy className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                 <span>Duplicate</span>
@@ -235,20 +235,20 @@ export function CalendarManager({
             value={duplicateTitle}
             onChange={(e) => setDuplicateTitle(e.target.value)}
             placeholder="Title for duplicated calendar"
-            className="app-input flex-1 min-h-[40px] px-3.5 py-1.5 text-sm"
+            className="app-input flex-1 min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 text-base sm:text-sm"
           />
-          <div className="flex items-center gap-2">
+          <div className="app-btn-row">
             <button
               type="submit"
               disabled={duplicating}
-              className="app-btn-primary min-h-[40px] px-4 py-1.5 text-xs font-medium"
+              className="app-btn-primary min-h-[44px] sm:min-h-[40px] px-4 py-1.5 text-xs font-medium"
             >
               {duplicating ? 'Duplicating...' : 'Create Copy'}
             </button>
             <button
               type="button"
               onClick={() => setShowDuplicateBox(false)}
-              className="app-btn-secondary min-h-[40px] px-3.5 py-1.5 text-xs font-medium"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 text-xs font-medium"
             >
               Cancel
             </button>
@@ -259,7 +259,7 @@ export function CalendarManager({
       {/* Segmented status filter + Reorder notice */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
-          className="flex flex-wrap items-center gap-1 p-1 rounded-xl border self-start"
+          className="app-scroll-row sm:flex-wrap max-w-full p-1 rounded-xl border self-start"
           style={{
             backgroundColor: 'var(--app-surface-tint)',
             borderColor: 'var(--app-border)',
@@ -270,7 +270,7 @@ export function CalendarManager({
               key={tab.id}
               type="button"
               onClick={() => setFilter(tab.id)}
-              className={`px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+              className={`px-3 py-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 filter === tab.id ? 'shadow-xs' : ''
               }`}
               style={
@@ -301,7 +301,7 @@ export function CalendarManager({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
           {filtered.map((day, idx) => {
             const hasContent = Boolean(
               day.storage_path ||
@@ -402,17 +402,17 @@ export function CalendarManager({
 
                 {/* Actions */}
                 <div
-                  className="flex items-center gap-1 sm:gap-1.5 pt-2 border-t"
+                  className="flex flex-wrap items-center gap-1.5 pt-2 border-t"
                   style={{ borderColor: 'var(--app-border)' }}
                 >
                   {allowReorder && (
-                    <div className="flex items-center gap-0.5">
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
                         disabled={idx === 0 || reordering}
                         onClick={() => void moveByOffset(idx, -1)}
                         aria-label={`Move Day ${day.day_number} earlier`}
-                        className="min-h-[38px] min-w-[30px] rounded-lg border flex items-center justify-center disabled:opacity-35"
+                        className="min-h-[44px] min-w-[38px] sm:min-h-[38px] sm:min-w-[32px] rounded-lg border flex items-center justify-center disabled:opacity-35"
                         style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
                       >
                         <ArrowLeft className="w-3.5 h-3.5" />
@@ -422,7 +422,7 @@ export function CalendarManager({
                         disabled={idx === days.length - 1 || reordering}
                         onClick={() => void moveByOffset(idx, 1)}
                         aria-label={`Move Day ${day.day_number} later`}
-                        className="min-h-[38px] min-w-[30px] rounded-lg border flex items-center justify-center disabled:opacity-35"
+                        className="min-h-[44px] min-w-[38px] sm:min-h-[38px] sm:min-w-[32px] rounded-lg border flex items-center justify-center disabled:opacity-35"
                         style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
                       >
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -433,7 +433,7 @@ export function CalendarManager({
                   <button
                     type="button"
                     onClick={() => onEditDay(day)}
-                    className="app-btn-secondary flex-1 min-h-[38px] px-2.5 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
+                    className="app-btn-secondary flex-1 min-w-[76px] min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
                   >
                     <Edit3 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                     <span>Edit</span>
@@ -445,7 +445,7 @@ export function CalendarManager({
                       disabled={deletingDay === day.day_number}
                       onClick={() => handleDelete(day)}
                       aria-label={`Delete content for Day ${day.day_number}`}
-                      className="min-h-[38px] min-w-[38px] px-2 py-1.5 rounded-xl border hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center transition-colors disabled:opacity-50"
+                      className="min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] px-2 py-1.5 rounded-xl border hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center transition-colors disabled:opacity-50 shrink-0"
                       style={{
                         borderColor: 'var(--app-border)',
                         color: 'var(--app-muted)',

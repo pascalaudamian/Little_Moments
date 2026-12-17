@@ -227,7 +227,7 @@ export function LoginPage({
           </div>
         </div>
 
-        <div className="app-surface p-7 sm:p-9">
+        <div className="app-surface p-5 sm:p-9">
           <div className="flex items-center justify-between gap-4 mb-5">
             <div
               className="w-11 h-11 rounded-2xl border flex items-center justify-center"
@@ -361,11 +361,11 @@ export function LoginPage({
                     >
                       {mode === 'reset' ? 'New Password' : 'Password'}
                     </label>
-                    {mode === 'login' && !needsSetup && (
+                      {mode === 'login' && !needsSetup && (
                       <button
                         type="button"
                         onClick={() => switchMode('forgot')}
-                        className="text-xs font-medium transition-colors"
+                        className="min-h-[44px] sm:min-h-[28px] inline-flex items-center text-xs font-medium transition-colors"
                         style={{ color: 'var(--app-primary)' }}
                       >
                         Forgot password?
@@ -387,7 +387,7 @@ export function LoginPage({
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[38px] min-w-[38px] flex items-center justify-center"
+                      className="absolute right-0.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] flex items-center justify-center"
                       style={{ color: 'var(--app-muted)' }}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -477,7 +477,7 @@ export function LoginPage({
                   <button
                     type="button"
                     onClick={onNavigateSignUp}
-                    className="font-medium transition-colors"
+                    className="min-h-[44px] sm:min-h-[28px] inline-flex items-center font-medium transition-colors"
                     style={{ color: 'var(--app-primary)' }}
                   >
                     Create Your Family Account
@@ -489,7 +489,7 @@ export function LoginPage({
                   <button
                     type="button"
                     onClick={() => switchMode('login')}
-                    className="font-medium transition-colors"
+                    className="min-h-[44px] sm:min-h-[28px] inline-flex items-center font-medium transition-colors"
                     style={{ color: 'var(--app-primary)' }}
                   >
                     Back to Sign In

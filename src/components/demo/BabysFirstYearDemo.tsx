@@ -50,7 +50,7 @@ export function BabysFirstYearDemo() {
           </div>
 
           <div
-            className="inline-flex items-center gap-1 p-1 rounded-xl border self-start"
+            className="flex flex-wrap sm:inline-flex items-center gap-1 p-1 rounded-xl border self-start max-w-full"
             style={{
               backgroundColor: 'var(--app-soft-accent)',
               borderColor: 'var(--app-border)',
@@ -70,14 +70,14 @@ export function BabysFirstYearDemo() {
                   key={tab.id}
                   type="button"
                   onClick={() => setViewTab(tab.id)}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+                  className="min-h-[44px] sm:min-h-[38px] px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 sm:whitespace-nowrap shrink-0 transition-colors"
                   style={
                     active
                       ? { backgroundColor: 'var(--app-primary)', color: 'var(--app-primary-fg)' }
                       : { color: 'var(--app-soft-accent-fg)' }
                   }
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -87,7 +87,7 @@ export function BabysFirstYearDemo() {
 
         {/* 12-Month Progress Indicator */}
         <div className="space-y-2.5">
-          <div className="flex items-center justify-between text-xs" style={{ color: 'var(--app-muted)' }}>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs" style={{ color: 'var(--app-muted)' }}>
             <span className="tabular-nums font-medium">
               Chapter {selectedMonth} of 12 · {activeChapter.ageTag}
             </span>
@@ -102,7 +102,7 @@ export function BabysFirstYearDemo() {
               }}
             />
           </div>
-          <div className="grid grid-cols-6 sm:grid-cols-12 gap-1.5 pt-1">
+          <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-12 gap-1.5 pt-1">
             {DEMO_BABY_MONTHS.map((m) => {
               const active = m.month === selectedMonth;
               const visited = m.month < selectedMonth;
@@ -114,7 +114,7 @@ export function BabysFirstYearDemo() {
                     setSelectedMonth(m.month);
                     setViewTab('chapter');
                   }}
-                  className="min-h-[38px] rounded-lg border text-xs font-medium tabular-nums transition-all"
+                  className="min-h-[44px] sm:min-h-[38px] rounded-lg border text-xs font-medium tabular-nums transition-all"
                   style={
                     active
                       ? {
@@ -230,24 +230,24 @@ export function BabysFirstYearDemo() {
                 </div>
               </div>
 
-              <div className="pt-4 border-t flex items-center justify-between gap-3" style={{ borderColor: 'var(--app-border)' }}>
+              <div className="pt-4 border-t app-btn-row justify-between gap-2 sm:gap-3" style={{ borderColor: 'var(--app-border)' }}>
                 <button
                   type="button"
                   disabled={selectedMonth <= 1}
                   onClick={() => setSelectedMonth((m) => Math.max(1, m - 1))}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0 app-btn-secondary"
+                  className="min-h-[44px] sm:min-h-[40px] flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-40 sm:whitespace-nowrap app-btn-secondary"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="w-4 h-4 shrink-0" />
                   <span>Previous Month</span>
                 </button>
                 <button
                   type="button"
                   disabled={selectedMonth >= 12}
                   onClick={() => setSelectedMonth((m) => Math.min(12, m + 1))}
-                  className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0 app-btn-primary"
+                  className="min-h-[44px] sm:min-h-[40px] flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-40 sm:whitespace-nowrap app-btn-primary"
                 >
                   <span>Next Month</span>
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4 shrink-0" />
                 </button>
               </div>
             </div>

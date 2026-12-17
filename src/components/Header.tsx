@@ -178,7 +178,7 @@ export function Header({
           type="button"
           onClick={() => handleNav('home')}
           aria-label={hasCustomTheme ? title || BRAND.name : `${BRAND.name} Home`}
-          className="transition-opacity hover:opacity-90 whitespace-nowrap shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 rounded py-1"
+          className="min-h-[44px] min-w-[44px] inline-flex items-center transition-opacity hover:opacity-90 whitespace-nowrap shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 rounded-lg py-1"
           style={{
             fontFamily: titleFont,
             color: titleColor,
@@ -321,7 +321,7 @@ export function Header({
                 type="button"
                 onClick={onToggleMusic}
                 aria-label={isMusicPlaying ? 'Pause holiday music' : 'Play holiday music'}
-                className="min-h-[40px] px-3 py-2 text-xs font-medium border transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
+                className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-xs font-medium border transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
                 style={{
                   borderRadius: buttonRadius,
                   backgroundColor: isMusicPlaying ? accentColor : cardBg,
@@ -343,7 +343,7 @@ export function Header({
             <button
               type="button"
               onClick={() => handleNav(isAuthenticated ? 'home' : 'signup')}
-              className="hidden sm:inline-flex min-h-[40px] px-4 py-2 text-xs font-medium transition-all duration-150 items-center gap-1.5 whitespace-nowrap shrink-0 hover:opacity-95 active:scale-[0.98]"
+              className="hidden sm:inline-flex min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium transition-all duration-150 items-center gap-1.5 whitespace-nowrap shrink-0 hover:opacity-95 active:scale-[0.98]"
               style={{
                 borderRadius: buttonRadius,
                 backgroundColor: accentColor,

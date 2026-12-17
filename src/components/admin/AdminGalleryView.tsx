@@ -45,7 +45,7 @@ export function AdminGalleryView({
         <button
           type="button"
           onClick={onGoToUpload}
-          className="app-btn-primary min-h-[44px] px-5 py-2.5 text-sm font-medium self-start sm:self-auto"
+          className="app-btn-primary min-h-[44px] px-5 py-2.5 text-sm font-medium w-full sm:w-auto"
         >
           Upload More
         </button>
@@ -94,7 +94,7 @@ export function AdminGalleryView({
                       type="button"
                       onClick={() => setLightboxDay(day)}
                       aria-label={`Preview Day ${day.day_number} photograph`}
-                      className="absolute top-2.5 right-2.5 min-h-[38px] min-w-[38px] rounded-lg bg-white/90 flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shadow-xs"
+                      className="absolute top-2.5 right-2.5 min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] rounded-lg bg-white/90 flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shadow-xs"
                       style={{ color: 'var(--app-text)' }}
                     >
                       <Maximize2 className="w-4 h-4" />
@@ -125,7 +125,7 @@ export function AdminGalleryView({
                 <button
                   type="button"
                   onClick={() => onEditDay(day)}
-                  className="app-btn-secondary flex-1 min-h-[40px] px-3 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
+                  className="app-btn-secondary flex-1 min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
                 >
                   <Edit3 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                   <span>Edit / Replace</span>
@@ -134,7 +134,7 @@ export function AdminGalleryView({
                   type="button"
                   onClick={() => onDeletePhoto(day)}
                   aria-label={`Delete photo from Day ${day.day_number}`}
-                  className="min-h-[40px] min-w-[40px] rounded-xl border hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] rounded-xl border hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center shrink-0"
                   style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
                 >
                   <Trash2 className="w-3.5 h-3.5" />

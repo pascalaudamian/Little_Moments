@@ -224,7 +224,7 @@ export function WeddingsPregnancyDemo() {
         }}
       >
         <div
-          className="inline-flex items-center gap-1 p-1 rounded-xl border self-start"
+          className="flex flex-wrap sm:inline-flex items-center gap-1 p-1 rounded-xl border self-start max-w-full"
           style={{
             backgroundColor: 'var(--app-soft-accent)',
             borderColor: 'var(--app-border)',
@@ -237,14 +237,14 @@ export function WeddingsPregnancyDemo() {
             role="tab"
             aria-selected={subExp === 'pregnancy'}
             onClick={() => setSubExp('pregnancy')}
-            className="min-h-[40px] px-4 py-2 rounded-lg text-xs font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
+            className="min-h-[44px] sm:min-h-[40px] flex-1 sm:flex-initial px-3.5 sm:px-4 py-2 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-2 sm:whitespace-nowrap transition-colors"
             style={
               subExp === 'pregnancy'
                 ? { backgroundColor: 'var(--app-primary)', color: 'var(--app-primary-fg)' }
                 : { color: 'var(--app-soft-accent-fg)' }
             }
           >
-            <Baby className="w-4 h-4" />
+            <Baby className="w-4 h-4 shrink-0" />
             <span>A. Pregnancy Journey</span>
           </button>
           <button
@@ -252,14 +252,14 @@ export function WeddingsPregnancyDemo() {
             role="tab"
             aria-selected={subExp === 'wedding'}
             onClick={() => setSubExp('wedding')}
-            className="min-h-[40px] px-4 py-2 rounded-lg text-xs font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
+            className="min-h-[44px] sm:min-h-[40px] flex-1 sm:flex-initial px-3.5 sm:px-4 py-2 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-2 sm:whitespace-nowrap transition-colors"
             style={
               subExp === 'wedding'
                 ? { backgroundColor: 'var(--app-primary)', color: 'var(--app-primary-fg)' }
                 : { color: 'var(--app-soft-accent-fg)' }
             }
           >
-            <Heart className="w-4 h-4" />
+            <Heart className="w-4 h-4 shrink-0" />
             <span>B. Wedding Memories</span>
           </button>
         </div>
@@ -307,7 +307,7 @@ export function WeddingsPregnancyDemo() {
                       key={trim.id}
                       type="button"
                       onClick={() => setTrimesterId(trim.id)}
-                      className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
+                      className="min-h-[44px] sm:min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl border text-xs font-medium sm:whitespace-nowrap transition-colors"
                       style={
                         active
                           ? {
@@ -472,46 +472,46 @@ export function WeddingsPregnancyDemo() {
                 </div>
 
                 <div
-                  className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl border self-start"
+                  className="flex flex-wrap sm:inline-flex items-center gap-1 p-1 rounded-xl border self-start max-w-full"
                   style={{ backgroundColor: 'var(--app-soft-accent)', borderColor: 'var(--app-border)' }}
                 >
                   <button
                     type="button"
                     onClick={() => setQrDemoTab('qr-card')}
-                    className="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                    className="min-h-[44px] sm:min-h-[38px] px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                     style={
                       qrDemoTab === 'qr-card'
                         ? { backgroundColor: 'var(--app-primary)', color: 'var(--app-primary-fg)' }
                         : { color: 'var(--app-soft-accent-fg)' }
                     }
                   >
-                    <QrCode className="w-3.5 h-3.5" />
+                    <QrCode className="w-3.5 h-3.5 shrink-0" />
                     <span>QR Card Preview</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setQrDemoTab('guest-mobile')}
-                    className="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                    className="min-h-[44px] sm:min-h-[38px] px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                     style={
                       qrDemoTab === 'guest-mobile'
                         ? { backgroundColor: 'var(--app-primary)', color: 'var(--app-primary-fg)' }
                         : { color: 'var(--app-soft-accent-fg)' }
                     }
                   >
-                    <Smartphone className="w-3.5 h-3.5" />
+                    <Smartphone className="w-3.5 h-3.5 shrink-0" />
                     <span>Mobile Guest Upload</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setQrDemoTab('moderation')}
-                    className="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                    className="min-h-[44px] sm:min-h-[38px] px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                     style={
                       qrDemoTab === 'moderation'
                         ? { backgroundColor: 'var(--app-primary)', color: 'var(--app-primary-fg)' }
                         : { color: 'var(--app-soft-accent-fg)' }
                     }
                   >
-                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                     <span>Moderation ({pendingQrCount} Pending)</span>
                   </button>
                 </div>
@@ -625,7 +625,7 @@ export function WeddingsPregnancyDemo() {
                       </p>
                       <div className="flex flex-wrap items-center gap-2">
                         <code
-                          className="text-xs px-2.5 py-1.5 rounded-lg border flex-1 min-w-[200px] truncate"
+                          className="text-xs px-2.5 py-2 rounded-lg border flex-1 min-w-0 w-full sm:w-auto truncate"
                           style={{
                             backgroundColor: 'var(--app-surface)',
                             borderColor: 'var(--app-border)',
@@ -634,26 +634,28 @@ export function WeddingsPregnancyDemo() {
                         >
                           {DEMO_WEDDING_DATA.demoShareUrl}
                         </code>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void navigator.clipboard?.writeText(DEMO_WEDDING_DATA.demoShareUrl);
-                            setCopiedDemoUrl(true);
-                            window.setTimeout(() => setCopiedDemoUrl(false), 2000);
-                          }}
-                          className="min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 app-btn-secondary"
-                        >
-                          {copiedDemoUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                          <span>{copiedDemoUrl ? 'Copied' : 'Copy Link'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setQrDemoTab('guest-mobile')}
-                          className="min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 app-btn-primary"
-                        >
-                          <Smartphone className="w-3.5 h-3.5" />
-                          <span>Try Guest Upload Flow</span>
-                        </button>
+                        <div className="app-btn-row app-mobile-stack w-full sm:w-auto">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void navigator.clipboard?.writeText(DEMO_WEDDING_DATA.demoShareUrl);
+                              setCopiedDemoUrl(true);
+                              window.setTimeout(() => setCopiedDemoUrl(false), 2000);
+                            }}
+                            className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center justify-center gap-1.5 app-btn-secondary"
+                          >
+                            {copiedDemoUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                            <span>{copiedDemoUrl ? 'Copied' : 'Copy Link'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setQrDemoTab('guest-mobile')}
+                            className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 app-btn-primary"
+                          >
+                            <Smartphone className="w-3.5 h-3.5" />
+                            <span>Try Guest Upload Flow</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -782,7 +784,7 @@ export function WeddingsPregnancyDemo() {
                         <button
                           type="submit"
                           disabled={!simConsent || (selectedSamplePhotoIds.length === 0 && !simWish.trim())}
-                          className="min-h-[42px] px-5 py-2 rounded-xl text-xs font-medium disabled:opacity-45 whitespace-nowrap app-btn-primary"
+                          className="min-h-[44px] w-full sm:w-auto px-5 py-2 rounded-xl text-xs font-medium disabled:opacity-45 sm:whitespace-nowrap app-btn-primary"
                         >
                           Upload &amp; Share Wishes
                         </button>
@@ -845,7 +847,7 @@ export function WeddingsPregnancyDemo() {
                         )
                       }
                       disabled={pendingQrCount === 0}
-                      className="min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-medium disabled:opacity-40 app-btn-primary"
+                      className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-medium disabled:opacity-40 app-btn-primary"
                     >
                       Approve All Pending
                     </button>
@@ -858,8 +860,8 @@ export function WeddingsPregnancyDemo() {
                         className="rounded-xl border p-4 space-y-3"
                         style={{ backgroundColor: 'var(--app-background)', borderColor: 'var(--app-border)' }}
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
                             <p className="text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
                               {item.isAnonymous ? 'Wedding Guest' : item.guestName} · {item.createdAt}
                             </p>
@@ -870,7 +872,7 @@ export function WeddingsPregnancyDemo() {
                             </p>
                           </div>
 
-                          <div className="flex items-center gap-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             {item.status !== 'approved' && (
                               <button
                                 type="button"
@@ -880,7 +882,7 @@ export function WeddingsPregnancyDemo() {
                                   )
                                 }
                                 title="Approve"
-                                className="px-2 py-1 rounded-lg text-white text-[11px] font-medium inline-flex items-center gap-1"
+                                className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg text-white text-[11px] font-medium inline-flex items-center gap-1"
                                 style={{ backgroundColor: 'var(--app-success)' }}
                               >
                                 <Check className="w-3 h-3" />
@@ -896,7 +898,8 @@ export function WeddingsPregnancyDemo() {
                                   )
                                 }
                                 title="Reject"
-                                className="p-1.5 rounded-lg border"
+                                aria-label="Reject contribution"
+                                className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] p-1.5 rounded-lg border inline-flex items-center justify-center"
                                 style={{
                                   backgroundColor: 'var(--app-surface)',
                                   borderColor: 'var(--app-border)',
@@ -914,7 +917,8 @@ export function WeddingsPregnancyDemo() {
                                 )
                               }
                               title={item.isHidden ? 'Unhide' : 'Hide'}
-                              className="p-1.5 rounded-lg border"
+                              aria-label={item.isHidden ? 'Unhide contribution' : 'Hide contribution'}
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] p-1.5 rounded-lg border inline-flex items-center justify-center"
                               style={{
                                 backgroundColor: 'var(--app-surface)',
                                 borderColor: 'var(--app-border)',
@@ -931,7 +935,8 @@ export function WeddingsPregnancyDemo() {
                                 )
                               }
                               title="Feature"
-                              className="p-1.5 rounded-lg border"
+                              aria-label="Feature contribution"
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] p-1.5 rounded-lg border inline-flex items-center justify-center"
                               style={{
                                 backgroundColor: 'var(--app-surface)',
                                 borderColor: 'var(--app-border)',
@@ -1142,7 +1147,7 @@ export function WeddingsPregnancyDemo() {
                   </div>
                   <button
                     type="submit"
-                    className="min-h-[36px] px-4 py-1.5 rounded-xl text-xs font-medium app-btn-primary"
+                    className="min-h-[44px] sm:min-h-[36px] w-full sm:w-auto px-4 py-1.5 rounded-xl text-xs font-medium app-btn-primary"
                   >
                     Preview Guest Wish
                   </button>
@@ -1200,8 +1205,8 @@ export function WeddingsPregnancyDemo() {
                 referrerPolicy="no-referrer"
                 className="w-full max-h-[65dvh] object-cover"
               />
-              <div className="p-4 flex items-center justify-between gap-3">
-                <div>
+              <div className="p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
                   <p className="font-serif-display text-xl font-medium" style={{ color: 'var(--app-text)' }}>
                     {activePhoto.title}
                   </p>
@@ -1209,13 +1214,13 @@ export function WeddingsPregnancyDemo() {
                     {activePhoto.caption}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     disabled={lightboxIdx === 0}
                     onClick={() => setLightboxIdx((i) => (i !== null && i > 0 ? i - 1 : i))}
                     aria-label="Previous photo"
-                    className="min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center disabled:opacity-40 app-btn-secondary"
+                    className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl border flex items-center justify-center disabled:opacity-40 app-btn-secondary"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -1228,7 +1233,7 @@ export function WeddingsPregnancyDemo() {
                       )
                     }
                     aria-label="Next photo"
-                    className="min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center disabled:opacity-40 app-btn-secondary"
+                    className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl border flex items-center justify-center disabled:opacity-40 app-btn-secondary"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -1236,7 +1241,7 @@ export function WeddingsPregnancyDemo() {
                     type="button"
                     onClick={() => setLightboxIdx(null)}
                     aria-label="Close lightbox"
-                    className="min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center app-btn-secondary"
+                    className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl border flex items-center justify-center app-btn-secondary"
                   >
                     <X className="w-4 h-4" />
                   </button>

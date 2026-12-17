@@ -26,7 +26,7 @@ export function AccessDeniedPage({
       className="min-h-[82vh] flex items-center justify-center px-4 py-12"
       style={{ backgroundColor: 'var(--app-background)' }}
     >
-      <div className="app-surface max-w-lg w-full p-8 sm:p-10 text-center">
+      <div className="app-surface max-w-lg w-full p-5 sm:p-10 text-center">
         <div
           className="w-12 h-12 rounded-2xl border flex items-center justify-center mx-auto mb-5"
           style={{

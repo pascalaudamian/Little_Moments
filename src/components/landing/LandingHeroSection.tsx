@@ -69,7 +69,7 @@ export function LandingHeroSection({
       <button
         type="button"
         onClick={onOpenWorkspace}
-        className="app-btn-primary min-h-[48px] px-6 py-3 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2.5 transition-all duration-150 hover:opacity-95 active:scale-[0.98] whitespace-nowrap shrink-0 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+        className="app-btn-primary w-full sm:w-auto min-h-[48px] px-5 sm:px-6 py-3 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2.5 transition-all duration-150 hover:opacity-95 active:scale-[0.98] sm:whitespace-nowrap shrink-0 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
       >
         <Sparkles className="w-4 h-4 shrink-0" />
         <span>{v2.smartCta.openWorkspace}</span>
@@ -79,7 +79,7 @@ export function LandingHeroSection({
       <button
         type="button"
         onClick={onExploreExperiences}
-        className="min-h-[48px] px-6 py-3 rounded-xl border text-sm font-medium inline-flex items-center justify-center gap-2 transition-opacity duration-150 hover:opacity-95 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2"
+        className="w-full sm:w-auto min-h-[48px] px-5 sm:px-6 py-3 rounded-xl border text-sm font-medium inline-flex items-center justify-center gap-2 transition-opacity duration-150 hover:opacity-95 sm:whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2"
         style={{
           borderColor: 'var(--app-border)',
           backgroundColor: 'var(--app-soft-accent)',
@@ -97,7 +97,7 @@ export function LandingHeroSection({
       <button
         type="button"
         onClick={onSignUp}
-        className="app-btn-primary min-h-[48px] px-6 py-3 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2.5 transition-all duration-150 hover:opacity-95 active:scale-[0.98] whitespace-nowrap shrink-0 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+        className="app-btn-primary w-full sm:w-auto min-h-[48px] px-5 sm:px-6 py-3 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2.5 transition-all duration-150 hover:opacity-95 active:scale-[0.98] sm:whitespace-nowrap shrink-0 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
       >
         <UserPlus className="w-4 h-4 shrink-0" />
         <span>{v2.smartCta.createStory}</span>
@@ -107,7 +107,7 @@ export function LandingHeroSection({
       <button
         type="button"
         onClick={onExploreExperiences}
-        className="min-h-[48px] px-6 py-3 rounded-xl border text-sm font-medium inline-flex items-center justify-center gap-2 transition-opacity duration-150 hover:opacity-95 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2"
+        className="w-full sm:w-auto min-h-[48px] px-5 sm:px-6 py-3 rounded-xl border text-sm font-medium inline-flex items-center justify-center gap-2 transition-opacity duration-150 hover:opacity-95 sm:whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2"
         style={{
           borderColor: 'var(--app-border)',
           backgroundColor: 'var(--app-soft-accent)',
@@ -126,9 +126,9 @@ export function LandingHeroSection({
     <button
       type="button"
       onClick={() => onOpenExplorer('demo-advent')}
-      className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium text-[#FBF5EE] border border-[#E9D5C5]/45 bg-[#1F1816]/72 backdrop-blur-xs inline-flex items-center gap-1.5 transition-colors self-start sm:self-auto whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2"
+      className="min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium text-[#FBF5EE] border border-[#E9D5C5]/45 bg-[#1F1816]/72 backdrop-blur-xs inline-flex items-center gap-1.5 transition-colors self-start sm:self-auto sm:whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2"
     >
-      <Eye className="w-3.5 h-3.5" />
+      <Eye className="w-3.5 h-3.5 shrink-0" />
       <span>{copy.hero.previewDemo}</span>
     </button>
   );

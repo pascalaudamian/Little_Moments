@@ -354,11 +354,11 @@ export function WeddingShareSettingsPanel({
     <div className="space-y-6">
       {/* Top Link & QR Control Card */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 app-card p-6 space-y-5">
+        <div className="lg:col-span-7 app-card p-4 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b" style={{ borderColor: 'var(--app-border)' }}>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <div className="flex items-center gap-2">
-                <QrCode className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+                <QrCode className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
                 <h2 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
                   Guest Photo Sharing (QR)
                 </h2>
@@ -402,7 +402,7 @@ export function WeddingShareSettingsPanel({
               <p className="text-xs break-all select-all font-mono" style={{ color: 'var(--app-text)' }}>
                 {fullShareUrl}
               </p>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="app-btn-row">
                 <button
                   type="button"
                   onClick={() => {
@@ -411,7 +411,7 @@ export function WeddingShareSettingsPanel({
                     notify('Guest upload link copied.', 'success');
                     window.setTimeout(() => setCopied(false), 2000);
                   }}
-                  className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5"
+                  className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5"
                 >
                   {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copied ? 'Copied' : 'Copy Guest URL'}</span>
@@ -420,7 +420,7 @@ export function WeddingShareSettingsPanel({
                   <button
                     type="button"
                     onClick={() => onPreviewGuestPage(settings.share_path!)}
-                    className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5"
+                    className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>Preview Guest Page</span>
@@ -430,7 +430,7 @@ export function WeddingShareSettingsPanel({
                   type="button"
                   disabled={rotatingToken}
                   onClick={() => void handleGenerateToken(true)}
-                  className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5"
+                  className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Regenerate QR</span>
@@ -439,7 +439,7 @@ export function WeddingShareSettingsPanel({
                   type="button"
                   disabled={rotatingToken}
                   onClick={() => void handleRevokeToken()}
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-rose-300 text-rose-700 text-xs font-medium inline-flex items-center gap-1.5"
+                  className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl border border-rose-300 text-rose-700 text-xs font-medium inline-flex items-center gap-1.5"
                 >
                   <ShieldAlert className="w-3.5 h-3.5" />
                   <span>Revoke Link</span>
@@ -481,7 +481,7 @@ export function WeddingShareSettingsPanel({
                   value={coupleNamesDisplay}
                   onChange={(e) => setCoupleNamesDisplay(e.target.value)}
                   placeholder="e.g. Clara & Lucas"
-                  className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                  className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                 />
               </div>
               <div>
@@ -490,7 +490,7 @@ export function WeddingShareSettingsPanel({
                   type="datetime-local"
                   value={closesAt}
                   onChange={(e) => setClosesAt(e.target.value)}
-                  className="app-input w-full min-h-[40px] px-3 py-1.5 text-sm"
+                  className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                 />
               </div>
             </div>
@@ -501,7 +501,7 @@ export function WeddingShareSettingsPanel({
                 rows={2}
                 value={welcomeMessage}
                 onChange={(e) => setWelcomeMessage(e.target.value)}
-                className="app-input w-full px-3 py-2 text-sm"
+                className="app-input w-full px-3 py-2 text-base sm:text-sm"
               />
             </div>
 
@@ -536,7 +536,7 @@ export function WeddingShareSettingsPanel({
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <label className="app-btn-secondary min-h-[36px] px-3 py-1.5 text-xs font-medium cursor-pointer inline-flex items-center gap-1.5">
+                <label className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium cursor-pointer inline-flex items-center gap-1.5">
                   <ImagePlus className="w-3.5 h-3.5" />
                   <span>{uploadingCover ? 'Uploading...' : 'Upload Cover'}</span>
                   <input
@@ -557,7 +557,7 @@ export function WeddingShareSettingsPanel({
                     disabled={uploadingCover}
                     onClick={() => void handleRemoveCover()}
                     aria-label="Remove cover photo"
-                    className="min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center hover:text-rose-700"
+                    className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl border flex items-center justify-center hover:text-rose-700"
                     style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -596,7 +596,7 @@ export function WeddingShareSettingsPanel({
                         key={fmt.id}
                         type="button"
                         onClick={() => toggleFormat(fmt.id)}
-                        className="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors"
+                        className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors"
                         style={
                           checked
                             ? {
@@ -679,7 +679,7 @@ export function WeddingShareSettingsPanel({
             <button
               type="submit"
               disabled={saving}
-              className="app-btn-primary min-h-[42px] px-6 py-2 text-xs font-medium inline-flex items-center gap-2"
+              className="app-btn-primary w-full sm:w-auto justify-center min-h-[44px] sm:min-h-[42px] px-6 py-2 text-xs font-medium inline-flex items-center gap-2"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>{saving ? 'Saving Settings...' : 'Save Guest Sharing Settings'}</span>
@@ -688,7 +688,7 @@ export function WeddingShareSettingsPanel({
         </div>
 
         {/* Right Column: Print-Ready QR Card Designer */}
-        <div className="lg:col-span-5 app-card p-6 space-y-5">
+        <div className="lg:col-span-5 app-card p-4 sm:p-6 space-y-5">
           <div className="flex items-center gap-2 pb-3 border-b" style={{ borderColor: 'var(--app-border)' }}>
             <Printer className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
             <h3 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
@@ -726,7 +726,7 @@ export function WeddingShareSettingsPanel({
 
           <div>
             <span className="block text-xs font-medium mb-1.5">Print Paper Size</span>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
               {(
                 [
                   { id: 'a4', label: 'A4 Poster (Print)' },
@@ -737,7 +737,7 @@ export function WeddingShareSettingsPanel({
                   key={opt.id}
                   type="button"
                   onClick={() => setQrFormat(opt.id)}
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium"
+                  className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium"
                   style={
                     qrFormat === opt.id
                       ? {
@@ -760,7 +760,7 @@ export function WeddingShareSettingsPanel({
 
           {/* Live Print Card Preview */}
           <div
-            className="rounded-2xl border overflow-hidden shadow-sm mx-auto max-w-[300px]"
+            className="rounded-2xl border overflow-hidden shadow-sm mx-auto w-full max-w-[300px]"
             style={{
               backgroundColor: activeTemplateMeta.bg,
               borderColor: activeTemplateMeta.border,
@@ -856,7 +856,7 @@ export function WeddingShareSettingsPanel({
               type="button"
               disabled={Boolean(downloadingOutput) || !settings?.has_token}
               onClick={() => void handleDownload('card-png')}
-              className="app-btn-primary w-full min-h-[42px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-2 disabled:opacity-45"
+              className="app-btn-primary w-full min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-2 disabled:opacity-45"
             >
               <Download className="w-4 h-4" />
               <span>
@@ -865,12 +865,12 @@ export function WeddingShareSettingsPanel({
                   : 'Download Print-Ready QR Card (PNG)'}
               </span>
             </button>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
               <button
                 type="button"
                 disabled={Boolean(downloadingOutput) || !settings?.has_token}
                 onClick={() => void handleDownload('card-pdf')}
-                className="app-btn-secondary min-h-[40px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-45"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-45"
               >
                 <FileText className="w-3.5 h-3.5" />
                 <span>
@@ -881,7 +881,7 @@ export function WeddingShareSettingsPanel({
                 type="button"
                 disabled={Boolean(downloadingOutput) || !settings?.has_token}
                 onClick={() => void handleDownload('qr-png')}
-                className="app-btn-secondary min-h-[40px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-45"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-3 py-2 text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-45"
               >
                 <QrCode className="w-3.5 h-3.5" />
                 <span>

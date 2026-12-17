@@ -412,7 +412,7 @@ export function LiveBookPreviewModal({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] rounded-xl bg-white/8 hover:bg-white/15 flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] shrink-0 rounded-xl bg-white/8 hover:bg-white/15 flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             aria-label="Close Preview"
           >
             <X className="w-4 h-4" />
@@ -471,7 +471,7 @@ export function LiveBookPreviewModal({
         </div>
 
         {/* Right Actions: Thumbnails, Switch Template, Fullscreen, Download */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => setShowThumbnails((v) => !v)}
@@ -649,14 +649,14 @@ export function LiveBookPreviewModal({
               <button
                 type="button"
                 onClick={() => setShowTemplateDrawer(false)}
-                className="min-h-[36px] min-w-[36px] rounded-lg hover:bg-black/5 flex items-center justify-center"
+                className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] shrink-0 rounded-lg hover:bg-black/5 flex items-center justify-center"
                 aria-label="Close Template Switcher"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="px-4 py-2 border-b border-black/10 flex items-center gap-1 overflow-x-auto">
+            <div className="px-4 py-2 border-b border-black/10 app-scroll-row">
               {(
                 [
                   { id: 'advent_calendar', label: 'Advent (6)' },
@@ -668,7 +668,7 @@ export function LiveBookPreviewModal({
                   key={tab.id}
                   type="button"
                   onClick={() => setTemplateTab(tab.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                     templateTab === tab.id
                       ? 'bg-[#2E2420] text-white'
                       : 'text-[#6F635B] hover:bg-black/5'
@@ -679,7 +679,7 @@ export function LiveBookPreviewModal({
               ))}
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3 grid grid-cols-2 gap-3 content-start">
+            <div className="flex-1 overflow-y-auto p-3 grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 content-start">
               {visibleTemplates.map((tpl) => (
                 <PdfTemplateCoverCard
                   key={tpl.id}
@@ -729,7 +729,7 @@ export function LiveBookPreviewModal({
       )}
 
       {/* Bottom Page Navigation & Mobile Zoom Bar */}
-      <footer className="shrink-0 border-t border-white/10 bg-[#1F1A17] px-3 sm:px-6 py-2.5 pb-safe flex items-center justify-between gap-2">
+      <footer className="shrink-0 border-t border-white/10 bg-[#1F1A17] px-3 sm:px-6 py-2.5 pb-safe flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1 lg:hidden">
           <button
             type="button"

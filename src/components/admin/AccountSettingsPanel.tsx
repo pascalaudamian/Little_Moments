@@ -174,7 +174,7 @@ export function AccountSettingsPanel({
         <button
           type="button"
           onClick={onLogout}
-          className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 flex items-center gap-2 self-start sm:self-auto"
+          className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 flex items-center gap-2 self-start sm:self-auto"
           style={{ color: 'var(--app-muted)' }}
         >
           <LogOut className="w-3.5 h-3.5" />
@@ -240,7 +240,7 @@ export function AccountSettingsPanel({
               setLanguage(nextLang);
               notify('Interface language updated.', 'success');
             }}
-            className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
+            className="app-input w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm"
           >
             {LANGUAGE_OPTIONS.map((opt) => (
               <option key={opt.code} value={opt.code}>
@@ -299,7 +299,7 @@ export function AccountSettingsPanel({
           <button
             type="button"
             onClick={() => openCookieSettings()}
-            className="app-btn-secondary min-h-[40px] px-4 py-2 text-xs font-medium self-start sm:self-auto"
+            className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium self-start sm:self-auto"
           >
             Manage Cookie Settings
           </button>
@@ -358,13 +358,13 @@ export function AccountSettingsPanel({
           </h2>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0">
             <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
               Your Personal Referral Code ({totalReferralClaims} claimed)
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap min-[380px]:flex-nowrap items-center gap-2">
               <code
-                className="flex-1 min-h-[40px] px-3.5 py-2 rounded-xl border text-sm font-semibold tracking-wider flex items-center"
+                className="flex-1 min-w-0 truncate min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl border text-sm font-semibold tracking-wider flex items-center"
                 style={{
                   borderColor: 'var(--app-border)',
                   backgroundColor: 'var(--app-background)',
@@ -380,7 +380,7 @@ export function AccountSettingsPanel({
                   void navigator.clipboard?.writeText(referralCode);
                   notify('Referral code copied.', 'success');
                 }}
-                className="app-btn-secondary min-h-[40px] px-3 py-2 text-xs font-medium flex items-center gap-1.5"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-3 py-2 text-xs font-medium flex items-center gap-1.5 shrink-0"
               >
                 <Copy className="w-3.5 h-3.5" />
                 <span>Copy</span>
@@ -388,18 +388,18 @@ export function AccountSettingsPanel({
             </div>
           </div>
 
-          <form onSubmit={(e) => void handleClaimReferral(e)} className="flex items-center gap-2">
+          <form onSubmit={(e) => void handleClaimReferral(e)} className="flex flex-wrap min-[380px]:flex-nowrap items-center gap-2 min-w-0">
             <input
               type="text"
               value={claimInput}
               onChange={(e) => setClaimInput(e.target.value)}
               placeholder="Enter friend's referral code"
-              className="app-input flex-1 min-h-[40px] px-3 py-1.5 text-sm uppercase"
+              className="app-input flex-1 min-w-0 min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm uppercase"
             />
             <button
               type="submit"
               disabled={claiming || !claimInput.trim()}
-              className="app-btn-primary min-h-[40px] px-4 py-1.5 text-xs font-medium disabled:opacity-50"
+              className="app-btn-primary min-h-[44px] sm:min-h-[40px] px-4 py-1.5 text-xs font-medium disabled:opacity-50 shrink-0"
             >
               {claiming ? '...' : 'Claim'}
             </button>
@@ -486,7 +486,7 @@ export function AccountSettingsPanel({
         <button
           type="submit"
           disabled={updatingPw || !currentPassword || !newPassword}
-          className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium disabled:opacity-50"
+          className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium disabled:opacity-50"
         >
           {updatingPw ? 'Updating Password...' : 'Update Password'}
         </button>

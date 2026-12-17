@@ -1883,7 +1883,7 @@ function AppContent() {
                   type="button"
                   onClick={() => setShareModalOpen(true)}
                   aria-label="Share My Advent Calendar"
-                  className="app-btn-primary min-h-[40px] px-2.5 sm:px-3 text-xs font-medium flex items-center gap-1.5 shrink-0"
+                  className="app-btn-primary min-h-[44px] sm:min-h-[40px] px-2.5 sm:px-3 text-xs font-medium flex items-center gap-1.5 shrink-0"
                 >
                   <Share2 className="w-3.5 h-3.5 shrink-0" />
                   <span>Share</span>
@@ -1892,7 +1892,7 @@ function AppContent() {
                 <button
                   type="button"
                   onClick={() => void selectAdminTab('overview')}
-                  className="text-xs font-medium min-h-[40px] sm:min-h-[44px] px-1.5 sm:px-2 shrink-0 whitespace-nowrap"
+                  className="text-xs font-medium min-h-[44px] px-2 shrink-0 whitespace-nowrap"
                   style={{ color: 'var(--app-primary)' }}
                 >
                   Workspace
@@ -1906,7 +1906,7 @@ function AppContent() {
               aria-expanded={mobileToolbarOpen}
               aria-controls="workspace-mobile-toolbar-drawer"
               aria-label={mobileToolbarOpen ? 'Hide workspace tools' : 'Show workspace tools'}
-              className="order-4 min-[360px]:hidden min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center shrink-0 transition-colors"
+              className="order-4 min-[360px]:hidden min-h-[44px] min-w-[44px] rounded-xl border flex items-center justify-center shrink-0 transition-colors"
               style={{
                 borderColor: 'var(--app-border)',
                 backgroundColor: mobileToolbarOpen ? 'rgba(185, 145, 98, 0.14)' : 'transparent',
@@ -1931,7 +1931,7 @@ function AppContent() {
             </div>
           </div>
 
-          <main id="main-content" tabIndex={-1} className="flex-1 p-5 sm:p-8 lg:p-10 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-10 max-w-7xl w-full mx-auto focus:outline-none">
+          <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-8 lg:p-10 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-10 max-w-7xl w-full mx-auto focus:outline-none">
             {!isOnline && (
               <div
                 className="mb-4 px-4 py-2.5 rounded-xl border text-xs font-medium"

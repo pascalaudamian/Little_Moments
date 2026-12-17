@@ -418,11 +418,11 @@ export function QuickMemoryCaptureModal({
           >
             {/* Header */}
             <div
-              className="px-5 py-4 border-b flex items-start justify-between gap-3 shrink-0"
+              className="px-4 sm:px-5 py-3.5 sm:py-4 border-b flex items-start justify-between gap-3 shrink-0"
               style={{ borderColor: 'var(--app-border)' }}
             >
-              <div>
-                <h2 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
+              <div className="min-w-0">
+                <h2 className="font-serif-display text-xl sm:text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
                   {copy.title}
                 </h2>
                 <p className="text-xs mt-0.5" style={{ color: 'var(--app-muted)' }}>
@@ -434,7 +434,7 @@ export function QuickMemoryCaptureModal({
                 disabled={submitting}
                 onClick={onClose}
                 aria-label="Close"
-                className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 rounded-xl flex items-center justify-center"
+                className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 rounded-xl flex items-center justify-center shrink-0"
                 style={{ color: 'var(--app-muted)' }}
               >
                 <X className="w-5 h-5" />
@@ -442,7 +442,7 @@ export function QuickMemoryCaptureModal({
             </div>
 
             {/* Body */}
-            <form onSubmit={(e) => void handleSubmit(e)} className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-4">
+            <form onSubmit={(e) => void handleSubmit(e)} className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
               {!isOnline && (
                 <div
                   className="rounded-xl border px-3.5 py-2.5 flex items-center gap-2 text-xs font-medium"
@@ -458,7 +458,7 @@ export function QuickMemoryCaptureModal({
               )}
 
               {/* Mode Selector */}
-              <div className="grid grid-cols-5 gap-1.5">
+              <div className="grid grid-cols-2 min-[380px]:grid-cols-3 sm:grid-cols-5 gap-1.5">
                 {(
                   [
                     { id: 'photo', label: copy.tabPhoto, icon: ImagePlus },
@@ -475,7 +475,7 @@ export function QuickMemoryCaptureModal({
                       key={item.id}
                       type="button"
                       onClick={() => setMode(item.id)}
-                      className="min-h-[48px] px-1 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors"
+                      className="min-h-[48px] px-2 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors min-w-0"
                       style={{
                         borderColor: active ? 'var(--app-primary)' : 'var(--app-border)',
                         backgroundColor: active ? 'var(--app-surface-tint)' : 'var(--app-background)',
@@ -518,7 +518,7 @@ export function QuickMemoryCaptureModal({
                     <select
                       value={selectedDestKey}
                       onChange={(e) => setSelectedDestKey(e.target.value)}
-                      className="app-input w-full min-h-[44px] px-3 py-2 text-sm"
+                      className="app-input w-full min-h-[44px] px-3 py-2 text-base sm:text-sm"
                     >
                       {destinations.map((dest) => (
                         <option key={dest.key} value={dest.key}>
@@ -536,7 +536,7 @@ export function QuickMemoryCaptureModal({
                       <select
                         value={dayNumber}
                         onChange={(e) => setDayNumber(Number(e.target.value))}
-                        className="app-input w-full min-h-[44px] px-3 py-2 text-sm"
+                        className="app-input w-full min-h-[44px] px-3 py-2 text-base sm:text-sm"
                       >
                         {Array.from({ length: 24 }, (_, idx) => idx + 1).map((d) => (
                           <option key={d} value={d}>
@@ -555,7 +555,7 @@ export function QuickMemoryCaptureModal({
                       <select
                         value={chapterId}
                         onChange={(e) => setChapterId(e.target.value)}
-                        className="app-input w-full min-h-[44px] px-3 py-2 text-sm"
+                        className="app-input w-full min-h-[44px] px-3 py-2 text-base sm:text-sm"
                       >
                         {chapters.map((ch) => (
                           <option key={ch.id} value={ch.id}>
@@ -596,7 +596,7 @@ export function QuickMemoryCaptureModal({
                           <button
                             type="button"
                             onClick={() => setImageFile(null)}
-                            className="mt-2 ml-2 mb-2 app-btn-secondary min-h-[38px] px-3 py-1 text-xs font-medium"
+                            className="m-2 app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium"
                           >
                             {copy.removeFile}
                           </button>
@@ -608,7 +608,7 @@ export function QuickMemoryCaptureModal({
                             onClick={() => cameraInputRef.current?.click()}
                             className="app-btn-secondary min-h-[48px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-2"
                           >
-                            <Camera className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+                            <Camera className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
                             <span>{copy.takePhotoBtn}</span>
                           </button>
                           <button
@@ -616,7 +616,7 @@ export function QuickMemoryCaptureModal({
                             onClick={() => galleryInputRef.current?.click()}
                             className="app-btn-secondary min-h-[48px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-2"
                           >
-                            <ImagePlus className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+                            <ImagePlus className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
                             <span>{copy.chooseGalleryBtn}</span>
                           </button>
                         </div>
@@ -638,16 +638,16 @@ export function QuickMemoryCaptureModal({
                       />
                       {videoFile ? (
                         <div
-                          className="rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
+                          className="rounded-xl border px-3.5 py-2 flex items-center justify-between gap-2 text-xs"
                           style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
                         >
-                          <span className="truncate font-medium" style={{ color: 'var(--app-text)' }}>
+                          <span className="truncate font-medium min-w-0" style={{ color: 'var(--app-text)' }}>
                             {copy.selectedFile}: {videoFile.name}
                           </span>
                           <button
                             type="button"
                             onClick={() => setVideoFile(null)}
-                            className="font-medium shrink-0"
+                            className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 font-medium shrink-0"
                             style={{ color: 'var(--app-primary)' }}
                           >
                             {copy.removeFile}
@@ -659,7 +659,7 @@ export function QuickMemoryCaptureModal({
                           onClick={() => videoInputRef.current?.click()}
                           className="w-full app-btn-secondary min-h-[48px] px-4 py-2 text-xs font-medium flex items-center justify-center gap-2"
                         >
-                          <Film className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+                          <Film className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
                           <span>{copy.chooseVideoBtn}</span>
                         </button>
                       )}
@@ -673,15 +673,15 @@ export function QuickMemoryCaptureModal({
                           className="rounded-xl border p-3 space-y-2"
                           style={{ borderColor: 'var(--app-primary)', backgroundColor: 'var(--app-background)' }}
                         >
-                          <div className="flex items-center justify-between text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
-                            <span className="flex items-center gap-1.5">
-                              <Check className="w-3.5 h-3.5" />
-                              <span>{voiceAsset.title || 'Voice Note Ready'}</span>
+                          <div className="flex items-center justify-between gap-2 text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
+                            <span className="flex items-center gap-1.5 min-w-0">
+                              <Check className="w-3.5 h-3.5 shrink-0" />
+                              <span className="truncate">{voiceAsset.title || 'Voice Note Ready'}</span>
                             </span>
                             <button
                               type="button"
                               onClick={() => setVoiceAsset(null)}
-                              className="underline"
+                              className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 underline shrink-0"
                             >
                               {copy.removeFile}
                             </button>
@@ -722,7 +722,7 @@ export function QuickMemoryCaptureModal({
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                         placeholder={copy.memoryTitlePlaceholder}
-                        className="app-input w-full min-h-[44px] px-3.5 py-2 text-sm"
+                        className="app-input w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm"
                       />
                     </div>
                     <div>
@@ -733,7 +733,7 @@ export function QuickMemoryCaptureModal({
                         type="date"
                         value={entryDate}
                         onChange={(e) => setEntryDate(e.target.value)}
-                        className="app-input w-full min-h-[44px] px-3 py-2 text-sm"
+                        className="app-input w-full min-h-[44px] px-3 py-2 text-base sm:text-sm"
                       />
                     </div>
                   </div>
@@ -747,7 +747,7 @@ export function QuickMemoryCaptureModal({
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
                       placeholder={copy.notePlaceholder}
-                      className="app-input w-full px-3.5 py-2.5 text-sm resize-y"
+                      className="app-input w-full px-3.5 py-2.5 text-base sm:text-sm resize-y"
                     />
                   </div>
 
@@ -769,7 +769,7 @@ export function QuickMemoryCaptureModal({
               )}
 
               {destinations.length > 0 && (
-                <div className="pt-2 flex items-center justify-end gap-2">
+                <div className="pt-2 app-btn-row app-mobile-stack sm:justify-end">
                   <button
                     type="button"
                     disabled={submitting}
@@ -781,9 +781,9 @@ export function QuickMemoryCaptureModal({
                   <button
                     type="submit"
                     disabled={submitting || !isOnline}
-                    className="app-btn-primary min-h-[44px] px-5 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+                    className="app-btn-primary min-h-[44px] px-5 py-2 text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
-                    <Check className="w-4 h-4" />
+                    <Check className="w-4 h-4 shrink-0" />
                     <span>{submitting ? copy.saving : copy.saveMemoryBtn}</span>
                   </button>
                 </div>

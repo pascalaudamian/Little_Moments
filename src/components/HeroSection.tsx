@@ -125,7 +125,7 @@ export function HeroSection({
               <button
                 type="button"
                 onClick={onOpenToday}
-                className="w-full sm:w-auto min-h-[48px] px-6 py-3 active:scale-[0.99] text-sm font-medium transition-all shadow-sm flex items-center justify-center gap-2.5 whitespace-nowrap"
+                className="w-full sm:w-auto min-h-[48px] px-6 py-3 active:scale-[0.99] text-sm font-medium transition-all shadow-sm flex items-center justify-center gap-2.5 sm:whitespace-nowrap"
                 style={buttonInlineStyle}
               >
                 <Sparkles className="w-4 h-4 shrink-0" />
@@ -135,7 +135,7 @@ export function HeroSection({
               <button
                 type="button"
                 onClick={onExploreCalendar}
-                className="w-full sm:w-auto min-h-[48px] px-6 py-3 active:scale-[0.99] text-sm font-medium transition-all shadow-sm flex items-center justify-center gap-2.5 whitespace-nowrap"
+                className="w-full sm:w-auto min-h-[48px] px-6 py-3 active:scale-[0.99] text-sm font-medium transition-all shadow-sm flex items-center justify-center gap-2.5 sm:whitespace-nowrap"
                 style={buttonInlineStyle}
               >
                 <span>Explore the 24 Doors</span>

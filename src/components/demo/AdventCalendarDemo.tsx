@@ -171,7 +171,7 @@ export function AdventCalendarDemo() {
           <button
             type="button"
             onClick={() => setSoundEnabled((v) => !v)}
-            className="min-h-[40px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 sm:whitespace-nowrap shrink-0"
             style={{
               borderColor: 'var(--app-border)',
               backgroundColor: soundEnabled ? 'var(--app-soft-accent)' : 'var(--app-surface)',
@@ -189,7 +189,7 @@ export function AdventCalendarDemo() {
           <button
             type="button"
             onClick={handleToggleLullaby}
-            className="min-h-[40px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 sm:whitespace-nowrap shrink-0"
             style={{
               borderColor: lullabyPlaying ? 'var(--app-primary)' : 'var(--app-border)',
               backgroundColor: lullabyPlaying ? 'var(--app-primary)' : 'var(--app-surface)',
@@ -203,7 +203,7 @@ export function AdventCalendarDemo() {
           <button
             type="button"
             onClick={() => setSnowEnabled((v) => !v)}
-            className="min-h-[40px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 sm:whitespace-nowrap shrink-0"
             style={{
               borderColor: 'var(--app-border)',
               backgroundColor: snowEnabled ? 'var(--app-soft-accent)' : 'var(--app-surface)',
@@ -218,7 +218,7 @@ export function AdventCalendarDemo() {
             <button
               type="button"
               onClick={() => handleSelectDoor(nextUnopenedDoor)}
-              className="min-h-[40px] px-4 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 app-btn-primary"
+              className="min-h-[44px] sm:min-h-[40px] px-4 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 sm:whitespace-nowrap shrink-0 app-btn-primary"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Open Door {nextUnopenedDoor.day}</span>
@@ -229,7 +229,7 @@ export function AdventCalendarDemo() {
             <button
               type="button"
               onClick={() => setOpenedDays([])}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 app-btn-secondary"
+              className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 sm:whitespace-nowrap shrink-0 app-btn-secondary"
               style={{ color: 'var(--app-muted)' }}
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -467,13 +467,13 @@ export function AdventCalendarDemo() {
               }}
             >
               <div
-                className="px-6 py-4 border-b flex items-center justify-between gap-4"
+                className="px-4 sm:px-6 py-4 border-b flex items-center justify-between gap-3 sm:gap-4"
                 style={{
                   backgroundColor: 'var(--app-surface-tint)',
                   borderColor: 'var(--app-border)',
                 }}
               >
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--app-primary)' }}>
                     DEMO MODE · Door {activeDoor.day} of 24 · {activeDoor.dateLabel}
                   </p>
@@ -489,13 +489,13 @@ export function AdventCalendarDemo() {
                   type="button"
                   onClick={() => setActiveDoor(null)}
                   aria-label="Close door modal"
-                  className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center app-btn-secondary"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] rounded-xl border flex items-center justify-center shrink-0 app-btn-secondary"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="p-6 space-y-5 max-h-[75dvh] overflow-y-auto">
+              <div className="p-4 sm:p-6 space-y-5 max-h-[75dvh] overflow-y-auto">
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
                   <div className="md:col-span-6">
                     <div
@@ -547,7 +547,7 @@ export function AdventCalendarDemo() {
                           <button
                             type="button"
                             onClick={handleToggleVoiceDemo}
-                            className="min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 app-btn-primary"
+                            className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 sm:whitespace-nowrap shrink-0 app-btn-primary"
                           >
                             {voicePlaying ? (
                               <>
@@ -603,7 +603,7 @@ export function AdventCalendarDemo() {
                                 key={opt}
                                 type="button"
                                 onClick={() => setSelectedQuizIdx(idx)}
-                                className="w-full min-h-[40px] px-3.5 py-2 rounded-lg border text-left text-xs font-medium flex items-center justify-between gap-2 transition-colors"
+                                className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-lg border text-left text-xs font-medium flex items-center justify-between gap-2 transition-colors"
                                 style={{
                                   borderColor: selected
                                     ? isCorrect
@@ -640,7 +640,7 @@ export function AdventCalendarDemo() {
               </div>
 
               <div
-                className="px-6 py-4 border-t flex items-center justify-between gap-3"
+                className="px-4 sm:px-6 py-4 border-t app-btn-row justify-between gap-2 sm:gap-3"
                 style={{
                   backgroundColor: 'var(--app-surface-tint)',
                   borderColor: 'var(--app-border)',
@@ -653,16 +653,16 @@ export function AdventCalendarDemo() {
                     const prev = DEMO_ADVENT_DOORS.find((d) => d.day === activeDoor.day - 1);
                     if (prev) handleSelectDoor(prev, true);
                   }}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0 app-btn-secondary"
+                  className="min-h-[44px] sm:min-h-[40px] flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-40 sm:whitespace-nowrap app-btn-secondary"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="w-4 h-4 shrink-0" />
                   <span>Previous Day</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveDoor(null)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 app-btn-secondary"
+                  className="hidden sm:inline-flex min-h-[40px] px-4 py-2 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 app-btn-secondary"
                 >
                   Close
                 </button>
@@ -674,10 +674,10 @@ export function AdventCalendarDemo() {
                     const next = DEMO_ADVENT_DOORS.find((d) => d.day === activeDoor.day + 1);
                     if (next) handleSelectDoor(next, true);
                   }}
-                  className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap shrink-0 app-btn-primary"
+                  className="min-h-[44px] sm:min-h-[40px] flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-40 sm:whitespace-nowrap app-btn-primary"
                 >
                   <span>Next Day</span>
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4 shrink-0" />
                 </button>
               </div>
             </motion.div>

@@ -381,7 +381,7 @@ export function SlideshowPlayerModal({
       aria-label={`${title} Slideshow`}
     >
       {/* Top Controls Bar */}
-      <div className="px-4 sm:px-6 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-black/40 backdrop-blur-md">
+      <div className="px-3 sm:px-6 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 bg-black/40 backdrop-blur-md">
         <div className="min-w-0">
           <h2 className="font-serif-display text-xl sm:text-2xl truncate">{title}</h2>
           <p className="text-xs text-white/60 tabular-nums">
@@ -391,12 +391,12 @@ export function SlideshowPlayerModal({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="app-scroll-row max-w-full">
           <select
             aria-label="Slide duration"
             value={durationSec}
             onChange={(e) => setDurationSec(Number(e.target.value) as 3 | 5 | 8)}
-            className="min-h-[36px] px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-xs text-white"
+            className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-base sm:text-xs text-white shrink-0"
           >
             <option value={3} className="text-black">3s / slide</option>
             <option value={5} className="text-black">5s / slide</option>
@@ -407,7 +407,7 @@ export function SlideshowPlayerModal({
             aria-label="Transition effect"
             value={transition}
             onChange={(e) => setTransition(e.target.value as TransitionStyle)}
-            className="min-h-[36px] px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-xs text-white"
+            className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-base sm:text-xs text-white shrink-0"
           >
             <option value="fade" className="text-black">Fade</option>
             <option value="slide" className="text-black">Slide</option>
@@ -417,7 +417,7 @@ export function SlideshowPlayerModal({
           <button
             type="button"
             onClick={() => setShowCaptions((v) => !v)}
-            className="min-h-[36px] px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium"
+            className="min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium whitespace-nowrap shrink-0"
           >
             {showCaptions ? 'Hide Captions' : 'Show Captions'}
           </button>
@@ -425,7 +425,7 @@ export function SlideshowPlayerModal({
           <button
             type="button"
             onClick={() => setShowOrderDrawer((v) => !v)}
-            className="min-h-[36px] px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-1.5"
+            className="min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             <span>Slides</span>
@@ -434,7 +434,7 @@ export function SlideshowPlayerModal({
           <button
             type="button"
             onClick={toggleAudio}
-            className="min-h-[36px] px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-1.5"
+            className="min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             {audioOn ? <Music className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
             <span>{audioOn ? 'Music On' : 'Music Off'}</span>
@@ -444,7 +444,7 @@ export function SlideshowPlayerModal({
             type="button"
             onClick={() => void toggleFullscreen()}
             aria-label="Toggle fullscreen"
-            className="min-h-[36px] min-w-[36px] rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0"
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
@@ -453,7 +453,7 @@ export function SlideshowPlayerModal({
             type="button"
             onClick={onClose}
             aria-label="Close slideshow"
-            className="min-h-[36px] min-w-[36px] rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -498,10 +498,20 @@ export function SlideshowPlayerModal({
         </div>
 
         {showOrderDrawer && (
-          <aside className="w-72 border-l border-white/10 bg-black/75 backdrop-blur-md p-4 overflow-y-auto space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-white/60 mb-2">
-              Slide Order &amp; Selection
-            </p>
+          <aside className="w-full sm:w-72 absolute sm:static inset-0 sm:inset-auto z-20 border-l border-white/10 bg-black/90 sm:bg-black/75 backdrop-blur-md p-4 overflow-y-auto space-y-2">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-white/60">
+                Slide Order &amp; Selection
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowOrderDrawer(false)}
+                aria-label="Close slide list"
+                className="sm:hidden min-h-[44px] min-w-[44px] rounded-lg bg-white/10 flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             {orderedSlides.map((s, idx) => (
               <div
                 key={s.id}
@@ -522,7 +532,7 @@ export function SlideshowPlayerModal({
                   type="button"
                   disabled={idx === 0}
                   onClick={() => moveSlide(idx, -1)}
-                  className="p-1 text-white/70 hover:text-white disabled:opacity-30"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] flex items-center justify-center p-1 text-white/70 hover:text-white disabled:opacity-30"
                   aria-label="Move slide up"
                 >
                   <ArrowUp className="w-3.5 h-3.5" />
@@ -531,7 +541,7 @@ export function SlideshowPlayerModal({
                   type="button"
                   disabled={idx === orderedSlides.length - 1}
                   onClick={() => moveSlide(idx, 1)}
-                  className="p-1 text-white/70 hover:text-white disabled:opacity-30"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] flex items-center justify-center p-1 text-white/70 hover:text-white disabled:opacity-30"
                   aria-label="Move slide down"
                 >
                   <ArrowDown className="w-3.5 h-3.5" />
@@ -543,13 +553,13 @@ export function SlideshowPlayerModal({
       </div>
 
       {/* Bottom Playback Bar */}
-      <div className="px-4 sm:px-6 py-3.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 bg-black/40">
-        <div className="flex items-center gap-2">
+      <div className="px-4 sm:px-6 py-3 pb-safe border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 bg-black/40">
+        <div className="app-btn-row">
           <button
             type="button"
             disabled={activeSlides.length <= 1 || exportingVideo}
             onClick={() => setCurrentIndex((p) => (p - 1 + activeSlides.length) % activeSlides.length)}
-            className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs flex items-center gap-1 disabled:opacity-40 whitespace-nowrap"
+            className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs flex items-center gap-1 disabled:opacity-40 whitespace-nowrap"
           >
             <ChevronLeft className="w-4 h-4" />
             <span>Prev</span>
@@ -559,7 +569,7 @@ export function SlideshowPlayerModal({
             type="button"
             disabled={exportingVideo}
             onClick={() => setIsPlaying((p) => !p)}
-            className="min-h-[40px] px-4 py-1.5 rounded-lg bg-white text-black font-medium text-xs flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
+            className="min-h-[44px] sm:min-h-[40px] px-4 py-1.5 rounded-lg bg-white text-black font-medium text-xs flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
           >
             {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
             <span>{isPlaying ? 'Pause' : 'Play'}</span>
@@ -569,14 +579,14 @@ export function SlideshowPlayerModal({
             type="button"
             disabled={activeSlides.length <= 1 || exportingVideo}
             onClick={() => setCurrentIndex((p) => (p + 1) % activeSlides.length)}
-            className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs flex items-center gap-1 disabled:opacity-40 whitespace-nowrap"
+            className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs flex items-center gap-1 disabled:opacity-40 whitespace-nowrap"
           >
             <span>Next</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="app-btn-row">
           {videoNotice && (
             <span className="text-xs text-amber-200">{videoNotice}</span>
           )}
@@ -588,7 +598,7 @@ export function SlideshowPlayerModal({
                 onClick={() => {
                   cancelExportRef.current = true;
                 }}
-                className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-medium whitespace-nowrap"
+                className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-medium whitespace-nowrap"
               >
                 Cancel Export
               </button>
@@ -598,9 +608,9 @@ export function SlideshowPlayerModal({
               type="button"
               disabled={activeSlides.length === 0}
               onClick={() => void handleExportVideo()}
-              className="min-h-[40px] px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-2 disabled:opacity-40 whitespace-nowrap"
+              className="min-h-[44px] sm:min-h-[40px] px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-2 disabled:opacity-40 whitespace-nowrap"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-3.5 h-3.5 shrink-0" />
               <span>Export Video (.webm)</span>
             </button>
           )}
@@ -612,9 +622,9 @@ export function SlideshowPlayerModal({
                 onClose();
                 onOpenPdfExport();
               }}
-              className="min-h-[40px] px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-2 whitespace-nowrap"
+              className="min-h-[44px] sm:min-h-[40px] px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-2 sm:whitespace-nowrap"
             >
-              <BookOpen className="w-3.5 h-3.5" />
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
               <span>Save Printable Keepsake Book (PDF)</span>
             </button>
           )}

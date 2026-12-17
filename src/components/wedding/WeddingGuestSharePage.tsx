@@ -346,7 +346,7 @@ export function WeddingGuestSharePage({ token, onNavigateHome }: WeddingGuestSha
             <GoldenMemoryThread variant="divider" opacity={0.55} className="my-2" />
 
             {/* Primary Mobile Quick CTAs */}
-            <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="pt-2 grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => libraryInputRef.current?.click()}
@@ -455,7 +455,7 @@ export function WeddingGuestSharePage({ token, onNavigateHome }: WeddingGuestSha
                 className="sr-only"
               />
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => libraryInputRef.current?.click()}
@@ -503,7 +503,7 @@ export function WeddingGuestSharePage({ token, onNavigateHome }: WeddingGuestSha
                       <img
                         src={photo.previewUrl}
                         alt={`Selected wedding photo ${index + 1}`}
-                        className="w-20 h-20 rounded-lg object-cover shrink-0 bg-black/5"
+                        className="w-16 h-16 min-[380px]:w-20 min-[380px]:h-20 rounded-lg object-cover shrink-0 bg-black/5"
                       />
                       <div className="flex-1 min-w-0 space-y-2">
                         <div className="flex items-center justify-between gap-2">
@@ -514,7 +514,7 @@ export function WeddingGuestSharePage({ token, onNavigateHome }: WeddingGuestSha
                             type="button"
                             onClick={() => removePhoto(photo.id)}
                             aria-label="Remove photo"
-                            className="min-h-[36px] min-w-[36px] rounded-lg flex items-center justify-center hover:text-rose-700"
+                            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-lg flex items-center justify-center hover:text-rose-700 shrink-0"
                             style={{ color: '#6B5E58' }}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -526,7 +526,7 @@ export function WeddingGuestSharePage({ token, onNavigateHome }: WeddingGuestSha
                           disabled={photo.status === 'uploaded' || submitting}
                           onChange={(e) => updatePhotoCaption(photo.id, e.target.value)}
                           placeholder="Optional caption (e.g. First dance!)"
-                          className="w-full min-h-[40px] px-3 py-1.5 rounded-lg border text-xs bg-white"
+                          className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-lg border text-base sm:text-xs bg-white"
                           style={{ borderColor: 'rgba(216, 184, 173, 0.7)' }}
                         />
                         {photo.status === 'error' && (
@@ -593,26 +593,26 @@ export function WeddingGuestSharePage({ token, onNavigateHome }: WeddingGuestSha
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
                     placeholder="e.g. Aunt Elena & Uncle Marco"
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border text-sm"
-                    style={{
-                      backgroundColor: '#FBF7F1',
-                      borderColor: 'rgba(216, 184, 173, 0.7)',
-                    }}
-                  />
-                </div>
-              )}
+                      className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border text-base sm:text-sm"
+                      style={{
+                        backgroundColor: '#FBF7F1',
+                        borderColor: 'rgba(216, 184, 173, 0.7)',
+                      }}
+                    />
+                  </div>
+                )}
 
-              {info.allow_messages && (
-                <div>
-                  <label className="block text-xs font-medium mb-1">
-                    Personal Wish for the Couple (Optional)
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={wishMessage}
-                    onChange={(e) => setWishMessage(e.target.value)}
-                    placeholder="Wishing you a lifetime of laughter, sunlit mornings, and joy..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border text-sm"
+                {info.allow_messages && (
+                  <div>
+                    <label className="block text-xs font-medium mb-1">
+                      Personal Wish for the Couple (Optional)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={wishMessage}
+                      onChange={(e) => setWishMessage(e.target.value)}
+                      placeholder="Wishing you a lifetime of laughter, sunlit mornings, and joy..."
+                      className="w-full px-3.5 py-2.5 rounded-xl border text-base sm:text-sm"
                     style={{
                       backgroundColor: '#FBF7F1',
                       borderColor: 'rgba(216, 184, 173, 0.7)',

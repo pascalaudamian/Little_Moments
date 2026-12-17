@@ -93,7 +93,7 @@ export function MemoryWallDemo() {
         }}
       >
         <div
-          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl border self-start"
+          className="flex flex-wrap sm:inline-flex items-center gap-1 p-1 rounded-xl border self-start max-w-full"
           style={{
             backgroundColor: 'var(--app-soft-accent)',
             borderColor: 'var(--app-border)',
@@ -117,7 +117,7 @@ export function MemoryWallDemo() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setMode(tab.id)}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0"
+                className="min-h-[44px] sm:min-h-[38px] px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-all sm:whitespace-nowrap shrink-0"
                 style={
                   active
                     ? {
@@ -129,19 +129,19 @@ export function MemoryWallDemo() {
                       }
                 }
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-3.5 h-3.5 shrink-0" />
                 <span>{tab.label}</span>
               </button>
             );
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="app-btn-row app-mobile-stack w-full lg:w-auto">
           <select
             aria-label="Filter demo memories by category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="min-h-[40px] px-3.5 py-1.5 rounded-xl border text-xs font-medium app-input"
+            className="min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 rounded-xl border text-xs font-medium app-input"
           >
             {categories.map((cat) => (
               <option key={cat} value={cat}>
@@ -153,14 +153,14 @@ export function MemoryWallDemo() {
           <button
             type="button"
             onClick={() => setComposerOpen((v) => !v)}
-            className="min-h-[40px] px-4 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="min-h-[44px] sm:min-h-[40px] px-4 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 sm:whitespace-nowrap shrink-0"
             style={{
               borderColor: 'var(--app-primary)',
               backgroundColor: composerOpen ? 'var(--app-primary)' : 'var(--app-surface)',
               color: composerOpen ? 'var(--app-primary-fg)' : 'var(--app-primary)',
             }}
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>Preview Add Note</span>
           </button>
         </div>
@@ -194,7 +194,7 @@ export function MemoryWallDemo() {
                 type="button"
                 onClick={() => setComposerOpen(false)}
                 aria-label="Close demo note form"
-                className="min-h-[36px] min-w-[36px] rounded-lg flex items-center justify-center"
+                className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-lg flex items-center justify-center shrink-0"
                 style={{ color: 'var(--app-muted)' }}
               >
                 <X className="w-4 h-4" />
@@ -206,27 +206,27 @@ export function MemoryWallDemo() {
                 value={noteTitle}
                 onChange={(e) => setNoteTitle(e.target.value)}
                 placeholder="Memory title *"
-                className="min-h-[42px] px-3.5 py-2 rounded-xl border text-sm app-input"
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border text-base sm:text-sm app-input"
               />
               <input
                 type="text"
                 value={noteCaption}
                 onChange={(e) => setNoteCaption(e.target.value)}
                 placeholder="Short Polaroid caption"
-                className="min-h-[42px] px-3.5 py-2 rounded-xl border text-sm app-input"
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border text-base sm:text-sm app-input"
               />
               <input
                 type="text"
                 value={noteAuthor}
                 onChange={(e) => setNoteAuthor(e.target.value)}
                 placeholder="Your name (optional)"
-                className="min-h-[42px] px-3.5 py-2 rounded-xl border text-sm app-input"
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border text-base sm:text-sm app-input"
               />
             </div>
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="min-h-[40px] px-5 py-2 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 app-btn-primary"
+                className="min-h-[44px] sm:min-h-[40px] w-full sm:w-auto px-5 py-2 rounded-xl text-xs font-medium sm:whitespace-nowrap shrink-0 app-btn-primary"
               >
                 Add to Demo Wall
               </button>
@@ -480,7 +480,7 @@ export function MemoryWallDemo() {
                         type="button"
                         onClick={() => setLightboxIndex(null)}
                         aria-label="Close lightbox"
-                        className="min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center shrink-0 app-btn-secondary"
+                        className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl border flex items-center justify-center shrink-0 app-btn-secondary"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -498,7 +498,7 @@ export function MemoryWallDemo() {
                       type="button"
                       disabled={lightboxIndex === 0}
                       onClick={() => setLightboxIndex((i) => (i !== null && i > 0 ? i - 1 : i))}
-                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 disabled:opacity-40 app-btn-secondary"
+                      className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 disabled:opacity-40 app-btn-secondary"
                     >
                       <ChevronLeft className="w-4 h-4" />
                       Prev
@@ -514,7 +514,7 @@ export function MemoryWallDemo() {
                           i !== null && i < filteredEntries.length - 1 ? i + 1 : i
                         )
                       }
-                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1 disabled:opacity-40 app-btn-primary"
+                      className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1 disabled:opacity-40 app-btn-primary"
                     >
                       Next
                       <ChevronRight className="w-4 h-4" />

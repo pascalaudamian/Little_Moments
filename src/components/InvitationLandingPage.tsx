@@ -129,16 +129,16 @@ export function InvitationLandingPage({
       className="min-h-screen flex flex-col items-center justify-center px-4 py-8 sm:py-12 gap-4"
       style={{ backgroundColor: 'var(--app-background)' }}
     >
-      <header className="max-w-3xl w-full flex items-center justify-between gap-3">
+      <header className="max-w-3xl w-full flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <BrandMark variant="wordmark" tone="dark" size="sm" allowStacked={false} />
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <LanguageDropdown id="invite-language-select" compactOnMobile />
           <AccessibilityTrigger compact />
         </div>
       </header>
       <main id="main-content" tabIndex={-1} className="app-surface max-w-3xl w-full overflow-hidden grid grid-cols-1 md:grid-cols-12 focus:outline-none">
         <div
-          className="md:col-span-5 relative min-h-[220px]"
+          className="md:col-span-5 relative min-h-[200px] sm:min-h-[220px]"
           style={{ backgroundColor: 'var(--app-primary-soft)' }}
         >
           {!imgError ? (
@@ -156,7 +156,7 @@ export function InvitationLandingPage({
           )}
         </div>
 
-        <div className="md:col-span-7 p-7 sm:p-10 flex flex-col justify-center">
+        <div className="md:col-span-7 p-5 sm:p-10 flex flex-col justify-center">
           <p className="text-xs font-medium tracking-wide" style={{ color: 'var(--app-primary)' }}>
             STORYNORA · Private Family Invitation
           </p>
@@ -358,7 +358,7 @@ export function InvitationLandingPage({
           )}
 
           <div
-            className="mt-6 pt-5 border-t flex items-center justify-between gap-2 text-xs"
+            className="mt-6 pt-5 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
             style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
           >
             {isAuthenticated && user ? (
@@ -372,7 +372,7 @@ export function InvitationLandingPage({
                 <button
                   type="button"
                   onClick={onNavigateLogin}
-                  className="font-medium shrink-0 transition-colors"
+                  className="min-h-[44px] sm:min-h-[28px] inline-flex items-center font-medium shrink-0 transition-colors"
                   style={{ color: 'var(--app-primary)' }}
                 >
                   Switch Account
@@ -384,7 +384,7 @@ export function InvitationLandingPage({
                 <button
                   type="button"
                   onClick={onNavigateLogin}
-                  className="font-medium transition-colors"
+                  className="min-h-[44px] sm:min-h-[28px] inline-flex items-center font-medium transition-colors"
                   style={{ color: 'var(--app-primary)' }}
                 >
                   Sign In

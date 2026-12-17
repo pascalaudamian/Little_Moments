@@ -101,9 +101,9 @@ export function MessagesManager({ calendarId, days, onDayUpdated }: MessagesMana
           const isSaving = savingDay === day.day_number;
 
           return (
-            <div key={day.day_number} className="app-card p-5 space-y-4">
+            <div key={day.day_number} className="app-card p-4 sm:p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-baseline gap-2.5">
+                <div className="flex flex-wrap items-baseline gap-2.5 min-w-0">
                   <span
                     className="font-serif-display text-2xl font-medium tabular-nums"
                     style={{ color: 'var(--app-text)' }}
@@ -119,7 +119,7 @@ export function MessagesManager({ calendarId, days, onDayUpdated }: MessagesMana
                   type="button"
                   disabled={isSaving}
                   onClick={() => handleSaveRow(day)}
-                  className="app-btn-secondary min-h-[40px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+                  className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Check className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                   <span>{isSaving ? 'Saving...' : 'Save Note'}</span>
@@ -132,14 +132,14 @@ export function MessagesManager({ calendarId, days, onDayUpdated }: MessagesMana
                   value={entry.title}
                   onChange={(e) => handleFieldChange(day.day_number, 'title', e.target.value)}
                   placeholder="Optional title (e.g. Morning by the Tree)"
-                  className="app-input min-h-[42px] px-3.5 py-2 text-base sm:text-sm"
+                  className="app-input min-h-[44px] px-3.5 py-2 text-base sm:text-sm"
                 />
                 <input
                   type="text"
                   value={entry.caption}
                   onChange={(e) => handleFieldChange(day.day_number, 'caption', e.target.value)}
                   placeholder="Optional Polaroid caption"
-                  className="app-input min-h-[42px] px-3.5 py-2 text-base sm:text-sm"
+                  className="app-input min-h-[44px] px-3.5 py-2 text-base sm:text-sm"
                 />
               </div>
 

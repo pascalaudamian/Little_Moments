@@ -117,7 +117,7 @@ export function MobileFamilyHub({
 
       {/* Horizontal Segmented Navigation (44px targets, zero pill chains) */}
       <div
-        className="flex items-center gap-1 overflow-x-auto border-b"
+        className="app-scroll-row border-b"
         style={{ borderColor: 'var(--app-border)' }}
         role="tablist"
         aria-label={copy.title}
@@ -189,7 +189,7 @@ export function MobileFamilyHub({
                 return (
                   <div
                     key={`shared-cal-${cal.id}`}
-                    className="app-card p-4 flex items-center justify-between gap-3"
+                    className="app-card p-4 flex flex-col min-[420px]:flex-row min-[420px]:items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
@@ -219,11 +219,11 @@ export function MobileFamilyHub({
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="app-btn-row w-full min-[420px]:w-auto shrink-0">
                       <button
                         type="button"
                         onClick={() => onOpenCalendarViewer(cal.id)}
-                        className="app-btn-secondary min-h-[44px] px-3 py-1.5 text-xs font-medium"
+                        className="app-btn-secondary flex-1 min-[420px]:flex-initial min-h-[44px] px-3 py-1.5 text-xs font-medium"
                       >
                         View
                       </button>
@@ -231,7 +231,7 @@ export function MobileFamilyHub({
                         <button
                           type="button"
                           onClick={() => onSelectCalendar(cal.id, 'calendar')}
-                          className="app-btn-primary min-h-[44px] px-3 py-1.5 text-xs font-medium"
+                          className="app-btn-primary flex-1 min-[420px]:flex-initial min-h-[44px] px-3 py-1.5 text-xs font-medium"
                         >
                           Edit
                         </button>
@@ -246,7 +246,7 @@ export function MobileFamilyHub({
                 return (
                   <div
                     key={`shared-wall-${wall.id}`}
-                    className="app-card p-4 flex items-center justify-between gap-3"
+                    className="app-card p-4 flex flex-col min-[420px]:flex-row min-[420px]:items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
@@ -279,7 +279,7 @@ export function MobileFamilyHub({
                     <button
                       type="button"
                       onClick={() => onOpenMemoryWallViewer(wall.id)}
-                      className="app-btn-secondary min-h-[44px] px-3 py-1.5 text-xs font-medium shrink-0"
+                      className="app-btn-secondary w-full min-[420px]:w-auto min-h-[44px] px-3 py-1.5 text-xs font-medium shrink-0"
                     >
                       Open
                     </button>

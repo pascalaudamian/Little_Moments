@@ -150,22 +150,22 @@ export function PublicSharePage({
 
   const renderTopNav = () => (
     <header className="sticky top-0 z-30 border-b border-[#E7D6C8]/80 bg-[#FBF5EE]/92 backdrop-blur-md">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
         <button
           type="button"
           onClick={onNavigateHome}
           aria-label="STORYNORA Home"
-          className="inline-flex items-center gap-2 hover:opacity-85 transition-opacity"
+          className="inline-flex items-center gap-2 min-w-0 shrink min-h-[44px] hover:opacity-85 transition-opacity"
         >
           <BrandMark variant="wordmark" tone="burgundy" size="sm" allowStacked={false} />
         </button>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <select
             aria-label={st('share.button')}
             value={language}
             onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
-            className="rounded-lg border border-[#DECBC0] bg-[#FFFDF9] px-2.5 py-1.5 text-xs text-[#543F3A] focus:outline-none"
+            className="min-h-[44px] sm:min-h-[36px] max-w-[115px] sm:max-w-none rounded-lg border border-[#DECBC0] bg-[#FFFDF9] px-2.5 py-1.5 text-base sm:text-xs text-[#543F3A] focus:outline-none"
           >
             {LANGUAGE_OPTIONS.map((opt) => (
               <option key={opt.code} value={opt.code}>
@@ -177,7 +177,7 @@ export function PublicSharePage({
           <button
             type="button"
             onClick={onNavigateSignup}
-            className="px-3.5 py-1.5 rounded-xl bg-[#7D243B] text-[#FFFDF9] text-xs font-medium hover:bg-[#651B2E] transition-colors"
+            className="min-h-[44px] sm:min-h-[36px] px-3 sm:px-3.5 py-1.5 rounded-xl bg-[#7D243B] text-[#FFFDF9] text-xs font-medium hover:bg-[#651B2E] transition-colors whitespace-nowrap shrink-0"
           >
             {st('share.publicCtaButton')}
           </button>
@@ -236,7 +236,7 @@ export function PublicSharePage({
                     value={passphrase}
                     onChange={(e) => setPassphrase(e.target.value)}
                     placeholder={st('share.publicPasswordInput')}
-                    className="w-full rounded-xl border border-[#DFCEBF] bg-[#FAF4ED] px-4 py-3 text-sm text-[#3B2C2A] focus:outline-none focus:border-[#7D243B]"
+                    className="w-full min-h-[44px] rounded-xl border border-[#DFCEBF] bg-[#FAF4ED] px-4 py-3 text-base sm:text-sm text-[#3B2C2A] focus:outline-none focus:border-[#7D243B]"
                   />
                   {passError && (
                     <div className="text-xs text-[#7D243B] font-medium">{passError}</div>
@@ -402,11 +402,11 @@ export function PublicSharePage({
             {/* Chapters Strip (Baby's First Year / Milestone Chapters) */}
             {chapters.length > 0 && (
               <div className="space-y-3">
-                <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                <div className="app-scroll-row max-w-full pb-1">
                   <button
                     type="button"
                     onClick={() => setActiveChapterId('all')}
-                    className={`px-3.5 py-2 rounded-xl border text-xs font-medium whitespace-nowrap transition-colors ${
+                    className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                       activeChapterId === 'all'
                         ? 'border-[#7D243B] bg-[#7D243B] text-[#FFFDF9]'
                         : 'border-[#E0CEC0] bg-[#FFFDF9] text-[#5C4640] hover:bg-[#F5E9DE]'
@@ -419,7 +419,7 @@ export function PublicSharePage({
                       key={ch.id}
                       type="button"
                       onClick={() => setActiveChapterId(ch.id)}
-                      className={`px-3.5 py-2 rounded-xl border text-xs font-medium whitespace-nowrap transition-colors ${
+                      className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                         activeChapterId === ch.id
                           ? 'border-[#7D243B] bg-[#7D243B] text-[#FFFDF9]'
                           : 'border-[#E0CEC0] bg-[#FFFDF9] text-[#5C4640] hover:bg-[#F5E9DE]'
@@ -469,7 +469,7 @@ export function PublicSharePage({
                             href={item.photo_url}
                             download
                             title={st('share.publicDownloadMedia')}
-                            className="absolute bottom-3 right-3 p-2 rounded-xl bg-[#FFFDF9]/92 border border-[#DECBC0] text-[#543F3A] hover:bg-[#FFFDF9] shadow-sm transition-colors"
+                            className="absolute bottom-3 right-3 min-h-[44px] min-w-[44px] flex items-center justify-center p-2 rounded-xl bg-[#FFFDF9]/92 border border-[#DECBC0] text-[#543F3A] hover:bg-[#FFFDF9] shadow-sm transition-colors"
                           >
                             <Download className="w-4 h-4" />
                           </a>
@@ -574,18 +574,18 @@ export function PublicSharePage({
             <p className="text-sm sm:text-base text-[#66504A] max-w-2xl mx-auto">
               {st('share.publicCtaDesc')}
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <div className="app-btn-row justify-center pt-2">
               <button
                 type="button"
                 onClick={onNavigateSignup}
-                className="px-6 py-3 rounded-xl bg-[#7D243B] text-[#FFFDF9] text-sm font-medium hover:bg-[#651B2E] transition-colors shadow-sm"
+                className="min-h-[44px] px-6 py-3 rounded-xl bg-[#7D243B] text-[#FFFDF9] text-sm font-medium hover:bg-[#651B2E] transition-colors shadow-sm"
               >
                 {st('share.publicCtaButton')}
               </button>
               <button
                 type="button"
                 onClick={onNavigateHome}
-                className="px-6 py-3 rounded-xl border border-[#D4BEA9] bg-[#FFFDF9] text-[#4E3A35] text-sm font-medium hover:bg-[#F7ECE0] transition-colors"
+                className="min-h-[44px] px-6 py-3 rounded-xl border border-[#D4BEA9] bg-[#FFFDF9] text-[#4E3A35] text-sm font-medium hover:bg-[#F7ECE0] transition-colors"
               >
                 {st('share.publicCtaExplore')}
               </button>
@@ -607,7 +607,8 @@ export function PublicSharePage({
           <button
             type="button"
             onClick={() => setLightboxIndex(null)}
-            className="absolute top-4 right-4 p-2.5 rounded-full bg-white/10 text-white hover:bg-white/20"
+            aria-label="Close lightbox"
+            className="absolute top-4 right-4 min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 rounded-full bg-white/10 text-white hover:bg-white/20"
           >
             <X className="w-5 h-5" />
           </button>
@@ -621,14 +622,16 @@ export function PublicSharePage({
                     (lightboxIndex - 1 + photoLightboxItems.length) % photoLightboxItems.length
                   )
                 }
-                className="absolute left-3 sm:left-6 p-2.5 rounded-full bg-white/10 text-white hover:bg-white/20"
+                aria-label="Previous photo"
+                className="absolute left-3 sm:left-6 min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 rounded-full bg-white/10 text-white hover:bg-white/20"
               >
                 <ChevronLeft className="w-6 h-6" />
               </button>
               <button
                 type="button"
                 onClick={() => setLightboxIndex((lightboxIndex + 1) % photoLightboxItems.length)}
-                className="absolute right-3 sm:right-6 p-2.5 rounded-full bg-white/10 text-white hover:bg-white/20"
+                aria-label="Next photo"
+                className="absolute right-3 sm:right-6 min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 rounded-full bg-white/10 text-white hover:bg-white/20"
               >
                 <ChevronRight className="w-6 h-6" />
               </button>

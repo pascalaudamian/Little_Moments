@@ -215,11 +215,11 @@ export function WeddingGuestbookPanel({
   return (
     <div className="space-y-6">
       {/* Mixed-Media Wedding Guestbook & QR Contributions */}
-      <div className="app-card p-6 space-y-5">
+      <div className="app-card p-4 sm:p-6 space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b" style={{ borderColor: 'var(--app-border)' }}>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <MessageSquareHeart className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+              <MessageSquareHeart className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
               <h2 className="font-serif-display text-2xl font-medium" style={{ color: 'var(--app-text)' }}>
                 Family Wishes &amp; Guestbook
               </h2>
@@ -234,7 +234,7 @@ export function WeddingGuestbookPanel({
               type="button"
               disabled={bulkBusy}
               onClick={() => void handleBulkApprove()}
-              className="app-btn-primary min-h-[38px] px-4 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
+              className="app-btn-primary w-full sm:w-auto justify-center min-h-[44px] sm:min-h-[38px] px-4 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
             >
               <CheckCheck className="w-4 h-4" />
               <span>{bulkBusy ? 'Approving...' : `Approve All Pending (${stats.pending_count})`}</span>
@@ -275,7 +275,7 @@ export function WeddingGuestbookPanel({
 
         {/* Filter Tabs, Search & Chronological Sort */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="app-scroll-row lg:flex-wrap max-w-full gap-1.5">
             {filterTabs.map((t) => {
               const active = statusFilter === t.id;
               return (
@@ -283,7 +283,7 @@ export function WeddingGuestbookPanel({
                   key={t.id}
                   type="button"
                   onClick={() => setStatusFilter(t.id)}
-                  className="min-h-[34px] px-3 py-1 rounded-lg border text-xs font-medium tabular-nums transition-colors"
+                  className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg border text-xs font-medium tabular-nums transition-colors whitespace-nowrap shrink-0"
                   style={
                     active
                       ? {
@@ -306,7 +306,7 @@ export function WeddingGuestbookPanel({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 sm:w-52">
+            <div className="relative min-w-[160px] flex-1 sm:w-52">
               <Search
                 className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2"
                 style={{ color: 'var(--app-muted)' }}
@@ -316,14 +316,14 @@ export function WeddingGuestbookPanel({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filter by guest or wish..."
-                className="app-input w-full min-h-[36px] pl-8 pr-3 py-1 text-xs"
+                className="app-input w-full min-h-[44px] sm:min-h-[36px] pl-8 pr-3 py-1 text-base sm:text-xs"
               />
             </div>
             <select
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest')}
               aria-label="Sort guestbook entries"
-              className="app-input min-h-[36px] px-3 py-1 text-xs"
+              className="app-input min-h-[44px] sm:min-h-[36px] px-3 py-1 text-base sm:text-xs"
             >
               <option value="newest">Newest First</option>
               <option value="oldest">Oldest First</option>
@@ -471,35 +471,35 @@ export function WeddingGuestbookPanel({
                             value={editGuestName}
                             onChange={(e) => setEditGuestName(e.target.value)}
                             placeholder="Guest display name"
-                            className="app-input w-full min-h-[36px] px-3 py-1 text-xs"
+                            className="app-input w-full min-h-[44px] sm:min-h-[36px] px-3 py-1 text-base sm:text-xs"
                           />
                           <textarea
                             rows={2}
                             value={editMessage}
                             onChange={(e) => setEditMessage(e.target.value)}
                             placeholder="Guest wish..."
-                            className="app-input w-full px-3 py-1.5 text-xs"
+                            className="app-input w-full px-3 py-1.5 text-base sm:text-xs"
                           />
                           <input
                             type="text"
                             value={editModNote}
                             onChange={(e) => setEditModNote(e.target.value)}
                             placeholder="Private moderation note (owners/editors only)"
-                            className="app-input w-full min-h-[36px] px-3 py-1 text-xs"
+                            className="app-input w-full min-h-[44px] sm:min-h-[36px] px-3 py-1 text-base sm:text-xs"
                           />
-                          <div className="flex gap-2">
+                          <div className="app-btn-row">
                             <button
                               type="button"
                               disabled={isBusy}
                               onClick={() => void handleSaveEdit(item.id)}
-                              className="app-btn-primary min-h-[32px] px-3 py-1 text-xs font-medium"
+                              className="app-btn-primary min-h-[44px] sm:min-h-[32px] px-3 py-1 text-xs font-medium"
                             >
                               Save
                             </button>
                             <button
                               type="button"
                               onClick={() => setEditingId(null)}
-                              className="app-btn-secondary min-h-[32px] px-3 py-1 text-xs font-medium"
+                              className="app-btn-secondary min-h-[44px] sm:min-h-[32px] px-3 py-1 text-xs font-medium"
                             >
                               Cancel
                             </button>
@@ -529,7 +529,7 @@ export function WeddingGuestbookPanel({
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleModerationAction(item.id, 'approve')}
-                            className="app-btn-primary min-h-[32px] px-2.5 py-1 text-[11px] font-medium inline-flex items-center gap-1"
+                            className="app-btn-primary min-h-[44px] sm:min-h-[32px] px-2.5 py-1 text-[11px] font-medium inline-flex items-center gap-1"
                           >
                             <Check className="w-3 h-3" />
                             <span>Approve</span>
@@ -540,7 +540,7 @@ export function WeddingGuestbookPanel({
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleModerationAction(item.id, 'reject')}
-                            className="app-btn-secondary min-h-[32px] px-2.5 py-1 text-[11px] font-medium inline-flex items-center gap-1"
+                            className="app-btn-secondary min-h-[44px] sm:min-h-[32px] px-2.5 py-1 text-[11px] font-medium inline-flex items-center gap-1"
                           >
                             <XCircle className="w-3 h-3" />
                             <span>Reject</span>
@@ -553,7 +553,7 @@ export function WeddingGuestbookPanel({
                             onClick={() =>
                               void handleModerationAction(item.id, item.is_hidden ? 'unhide' : 'hide')
                             }
-                            className="app-btn-secondary min-h-[32px] px-2.5 py-1 text-[11px] font-medium inline-flex items-center gap-1"
+                            className="app-btn-secondary min-h-[44px] sm:min-h-[32px] px-2.5 py-1 text-[11px] font-medium inline-flex items-center gap-1"
                           >
                             {item.is_hidden ? (
                               <>
@@ -578,7 +578,7 @@ export function WeddingGuestbookPanel({
                                 item.is_featured ? 'unfeature' : 'feature'
                               )
                             }
-                            className="app-btn-secondary min-h-[32px] px-2.5 py-1 text-[11px] font-medium inline-flex items-center gap-1"
+                            className="app-btn-secondary min-h-[44px] sm:min-h-[32px] px-2.5 py-1 text-[11px] font-medium inline-flex items-center gap-1"
                           >
                             <Star className={`w-3 h-3 ${item.is_featured ? 'fill-current' : ''}`} />
                             <span>{item.is_featured ? 'Unfeature' : 'Feature'}</span>
@@ -593,7 +593,7 @@ export function WeddingGuestbookPanel({
                             setEditMessage(item.message);
                             setEditModNote(item.moderation_note || '');
                           }}
-                          className="app-btn-secondary min-h-[32px] px-2.5 py-1 text-[11px] font-medium inline-flex items-center gap-1"
+                          className="app-btn-secondary min-h-[44px] sm:min-h-[32px] px-2.5 py-1 text-[11px] font-medium inline-flex items-center gap-1"
                         >
                           <Edit3 className="w-3 h-3" />
                           <span>Edit</span>
@@ -603,7 +603,7 @@ export function WeddingGuestbookPanel({
                           disabled={isBusy}
                           onClick={() => void handleDelete(item)}
                           aria-label="Delete guest contribution"
-                          className="min-h-[32px] px-2.5 py-1 rounded-xl border text-[11px] font-medium inline-flex items-center gap-1 hover:text-rose-700 ml-auto"
+                          className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-xl border text-[11px] font-medium inline-flex items-center gap-1 hover:text-rose-700 ml-auto"
                           style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
                         >
                           <Trash2 className="w-3 h-3" />
@@ -674,7 +674,7 @@ export function WeddingGuestbookPanel({
                       disabled={lightboxIdx === 0}
                       onClick={() => setLightboxIdx((i) => Math.max(0, i - 1))}
                       aria-label="Previous photo"
-                      className="app-btn-secondary min-h-[36px] min-w-[36px] flex items-center justify-center disabled:opacity-40"
+                      className="app-btn-secondary min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center disabled:opacity-40"
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </button>
@@ -685,7 +685,7 @@ export function WeddingGuestbookPanel({
                         setLightboxIdx((i) => Math.min(lightboxPhotos.length - 1, i + 1))
                       }
                       aria-label="Next photo"
-                      className="app-btn-secondary min-h-[36px] min-w-[36px] flex items-center justify-center disabled:opacity-40"
+                      className="app-btn-secondary min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center disabled:opacity-40"
                     >
                       <ChevronRight className="w-4 h-4" />
                     </button>
@@ -695,7 +695,7 @@ export function WeddingGuestbookPanel({
                   type="button"
                   onClick={() => setLightboxPhotos([])}
                   aria-label="Close lightbox"
-                  className="app-btn-secondary min-h-[36px] min-w-[36px] flex items-center justify-center"
+                  className="app-btn-secondary min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center"
                 >
                   <X className="w-4 h-4" />
                 </button>

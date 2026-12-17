@@ -418,7 +418,7 @@ export function WorkspaceOverview({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+        <div className="app-btn-row w-full lg:w-auto self-start lg:self-auto">
           <PWAInstallButton variant="workspace-header" className="hidden sm:inline-flex" />
           <button
             type="button"
@@ -517,7 +517,7 @@ export function WorkspaceOverview({
               {homeCopy.welcomeEmptyBody}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="app-btn-row app-mobile-stack w-full md:w-auto shrink-0">
             <button
               type="button"
               onClick={onCreateCalendar}
@@ -553,7 +553,7 @@ export function WorkspaceOverview({
             {dashCopy.quickActionsTitle}
           </h2>
         </div>
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="app-scroll-row pb-1">
           <button
             type="button"
             onClick={() => (onQuickCapture ? onQuickCapture('photo') : onCreateNewMemory())}
@@ -638,11 +638,11 @@ export function WorkspaceOverview({
               {homeCopy.myExperiencesSubtitle}
             </p>
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="app-scroll-row pb-1">
             <button
               type="button"
               onClick={() => setSelectedCategory('all')}
-              className="min-h-[40px] px-3.5 py-1.5 text-xs font-medium rounded-xl border whitespace-nowrap shrink-0 transition-colors"
+              className="min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 text-xs font-medium rounded-xl border whitespace-nowrap shrink-0 transition-colors"
               style={{
                 backgroundColor: selectedCategory === 'all' ? 'var(--app-primary)' : 'var(--app-background)',
                 color: selectedCategory === 'all' ? 'var(--app-primary-fg)' : 'var(--app-text)',
@@ -659,7 +659,7 @@ export function WorkspaceOverview({
                   key={cat.key}
                   type="button"
                   onClick={() => setSelectedCategory(cat.key)}
-                  className="min-h-[40px] px-3.5 py-1.5 text-xs font-medium rounded-xl border whitespace-nowrap shrink-0 transition-colors"
+                  className="min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 text-xs font-medium rounded-xl border whitespace-nowrap shrink-0 transition-colors"
                   style={{
                     backgroundColor: active ? 'var(--app-primary)' : 'var(--app-background)',
                     color: active ? 'var(--app-primary-fg)' : 'var(--app-text)',
@@ -697,7 +697,7 @@ export function WorkspaceOverview({
                   <button
                     type="button"
                     onClick={() => handleCreateCategoryTarget(cat.createType)}
-                    className="min-h-[40px] px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1 rounded-xl border shrink-0 transition-colors hover:opacity-85"
+                    className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1 rounded-xl border shrink-0 transition-colors hover:opacity-85"
                     style={{
                       backgroundColor: 'var(--app-background)',
                       borderColor: 'var(--app-border)',
@@ -720,7 +720,7 @@ export function WorkspaceOverview({
                     <button
                       type="button"
                       onClick={() => handleCreateCategoryTarget(cat.createType)}
-                      className="text-xs font-medium hover:underline"
+                      className="min-h-[44px] sm:min-h-0 inline-flex items-center text-xs font-medium hover:underline"
                       style={{ color: 'var(--app-primary)' }}
                     >
                       {homeCopy.createCta} {cat.label} →
@@ -734,7 +734,7 @@ export function WorkspaceOverview({
                         <article
                           key={item.id}
                           data-testid="my-experience-card"
-                          className="rounded-xl border p-3.5 flex items-center justify-between gap-3"
+                          className="rounded-xl border p-3.5 flex flex-col min-[420px]:flex-row min-[420px]:items-center justify-between gap-3"
                           style={{
                             borderColor: 'var(--app-border)',
                             backgroundColor: 'var(--app-background)',
@@ -773,11 +773,11 @@ export function WorkspaceOverview({
                               </p>
                             </div>
                           </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="app-btn-row w-full min-[420px]:w-auto shrink-0">
                             <button
                               type="button"
                               onClick={item.onView}
-                              className="app-btn-secondary min-h-[40px] px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1"
+                              className="app-btn-secondary flex-1 min-[420px]:flex-initial min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-xs font-medium inline-flex items-center justify-center gap-1"
                             >
                               {item.isSealed && <Lock className="w-3 h-3" aria-hidden="true" />}
                               <span>{item.resourceType === 'experience' ? homeCopy.actionOpen : homeCopy.actionView}</span>
@@ -786,7 +786,7 @@ export function WorkspaceOverview({
                               <button
                                 type="button"
                                 onClick={item.onManage}
-                                className="app-btn-primary min-h-[40px] px-3 py-1.5 text-xs font-medium"
+                                className="app-btn-primary flex-1 min-[420px]:flex-initial min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-xs font-medium"
                               >
                                 {homeCopy.actionManage}
                               </button>
@@ -1071,7 +1071,7 @@ export function WorkspaceOverview({
               <button
                 type="button"
                 onClick={() => onNavigateTab('account')}
-                className="flex items-center gap-2.5 text-left hover:opacity-80 transition-opacity"
+                className="min-h-[44px] sm:min-h-0 py-1.5 flex items-center gap-2.5 text-left hover:opacity-80 transition-opacity"
                 title="View detailed storage breakdown"
               >
                 <HardDrive className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
@@ -1111,7 +1111,7 @@ export function WorkspaceOverview({
                   <button
                     type="button"
                     onClick={() => onNavigateTab('admin-storage')}
-                    className="font-medium hover:underline whitespace-nowrap"
+                    className="font-medium min-h-[44px] sm:min-h-0 inline-flex items-center hover:underline whitespace-nowrap"
                     style={{ color: 'var(--app-primary)' }}
                   >
                     Admin Quotas →
@@ -1126,7 +1126,7 @@ export function WorkspaceOverview({
       {/* 7. Family Calendar, Continue Your Stories & Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-6 app-card p-5 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-serif-display text-2xl flex items-center gap-2" style={{ color: 'var(--app-text)' }}>
               <CalendarHeart className="w-5 h-5" style={{ color: 'var(--app-primary)' }} />
               <span>{dashCopy.familyCalendarTitle}</span>
@@ -1134,7 +1134,7 @@ export function WorkspaceOverview({
             <button
               type="button"
               onClick={() => onNavigateTab('family-moments')}
-              className="text-xs font-medium min-h-[36px] px-1"
+              className="text-xs font-medium min-h-[44px] sm:min-h-[36px] px-1 inline-flex items-center"
               style={{ color: 'var(--app-primary)' }}
             >
               {dashCopy.openCalendar} →
@@ -1166,14 +1166,14 @@ export function WorkspaceOverview({
         </div>
 
         <div className="lg:col-span-6 app-card p-5 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-serif-display text-2xl" style={{ color: 'var(--app-text)' }}>
               {dashCopy.continueStoriesTitle}
             </h2>
             <button
               type="button"
               onClick={() => onNavigateTab('favorites')}
-              className="text-xs font-medium min-h-[36px] px-1"
+              className="text-xs font-medium min-h-[44px] sm:min-h-[36px] px-1 inline-flex items-center"
               style={{ color: 'var(--app-primary)' }}
             >
               Search &amp; Favorites →
@@ -1233,7 +1233,7 @@ export function WorkspaceOverview({
               {activeCalendarStats.completionPercent}% complete
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="app-btn-row app-mobile-stack w-full md:w-auto">
             <button
               type="button"
               onClick={() => onOpenCalendarViewer(activeCalendarSettings.id)}

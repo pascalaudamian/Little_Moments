@@ -90,7 +90,7 @@ export function LogoCollectionSection({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="app-btn-row">
           <button
             type="button"
             onClick={() => {
@@ -102,7 +102,7 @@ export function LogoCollectionSection({
                 notify(`Previewing ${selectedPreset.name} in header bars (not published).`, 'info');
               }
             }}
-            className="app-btn-secondary min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
+            className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
           >
             <Eye className="w-3.5 h-3.5" />
             <span>{previewLogo ? studioCopy.actions.exitPreview : 'Preview in Header'}</span>
@@ -112,7 +112,7 @@ export function LogoCollectionSection({
               type="button"
               disabled={logoSaving}
               onClick={() => void restorePreviousLogo()}
-              className="app-btn-secondary min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
             >
               <Undo2 className="w-3.5 h-3.5" />
               <span>Restore Previous Logo</span>
@@ -122,7 +122,7 @@ export function LogoCollectionSection({
             type="button"
             disabled={logoSaving}
             onClick={() => void resetLogo('primary')}
-            className="app-btn-secondary min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
+            className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Logo</span>
@@ -131,7 +131,7 @@ export function LogoCollectionSection({
             type="button"
             disabled={logoSaving}
             onClick={() => void publishLogo(draftLogo)}
-            className="app-btn-primary min-h-[40px] px-4 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-60"
+            className="app-btn-primary min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-60"
           >
             <Check className="w-3.5 h-3.5" />
             <span>{logoSaving ? 'Publishing...' : studioCopy.actions.publishLogo}</span>
@@ -162,7 +162,7 @@ export function LogoCollectionSection({
             >
               {/* Dual Light / Dark Contrast Showcase */}
               <div className="grid grid-cols-2 border-b" style={{ borderColor: 'var(--app-border)' }}>
-                <div className="p-5 flex flex-col items-center justify-center min-h-[120px] bg-[#FBF5EE]">
+                <div className="p-3 sm:p-5 flex flex-col items-center justify-center min-h-[120px] bg-[#FBF5EE] overflow-hidden">
                   <BrandLogoArtwork
                     logoId={logoId}
                     tone="dark"
@@ -173,7 +173,7 @@ export function LogoCollectionSection({
                     Warm Ivory
                   </span>
                 </div>
-                <div className="p-5 flex flex-col items-center justify-center min-h-[120px] bg-[#531727]">
+                <div className="p-3 sm:p-5 flex flex-col items-center justify-center min-h-[120px] bg-[#531727] overflow-hidden">
                   <BrandLogoArtwork
                     logoId={logoId}
                     tone="light"
@@ -207,11 +207,11 @@ export function LogoCollectionSection({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 pt-2">
+                <div className="app-btn-row pt-2">
                   <button
                     type="button"
                     onClick={() => handleSelectLogo(logoId)}
-                    className="app-btn-secondary flex-1 min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
+                    className="app-btn-secondary flex-1 min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
                   >
                     <Eye className="w-3.5 h-3.5" />
                     <span>{isSelected ? 'Selected' : 'Select'}</span>
@@ -224,7 +224,7 @@ export function LogoCollectionSection({
                       onChangeDraft(nextCfg);
                       void publishLogo(nextCfg);
                     }}
-                    className="app-btn-primary flex-1 min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
+                    className="app-btn-primary flex-1 min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>{isPublished ? 'Re-Publish' : 'Publish'}</span>
@@ -269,7 +269,7 @@ export function LogoCollectionSection({
                   display_mode: e.target.value as BrandLogoDisplayMode,
                 })
               }
-              className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+              className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-xs"
             >
               <option value="symbol-wordmark">Symbol + STORYNORA Wordmark</option>
               <option value="symbol-only">Vector Symbol Only</option>
@@ -289,7 +289,7 @@ export function LogoCollectionSection({
                   logo_size: e.target.value as BrandLogoSize,
                 })
               }
-              className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+              className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-xs"
             >
               <option value="sm">Small (Compact Editorial)</option>
               <option value="md">Medium (Standard)</option>
@@ -310,7 +310,7 @@ export function LogoCollectionSection({
                   header_size: e.target.value as BrandLogoHeaderSize,
                 })
               }
-              className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+              className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-xs"
             >
               <option value="compact">Compact Header Lockup</option>
               <option value="balanced">Balanced Header Lockup</option>
@@ -330,7 +330,7 @@ export function LogoCollectionSection({
                   tone_mode: e.target.value as BrandLogoToneMode,
                 })
               }
-              className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+              className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-xs"
             >
               <option value="auto">Context-Aware Automatic Contrast</option>
               <option value="burgundy">Rich Burgundy + Champagne Gold</option>
@@ -351,7 +351,7 @@ export function LogoCollectionSection({
                   alignment: e.target.value as BrandLogoAlignment,
                 })
               }
-              className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+              className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-xs"
             >
               <option value="left">Left Aligned</option>
               <option value="center">Center Aligned</option>
@@ -403,7 +403,7 @@ export function LogoCollectionSection({
             <button
               type="button"
               onClick={() => onChangeDraft(buildDefaultBrandLogoConfig(draftLogo.active_logo_id))}
-              className="text-xs underline"
+              className="min-h-[44px] sm:min-h-0 flex items-center text-xs underline"
               style={{ color: 'var(--app-primary)' }}
             >
               Reset lockup sizing

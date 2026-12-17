@@ -209,7 +209,7 @@ export function PhotoUploader({ calendarId, days, onUploaded }: PhotoUploaderPro
             id="bulk-target-status"
             value={targetStatus}
             onChange={(e) => setTargetStatus(e.target.value as DayStatus)}
-            className="app-input min-h-[40px] px-3 py-1.5 text-xs font-medium"
+            className="app-input min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-xs font-medium"
           >
             <option value="draft">Draft</option>
             <option value="scheduled">Scheduled</option>
@@ -306,7 +306,7 @@ export function PhotoUploader({ calendarId, days, onUploaded }: PhotoUploaderPro
             <p className="text-sm font-medium tabular-nums" style={{ color: 'var(--app-text)' }}>
               {queue.length} photo(s) mapped for upload
             </p>
-            <div className="flex items-center gap-2.5">
+            <div className="app-btn-row">
               <button
                 type="button"
                 disabled={isUploadingAll}
@@ -314,7 +314,7 @@ export function PhotoUploader({ calendarId, days, onUploaded }: PhotoUploaderPro
                   queue.forEach((q) => URL.revokeObjectURL(q.previewUrl));
                   setQueue([]);
                 }}
-                className="app-btn-secondary min-h-[40px] px-3.5 py-1.5 text-xs font-medium disabled:opacity-50"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 text-xs font-medium disabled:opacity-50"
               >
                 Clear Queue
               </button>
@@ -325,7 +325,7 @@ export function PhotoUploader({ calendarId, days, onUploaded }: PhotoUploaderPro
                   queue.every((q) => q.state === 'done')
                 }
                 onClick={handleUploadAll}
-                className="app-btn-primary min-h-[40px] px-5 py-1.5 text-xs font-medium disabled:opacity-50"
+                className="app-btn-primary min-h-[44px] sm:min-h-[40px] px-5 py-1.5 text-xs font-medium disabled:opacity-50"
               >
                 {isUploadingAll ? 'Uploading...' : 'Confirm & Upload All'}
               </button>
@@ -420,11 +420,11 @@ export function PhotoUploader({ calendarId, days, onUploaded }: PhotoUploaderPro
                       </span>
                     ) : item.state === 'error' ? (
                       <span
-                        className="inline-flex items-center gap-1.5 text-xs"
+                        className="inline-flex items-center gap-1.5 text-xs min-w-0 flex-1"
                         style={{ color: 'var(--app-error)' }}
                       >
                         <AlertCircle className="w-4 h-4 shrink-0" />
-                        <span className="truncate max-w-[160px]">{item.errorMessage}</span>
+                        <span className="truncate">{item.errorMessage}</span>
                       </span>
                     ) : item.state === 'uploading' ? (
                       <div className="flex-1">

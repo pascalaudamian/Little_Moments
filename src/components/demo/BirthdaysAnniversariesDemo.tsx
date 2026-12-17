@@ -58,16 +58,16 @@ export function BirthdaysAnniversariesDemo() {
       {/* Dual Interactive Countdowns */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div
-          className="rounded-2xl border p-6 space-y-5"
+          className="rounded-2xl border p-4 sm:p-6 space-y-5"
           style={{
             backgroundColor: 'var(--app-surface)',
             borderColor: 'var(--app-border)',
           }}
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-medium inline-flex items-center gap-1.5" style={{ color: 'var(--app-primary)' }}>
-                <Cake className="w-3.5 h-3.5" />
+                <Cake className="w-3.5 h-3.5 shrink-0" />
                 <span>Birthday Countdown (Demo)</span>
               </p>
               <h2 className="mt-1 font-serif-display text-2xl sm:text-3xl font-medium" style={{ color: 'var(--app-text)' }}>
@@ -80,12 +80,12 @@ export function BirthdaysAnniversariesDemo() {
                 type="date"
                 value={birthdayDate}
                 onChange={(e) => e.target.value && setBirthdayDate(e.target.value)}
-                className="block min-h-[36px] px-2.5 py-1 rounded-lg border text-xs app-input"
+                className="block min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg border text-xs app-input"
               />
             </label>
           </div>
 
-          <div className="grid grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-4 gap-1.5 min-[380px]:gap-2.5">
             {[
               { label: 'Days', value: birthdayRemaining.days },
               { label: 'Hours', value: birthdayRemaining.hours },
@@ -94,16 +94,16 @@ export function BirthdaysAnniversariesDemo() {
             ].map((u) => (
               <div
                 key={u.label}
-                className="rounded-xl border py-3 px-2 text-center"
+                className="rounded-xl border py-2.5 sm:py-3 px-1 sm:px-2 text-center min-w-0"
                 style={{
                   backgroundColor: 'var(--app-background)',
                   borderColor: 'var(--app-border)',
                 }}
               >
-                <p className="font-serif-display text-2xl sm:text-3xl font-medium tabular-nums" style={{ color: 'var(--app-text)' }}>
+                <p className="font-serif-display text-xl min-[380px]:text-2xl sm:text-3xl font-medium tabular-nums truncate" style={{ color: 'var(--app-text)' }}>
                   {String(u.value).padStart(2, '0')}
                 </p>
-                <p className="text-[11px] mt-0.5" style={{ color: 'var(--app-muted)' }}>
+                <p className="text-[10px] sm:text-[11px] mt-0.5 truncate" style={{ color: 'var(--app-muted)' }}>
                   {u.label}
                 </p>
               </div>
@@ -112,16 +112,16 @@ export function BirthdaysAnniversariesDemo() {
         </div>
 
         <div
-          className="rounded-2xl border p-6 space-y-5"
+          className="rounded-2xl border p-4 sm:p-6 space-y-5"
           style={{
             backgroundColor: 'var(--app-surface-tint)',
             borderColor: 'var(--app-border)',
           }}
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-medium inline-flex items-center gap-1.5" style={{ color: 'var(--app-primary)' }}>
-                <Heart className="w-3.5 h-3.5" />
+                <Heart className="w-3.5 h-3.5 shrink-0" />
                 <span>Anniversary Countdown (Demo)</span>
               </p>
               <h2 className="mt-1 font-serif-display text-2xl sm:text-3xl font-medium" style={{ color: 'var(--app-text)' }}>
@@ -134,17 +134,12 @@ export function BirthdaysAnniversariesDemo() {
                 type="date"
                 value={anniversaryDate}
                 onChange={(e) => e.target.value && setAnniversaryDate(e.target.value)}
-                className="block min-h-[36px] px-2.5 py-1 rounded-lg border text-xs"
-                style={{
-                  backgroundColor: 'var(--app-surface)',
-                  borderColor: 'var(--app-border)',
-                  color: 'var(--app-text)',
-                }}
+                className="block min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg border text-xs app-input"
               />
             </label>
           </div>
 
-          <div className="grid grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-4 gap-1.5 min-[380px]:gap-2.5">
             {[
               { label: 'Days', value: anniversaryRemaining.days },
               { label: 'Hours', value: anniversaryRemaining.hours },
@@ -153,16 +148,16 @@ export function BirthdaysAnniversariesDemo() {
             ].map((u) => (
               <div
                 key={u.label}
-                className="rounded-xl border py-3 px-2 text-center"
+                className="rounded-xl border py-2.5 sm:py-3 px-1 sm:px-2 text-center min-w-0"
                 style={{
                   backgroundColor: 'var(--app-surface)',
                   borderColor: 'var(--app-border)',
                 }}
               >
-                <p className="font-serif-display text-2xl sm:text-3xl font-medium tabular-nums" style={{ color: 'var(--app-text)' }}>
+                <p className="font-serif-display text-xl min-[380px]:text-2xl sm:text-3xl font-medium tabular-nums truncate" style={{ color: 'var(--app-text)' }}>
                   {String(u.value).padStart(2, '0')}
                 </p>
-                <p className="text-[11px] mt-0.5" style={{ color: 'var(--app-muted)' }}>
+                <p className="text-[10px] sm:text-[11px] mt-0.5 truncate" style={{ color: 'var(--app-muted)' }}>
                   {u.label}
                 </p>
               </div>
@@ -288,7 +283,7 @@ export function BirthdaysAnniversariesDemo() {
                         setActiveToastId(toast.id);
                       }
                     }}
-                    className="min-h-[36px] px-3.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 self-start"
+                    className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 self-start"
                     style={{
                       borderColor: 'var(--app-primary)',
                       backgroundColor: playing ? 'var(--app-primary)' : 'var(--app-surface)',
@@ -361,12 +356,12 @@ export function BirthdaysAnniversariesDemo() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="app-btn-row w-full sm:w-auto shrink-0">
             <button
               type="button"
               disabled={spreadIndex === 0}
               onClick={() => setSpreadIndex((i) => Math.max(0, i - 1))}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1 disabled:opacity-40 app-btn-secondary"
+              className="min-h-[44px] sm:min-h-[38px] flex-1 sm:flex-initial px-3.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1 disabled:opacity-40 app-btn-secondary"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>Prev Spread</span>
@@ -379,7 +374,7 @@ export function BirthdaysAnniversariesDemo() {
                   Math.min(DEMO_CELEBRATION_DATA.bookSpreads.length - 1, i + 1)
                 )
               }
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1 disabled:opacity-40 app-btn-primary"
+              className="min-h-[44px] sm:min-h-[38px] flex-1 sm:flex-initial px-3.5 py-1.5 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1 disabled:opacity-40 app-btn-primary"
             >
               <span>Next Spread</span>
               <ChevronRight className="w-4 h-4" />

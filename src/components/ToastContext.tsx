@@ -64,7 +64,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
       {/* Toast Stack */}
       <div
-        className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:bottom-5 sm:right-5 z-[80] flex flex-col gap-2.5 sm:max-w-sm sm:w-full pointer-events-none pb-safe sm:pb-0"
+        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-5 inset-x-4 sm:inset-x-auto sm:right-5 z-[80] flex flex-col gap-2.5 sm:max-w-sm sm:w-full pointer-events-none"
         aria-live="polite"
       >
         {toasts.map((toast) => (
@@ -107,7 +107,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))}
               aria-label="Dismiss notification"
-              className="p-0.5 shrink-0 opacity-70 hover:opacity-100"
+              className="min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[28px] -my-2 -mr-2 flex items-center justify-center shrink-0 opacity-70 hover:opacity-100 rounded-lg"
               style={{ color: 'var(--app-muted)' }}
             >
               <X className="w-4 h-4" />
@@ -142,18 +142,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             >
               {confirmState.options.description}
             </p>
-            <div className="mt-6 flex items-center justify-end gap-3">
+            <div className="mt-6 app-btn-row app-mobile-stack justify-end gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => handleConfirmChoice(false)}
-                className="app-btn-secondary px-4 py-2.5 min-h-[44px] text-sm font-medium whitespace-nowrap"
+                className="app-btn-secondary px-4 py-2.5 min-h-[44px] text-sm font-medium sm:whitespace-nowrap"
               >
                 {confirmState.options.cancelLabel || 'Cancel'}
               </button>
               <button
                 type="button"
                 onClick={() => handleConfirmChoice(true)}
-                className={`px-5 py-2.5 min-h-[44px] text-sm font-medium transition-colors whitespace-nowrap ${
+                className={`px-5 py-2.5 min-h-[44px] text-sm font-medium transition-colors sm:whitespace-nowrap ${
                   confirmState.options.destructive ? 'text-white' : 'app-btn-primary'
                 }`}
                 style={

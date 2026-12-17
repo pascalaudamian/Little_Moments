@@ -323,12 +323,12 @@ export function DesignThemesPanel({
         </div>
 
         {canCustomize && (
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="app-btn-row shrink-0">
             <button
               type="button"
               disabled={saving}
               onClick={handleResetToDefault}
-              className="app-btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-xs font-medium flex items-center gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Default</span>
@@ -337,7 +337,7 @@ export function DesignThemesPanel({
               type="button"
               disabled={saving}
               onClick={handleSave}
-              className="app-btn-primary min-h-[42px] px-5 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-60"
+              className="app-btn-primary min-h-[44px] sm:min-h-[42px] px-5 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-60"
             >
               <Check className="w-3.5 h-3.5" />
               <span>{saving ? 'Saving...' : 'Apply & Save Changes'}</span>
@@ -376,7 +376,7 @@ export function DesignThemesPanel({
 
       {/* Sub-navigation Tabs */}
       <div
-        className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl border"
+        className="app-scroll-row sm:flex-wrap max-w-full p-1.5 rounded-2xl border"
         style={{
           backgroundColor: 'var(--app-surface-tint)',
           borderColor: 'var(--app-border)',
@@ -390,7 +390,7 @@ export function DesignThemesPanel({
               key={t.id}
               type="button"
               onClick={() => setSubTab(t.id)}
-              className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition-colors ${
+              className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
                 active ? 'shadow-xs' : ''
               }`}
               style={
@@ -403,7 +403,7 @@ export function DesignThemesPanel({
               }
             >
               <Icon
-                className="w-3.5 h-3.5"
+                className="w-3.5 h-3.5 shrink-0"
                 style={{ color: active ? 'var(--app-primary)' : 'var(--app-muted)' }}
               />
               <span>{t.label}</span>
@@ -470,7 +470,7 @@ export function DesignThemesPanel({
                         background_type: opt.id,
                       }))
                     }
-                    className="min-h-[42px] px-3 py-2 rounded-xl border text-xs font-medium transition-colors"
+                    className="min-h-[44px] sm:min-h-[42px] px-3 py-2 rounded-xl border text-xs font-medium transition-colors"
                     style={
                       selected
                         ? {
@@ -628,7 +628,7 @@ export function DesignThemesPanel({
                         type="button"
                         disabled={!canCustomize || uploadingDevice !== null}
                         onClick={() => desktopInputRef.current?.click()}
-                        className="app-btn-secondary flex-1 min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
+                        className="app-btn-secondary flex-1 min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
                       >
                         <Upload className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                         <span>
@@ -645,7 +645,7 @@ export function DesignThemesPanel({
                           disabled={!canCustomize || saving}
                           onClick={() => handleRemoveUploadedImage('desktop')}
                           aria-label="Remove desktop background image"
-                          className="min-h-[38px] px-2.5 rounded-xl border hover:border-rose-300 hover:text-rose-700"
+                          className="min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] px-2.5 rounded-xl border hover:border-rose-300 hover:text-rose-700 flex items-center justify-center shrink-0"
                           style={{
                             borderColor: 'var(--app-border)',
                             color: 'var(--app-muted)',
@@ -713,7 +713,7 @@ export function DesignThemesPanel({
                         type="button"
                         disabled={!canCustomize || uploadingDevice !== null}
                         onClick={() => mobileInputRef.current?.click()}
-                        className="app-btn-secondary flex-1 min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
+                        className="app-btn-secondary flex-1 min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
                       >
                         <Upload className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                         <span>
@@ -730,7 +730,7 @@ export function DesignThemesPanel({
                           disabled={!canCustomize || saving}
                           onClick={() => handleRemoveUploadedImage('mobile')}
                           aria-label="Remove mobile background image"
-                          className="min-h-[38px] px-2.5 rounded-xl border hover:border-rose-300 hover:text-rose-700"
+                          className="min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] px-2.5 rounded-xl border hover:border-rose-300 hover:text-rose-700 flex items-center justify-center shrink-0"
                           style={{
                             borderColor: 'var(--app-border)',
                             color: 'var(--app-muted)',
@@ -769,7 +769,7 @@ export function DesignThemesPanel({
                     onChange={(e) =>
                       setDraft((prev) => ({ ...prev, background_color: e.target.value }))
                     }
-                    className="app-input w-36 min-h-[42px] px-3 py-2 text-xs font-mono"
+                    className="app-input w-full max-w-[9rem] min-h-[44px] px-3 py-2 text-base sm:text-xs font-mono"
                   />
                 </div>
               </div>
@@ -822,7 +822,7 @@ export function DesignThemesPanel({
                               },
                             }))
                           }
-                          className="app-btn-secondary px-2 py-1 text-xs flex items-center gap-1"
+                          className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs flex items-center gap-1"
                         >
                           <Minus className="w-3 h-3" /> Stop
                         </button>
@@ -840,7 +840,7 @@ export function DesignThemesPanel({
                               },
                             }))
                           }
-                          className="app-btn-secondary px-2 py-1 text-xs flex items-center gap-1"
+                          className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs flex items-center gap-1"
                         >
                           <Plus className="w-3 h-3" /> Add Stop
                         </button>
@@ -896,7 +896,7 @@ export function DesignThemesPanel({
                       },
                     }))
                   }
-                  className="app-input w-full min-h-[42px] px-3 py-2 text-xs"
+                  className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-xs"
                 >
                   {PATTERN_OPTIONS.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -955,7 +955,7 @@ export function DesignThemesPanel({
                       },
                     }))
                   }
-                  className="app-input w-full min-h-[40px] px-3 text-xs"
+                  className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 text-base sm:text-xs"
                 >
                   <option value="cover">Cover (Fill Canvas)</option>
                   <option value="contain">Contain (Fit Inside)</option>
@@ -979,7 +979,7 @@ export function DesignThemesPanel({
                       },
                     }))
                   }
-                  className="app-input w-full min-h-[40px] px-3 text-xs"
+                  className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 text-base sm:text-xs"
                 >
                   <option value="center center">Center</option>
                   <option value="top center">Top Center</option>
@@ -1005,7 +1005,7 @@ export function DesignThemesPanel({
                       },
                     }))
                   }
-                  className="app-input w-full min-h-[40px] px-3 text-xs"
+                  className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 text-base sm:text-xs"
                 >
                   <option value="no-repeat">No Repeat</option>
                   <option value="repeat">Repeat Grid</option>
@@ -1170,7 +1170,7 @@ export function DesignThemesPanel({
                     },
                   }))
                 }
-                className="app-input w-full min-h-[42px] px-3 text-xs"
+                className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 text-base sm:text-xs"
               >
                 {Object.entries(FONT_LABELS).map(([k, label]) => (
                   <option key={k} value={k}>
@@ -1196,7 +1196,7 @@ export function DesignThemesPanel({
                     },
                   }))
                 }
-                className="app-input w-full min-h-[42px] px-3 text-xs"
+                className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 text-base sm:text-xs"
               >
                 {Object.entries(FONT_LABELS).map(([k, label]) => (
                   <option key={k} value={k}>
@@ -1222,7 +1222,7 @@ export function DesignThemesPanel({
                     },
                   }))
                 }
-                className="app-input w-full min-h-[42px] px-3 text-xs"
+                className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 text-base sm:text-xs"
               >
                 {Object.entries(FONT_LABELS).map(([k, label]) => (
                   <option key={k} value={k}>
@@ -1248,7 +1248,7 @@ export function DesignThemesPanel({
                     },
                   }))
                 }
-                className="app-input w-full min-h-[42px] px-3 text-xs"
+                className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 text-base sm:text-xs"
               >
                 <option value="sm">Compact</option>
                 <option value="md">Balanced</option>
@@ -1346,7 +1346,7 @@ export function DesignThemesPanel({
           </h2>
 
           {/* Color Pickers */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-5 gap-3">
             {[
               { key: 'cardBg' as const, label: 'Door Card Surface' },
               { key: 'lockedBg' as const, label: 'Locked Door BG' },
@@ -1408,7 +1408,7 @@ export function DesignThemesPanel({
                     },
                   }))
                 }
-                className="app-input w-full min-h-[42px] px-3 text-xs"
+                className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 text-base sm:text-xs"
               >
                 <option value="none">Square (2px)</option>
                 <option value="sm">Subtle (8px)</option>
@@ -1434,7 +1434,7 @@ export function DesignThemesPanel({
                     },
                   }))
                 }
-                className="app-input w-full min-h-[42px] px-3 text-xs"
+                className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 text-base sm:text-xs"
               >
                 <option value={0}>Borderless (0px)</option>
                 <option value={1}>Hairline (1px)</option>
@@ -1458,7 +1458,7 @@ export function DesignThemesPanel({
                     },
                   }))
                 }
-                className="app-input w-full min-h-[42px] px-3 text-xs"
+                className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 text-base sm:text-xs"
               >
                 <option value="none">Flat (None)</option>
                 <option value="soft">Soft Keepsake</option>
@@ -1483,7 +1483,7 @@ export function DesignThemesPanel({
                     },
                   }))
                 }
-                className="app-input w-full min-h-[42px] px-3 text-xs"
+                className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 text-base sm:text-xs"
               >
                 {FRAME_STYLES.map((f) => (
                   <option key={f.id} value={f.id}>
@@ -1509,7 +1509,7 @@ export function DesignThemesPanel({
                     },
                   }))
                 }
-                className="app-input w-full min-h-[42px] px-3 text-xs"
+                className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 text-base sm:text-xs"
               >
                 {BUTTON_STYLES.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -1535,7 +1535,7 @@ export function DesignThemesPanel({
                     },
                   }))
                 }
-                className="app-input w-full min-h-[42px] px-3 text-xs"
+                className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 text-base sm:text-xs"
               >
                 <option value="frosted">Frosted Glass</option>
                 <option value="solid">Solid Background</option>
@@ -1588,7 +1588,7 @@ export function DesignThemesPanel({
             </label>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-4 gap-3">
             {[
               { key: 'snow' as const, label: 'Falling Snowflakes' },
               { key: 'stars' as const, label: 'Twinkling Stars' },
@@ -1597,7 +1597,7 @@ export function DesignThemesPanel({
             ].map((eff) => (
               <label
                 key={eff.key}
-                className="flex items-center justify-between gap-2 p-3.5 rounded-xl border cursor-pointer"
+                className="flex items-center justify-between gap-2 p-3.5 min-h-[48px] rounded-xl border cursor-pointer"
                 style={{
                   backgroundColor: 'var(--app-background)',
                   borderColor: 'var(--app-border)',
@@ -1646,7 +1646,7 @@ export function DesignThemesPanel({
                     },
                   }))
                 }
-                className="app-input w-full min-h-[42px] px-3 text-xs"
+                className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 text-base sm:text-xs"
               >
                 <option value="subtle">Subtle &amp; Calm</option>
                 <option value="medium">Balanced</option>
@@ -1670,7 +1670,7 @@ export function DesignThemesPanel({
                     },
                   }))
                 }
-                className="app-input w-full min-h-[42px] px-3 text-xs"
+                className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 text-base sm:text-xs"
               >
                 {ACCENT_MOTIFS.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -1686,7 +1686,7 @@ export function DesignThemesPanel({
       {/* Unsaved Changes Sticky Bar */}
       {isDirty && canCustomize && (
         <div
-          className="sticky bottom-4 z-30 rounded-2xl px-5 py-3.5 shadow-xl flex flex-wrap items-center justify-between gap-3 border"
+          className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-4 z-30 rounded-2xl px-4 sm:px-5 py-3.5 shadow-xl flex flex-wrap items-center justify-between gap-3 border"
           style={{
             backgroundColor: 'var(--app-text)',
             color: 'var(--app-surface)',
@@ -1696,12 +1696,12 @@ export function DesignThemesPanel({
           <p className="text-xs sm:text-sm">
             You have unsaved visual theme changes in Live Preview.
           </p>
-          <div className="flex items-center gap-2">
+          <div className="app-btn-row">
             <button
               type="button"
               disabled={saving}
               onClick={() => setDraft(mergeThemeConfig(savedTheme, calendarId))}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-medium text-white"
+              className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-medium text-white"
             >
               Discard
             </button>
@@ -1709,7 +1709,7 @@ export function DesignThemesPanel({
               type="button"
               disabled={saving}
               onClick={handleSave}
-              className="app-btn-primary min-h-[38px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5"
+              className="app-btn-primary min-h-[44px] sm:min-h-[38px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5"
             >
               <Check className="w-3.5 h-3.5" />
               <span>{saving ? 'Saving...' : 'Apply & Save Changes'}</span>

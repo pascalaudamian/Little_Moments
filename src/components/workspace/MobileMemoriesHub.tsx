@@ -153,7 +153,7 @@ export function MobileMemoriesHub({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="app-btn-row">
           <button
             type="button"
             onClick={() => onNavigateTab('favorites')}
@@ -188,14 +188,14 @@ export function MobileMemoriesHub({
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={copy.searchPlaceholder}
           aria-label={copy.searchPlaceholder}
-          className="app-input w-full min-h-[44px] pl-10 pr-11 py-2 text-sm"
+          className="app-input w-full min-h-[44px] pl-10 pr-12 py-2 text-base sm:text-sm"
         />
         {searchQuery && (
           <button
             type="button"
             onClick={() => setSearchQuery('')}
             aria-label="Clear filter"
-            className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg"
+            className="absolute right-0.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg"
             style={{ color: 'var(--app-muted)' }}
           >
             <X className="w-4 h-4" />
@@ -205,7 +205,7 @@ export function MobileMemoriesHub({
 
       {/* Horizontal Filter Tabs (clean underlined/button strip, no pill badges on counts) */}
       <div
-        className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b"
+        className="app-scroll-row pb-1 border-b"
         style={{ borderColor: 'var(--app-border)' }}
         role="tablist"
         aria-label={copy.title}
@@ -271,7 +271,7 @@ export function MobileMemoriesHub({
                   return (
                     <div
                       key={cal.id}
-                      className="app-card p-4 flex items-center justify-between gap-3"
+                      className="app-card p-4 flex flex-col min-[420px]:flex-row min-[420px]:items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div
@@ -296,12 +296,12 @@ export function MobileMemoriesHub({
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="app-btn-row w-full min-[420px]:w-auto shrink-0">
                         <button
                           type="button"
                           onClick={() => onOpenCalendarViewer(cal.id)}
                           aria-label={`View ${cal.calendar_title}`}
-                          className="app-btn-secondary min-h-[44px] px-3 py-1.5 text-xs font-medium"
+                          className="app-btn-secondary flex-1 min-[420px]:flex-initial min-h-[44px] px-3 py-1.5 text-xs font-medium"
                         >
                           View
                         </button>
@@ -309,7 +309,7 @@ export function MobileMemoriesHub({
                           <button
                             type="button"
                             onClick={() => onSelectCalendar(cal.id, 'calendar')}
-                            className="app-btn-primary min-h-[44px] px-3 py-1.5 text-xs font-medium"
+                            className="app-btn-primary flex-1 min-[420px]:flex-initial min-h-[44px] px-3 py-1.5 text-xs font-medium"
                           >
                             Edit
                           </button>
@@ -339,7 +339,7 @@ export function MobileMemoriesHub({
                   return (
                     <div
                       key={wall.id}
-                      className="app-card p-4 flex items-center justify-between gap-3"
+                      className="app-card p-4 flex flex-col min-[420px]:flex-row min-[420px]:items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div
@@ -364,12 +364,12 @@ export function MobileMemoriesHub({
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="app-btn-row w-full min-[420px]:w-auto shrink-0">
                         <button
                           type="button"
                           onClick={() => onOpenMemoryWallViewer(wall.id)}
                           aria-label={`Open ${wall.title}`}
-                          className="app-btn-secondary min-h-[44px] px-3 py-1.5 text-xs font-medium"
+                          className="app-btn-secondary flex-1 min-[420px]:flex-initial min-h-[44px] px-3 py-1.5 text-xs font-medium"
                         >
                           View
                         </button>
@@ -377,7 +377,7 @@ export function MobileMemoriesHub({
                           <button
                             type="button"
                             onClick={() => onManageMemoryWall(wall.id)}
-                            className="app-btn-primary min-h-[44px] px-3 py-1.5 text-xs font-medium"
+                            className="app-btn-primary flex-1 min-[420px]:flex-initial min-h-[44px] px-3 py-1.5 text-xs font-medium"
                           >
                             Edit
                           </button>

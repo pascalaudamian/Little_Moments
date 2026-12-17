@@ -215,7 +215,7 @@ export function FamilyMomentsCalendarView({
             <button
               type="button"
               onClick={resetForm}
-              className="text-xs font-medium underline"
+              className="text-xs font-medium underline min-h-[44px] sm:min-h-0 px-2 inline-flex items-center"
               style={{ color: 'var(--app-primary)' }}
             >
               {copy.cancelBtn}
@@ -234,7 +234,7 @@ export function FamilyMomentsCalendarView({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={copy.titlePlaceholder}
-              className="app-input w-full min-h-[44px] px-3.5 py-2 text-sm"
+              className="app-input w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm"
             />
           </div>
           <div>
@@ -244,7 +244,7 @@ export function FamilyMomentsCalendarView({
             <select
               value={eventType}
               onChange={(e) => setEventType(e.target.value as FamilyEventRecord['event_type'])}
-              className="app-input w-full min-h-[44px] px-3 py-2 text-sm"
+              className="app-input w-full min-h-[44px] px-3 py-2 text-base sm:text-sm"
             >
               {eventTypeOptions.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -262,7 +262,7 @@ export function FamilyMomentsCalendarView({
               required
               value={toDateInputValue(eventDate)}
               onChange={(e) => setEventDate(e.target.value)}
-              className="app-input w-full min-h-[44px] px-3 py-2 text-sm"
+              className="app-input w-full min-h-[44px] px-3 py-2 text-base sm:text-sm"
             />
           </div>
           <div>
@@ -272,7 +272,7 @@ export function FamilyMomentsCalendarView({
             <select
               value={linkedValue}
               onChange={(e) => setLinkedValue(e.target.value)}
-              className="app-input w-full min-h-[44px] px-3 py-2 text-sm"
+              className="app-input w-full min-h-[44px] px-3 py-2 text-base sm:text-sm"
             >
               <option value="">{copy.noLink}</option>
               {ownedCalendars.map((c) => (
@@ -295,8 +295,8 @@ export function FamilyMomentsCalendarView({
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-4 flex-1">
-            <div className="flex-1 min-w-[200px]">
+          <div className="flex flex-wrap items-center gap-4 flex-1 min-w-0">
+            <div className="min-w-0 flex-1 w-full sm:w-auto sm:min-w-[200px]">
               <label className="block text-[11px] font-medium mb-1" style={{ color: 'var(--app-muted)' }}>
                 {copy.notesLabel}
               </label>
@@ -305,7 +305,7 @@ export function FamilyMomentsCalendarView({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={copy.notesPlaceholder}
-                className="app-input w-full min-h-[44px] px-3.5 py-2 text-sm"
+                className="app-input w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm"
               />
             </div>
             <label className="flex items-center gap-2 text-xs cursor-pointer min-h-[44px]" style={{ color: 'var(--app-text)' }}>
@@ -439,7 +439,7 @@ export function FamilyMomentsCalendarView({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="app-btn-row w-full sm:w-auto shrink-0">
                   {ev.linked_resource_type && ev.linked_resource_id && onOpenResource && (
                     <button
                       type="button"

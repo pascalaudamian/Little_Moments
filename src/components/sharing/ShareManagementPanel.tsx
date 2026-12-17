@@ -136,7 +136,8 @@ export function ShareManagementPanel({
           <button
             type="button"
             onClick={() => void loadShares()}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#D8C5B8] bg-[#FFFDF9] text-xs font-medium text-[#5A4540] hover:bg-[#F6EDE5] transition-colors"
+            aria-label="Refresh share links"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] px-2.5 py-1.5 rounded-lg border border-[#D8C5B8] bg-[#FFFDF9] text-xs font-medium text-[#5A4540] hover:bg-[#F6EDE5] transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -144,7 +145,7 @@ export function ShareManagementPanel({
             <button
               type="button"
               onClick={onCreateNewLink}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#7D243B] text-[#FFFDF9] text-xs font-medium hover:bg-[#651B2E] transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg bg-[#7D243B] text-[#FFFDF9] text-xs font-medium hover:bg-[#651B2E] transition-colors"
             >
               {st('share.regenerateLink')}
             </button>
@@ -232,13 +233,13 @@ export function ShareManagementPanel({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="app-btn-row">
                     {isActive && share.share_path && (
                       <>
                         <button
                           type="button"
                           onClick={() => void handleCopy(share)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#D4BFA8] bg-[#FFFDF9] text-xs font-medium text-[#4F3B36] hover:bg-[#F5EBE2] transition-colors"
+                          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[34px] px-2.5 py-1.5 rounded-lg border border-[#D4BFA8] bg-[#FFFDF9] text-xs font-medium text-[#4F3B36] hover:bg-[#F5EBE2] transition-colors"
                         >
                           {copiedId === share.id ? (
                             <>
@@ -256,7 +257,8 @@ export function ShareManagementPanel({
                           href={share.share_path}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D4BFA8] bg-[#FFFDF9] text-xs font-medium text-[#4F3B36] hover:bg-[#F5EBE2] transition-colors"
+                          aria-label="Open share link"
+                          className="inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] px-2.5 py-1.5 rounded-lg border border-[#D4BFA8] bg-[#FFFDF9] text-xs font-medium text-[#4F3B36] hover:bg-[#F5EBE2] transition-colors"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                         </a>
@@ -266,7 +268,7 @@ export function ShareManagementPanel({
                       <button
                         type="button"
                         onClick={() => onSelectShare(share)}
-                        className="px-2.5 py-1.5 rounded-lg border border-[#B99162] bg-[#FAF2E7] text-xs font-medium text-[#6C4B24] hover:bg-[#F2E4D1] transition-colors"
+                        className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1.5 rounded-lg border border-[#B99162] bg-[#FAF2E7] text-xs font-medium text-[#6C4B24] hover:bg-[#F2E4D1] transition-colors"
                       >
                         Edit
                       </button>
@@ -276,7 +278,7 @@ export function ShareManagementPanel({
                         type="button"
                         disabled={busyId === share.id}
                         onClick={() => void handleRevoke(share)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#DFB6BE] bg-[#FDF2F4] text-xs font-medium text-[#7D243B] hover:bg-[#F9E3E7] disabled:opacity-50 transition-colors"
+                        className="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[34px] px-2.5 py-1.5 rounded-lg border border-[#DFB6BE] bg-[#FDF2F4] text-xs font-medium text-[#7D243B] hover:bg-[#F9E3E7] disabled:opacity-50 transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         {busyId === share.id ? st('share.revoking') : st('share.revokeBtn')}
@@ -297,7 +299,7 @@ export function ShareManagementPanel({
                     ).map(([field, label]) => (
                       <label
                         key={field}
-                        className="inline-flex items-center gap-1.5 cursor-pointer select-none"
+                        className="inline-flex items-center gap-1.5 min-h-[40px] cursor-pointer select-none"
                       >
                         <input
                           type="checkbox"

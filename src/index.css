@@ -86,7 +86,7 @@
     font-family: var(--app-body-font);
     background-color: var(--app-background);
     color: var(--app-text);
-    overflow-x: hidden;
+    overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -94,6 +94,8 @@
     font-family: var(--app-body-font);
     background-color: var(--app-background);
     color: var(--app-text);
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   button, a, select, input, textarea {
@@ -134,6 +136,8 @@
   border-style: solid;
   border-radius: var(--app-card-radius);
   box-shadow: var(--app-shadow);
+  max-width: 100%;
+  min-width: 0;
 }
 
 .app-card {
@@ -141,13 +145,25 @@
   color: var(--app-text);
   border: var(--app-border-width) solid var(--app-border);
   border-radius: var(--app-card-radius);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.app-btn-primary,
+.app-btn-secondary,
+.app-btn-ghost {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  line-height: 1.25;
+  text-align: center;
+  border-radius: var(--app-btn-radius);
 }
 
 .app-btn-primary {
   background-color: var(--app-btn-bg);
   color: var(--app-btn-text);
   border: 1px solid var(--app-btn-border);
-  border-radius: var(--app-btn-radius);
   transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms cubic-bezier(0.16, 1, 0.3, 1), color 160ms cubic-bezier(0.16, 1, 0.3, 1), opacity 160ms ease, transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -161,7 +177,6 @@
   background-color: var(--app-surface);
   color: var(--app-text);
   border: 1px solid var(--app-border);
-  border-radius: var(--app-btn-radius);
   transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms cubic-bezier(0.16, 1, 0.3, 1), color 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -170,11 +185,61 @@
   background-color: var(--app-background);
 }
 
+.app-btn-ghost {
+  background-color: transparent;
+  color: var(--app-text);
+  border: 1px solid transparent;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.app-btn-ghost:hover:not(:disabled) {
+  background-color: var(--app-primary-soft);
+}
+
+.app-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.app-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.5rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.app-btn-row > button,
+.app-btn-row > a {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app-scroll-row {
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.app-scroll-row::-webkit-scrollbar {
+  display: none;
+}
+
 .app-input {
   background-color: var(--app-background);
   color: var(--app-text);
   border: 1px solid var(--app-border);
   border-radius: var(--app-btn-radius);
+  max-width: 100%;
+  min-width: 0;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
@@ -182,6 +247,39 @@
   outline: none;
   border-color: var(--app-primary);
   box-shadow: 0 0 0 3px var(--app-primary-soft);
+}
+
+@media (max-width: 767px) {
+  .app-btn-primary,
+  .app-btn-secondary,
+  .app-btn-ghost {
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .app-scroll-row .app-btn-primary,
+  .app-scroll-row .app-btn-secondary,
+  .app-scroll-row .app-btn-ghost {
+    white-space: nowrap;
+  }
+
+  .app-input {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 479px) {
+  .app-mobile-stack {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .app-mobile-stack > button,
+  .app-mobile-stack > a {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 .sn-hairline {

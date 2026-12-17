@@ -284,7 +284,7 @@ export function FamilyInvitationsManager({
               <select
                 value={targetType}
                 onChange={(e) => setTargetType(e.target.value as ResourceType)}
-                className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
+                className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-base sm:text-sm"
               >
                 {ownedCalendars.length > 0 && <option value="calendar">Advent Calendar</option>}
                 {ownedMemoryWalls.length > 0 && <option value="memory_wall">Memory Wall</option>}
@@ -297,7 +297,7 @@ export function FamilyInvitationsManager({
               <select
                 value={targetResourceId}
                 onChange={(e) => setTargetResourceId(e.target.value)}
-                className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
+                className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-base sm:text-sm"
               >
                 {targetType === 'calendar'
                   ? ownedCalendars.map((c) => (
@@ -400,7 +400,7 @@ export function FamilyInvitationsManager({
           <button
             type="submit"
             disabled={creating}
-            className="app-btn-primary min-h-[44px] px-5 py-2.5 text-sm font-medium flex items-center gap-2 disabled:opacity-60"
+            className="app-btn-primary w-full sm:w-auto justify-center min-h-[44px] px-5 py-2.5 text-sm font-medium flex items-center gap-2 disabled:opacity-60"
           >
             <Link2 className="w-4 h-4" />
             <span>{creating ? 'Generating...' : 'Generate Invitation Link'}</span>
@@ -432,7 +432,7 @@ export function FamilyInvitationsManager({
           >
             {latestUrl}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="app-btn-row">
             <button
               type="button"
               onClick={() => {
@@ -440,7 +440,7 @@ export function FamilyInvitationsManager({
                 setCopied(true);
                 notify('Invitation link copied.', 'success');
               }}
-              className="app-btn-secondary min-h-[40px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5"
             >
               {copied ? (
                 <Check className="w-3.5 h-3.5" style={{ color: 'var(--app-success)' }} />
@@ -453,14 +453,14 @@ export function FamilyInvitationsManager({
               href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="app-btn-secondary min-h-[40px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5"
             >
               <MessageCircle className="w-3.5 h-3.5" style={{ color: 'var(--app-success)' }} />
               <span>Share via WhatsApp</span>
             </a>
             <a
               href={`mailto:?subject=${encodeURIComponent(`You're Invited: ${titleDisplay}`)}&body=${encodeURIComponent(shareText)}`}
-              className="app-btn-secondary min-h-[40px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5"
             >
               <Mail className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
               <span>Share via Email</span>
@@ -479,7 +479,7 @@ export function FamilyInvitationsManager({
             Invitation History
           </h2>
           <div
-            className="flex flex-wrap items-center gap-1 p-1 border rounded-xl"
+            className="app-scroll-row sm:flex-wrap max-w-full gap-1 p-1 border rounded-xl"
             style={{
               backgroundColor: 'var(--app-background)',
               borderColor: 'var(--app-border)',
@@ -490,7 +490,7 @@ export function FamilyInvitationsManager({
                 key={st}
                 type="button"
                 onClick={() => setFilter(st)}
-                className={`px-3 py-1 min-h-[34px] text-xs font-medium rounded-lg capitalize transition-colors ${
+                className={`px-3 py-1 min-h-[44px] sm:min-h-[34px] text-xs font-medium rounded-lg capitalize transition-colors whitespace-nowrap shrink-0 ${
                   filter === st ? 'shadow-xs' : ''
                 }`}
                 style={
@@ -572,12 +572,12 @@ export function FamilyInvitationsManager({
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="app-btn-row shrink-0">
                     {inv.status !== 'revoked' && inv.status !== 'expired' && (
                       <button
                         type="button"
                         onClick={() => void handleCopyRowLink(inv)}
-                        className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                        className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
                       >
                         {copiedId === inv.id ? (
                           <Check className="w-3.5 h-3.5" style={{ color: 'var(--app-success)' }} />
@@ -590,7 +590,7 @@ export function FamilyInvitationsManager({
                     <button
                       type="button"
                       onClick={() => handleResend(inv)}
-                      className="app-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                      className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
                     >
                       <RefreshCw className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                       <span>New Link</span>
@@ -599,7 +599,7 @@ export function FamilyInvitationsManager({
                       <button
                         type="button"
                         onClick={() => handleRevoke(inv)}
-                        className="min-h-[38px] px-3 py-1.5 rounded-xl border hover:border-rose-300 hover:bg-rose-50 text-xs font-medium hover:text-rose-700 flex items-center gap-1.5"
+                        className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl border hover:border-rose-300 hover:bg-rose-50 text-xs font-medium hover:text-rose-700 flex items-center gap-1.5"
                         style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
                       >
                         <Ban className="w-3.5 h-3.5" />

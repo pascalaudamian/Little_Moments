@@ -892,7 +892,7 @@ export function ExperienceWorkspaceView({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+            <div className="app-btn-row w-full lg:w-auto self-start lg:self-auto">
               {can_edit_content && (
                 <button
                   type="button"
@@ -951,7 +951,7 @@ export function ExperienceWorkspaceView({
 
         {/* Sub-navigation bar (horizontally scrollable below md so tabs never crowd on 320px) */}
         <div
-          className="px-4 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto flex-nowrap md:flex-wrap"
+          className="app-scroll-row px-4 sm:px-6 py-2.5 flex items-center gap-2 flex-nowrap md:flex-wrap"
           style={{ backgroundColor: 'var(--app-surface)' }}
         >
           {(
@@ -1070,8 +1070,8 @@ export function ExperienceWorkspaceView({
                 </p>
               </div>
               {isOwner && (
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <div className="flex flex-col gap-0.5">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-2.5 w-full lg:w-auto">
+                  <div className="flex flex-col gap-0.5 w-full sm:w-auto">
                     <span className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
                       Unlock Date &amp; Time ({experience.timezone || 'UTC'})
                     </span>
@@ -1079,13 +1079,13 @@ export function ExperienceWorkspaceView({
                       type="datetime-local"
                       value={sealDateInput}
                       onChange={(e) => setSealDateInput(e.target.value)}
-                      className="app-input min-h-[40px] px-3 py-1.5 text-xs"
+                      className="app-input w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-xs"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={capsuleBusy}
-                    className="app-btn-primary min-h-[40px] px-4 py-1.5 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 self-end"
+                    className="app-btn-primary w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-4 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 sm:self-end"
                   >
                     <Lock className="w-3.5 h-3.5" />
                     <span>{capsuleBusy ? 'Sealing...' : 'Seal Time Capsule'}</span>
@@ -1149,18 +1149,18 @@ export function ExperienceWorkspaceView({
                         By {item.author_name || 'Member'} · {item.caption || item.body.slice(0, 80)}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="app-btn-row shrink-0">
                       <button
                         type="button"
                         onClick={() => void approveExperienceEntry(experience.id, item.id, 'approved').then(loadDetail)}
-                        className="app-btn-primary min-h-[34px] px-3 py-1 text-xs font-medium"
+                        className="app-btn-primary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium"
                       >
                         Approve
                       </button>
                       <button
                         type="button"
                         onClick={() => void approveExperienceEntry(experience.id, item.id, 'rejected').then(loadDetail)}
-                        className="app-btn-secondary min-h-[34px] px-3 py-1 text-xs font-medium"
+                        className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium"
                       >
                         Reject
                       </button>
@@ -1269,14 +1269,14 @@ export function ExperienceWorkspaceView({
           {/* Add Entry Composer */}
           {composerOpen && canSubmitContribution && (
             <form onSubmit={(e) => void handleCreateEntry(e)} className="app-card p-6 space-y-5">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="font-serif-display text-2xl" style={{ color: 'var(--app-text)' }}>
                   Add Keepsake Memory
                 </h2>
                 <button
                   type="button"
                   onClick={() => setAiModalOpen(true)}
-                  className="app-btn-secondary min-h-[36px] px-3 py-1 text-xs font-medium flex items-center gap-1.5"
+                  className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-3 py-1 text-xs font-medium flex items-center gap-1.5"
                 >
                   <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                   <span>AI Writing Studio</span>
@@ -1453,18 +1453,18 @@ export function ExperienceWorkspaceView({
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2">
+              <div className="app-btn-row app-mobile-stack sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setComposerOpen(false)}
-                  className="app-btn-secondary min-h-[40px] px-4 py-1.5 text-xs font-medium"
+                  className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-4 py-1.5 text-xs font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingEntry || uploadingPhoto}
-                  className="app-btn-primary min-h-[40px] px-5 py-1.5 text-xs font-medium disabled:opacity-50"
+                  className="app-btn-primary min-h-[44px] sm:min-h-[40px] px-5 py-1.5 text-xs font-medium disabled:opacity-50"
                 >
                   {savingEntry ? 'Saving...' : 'Save Keepsake'}
                 </button>
@@ -1474,7 +1474,7 @@ export function ExperienceWorkspaceView({
 
           {/* Entries Feed */}
           {visibleEntries.length === 0 ? (
-            <div className="app-card p-12 text-center space-y-3">
+            <div className="app-card p-6 sm:p-12 text-center space-y-3">
               <Sparkles className="w-9 h-9 mx-auto" style={{ color: 'var(--app-primary)' }} />
               <h2 className="font-serif-display text-2xl" style={{ color: 'var(--app-text)' }}>
                 {selectedChapterId !== 'all' && activeChapter
@@ -1486,12 +1486,12 @@ export function ExperienceWorkspaceView({
                   ? `Preserve photographs, growth highlights, or stories specifically for ${activeChapter.title}.`
                   : 'Start adding photographs, heartfelt letters, voice recordings, and video clips to preserve this experience forever.'}
               </p>
-              <div className="flex flex-wrap items-center justify-center gap-2">
+              <div className="app-btn-row app-mobile-stack items-center justify-center">
                 {selectedChapterId !== 'all' && (
                   <button
                     type="button"
                     onClick={() => setSelectedChapterId('all')}
-                    className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium whitespace-nowrap"
+                    className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium sm:whitespace-nowrap"
                   >
                     View All {isBabyBook ? 'Months' : 'Chapters'}
                   </button>
@@ -1505,7 +1505,7 @@ export function ExperienceWorkspaceView({
                       }
                       setComposerOpen(true);
                     }}
-                    className="app-btn-primary min-h-[42px] px-5 py-2 text-xs font-medium whitespace-nowrap"
+                    className="app-btn-primary min-h-[44px] sm:min-h-[42px] px-5 py-2 text-xs font-medium sm:whitespace-nowrap"
                   >
                     {selectedChapterId !== 'all' && activeChapter
                       ? `Add Keepsake to ${activeChapter.title}`
@@ -1628,19 +1628,19 @@ export function ExperienceWorkspaceView({
                             onChange={(e) => setEditBody(e.target.value)}
                             className="app-input w-full px-3 py-1.5 text-sm"
                           />
-                          <div className="flex gap-2">
+                          <div className="app-btn-row">
                             <button
                               type="button"
                               disabled={savingEdit}
                               onClick={() => void handleSaveEntryEdit(entry.id)}
-                              className="app-btn-primary min-h-[34px] px-3 py-1 text-xs font-medium"
+                              className="app-btn-primary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium"
                             >
                               Save
                             </button>
                             <button
                               type="button"
                               onClick={() => setEditingEntryId(null)}
-                              className="app-btn-secondary min-h-[34px] px-3 py-1 text-xs font-medium"
+                              className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium"
                             >
                               Cancel
                             </button>
@@ -1748,19 +1748,19 @@ export function ExperienceWorkspaceView({
                                 setAssetTitleDraft(asset.title || '');
                                 setAssetDescDraft(asset.description || '');
                               }}
-                              className="p-1.5 rounded-lg"
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded-lg"
                               style={{ color: 'var(--app-muted)' }}
                             >
-                              <Edit3 className="w-3.5 h-3.5" />
+                              <Edit3 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                             </button>
                             <button
                               type="button"
                               aria-label="Delete clip"
                               onClick={() => void handleDeleteAsset(asset)}
-                              className="p-1.5 rounded-lg hover:text-rose-600"
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded-lg hover:text-rose-600"
                               style={{ color: 'var(--app-muted)' }}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                             </button>
                           </div>
                         )}
@@ -1795,28 +1795,28 @@ export function ExperienceWorkspaceView({
                             value={assetTitleDraft}
                             onChange={(e) => setAssetTitleDraft(e.target.value)}
                             placeholder="Clip title"
-                            className="app-input w-full min-h-[36px] px-3 py-1 text-xs"
+                            className="app-input w-full min-h-[44px] sm:min-h-[36px] px-3 py-1 text-base sm:text-xs"
                           />
                           <input
                             type="text"
                             value={assetDescDraft}
                             onChange={(e) => setAssetDescDraft(e.target.value)}
                             placeholder="Clip description (optional)"
-                            className="app-input w-full min-h-[36px] px-3 py-1 text-xs"
+                            className="app-input w-full min-h-[44px] sm:min-h-[36px] px-3 py-1 text-base sm:text-xs"
                           />
-                          <div className="flex gap-2">
+                          <div className="app-btn-row">
                             <button
                               type="button"
                               disabled={savingAsset}
                               onClick={() => void handleSaveAssetMetadata(asset.id)}
-                              className="app-btn-primary min-h-[32px] px-3 py-1 text-xs font-medium"
+                              className="app-btn-primary min-h-[44px] sm:min-h-[32px] px-3 py-1 text-xs font-medium"
                             >
                               {savingAsset ? 'Saving...' : 'Save'}
                             </button>
                             <button
                               type="button"
                               onClick={() => setEditingAssetId(null)}
-                              className="app-btn-secondary min-h-[32px] px-3 py-1 text-xs font-medium"
+                              className="app-btn-secondary min-h-[44px] sm:min-h-[32px] px-3 py-1 text-xs font-medium"
                             >
                               Cancel
                             </button>
@@ -1897,7 +1897,7 @@ export function ExperienceWorkspaceView({
                   <button
                     type="button"
                     onClick={() => setSelectedChapterId(ch.id)}
-                    className="flex-1 text-left min-w-0"
+                    className="flex-1 min-h-[44px] text-left min-w-0"
                   >
                     <p className="text-sm font-medium truncate" style={{ color: 'var(--app-text)' }}>
                       {ch.title}
@@ -1913,7 +1913,7 @@ export function ExperienceWorkspaceView({
                         disabled={idx === 0}
                         onClick={() => void handleMoveChapter(idx, -1)}
                         aria-label="Move chapter up"
-                        className="p-1.5 rounded-lg border disabled:opacity-35"
+                        className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded-lg border disabled:opacity-35"
                         style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
@@ -1923,7 +1923,7 @@ export function ExperienceWorkspaceView({
                         disabled={idx === chapters.length - 1}
                         onClick={() => void handleMoveChapter(idx, 1)}
                         aria-label="Move chapter down"
-                        className="p-1.5 rounded-lg border disabled:opacity-35"
+                        className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded-lg border disabled:opacity-35"
                         style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
@@ -2075,19 +2075,19 @@ export function ExperienceWorkspaceView({
                   value={inviteName}
                   onChange={(e) => setInviteName(e.target.value)}
                   placeholder="Recipient name"
-                  className="app-input min-h-[40px] px-3 py-1.5 text-sm"
+                  className="app-input min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                 />
                 <input
                   type="email"
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
                   placeholder="Email (optional)"
-                  className="app-input min-h-[40px] px-3 py-1.5 text-sm"
+                  className="app-input min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                 />
                 <select
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value as 'viewer' | 'editor')}
-                  className="app-input min-h-[40px] px-3 py-1.5 text-sm"
+                  className="app-input min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                 >
                   <option value="viewer">Viewer</option>
                   <option value="editor">Editor</option>
@@ -2095,7 +2095,7 @@ export function ExperienceWorkspaceView({
                 <select
                   value={inviteMaxUses}
                   onChange={(e) => setInviteMaxUses(e.target.value)}
-                  className="app-input min-h-[40px] px-3 py-1.5 text-sm"
+                  className="app-input min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
                 >
                   <option value="1">1 use</option>
                   <option value="10">10 uses</option>
@@ -2105,7 +2105,7 @@ export function ExperienceWorkspaceView({
               <button
                 type="submit"
                 disabled={creatingInvite}
-                className="app-btn-primary min-h-[40px] px-4 py-2 text-xs font-medium"
+                className="app-btn-primary w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium"
               >
                 {creatingInvite ? 'Creating...' : 'Generate Invitation Link & QR'}
               </button>
@@ -2119,14 +2119,14 @@ export function ExperienceWorkspaceView({
                 <p className="text-xs break-all select-all" style={{ color: 'var(--app-text)' }}>
                   {generatedInviteUrl}
                 </p>
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="app-btn-row">
                   <button
                     type="button"
                     onClick={() => {
                       void navigator.clipboard?.writeText(generatedInviteUrl);
                       notify('Invitation link copied.', 'success');
                     }}
-                    className="app-btn-secondary min-h-[36px] px-3 py-1 text-xs font-medium flex items-center gap-1.5"
+                    className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-3 py-1 text-xs font-medium flex items-center gap-1.5"
                   >
                     <Copy className="w-3.5 h-3.5" />
                     <span>Copy Link</span>
@@ -2135,7 +2135,7 @@ export function ExperienceWorkspaceView({
                     <a
                       href={qrDataUrl}
                       download="experience-invite-qr.png"
-                      className="app-btn-secondary min-h-[36px] px-3 py-1 text-xs font-medium inline-flex items-center gap-1.5"
+                      className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-3 py-1 text-xs font-medium inline-flex items-center gap-1.5"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>Download QR PNG</span>
@@ -2143,15 +2143,15 @@ export function ExperienceWorkspaceView({
                   )}
                 </div>
                 {qrDataUrl && (
-                  <div className="pt-2 flex items-center gap-3">
+                  <div className="pt-2 flex flex-wrap items-center gap-3">
                     <img
                       src={qrDataUrl}
                       alt="Invitation QR Code"
-                      className="w-28 h-28 rounded-lg border bg-white p-1"
+                      className="w-28 h-28 rounded-lg border bg-white p-1 shrink-0"
                     />
-                    <span className="text-xs flex items-center gap-1.5" style={{ color: 'var(--app-muted)' }}>
-                      <QrCode className="w-4 h-4" />
-                      Scan at celebrations or print inside greeting cards
+                    <span className="text-xs flex items-center gap-1.5 min-w-0" style={{ color: 'var(--app-muted)' }}>
+                      <QrCode className="w-4 h-4 shrink-0" />
+                      <span>Scan at celebrations or print inside greeting cards</span>
                     </span>
                   </div>
                 )}
@@ -2178,15 +2178,15 @@ export function ExperienceWorkspaceView({
                     className="rounded-xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                     style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
                   >
-                    <div>
-                      <p className="text-sm font-medium" style={{ color: 'var(--app-text)' }}>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium truncate" style={{ color: 'var(--app-text)' }}>
                         {m.member_name || m.member_email}
                       </p>
                       <p className="text-xs capitalize" style={{ color: 'var(--app-muted)' }}>
                         {m.resource_role} · {m.access_status}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="app-btn-row">
                       <select
                         value={m.resource_role}
                         onChange={(e) =>
@@ -2194,7 +2194,7 @@ export function ExperienceWorkspaceView({
                             resource_role: e.target.value as 'viewer' | 'editor',
                           }).then(loadDetail)
                         }
-                        className="app-input min-h-[34px] px-2.5 py-1 text-xs"
+                        className="app-input min-h-[44px] sm:min-h-[34px] px-2.5 py-1 text-base sm:text-xs"
                       >
                         <option value="viewer">Viewer</option>
                         <option value="editor">Editor</option>
@@ -2203,7 +2203,7 @@ export function ExperienceWorkspaceView({
                         <button
                           type="button"
                           onClick={() => void revokeExperienceMember(experience.id, m.id).then(loadDetail)}
-                          className="app-btn-secondary min-h-[34px] px-2.5 py-1 text-xs"
+                          className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-2.5 py-1 text-xs"
                         >
                           Revoke
                         </button>
@@ -2211,7 +2211,7 @@ export function ExperienceWorkspaceView({
                       <button
                         type="button"
                         onClick={() => void removeExperienceMember(experience.id, m.id).then(loadDetail)}
-                        className="p-1.5 rounded-lg border hover:text-rose-600"
+                        className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded-lg border hover:text-rose-600"
                         style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
                         aria-label="Remove member"
                       >
@@ -2229,10 +2229,10 @@ export function ExperienceWorkspaceView({
 
       {/* SUB-TAB: SETTINGS */}
       {subTab === 'settings' && isOwner && (
-        <form onSubmit={(e) => void handleSaveSettings(e)} className="app-card p-6 space-y-6 max-w-4xl">
-          <div className="flex items-center justify-between gap-3 pb-3 border-b" style={{ borderColor: 'var(--app-border)' }}>
+        <form onSubmit={(e) => void handleSaveSettings(e)} className="app-card p-4 sm:p-6 space-y-6 max-w-4xl">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b" style={{ borderColor: 'var(--app-border)' }}>
             <div className="flex items-center gap-2">
-              <Settings className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+              <Settings className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
               <h2 className="font-serif-display text-2xl" style={{ color: 'var(--app-text)' }}>
                 Experience Settings &amp; Theme
               </h2>
@@ -2240,7 +2240,7 @@ export function ExperienceWorkspaceView({
             <button
               type="button"
               onClick={() => void handleDeleteExperience()}
-              className="min-h-[36px] px-3 py-1.5 rounded-xl border border-rose-300 text-rose-700 text-xs font-medium"
+              className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border border-rose-300 text-rose-700 text-xs font-medium shrink-0"
             >
               Delete Experience
             </button>

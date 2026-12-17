@@ -126,11 +126,11 @@ export function CountdownTimer({ year, timezone, theme }: CountdownTimerProps) {
       <p className="text-xs tracking-wide mb-2.5" style={{ color: subtitleColor }}>
         Countdown to Christmas Day · {timezone.replace('_', ' ')}
       </p>
-      <div className="grid grid-cols-4 gap-2.5 sm:gap-3 max-w-sm">
+      <div className="grid grid-cols-4 gap-1.5 min-[380px]:gap-2.5 sm:gap-3 max-w-sm">
         {units.map((u) => (
           <div
             key={u.label}
-            className="border py-2.5 px-2 text-center shadow-[0_2px_10px_-6px_rgba(0,0,0,0.12)]"
+            className="border py-2.5 px-1 min-[380px]:px-2 text-center shadow-[0_2px_10px_-6px_rgba(0,0,0,0.12)]"
             style={{
               backgroundColor: cardBg,
               borderColor,
@@ -138,12 +138,12 @@ export function CountdownTimer({ year, timezone, theme }: CountdownTimerProps) {
             }}
           >
             <div
-              className="text-2xl sm:text-3xl font-medium tabular-nums leading-none"
+              className="text-xl min-[380px]:text-2xl sm:text-3xl font-medium tabular-nums leading-none"
               style={{ fontFamily: numberFont, color: titleColor }}
             >
               {String(u.value).padStart(2, '0')}
             </div>
-            <div className="mt-1 text-[11px]" style={{ color: subtitleColor }}>
+            <div className="mt-1 text-[10px] min-[380px]:text-[11px] truncate" style={{ color: subtitleColor }}>
               {u.label}
             </div>
           </div>

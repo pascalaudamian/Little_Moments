@@ -106,15 +106,15 @@ export function TemplatesGalleryView({ onUseTemplate }: TemplatesGalleryViewProp
         <button
           type="button"
           onClick={() => setCreatingCustom(true)}
-          className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2 self-start sm:self-auto"
+          className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-2 self-start sm:self-auto"
         >
-          <Plus className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+          <Plus className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
           <span>Save Custom Template</span>
         </button>
       </div>
 
       {/* Category Filter Strip */}
-      <div className="flex flex-wrap gap-2">
+      <div className="app-scroll-row sm:flex-wrap sm:overflow-visible pb-1">
         {CATEGORIES.map((c) => {
           const active = category === c.id;
           return (
@@ -122,7 +122,7 @@ export function TemplatesGalleryView({ onUseTemplate }: TemplatesGalleryViewProp
               key={c.id}
               type="button"
               onClick={() => setCategory(c.id)}
-              className="min-h-[34px] px-3.5 py-1.5 text-xs font-medium rounded-lg border transition-colors"
+              className="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0"
               style={{
                 borderColor: active ? 'var(--app-primary)' : 'var(--app-border)',
                 backgroundColor: active ? 'var(--app-primary-soft)' : 'var(--app-surface)',
@@ -197,23 +197,23 @@ export function TemplatesGalleryView({ onUseTemplate }: TemplatesGalleryViewProp
                 </div>
 
                 <div
-                  className="px-5 py-3.5 border-t flex items-center gap-2"
+                  className="px-4 sm:px-5 py-3.5 border-t app-btn-row app-mobile-stack"
                   style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
                 >
                   <button
                     type="button"
                     onClick={() => setPreviewTpl(tpl)}
-                    className="app-btn-secondary min-h-[38px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                    className="app-btn-secondary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
                   >
-                    <Eye className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+                    <Eye className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
                     <span>Live Preview</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onUseTemplate(tpl)}
-                    className="app-btn-primary flex-1 min-h-[38px] px-4 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
+                    className="app-btn-primary w-full sm:w-auto sm:flex-1 min-h-[44px] sm:min-h-[38px] px-4 py-1.5 text-xs font-medium flex items-center justify-center gap-1.5"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
                     <span>Use Template</span>
                   </button>
                 </div>
@@ -246,7 +246,8 @@ export function TemplatesGalleryView({ onUseTemplate }: TemplatesGalleryViewProp
               <button
                 type="button"
                 onClick={() => setPreviewTpl(null)}
-                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg border"
+                aria-label="Close preview"
+                className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center rounded-lg border shrink-0"
                 style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
               >
                 <X className="w-4 h-4" />
@@ -275,11 +276,11 @@ export function TemplatesGalleryView({ onUseTemplate }: TemplatesGalleryViewProp
                   {previewTpl.supported_types.map((s) => s.replace(/_/g, ' ')).join(', ')}
                 </p>
               </div>
-              <div className="flex justify-end gap-2">
+              <div className="app-btn-row app-mobile-stack sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setPreviewTpl(null)}
-                  className="app-btn-secondary min-h-[40px] px-4 py-2 text-xs font-medium"
+                  className="app-btn-secondary w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium"
                 >
                   Close
                 </button>
@@ -290,7 +291,7 @@ export function TemplatesGalleryView({ onUseTemplate }: TemplatesGalleryViewProp
                     setPreviewTpl(null);
                     onUseTemplate(chosen);
                   }}
-                  className="app-btn-primary min-h-[40px] px-5 py-2 text-xs font-medium"
+                  className="app-btn-primary w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-5 py-2 text-xs font-medium"
                 >
                   Create With This Template
                 </button>
@@ -303,12 +304,12 @@ export function TemplatesGalleryView({ onUseTemplate }: TemplatesGalleryViewProp
       {/* Save Custom Template Modal */}
       {creatingCustom && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/55 backdrop-blur-sm overflow-y-auto"
           onClick={() => setCreatingCustom(false)}
         >
           <form
             onSubmit={(e) => void handleCreateCustom(e)}
-            className="w-full max-w-md rounded-2xl border p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border p-5 sm:p-6 space-y-4 shadow-2xl my-auto"
             style={{ backgroundColor: 'var(--app-surface)', borderColor: 'var(--app-border)' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -323,16 +324,16 @@ export function TemplatesGalleryView({ onUseTemplate }: TemplatesGalleryViewProp
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
                 placeholder="e.g., Warm Heirloom Sunday Album"
-                className="app-input w-full min-h-[42px] px-3 py-2 text-sm"
+                className="app-input w-full min-h-[44px] px-3 py-2 text-base sm:text-sm"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <label className="block text-xs font-medium">Category</label>
                 <select
                   value={customCategory}
                   onChange={(e) => setCustomCategory(e.target.value as TemplateCategory)}
-                  className="app-input w-full min-h-[40px] px-3 py-2 text-xs"
+                  className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-base sm:text-xs"
                 >
                   {CATEGORIES.filter((c) => c.id !== 'all').map((c) => (
                     <option key={c.id} value={c.id}>
@@ -346,7 +347,7 @@ export function TemplatesGalleryView({ onUseTemplate }: TemplatesGalleryViewProp
                 <select
                   value={customTheme}
                   onChange={(e) => setCustomTheme(e.target.value as ThemeId)}
-                  className="app-input w-full min-h-[40px] px-3 py-2 text-xs"
+                  className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-base sm:text-xs"
                 >
                   {THEME_PRESETS.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -363,21 +364,21 @@ export function TemplatesGalleryView({ onUseTemplate }: TemplatesGalleryViewProp
                 value={customDesc}
                 onChange={(e) => setCustomDesc(e.target.value)}
                 placeholder="Notes on colors, typography, or occasion..."
-                className="app-input w-full px-3 py-2 text-sm"
+                className="app-input w-full px-3 py-2 text-base sm:text-sm"
               />
             </div>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="app-btn-row app-mobile-stack sm:justify-end pt-2">
               <button
                 type="button"
                 onClick={() => setCreatingCustom(false)}
-                className="app-btn-secondary min-h-[40px] px-4 py-2 text-xs font-medium"
+                className="app-btn-secondary w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={savingCustom}
-                className="app-btn-primary min-h-[40px] px-5 py-2 text-xs font-medium disabled:opacity-50"
+                className="app-btn-primary w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-5 py-2 text-xs font-medium disabled:opacity-50"
               >
                 {savingCustom ? 'Saving...' : 'Save Template'}
               </button>

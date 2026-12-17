@@ -303,13 +303,13 @@ export function VoiceRecorderCard({
           className="rounded-lg border px-3 py-2 flex flex-wrap items-center gap-2 sm:gap-3"
           style={{ backgroundColor: 'var(--app-surface)', borderColor: 'var(--app-primary)' }}
         >
-          <canvas ref={canvasRef} width={220} height={36} className="flex-1 min-w-[120px] h-9" />
-          <div className="flex items-center gap-2 shrink-0">
+          <canvas ref={canvasRef} width={220} height={36} className="flex-1 min-w-[96px] max-w-full h-9" />
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {canPauseResume && (
               <button
                 type="button"
                 onClick={handleTogglePause}
-                className="app-btn-secondary min-h-[40px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 shrink-0"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 shrink-0"
               >
                 {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
                 <span>{paused ? copy.resumeBtn : copy.pauseBtn}</span>
@@ -318,7 +318,7 @@ export function VoiceRecorderCard({
             <button
               type="button"
               onClick={stopRecording}
-              className="app-btn-primary min-h-[40px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 shrink-0"
+              className="app-btn-primary min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 shrink-0"
             >
               <Square className="w-3.5 h-3.5" />
               <span>{copy.stopBtn}</span>
@@ -335,14 +335,14 @@ export function VoiceRecorderCard({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder={copy.titlePlaceholder}
-            className="app-input w-full min-h-[42px] px-3 py-1.5 text-sm"
+            className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3 py-1.5 text-base sm:text-sm"
           />
           <input
             type="text"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder={copy.descPlaceholder}
-            className="app-input w-full min-h-[40px] px-3 py-1.5 text-xs"
+            className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-xs"
           />
           {uploading && progress > 0 && (
             <div className="space-y-1">

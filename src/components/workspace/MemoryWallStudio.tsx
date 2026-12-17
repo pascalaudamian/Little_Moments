@@ -758,12 +758,12 @@ export function MemoryWallStudio({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+        <div className="app-btn-row w-full md:w-auto self-start md:self-auto">
           {(isOwner || canEdit) && (
             <button
               type="button"
               onClick={() => setSocialShareOpen(true)}
-              className="app-btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-medium inline-flex items-center gap-1.5"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-xs font-medium inline-flex items-center gap-1.5"
             >
               <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
               <span>{st('share.buttonExperience')}</span>
@@ -774,7 +774,7 @@ export function MemoryWallStudio({
               <button
                 type="button"
                 onClick={() => setSlideshowOpen(true)}
-                className="app-btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-medium inline-flex items-center gap-1.5"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-xs font-medium inline-flex items-center gap-1.5"
               >
                 <Play className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                 <span>Slideshow</span>
@@ -782,7 +782,7 @@ export function MemoryWallStudio({
               <button
                 type="button"
                 onClick={() => setPdfOpen(true)}
-                className="app-btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-medium inline-flex items-center gap-1.5"
+                className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-xs font-medium inline-flex items-center gap-1.5"
               >
                 <BookOpen className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                 <span>Export PDF Book</span>
@@ -792,7 +792,7 @@ export function MemoryWallStudio({
           <button
             type="button"
             onClick={() => onOpenViewer(wall.id)}
-            className="app-btn-primary min-h-[42px] px-4 py-2 text-xs font-medium inline-flex items-center gap-2"
+            className="app-btn-primary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium inline-flex items-center gap-2"
           >
             <ExternalLink className="w-4 h-4" />
             <span>Open Viewer</span>
@@ -802,13 +802,13 @@ export function MemoryWallStudio({
 
       {/* Sub-navigation Tabs */}
       <div
-        className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl border w-fit"
+        className="app-scroll-row md:flex-wrap gap-1.5 p-1.5 rounded-2xl border w-full md:w-fit"
         style={{ backgroundColor: 'var(--app-surface-tint)', borderColor: 'var(--app-border)' }}
       >
         <button
           type="button"
           onClick={() => setSection('entries')}
-          className="px-3.5 py-2 text-xs font-medium rounded-xl flex items-center gap-1.5"
+          className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-medium rounded-xl flex items-center gap-1.5 whitespace-nowrap shrink-0"
           style={
             section === 'entries'
               ? { backgroundColor: 'var(--app-surface)', color: 'var(--app-text)' }
@@ -823,7 +823,7 @@ export function MemoryWallStudio({
           <button
             type="button"
             onClick={() => setSection('design')}
-            className="px-3.5 py-2 text-xs font-medium rounded-xl flex items-center gap-1.5"
+            className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-medium rounded-xl flex items-center gap-1.5 whitespace-nowrap shrink-0"
             style={
               section === 'design'
                 ? { backgroundColor: 'var(--app-surface)', color: 'var(--app-text)' }
@@ -840,7 +840,7 @@ export function MemoryWallStudio({
             <button
               type="button"
               onClick={() => setSection('sharing')}
-              className="px-3.5 py-2 text-xs font-medium rounded-xl flex items-center gap-1.5"
+              className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-medium rounded-xl flex items-center gap-1.5 whitespace-nowrap shrink-0"
               style={
                 section === 'sharing'
                   ? { backgroundColor: 'var(--app-surface)', color: 'var(--app-text)' }
@@ -853,7 +853,7 @@ export function MemoryWallStudio({
             <button
               type="button"
               onClick={() => setSection('settings')}
-              className="px-3.5 py-2 text-xs font-medium rounded-xl flex items-center gap-1.5"
+              className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-medium rounded-xl flex items-center gap-1.5 whitespace-nowrap shrink-0"
               style={
                 section === 'settings'
                   ? { backgroundColor: 'var(--app-surface)', color: 'var(--app-text)' }
@@ -876,11 +876,11 @@ export function MemoryWallStudio({
                 <h2 className="font-serif-display text-2xl" style={{ color: 'var(--app-text)' }}>
                   Add a Memory
                 </h2>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="app-btn-row">
                   <button
                     type="button"
                     onClick={() => setAiOpen(true)}
-                    className="app-btn-secondary min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1.5"
+                    className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1.5"
                   >
                     <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                     <span>AI Writing Help</span>
@@ -888,7 +888,7 @@ export function MemoryWallStudio({
                   <button
                     type="button"
                     onClick={() => setShowVoice((v) => !v)}
-                    className="app-btn-secondary min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1.5"
+                    className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1.5"
                   >
                     <Mic className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                     <span>Voice</span>
@@ -896,7 +896,7 @@ export function MemoryWallStudio({
                   <button
                     type="button"
                     onClick={() => setShowVideo((v) => !v)}
-                    className="app-btn-secondary min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1.5"
+                    className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1.5"
                   >
                     <Film className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                     <span>Video</span>
@@ -914,7 +914,7 @@ export function MemoryWallStudio({
                     value={entryTitle}
                     onChange={(e) => setEntryTitle(e.target.value)}
                     placeholder="e.g. First Snowfall Together"
-                    className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
+                    className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-base sm:text-sm"
                   />
                 </div>
                 <div>
@@ -925,7 +925,7 @@ export function MemoryWallStudio({
                     type="date"
                     value={toDateInputValue(entryDate)}
                     onChange={(e) => setEntryDate(e.target.value)}
-                    className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
+                    className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-base sm:text-sm"
                   />
                 </div>
                 <div>
@@ -943,7 +943,7 @@ export function MemoryWallStudio({
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/gif,image/bmp,image/tiff,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.gif,.bmp,.tif,.tiff"
                     onChange={(e) => setEntryFile(e.target.files?.[0] || null)}
-                    className="app-input w-full min-h-[42px] px-2.5 py-1.5 text-xs"
+                    className="app-input w-full min-h-[44px] sm:min-h-[42px] px-2.5 py-1.5 text-xs"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -955,7 +955,7 @@ export function MemoryWallStudio({
                     value={entryCaption}
                     onChange={(e) => setEntryCaption(e.target.value)}
                     placeholder="Short Polaroid caption"
-                    className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
+                    className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-base sm:text-sm"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -967,7 +967,7 @@ export function MemoryWallStudio({
                     value={entryDescription}
                     onChange={(e) => setEntryDescription(e.target.value)}
                     placeholder="Full memory note or message for family"
-                    className="app-input w-full min-h-[42px] px-3.5 py-2 text-sm"
+                    className="app-input w-full min-h-[44px] sm:min-h-[42px] px-3.5 py-2 text-base sm:text-sm"
                   />
                 </div>
                 <div>
@@ -979,7 +979,7 @@ export function MemoryWallStudio({
                     value={entryLocation}
                     onChange={(e) => setEntryLocation(e.target.value)}
                     placeholder="e.g. Lake Tahoe"
-                    className="app-input w-full min-h-[40px] px-3.5 py-1.5 text-sm"
+                    className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 text-base sm:text-sm"
                   />
                 </div>
                 <div>
@@ -991,7 +991,7 @@ export function MemoryWallStudio({
                     value={entryCategories}
                     onChange={(e) => setEntryCategories(e.target.value)}
                     placeholder="Holiday, Family Trip"
-                    className="app-input w-full min-h-[40px] px-3.5 py-1.5 text-sm"
+                    className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 text-base sm:text-sm"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -1003,7 +1003,7 @@ export function MemoryWallStudio({
                     value={entryPeople}
                     onChange={(e) => setEntryPeople(e.target.value)}
                     placeholder="Mom, Dad, Baby Clara"
-                    className="app-input w-full min-h-[40px] px-3.5 py-1.5 text-sm"
+                    className="app-input w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 text-base sm:text-sm"
                   />
                 </div>
               </div>
@@ -1029,7 +1029,7 @@ export function MemoryWallStudio({
                       type="button"
                       disabled={uploadingExtraPhotos}
                       onClick={() => extraPhotosInputRef.current?.click()}
-                      className="app-btn-secondary min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+                      className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
                     >
                       <ImagePlus className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
                       <span>{uploadingExtraPhotos ? 'Uploading...' : 'Add Extra Photos'}</span>
@@ -1164,11 +1164,11 @@ export function MemoryWallStudio({
                             Submitted by {pending.author_name || 'Family Member'} · {pending.entry_date}
                           </p>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="app-btn-row">
                           <button
                             type="button"
                             onClick={() => void handleApprovalDecision(pending.id, 'approved')}
-                            className="app-btn-primary min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1"
+                            className="app-btn-primary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1"
                           >
                             <Check className="w-3.5 h-3.5" />
                             <span>Approve</span>
@@ -1176,7 +1176,7 @@ export function MemoryWallStudio({
                           <button
                             type="button"
                             onClick={() => void handleApprovalDecision(pending.id, 'rejected')}
-                            className="app-btn-secondary min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1"
+                            className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1"
                           >
                             <X className="w-3.5 h-3.5" />
                             <span>Reject</span>
@@ -1195,14 +1195,14 @@ export function MemoryWallStudio({
               className="app-card p-5 sm:p-6 space-y-4"
               style={{ borderColor: 'var(--app-primary)' }}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <h3 className="font-serif-display text-2xl" style={{ color: 'var(--app-text)' }}>
                   Edit Memory
                 </h3>
                 <button
                   type="button"
                   onClick={() => setEditingEntry(null)}
-                  className="text-xs font-medium"
+                  className="min-h-[44px] sm:min-h-0 px-2 sm:px-0 text-xs font-medium"
                   style={{ color: 'var(--app-muted)' }}
                 >
                   Cancel
@@ -1214,20 +1214,20 @@ export function MemoryWallStudio({
                   value={editingEntry.title}
                   onChange={(e) => setEditingEntry({ ...editingEntry, title: e.target.value })}
                   placeholder="Title"
-                  className="app-input min-h-[42px] px-3 py-2 text-sm"
+                  className="app-input min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-sm"
                 />
                 <input
                   type="text"
                   value={editingEntry.caption}
                   onChange={(e) => setEditingEntry({ ...editingEntry, caption: e.target.value })}
                   placeholder="Caption"
-                  className="app-input min-h-[42px] px-3 py-2 text-sm"
+                  className="app-input min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-sm"
                 />
                 <input
                   type="date"
                   value={toDateInputValue(editingEntry.entry_date)}
                   onChange={(e) => setEditingEntry({ ...editingEntry, entry_date: e.target.value })}
-                  className="app-input min-h-[42px] px-3 py-2 text-sm"
+                  className="app-input min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-sm"
                 />
               </div>
               <textarea
@@ -1235,20 +1235,20 @@ export function MemoryWallStudio({
                 value={editingEntry.description}
                 onChange={(e) => setEditingEntry({ ...editingEntry, description: e.target.value })}
                 placeholder="Description"
-                className="app-input w-full px-3 py-2 text-sm"
+                className="app-input w-full px-3 py-2 text-base sm:text-sm"
               />
-              <div className="flex justify-end gap-2">
+              <div className="app-btn-row sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setEditingEntry(null)}
-                  className="app-btn-secondary min-h-[38px] px-4 py-1.5 text-xs font-medium"
+                  className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-4 py-1.5 text-xs font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingEntryEdit}
-                  className="app-btn-primary min-h-[38px] px-4 py-1.5 text-xs font-medium"
+                  className="app-btn-primary min-h-[44px] sm:min-h-[38px] px-4 py-1.5 text-xs font-medium"
                 >
                   {savingEntryEdit ? 'Saving...' : 'Save Changes'}
                 </button>
@@ -1315,13 +1315,13 @@ export function MemoryWallStudio({
                   </div>
                   {canEdit && (
                     <div
-                      className="px-4 py-2.5 border-t flex items-center justify-end gap-2"
+                      className="px-4 py-2.5 border-t app-btn-row justify-end"
                       style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
                     >
                       <button
                         type="button"
                         onClick={() => setEditingEntry(entry)}
-                        className="app-btn-secondary min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1"
+                        className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1"
                       >
                         <Edit3 className="w-3 h-3" />
                         <span>Edit</span>
@@ -1329,7 +1329,7 @@ export function MemoryWallStudio({
                       <button
                         type="button"
                         onClick={() => void handleDeleteEntry(entry)}
-                        className="min-h-[34px] px-3 py-1 rounded-xl border hover:border-rose-300 hover:bg-rose-50 text-xs hover:text-rose-700 flex items-center gap-1"
+                        className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl border hover:border-rose-300 hover:bg-rose-50 text-xs hover:text-rose-700 flex items-center gap-1"
                         style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
                       >
                         <Trash2 className="w-3 h-3" />
@@ -1639,7 +1639,7 @@ export function MemoryWallStudio({
                       {wall.has_desktop_image ? 'Custom image uploaded' : 'Using theme background'}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="app-btn-row">
                     <input
                       ref={desktopBgRef}
                       type="file"
@@ -1651,7 +1651,7 @@ export function MemoryWallStudio({
                       type="button"
                       disabled={uploadingBg === 'desktop'}
                       onClick={() => desktopBgRef.current?.click()}
-                      className="app-btn-secondary min-h-[36px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                      className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
                     >
                       <Upload className="w-3.5 h-3.5" />
                       <span>{uploadingBg === 'desktop' ? 'Uploading...' : 'Upload Desktop'}</span>
@@ -1660,7 +1660,7 @@ export function MemoryWallStudio({
                       <button
                         type="button"
                         onClick={() => void handleBgDelete('desktop')}
-                        className="min-h-[36px] px-2.5 py-1.5 rounded-xl border text-xs"
+                        className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 rounded-xl border text-xs"
                         style={{ borderColor: 'var(--app-border)', color: 'var(--app-error)' }}
                       >
                         Remove
@@ -1681,7 +1681,7 @@ export function MemoryWallStudio({
                       {wall.has_mobile_image ? 'Dedicated mobile image active' : 'Inherits desktop background'}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="app-btn-row">
                     <input
                       ref={mobileBgRef}
                       type="file"
@@ -1693,7 +1693,7 @@ export function MemoryWallStudio({
                       type="button"
                       disabled={uploadingBg === 'mobile'}
                       onClick={() => mobileBgRef.current?.click()}
-                      className="app-btn-secondary min-h-[36px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                      className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
                     >
                       <Upload className="w-3.5 h-3.5" />
                       <span>{uploadingBg === 'mobile' ? 'Uploading...' : 'Upload Mobile'}</span>
@@ -1702,7 +1702,7 @@ export function MemoryWallStudio({
                       <button
                         type="button"
                         onClick={() => void handleBgDelete('mobile')}
-                        className="min-h-[36px] px-2.5 py-1.5 rounded-xl border text-xs"
+                        className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 rounded-xl border text-xs"
                         style={{ borderColor: 'var(--app-border)', color: 'var(--app-error)' }}
                       >
                         Remove
@@ -1714,7 +1714,7 @@ export function MemoryWallStudio({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="app-btn-row app-mobile-stack sm:justify-end">
             <button
               type="button"
               onClick={() => {
@@ -1738,7 +1738,7 @@ export function MemoryWallStudio({
                 });
                 notify('Discarded unsaved design edits.', 'info');
               }}
-              className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-1.5"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-1.5"
             >
               <X className="w-3.5 h-3.5" />
               <span>Discard Unsaved Changes</span>
@@ -1746,7 +1746,7 @@ export function MemoryWallStudio({
             <button
               type="button"
               onClick={() => handleApplyPreset(wall.theme_id)}
-              className="app-btn-secondary min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-1.5"
+              className="app-btn-secondary min-h-[44px] sm:min-h-[42px] px-4 py-2 text-xs font-medium flex items-center gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Draft to Preset</span>
@@ -1755,7 +1755,7 @@ export function MemoryWallStudio({
               type="button"
               disabled={savingDesign}
               onClick={() => void handleSaveDesign()}
-              className="app-btn-primary min-h-[42px] px-5 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-60"
+              className="app-btn-primary min-h-[44px] sm:min-h-[42px] px-5 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-60"
             >
               <Check className="w-4 h-4" />
               <span>{savingDesign ? 'Saving Design...' : 'Save Wall Design'}</span>
@@ -1854,17 +1854,17 @@ export function MemoryWallStudio({
                   <p className="text-xs break-all select-all" style={{ color: 'var(--app-text)' }}>
                     {latestInviteUrl}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void navigator.clipboard?.writeText(latestInviteUrl);
-                      notify('Invitation URL copied.', 'success');
-                    }}
-                    className="app-btn-secondary min-h-[36px] px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Copy URL</span>
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(latestInviteUrl);
+                          notify('Invitation URL copied.', 'success');
+                        }}
+                        className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy URL</span>
+                      </button>
                 </div>
                 {latestInviteQr && (
                   <img
@@ -1900,7 +1900,7 @@ export function MemoryWallStudio({
                       className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                       style={{ borderColor: 'var(--app-border)' }}
                     >
-                      <div className="space-y-0.5">
+                      <div className="space-y-0.5 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-medium" style={{ color: 'var(--app-text)' }}>
                             {inv.invited_name}
@@ -1919,13 +1919,13 @@ export function MemoryWallStudio({
                           Uses: {inv.use_count} / {isUnlimited ? 'Unlimited' : inv.max_uses} · Token {inv.token_prefix}…
                         </p>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="app-btn-row">
                         {inv.status !== 'revoked' && (
                           <>
                             <button
                               type="button"
                               onClick={() => void handleCopyInvite(inv)}
-                              className="app-btn-secondary min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1"
+                              className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1"
                             >
                               {copiedId === inv.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                               <span>{copiedId === inv.id ? 'Copied' : 'Copy Link'}</span>
@@ -1933,7 +1933,7 @@ export function MemoryWallStudio({
                             <button
                               type="button"
                               onClick={() => void handleRevokeInvite(inv)}
-                              className="min-h-[34px] px-3 py-1 rounded-xl border text-xs flex items-center gap-1"
+                              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl border text-xs flex items-center gap-1"
                               style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
                             >
                               <Ban className="w-3 h-3" />
@@ -1968,7 +1968,7 @@ export function MemoryWallStudio({
                     className="px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
                     style={{ borderColor: 'var(--app-border)' }}
                   >
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm font-medium" style={{ color: 'var(--app-text)' }}>
                         {m.member_name || m.account_name || 'Guest'} ·{' '}
                         <span
@@ -1984,7 +1984,7 @@ export function MemoryWallStudio({
                         {m.member_email || 'Guest session'} · Joined {String(m.created_at || '').slice(0, 10)}
                       </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="app-btn-row">
                       {m.resource_role !== 'owner' && (
                         <>
                           <select
@@ -1992,14 +1992,14 @@ export function MemoryWallStudio({
                             onChange={(e) =>
                               void handleMemberRole(m, e.target.value as 'viewer' | 'editor')
                             }
-                            className="app-input min-h-[36px] px-2.5 py-1 text-xs"
+                            className="app-input min-h-[44px] sm:min-h-[36px] px-2.5 py-1 text-base sm:text-xs"
                           >
                             <option value="viewer">Viewer (Read Only)</option>
                             <option value="editor">Editor (Can Upload &amp; Edit)</option>
                           </select>
                           {m.resource_role === 'editor' && (
                             <label
-                              className="min-h-[36px] px-2.5 py-1 rounded-xl border text-xs flex items-center gap-1.5 cursor-pointer"
+                              className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-xl border text-xs flex items-center gap-1.5 cursor-pointer"
                               style={{ borderColor: 'var(--app-border)', color: 'var(--app-text)' }}
                             >
                               <input
@@ -2014,7 +2014,7 @@ export function MemoryWallStudio({
                             <button
                               type="button"
                               onClick={() => void handleRevokeMember(m)}
-                              className="app-btn-secondary min-h-[36px] px-3 py-1 text-xs"
+                              className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-3 py-1 text-xs"
                             >
                               Revoke
                             </button>
@@ -2022,7 +2022,7 @@ export function MemoryWallStudio({
                           <button
                             type="button"
                             onClick={() => void handleRemoveMember(m)}
-                            className="min-h-[36px] px-2.5 py-1 rounded-xl border text-xs"
+                            className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-xl border text-xs"
                             style={{ borderColor: 'var(--app-border)', color: 'var(--app-error)' }}
                           >
                             Remove

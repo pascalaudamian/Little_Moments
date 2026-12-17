@@ -108,14 +108,14 @@ export function ThemeGalleryGrid({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search themes by occasion, mood, or color..."
                 aria-label="Search themes"
-                className="app-input w-full min-h-[40px] pl-9 pr-8 py-2 text-sm"
+                className="app-input w-full min-h-[44px] sm:min-h-[40px] pl-9 pr-8 py-2 text-base sm:text-sm"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear theme search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center p-1 rounded"
                   style={{ color: 'var(--app-muted)' }}
                 >
                   <X className="w-3.5 h-3.5" />
@@ -136,7 +136,7 @@ export function ThemeGalleryGrid({
               <button
                 type="button"
                 onClick={() => setPreviewPreset(selectedPreset)}
-                className="text-[11px] font-medium hover:underline ml-1 shrink-0"
+                className="min-h-[36px] sm:min-h-0 px-1 text-[11px] font-medium hover:underline ml-1 shrink-0"
                 style={{ color: 'var(--app-primary)' }}
               >
                 Preview
@@ -146,7 +146,7 @@ export function ThemeGalleryGrid({
 
           {/* Category Filter Tabs */}
           <div
-            className="flex flex-wrap items-center gap-1.5"
+            className="app-scroll-row sm:flex-wrap max-w-full gap-1.5"
             role="tablist"
             aria-label="Filter themes by occasion category"
           >
@@ -159,7 +159,7 @@ export function ThemeGalleryGrid({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveCategory(cat)}
-                  className="relative min-h-[34px] px-3 py-1 rounded-lg border text-xs font-medium whitespace-nowrap transition-colors overflow-hidden"
+                  className="relative min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg border text-xs font-medium whitespace-nowrap shrink-0 transition-colors overflow-hidden"
                   style={
                     active
                       ? {
@@ -298,7 +298,7 @@ export function ThemeGalleryGrid({
                         e.stopPropagation();
                         setPreviewPreset(preset);
                       }}
-                      className="min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-colors hover:bg-[#FAF8F3] shrink-0"
+                      className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-colors hover:bg-[#FAF8F3] shrink-0"
                       style={{
                         borderColor: '#E2D6C5',
                         color: '#51483F',
@@ -315,7 +315,7 @@ export function ThemeGalleryGrid({
                         e.stopPropagation();
                         if (!disabled) onSelectTheme(preset.id);
                       }}
-                      className={`flex-1 min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
+                      className={`flex-1 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
                         active
                           ? 'bg-[#FAF8F3] border border-[#C4A477] text-[#51483F]'
                           : 'bg-[#C4A477] hover:bg-[#A98B68] text-white'
@@ -386,7 +386,7 @@ export function ThemeGalleryGrid({
                   type="button"
                   onClick={() => setPreviewPreset(null)}
                   aria-label="Close theme preview"
-                  className="min-h-[38px] min-w-[38px] rounded-xl border flex items-center justify-center shrink-0"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] rounded-xl border flex items-center justify-center shrink-0"
                   style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
                 >
                   <X className="w-4 h-4" />
@@ -424,11 +424,11 @@ export function ThemeGalleryGrid({
                   ))}
                 </div>
 
-                <div className="flex items-center gap-2.5">
+                <div className="app-btn-row">
                   <button
                     type="button"
                     onClick={() => setPreviewPreset(null)}
-                    className="app-btn-secondary min-h-[40px] px-4 py-2 text-xs font-medium"
+                    className="app-btn-secondary min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium"
                   >
                     Close
                   </button>
@@ -441,7 +441,7 @@ export function ThemeGalleryGrid({
                         setPreviewPreset(null);
                       }
                     }}
-                    className="app-btn-primary min-h-[40px] px-5 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+                    className="app-btn-primary min-h-[44px] sm:min-h-[40px] px-5 py-2 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>

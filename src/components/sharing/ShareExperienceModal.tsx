@@ -399,10 +399,10 @@ export function ShareExperienceModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full sm:max-w-4xl max-h-[93vh] flex flex-col rounded-t-3xl sm:rounded-3xl border border-[#DFCBBF] bg-[#FBF5EE] text-[#3B2C2A] shadow-2xl overflow-hidden">
+      <div className="relative w-full sm:max-w-4xl max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border border-[#DFCBBF] bg-[#FBF5EE] text-[#3B2C2A] shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 px-5 sm:px-7 py-5 border-b border-[#E8D8CC] bg-[#FFFDF9]/90">
-          <div className="space-y-1">
+        <div className="flex items-start justify-between gap-4 px-4 sm:px-7 py-4 sm:py-5 border-b border-[#E8D8CC] bg-[#FFFDF9]/90">
+          <div className="space-y-1 min-w-0">
             <div className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#7D243B]">
               {st('share.modalEyebrow')}
             </div>
@@ -420,14 +420,14 @@ export function ShareExperienceModal({
             type="button"
             onClick={onClose}
             aria-label={st('share.close')}
-            className="p-2 rounded-full border border-[#E2D0C3] bg-[#FBF5EE] text-[#66504B] hover:bg-[#F2E5DC] transition-colors shrink-0"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 rounded-full border border-[#E2D0C3] bg-[#FBF5EE] text-[#66504B] hover:bg-[#F2E5DC] transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="px-5 sm:px-7 pt-3 border-b border-[#E8D8CC] bg-[#FAF3EB] flex items-center gap-2 overflow-x-auto">
+        <div className="app-scroll-row px-4 sm:px-7 pt-2 border-b border-[#E8D8CC] bg-[#FAF3EB]">
           {(
             [
               ['share', st('share.tabDestinations'), Share2],
@@ -442,7 +442,7 @@ export function ShareExperienceModal({
                 key={id}
                 type="button"
                 onClick={() => setActiveTab(id)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? 'border-[#7D243B] text-[#7D243B]'
                     : 'border-transparent text-[#735E58] hover:text-[#3B2C2A]'
@@ -456,7 +456,7 @@ export function ShareExperienceModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto px-5 sm:px-7 py-5 space-y-6">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-7 py-5 space-y-6">
           {/* Experience Summary Card */}
           <div className="rounded-2xl border border-[#E5D4C7] bg-[#FFFDF9] p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4">
             <div className="w-20 h-20 rounded-xl border border-[#E3D1C4] bg-[#F4E8DE] overflow-hidden shrink-0 flex items-center justify-center">
@@ -498,7 +498,7 @@ export function ShareExperienceModal({
                 href={fullShareUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#D8C4B4] bg-[#FBF5EE] text-xs font-medium text-[#543F3A] hover:bg-[#F3E7DC] transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 py-2 rounded-xl border border-[#D8C4B4] bg-[#FBF5EE] text-xs font-medium text-[#543F3A] hover:bg-[#F3E7DC] transition-colors shrink-0"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>{st('share.tabPreview')}</span>
@@ -537,14 +537,14 @@ export function ShareExperienceModal({
                       value={fullShareUrl}
                       onFocus={(e) => e.currentTarget.select()}
                       aria-label={st('share.linkBoxLabel')}
-                      className="flex-1 rounded-xl border border-[#DFCEBF] bg-[#FAF4ED] px-3.5 py-2.5 text-xs sm:text-sm font-mono text-[#4A3834] focus:outline-none focus:border-[#B99162]"
+                      className="min-w-0 flex-1 min-h-[44px] rounded-xl border border-[#DFCEBF] bg-[#FAF4ED] px-3.5 py-2.5 text-base sm:text-sm font-mono text-[#4A3834] focus:outline-none focus:border-[#B99162]"
                     />
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => void handleCopyShareUrl()}
                         disabled={!fullShareUrl}
-                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#7D243B] text-[#FFFDF9] text-sm font-medium hover:bg-[#651B2E] disabled:opacity-50 transition-colors"
+                        className="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#7D243B] text-[#FFFDF9] text-sm font-medium hover:bg-[#651B2E] disabled:opacity-50 transition-colors"
                       >
                         {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                         <span>{copiedLink ? st('share.copied') : st('share.copyLink')}</span>
@@ -556,7 +556,7 @@ export function ShareExperienceModal({
                           onClick={() => void handleNativeShare()}
                           disabled={!fullShareUrl}
                           title={st('share.nativeShareHint')}
-                          className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-[#C79F6E] bg-[#FAF1E4] text-[#5D4122] text-sm font-medium hover:bg-[#F2E3CE] transition-colors"
+                          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-[#C79F6E] bg-[#FAF1E4] text-[#5D4122] text-sm font-medium hover:bg-[#F2E3CE] transition-colors"
                         >
                           <SocialPlatformIcon platform="native_share" className="w-4 h-4" />
                           <span className="hidden sm:inline">{st('share.dest.native_share')}</span>
@@ -593,7 +593,7 @@ export function ShareExperienceModal({
                     value={customMessage}
                     onChange={(e) => setCustomMessage(e.target.value)}
                     placeholder={st('share.messagePlaceholder')}
-                    className="w-full rounded-xl border border-[#E1D0C2] bg-[#FFFDF9] px-3.5 py-2.5 text-sm text-[#3B2C2A] placeholder:text-[#9D8781] focus:outline-none focus:border-[#B99162]"
+                    className="w-full rounded-xl border border-[#E1D0C2] bg-[#FFFDF9] px-3.5 py-2.5 text-base sm:text-sm text-[#3B2C2A] placeholder:text-[#9D8781] focus:outline-none focus:border-[#B99162]"
                   />
                 </div>
               </div>
@@ -607,7 +607,7 @@ export function ShareExperienceModal({
                   <p className="text-xs text-[#715B55]">{st('share.destinationsSubheading')}</p>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+                <div className="grid grid-cols-2 min-[480px]:grid-cols-3 md:grid-cols-5 gap-2.5">
                   {SOCIAL_DESTINATIONS.map((dest) => (
                     <button
                       key={dest.id}
@@ -654,7 +654,8 @@ export function ShareExperienceModal({
                       <button
                         type="button"
                         onClick={() => setGuidedPlatform(null)}
-                        className="p-1 rounded-lg text-[#755F59] hover:bg-[#EFE0CE]"
+                        aria-label={st('share.close')}
+                        className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] flex items-center justify-center p-1 rounded-lg text-[#755F59] hover:bg-[#EFE0CE] shrink-0"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -668,11 +669,11 @@ export function ShareExperienceModal({
                         : st('share.guidedMessengerDesc')}
                     </p>
 
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <div className="app-btn-row pt-1">
                       <button
                         type="button"
                         onClick={() => void handleCopyGuidedCompose()}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#7D243B] text-[#FFFDF9] text-xs font-medium hover:bg-[#651B2E]"
+                        className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-xl bg-[#7D243B] text-[#FFFDF9] text-xs font-medium hover:bg-[#651B2E]"
                       >
                         {copiedGuided ? (
                           <Check className="w-3.5 h-3.5" />
@@ -689,7 +690,7 @@ export function ShareExperienceModal({
                           type="button"
                           disabled={exportingPreset !== null}
                           onClick={() => void handleExportCard('story_9_16')}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#C8B09A] bg-[#FFFDF9] text-[#4C3833] text-xs font-medium hover:bg-[#F5E9DB]"
+                          className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-xl border border-[#C8B09A] bg-[#FFFDF9] text-[#4C3833] text-xs font-medium hover:bg-[#F5E9DB]"
                         >
                           <Download className="w-3.5 h-3.5" />
                           <span>{st('share.guidedDownloadStory')}</span>
@@ -701,7 +702,7 @@ export function ShareExperienceModal({
                           type="button"
                           disabled={exportingPreset !== null}
                           onClick={() => void handleExportCard('square_1_1')}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#C8B09A] bg-[#FFFDF9] text-[#4C3833] text-xs font-medium hover:bg-[#F5E9DB]"
+                          className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-xl border border-[#C8B09A] bg-[#FFFDF9] text-[#4C3833] text-xs font-medium hover:bg-[#F5E9DB]"
                         >
                           <ImageIcon className="w-3.5 h-3.5" />
                           <span>{st('share.guidedDownloadSquare')}</span>
@@ -714,7 +715,7 @@ export function ShareExperienceModal({
                         <a
                           href={videoUrl}
                           download
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#C8B09A] bg-[#FFFDF9] text-[#4C3833] text-xs font-medium hover:bg-[#F5E9DB]"
+                          className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-xl border border-[#C8B09A] bg-[#FFFDF9] text-[#4C3833] text-xs font-medium hover:bg-[#F5E9DB]"
                         >
                           <Film className="w-3.5 h-3.5" />
                           <span>{st('share.guidedVideoClip')}</span>
@@ -731,7 +732,7 @@ export function ShareExperienceModal({
                         }
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#C8B09A] bg-[#FFFDF9] text-[#4C3833] text-xs font-medium hover:bg-[#F5E9DB]"
+                        className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-xl border border-[#C8B09A] bg-[#FFFDF9] text-[#4C3833] text-xs font-medium hover:bg-[#F5E9DB]"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>{st('share.guidedOpenApp')}</span>
@@ -771,7 +772,7 @@ export function ShareExperienceModal({
                         type="button"
                         disabled={exportingPreset !== null}
                         onClick={() => void handleExportCard(presetId)}
-                        className="rounded-2xl border border-[#E5D4C7] bg-[#FFFDF9] hover:border-[#B99162] p-3.5 text-left transition-all flex items-center justify-between gap-3 disabled:opacity-60"
+                        className="min-h-[56px] rounded-2xl border border-[#E5D4C7] bg-[#FFFDF9] hover:border-[#B99162] p-3.5 text-left transition-all flex items-center justify-between gap-3 disabled:opacity-60"
                       >
                         <div>
                           <div className="text-xs font-semibold text-[#362725]">{label}</div>
@@ -843,14 +844,14 @@ export function ShareExperienceModal({
                           ? st('share.passwordSetHint')
                           : st('share.passwordPlaceholder')
                       }
-                      className="w-full rounded-xl border border-[#E1D0C2] bg-[#FAF4ED] px-3.5 py-2.5 text-sm text-[#3B2C2A] focus:outline-none focus:border-[#B99162]"
+                      className="w-full min-h-[44px] rounded-xl border border-[#E1D0C2] bg-[#FAF4ED] px-3.5 py-2.5 text-base sm:text-sm text-[#3B2C2A] focus:outline-none focus:border-[#B99162]"
                     />
                     {activeShare?.has_password && (
                       <button
                         type="button"
                         disabled={saving}
                         onClick={() => void handleClearPassword()}
-                        className="text-xs font-medium text-[#7D243B] hover:underline"
+                        className="min-h-[36px] text-xs font-medium text-[#7D243B] hover:underline"
                       >
                         {st('share.passwordClear')}
                       </button>
@@ -870,7 +871,7 @@ export function ShareExperienceModal({
                       onChange={(e) =>
                         setExpirationPreset(e.target.value as 'never' | '7d' | '30d' | '90d')
                       }
-                      className="w-full rounded-xl border border-[#E1D0C2] bg-[#FAF4ED] px-3.5 py-2.5 text-sm text-[#3B2C2A] focus:outline-none focus:border-[#B99162]"
+                      className="w-full min-h-[44px] rounded-xl border border-[#E1D0C2] bg-[#FAF4ED] px-3.5 py-2.5 text-base sm:text-sm text-[#3B2C2A] focus:outline-none focus:border-[#B99162]"
                     >
                       <option value="never">{st('share.expNever')}</option>
                       <option value="7d">{st('share.exp7d')}</option>
@@ -910,7 +911,7 @@ export function ShareExperienceModal({
                     type="button"
                     disabled={saving || !activeShare}
                     onClick={() => void handleSaveSettings()}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7D243B] text-[#FFFDF9] text-sm font-medium hover:bg-[#651B2E] disabled:opacity-50 transition-colors"
+                    className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#7D243B] text-[#FFFDF9] text-sm font-medium hover:bg-[#651B2E] disabled:opacity-50 transition-colors"
                   >
                     <Check className="w-4 h-4" />
                     <span>{saving ? st('share.savingSettings') : st('share.saveSettings')}</span>

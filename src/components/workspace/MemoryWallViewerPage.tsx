@@ -721,7 +721,7 @@ export function MemoryWallViewerPage({
                 <button
                   type="button"
                   onClick={() => setSlideshowOpen(true)}
-                  className="hidden sm:inline-flex min-h-[44px] px-3 py-2 rounded-xl border text-xs font-medium items-center gap-1.5"
+                  className="hidden lg:inline-flex min-h-[44px] px-3 py-2 rounded-xl border text-xs font-medium items-center gap-1.5"
                   style={{
                     borderColor: theme.tile_settings.borderColor,
                     backgroundColor: theme.tile_settings.cardBg,
@@ -729,13 +729,13 @@ export function MemoryWallViewerPage({
                   }}
                 >
                   <Play className="w-3.5 h-3.5" />
-                  <span className="hidden md:inline">Slideshow</span>
+                  <span>Slideshow</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setPdfOpen(true)}
-                  className="hidden sm:inline-flex min-h-[44px] px-3 py-2 rounded-xl border text-xs font-medium items-center gap-1.5"
+                  className="hidden lg:inline-flex min-h-[44px] px-3 py-2 rounded-xl border text-xs font-medium items-center gap-1.5"
                   style={{
                     borderColor: theme.tile_settings.borderColor,
                     backgroundColor: theme.tile_settings.cardBg,
@@ -743,7 +743,7 @@ export function MemoryWallViewerPage({
                   }}
                 >
                   <BookOpen className="w-3.5 h-3.5" />
-                  <span className="hidden md:inline">PDF Book</span>
+                  <span>PDF Book</span>
                 </button>
               </>
             )}
@@ -766,7 +766,7 @@ export function MemoryWallViewerPage({
               <button
                 type="button"
                 onClick={() => onManageWall(wall.id)}
-                className="hidden sm:inline-flex min-h-[44px] px-3 py-2 rounded-xl border text-xs font-medium items-center gap-1.5"
+                className="hidden lg:inline-flex min-h-[44px] px-3 py-2 rounded-xl border text-xs font-medium items-center gap-1.5"
                 style={{
                   borderColor: theme.tile_settings.borderColor,
                   backgroundColor: theme.tile_settings.cardBg,
@@ -787,7 +787,7 @@ export function MemoryWallViewerPage({
                 onClick={() => setMobileHeaderMenuOpen((v) => !v)}
                 aria-expanded={mobileHeaderMenuOpen}
                 aria-label="More memory wall actions"
-                className="sm:hidden min-h-[44px] min-w-[44px] rounded-xl border flex items-center justify-center shrink-0"
+                className="lg:hidden min-h-[44px] min-w-[44px] rounded-xl border flex items-center justify-center shrink-0"
                 style={{
                   borderColor: theme.tile_settings.borderColor,
                   backgroundColor: theme.tile_settings.cardBg,
@@ -800,7 +800,7 @@ export function MemoryWallViewerPage({
 
             {mobileHeaderMenuOpen && (
               <div
-                className="sm:hidden absolute right-0 top-full mt-2 w-48 rounded-2xl border shadow-xl p-1.5 space-y-1 z-40"
+                className="lg:hidden absolute right-0 top-full mt-2 w-48 rounded-2xl border shadow-xl p-1.5 space-y-1 z-40"
                 style={{
                   borderColor: theme.tile_settings.borderColor,
                   backgroundColor: theme.tile_settings.cardBg,
@@ -920,9 +920,9 @@ export function MemoryWallViewerPage({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+          <div className="flex flex-wrap items-center gap-2 self-start md:self-auto w-full md:w-auto">
             <div
-              className="flex items-center gap-1 p-1 rounded-xl border backdrop-blur-md"
+              className="app-scroll-row max-w-full flex items-center gap-1 p-1 rounded-xl border backdrop-blur-md"
               style={{
                 borderColor: theme.tile_settings.borderColor,
                 backgroundColor: isDark ? 'rgba(21, 44, 37, 0.72)' : 'rgba(255, 255, 255, 0.76)',
@@ -933,7 +933,7 @@ export function MemoryWallViewerPage({
                   key={layout}
                   type="button"
                   onClick={() => setViewLayout(layout)}
-                  className="relative px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors"
+                  className="relative min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-medium capitalize whitespace-nowrap shrink-0 transition-colors"
                   style={{
                     color:
                       viewLayout === layout
@@ -960,7 +960,7 @@ export function MemoryWallViewerPage({
             <button
               type="button"
               onClick={() => setSortOrder((s) => (s === 'newest' ? 'oldest' : 'newest'))}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 backdrop-blur-md transition-transform active:scale-[0.98]"
+              className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 backdrop-blur-md transition-transform active:scale-[0.98]"
               style={{
                 borderColor: theme.tile_settings.borderColor,
                 backgroundColor: isDark ? 'rgba(21, 44, 37, 0.72)' : 'rgba(255, 255, 255, 0.78)',
@@ -983,7 +983,7 @@ export function MemoryWallViewerPage({
               boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.28)',
             }}
           >
-            <div className="relative flex-1 min-w-[200px]">
+            <div className="relative min-w-0 w-full sm:flex-1 sm:min-w-[200px]">
               <Search
                 className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2"
                 style={{ color: theme.typography_settings.subtitleColor }}
@@ -993,7 +993,7 @@ export function MemoryWallViewerPage({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search memories, people, captions, or locations..."
-                className="app-input w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs"
+                className="app-input w-full min-h-[44px] sm:min-h-[38px] pl-9 pr-3 py-1.5 text-base sm:text-xs"
               />
             </div>
 
@@ -1002,7 +1002,7 @@ export function MemoryWallViewerPage({
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 aria-label="Filter by category"
-                className="app-input min-h-[38px] px-3 py-1.5 text-xs"
+                className="app-input min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-base sm:text-xs"
               >
                 <option value="all">All Categories</option>
                 {availableCategories.map((cat) => (
@@ -1018,7 +1018,7 @@ export function MemoryWallViewerPage({
                 value={monthFilter}
                 onChange={(e) => setMonthFilter(e.target.value)}
                 aria-label="Jump to month"
-                className="app-input min-h-[38px] px-3 py-1.5 text-xs"
+                className="app-input min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-base sm:text-xs"
               >
                 <option value="all">All Dates</option>
                 {availableMonths.map((ym) => (
@@ -1037,7 +1037,7 @@ export function MemoryWallViewerPage({
                   setCategoryFilter('all');
                   setMonthFilter('all');
                 }}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0"
+                className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0"
                 style={{
                   borderColor: theme.tile_settings.borderColor,
                   color: theme.typography_settings.accentColor,
@@ -1055,7 +1055,7 @@ export function MemoryWallViewerPage({
             ref={addFormRef}
             onSubmit={handleQuickAdd}
             encType="multipart/form-data"
-            className="rounded-3xl border p-6 space-y-5 backdrop-blur-md"
+            className="rounded-3xl border p-4 sm:p-6 space-y-5 backdrop-blur-md"
             style={{
               borderColor: theme.tile_settings.borderColor,
               backgroundColor: theme.tile_settings.cardBg,
@@ -1075,7 +1075,7 @@ export function MemoryWallViewerPage({
                 type="button"
                 onClick={() => setAddOpen(false)}
                 aria-label="Close contribution form"
-                className="min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center"
+                className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl flex items-center justify-center shrink-0"
                 style={{ color: theme.typography_settings.subtitleColor }}
               >
                 <X className="w-4 h-4" />
@@ -1144,7 +1144,7 @@ export function MemoryWallViewerPage({
                       type="file"
                       accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/gif,image/bmp,image/tiff,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.gif,.bmp,.tif,.tiff"
                       onChange={(e) => handleSelectAddFile(e.target.files?.[0] || null)}
-                      className="app-input w-full sm:w-auto max-w-full min-h-[40px] px-2.5 py-1.5 text-xs file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:cursor-pointer"
+                      className="app-input w-full sm:w-auto max-w-full min-h-[44px] sm:min-h-[40px] px-2.5 py-1.5 text-xs file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:cursor-pointer"
                     />
                   </div>
                 </div>
@@ -1190,7 +1190,7 @@ export function MemoryWallViewerPage({
                       <button
                         type="button"
                         onClick={() => addFileRef.current?.click()}
-                        className="min-h-[34px] px-3 py-1 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                        className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                         style={{
                           borderColor: theme.tile_settings.borderColor,
                           color: theme.typography_settings.titleColor,
@@ -1205,7 +1205,7 @@ export function MemoryWallViewerPage({
                           setAddFile(null);
                           if (addFileRef.current) addFileRef.current.value = '';
                         }}
-                        className="min-h-[34px] px-3 py-1 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                        className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                         style={{
                           borderColor: theme.tile_settings.borderColor,
                           color: theme.typography_settings.subtitleColor,
@@ -1226,20 +1226,20 @@ export function MemoryWallViewerPage({
                 value={addTitle}
                 onChange={(e) => setAddTitle(e.target.value)}
                 placeholder="Memory Title"
-                className="app-input min-h-[42px] px-3 py-2 text-sm"
+                className="app-input min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-sm"
               />
               <input
                 type="text"
                 value={addCaption}
                 onChange={(e) => setAddCaption(e.target.value)}
                 placeholder="Short Caption"
-                className="app-input min-h-[42px] px-3 py-2 text-sm"
+                className="app-input min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-sm"
               />
               <input
                 type="date"
                 value={toDateInputValue(addDate)}
                 onChange={(e) => setAddDate(e.target.value)}
-                className="app-input min-h-[42px] px-3 py-2 text-sm"
+                className="app-input min-h-[44px] sm:min-h-[42px] px-3 py-2 text-base sm:text-sm"
               />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1248,21 +1248,21 @@ export function MemoryWallViewerPage({
                 value={addLocation}
                 onChange={(e) => setAddLocation(e.target.value)}
                 placeholder="Location (e.g. Grandma's Garden)"
-                className="app-input min-h-[40px] px-3 py-1.5 text-sm"
+                className="app-input min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
               />
               <input
                 type="text"
                 value={addCategories}
                 onChange={(e) => setAddCategories(e.target.value)}
                 placeholder="Categories (comma-separated)"
-                className="app-input min-h-[40px] px-3 py-1.5 text-sm"
+                className="app-input min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
               />
               <input
                 type="text"
                 value={addPeople}
                 onChange={(e) => setAddPeople(e.target.value)}
                 placeholder="People tagged (comma-separated)"
-                className="app-input min-h-[40px] px-3 py-1.5 text-sm"
+                className="app-input min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-base sm:text-sm"
               />
             </div>
             <textarea
@@ -1270,7 +1270,7 @@ export function MemoryWallViewerPage({
               value={addDescription}
               onChange={(e) => setAddDescription(e.target.value)}
               placeholder="Write the story behind this moment..."
-              className="app-input w-full px-3 py-2 text-sm"
+              className="app-input w-full px-3 py-2 text-base sm:text-sm"
             />
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1293,7 +1293,7 @@ export function MemoryWallViewerPage({
                     type="button"
                     disabled={uploadingExtras}
                     onClick={() => addExtrasRef.current?.click()}
-                    className="min-h-[34px] px-3 py-1 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap shrink-0"
+                    className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap shrink-0"
                     style={{
                       borderColor: theme.tile_settings.borderColor,
                       color: theme.typography_settings.titleColor,
@@ -1471,7 +1471,7 @@ export function MemoryWallViewerPage({
                             type="button"
                             onClick={() => void handleToggleFavoriteEntry(entry)}
                             aria-label="Favorite entry"
-                            className="p-1 text-stone-400 hover:text-rose-600 transition-transform active:scale-90"
+                            className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] -mr-2 -my-1 flex items-center justify-center rounded-xl text-stone-400 hover:text-rose-600 transition-transform active:scale-90 shrink-0"
                           >
                             <Heart
                               className={`w-4 h-4 ${
@@ -1604,7 +1604,7 @@ export function MemoryWallViewerPage({
                                     type="button"
                                     onClick={() => void handleToggleFavoriteEntry(entry)}
                                     aria-label="Favorite entry"
-                                    className="p-1 transition-transform active:scale-90"
+                                    className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] -mr-2 -my-1 flex items-center justify-center rounded-xl transition-transform active:scale-90 shrink-0"
                                     style={{ color: favoritedIds[entry.id] || entry.is_favorited ? '#E11D48' : theme.typography_settings.subtitleColor }}
                                   >
                                     <Heart className={`w-4 h-4 ${favoritedIds[entry.id] || entry.is_favorited ? 'fill-current' : ''}`} />
@@ -1713,7 +1713,7 @@ export function MemoryWallViewerPage({
                               type="button"
                               onClick={() => void handleToggleFavoriteEntry(entry)}
                               aria-label="Favorite entry"
-                              className="p-1 transition-transform active:scale-90"
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] -mr-2 -my-1 flex items-center justify-center rounded-xl transition-transform active:scale-90 shrink-0"
                               style={{ color: favoritedIds[entry.id] || entry.is_favorited ? '#E11D48' : theme.typography_settings.subtitleColor }}
                             >
                               <Heart className={`w-3.5 h-3.5 ${favoritedIds[entry.id] || entry.is_favorited ? 'fill-current' : ''}`} />
@@ -1813,7 +1813,7 @@ export function MemoryWallViewerPage({
                               type="button"
                               onClick={() => void handleToggleFavoriteEntry(entry)}
                               aria-label="Favorite entry"
-                              className="p-1 transition-transform active:scale-90"
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] -mr-2 -my-1 flex items-center justify-center rounded-xl transition-transform active:scale-90 shrink-0"
                               style={{ color: favoritedIds[entry.id] || entry.is_favorited ? '#E11D48' : theme.typography_settings.subtitleColor }}
                             >
                               <Heart className={`w-3.5 h-3.5 ${favoritedIds[entry.id] || entry.is_favorited ? 'fill-current' : ''}`} />
@@ -2014,7 +2014,7 @@ export function MemoryWallViewerPage({
                       <button
                         type="button"
                         onClick={() => lbZoom.reset()}
-                        className="absolute top-3 left-3 sm:top-auto sm:bottom-3 z-20 min-h-[40px] px-3 rounded-full bg-black/70 text-white text-xs font-medium"
+                        className="absolute top-3 left-3 sm:top-auto sm:bottom-3 z-20 min-h-[44px] sm:min-h-[40px] px-3 rounded-full bg-black/70 text-white text-xs font-medium"
                       >
                         {viewerCopy.resetZoom}
                       </button>

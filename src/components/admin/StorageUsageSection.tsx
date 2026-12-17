@@ -75,10 +75,10 @@ export function StorageUsageSection({ onLoaded }: StorageUsageSectionProps) {
 
   if (error && !data) {
     return (
-      <div className="app-card p-6 space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <HardDrive className="w-4 h-4" style={{ color: 'var(--app-primary)' }} />
+      <div className="app-card p-4 sm:p-6 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <HardDrive className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
             <h2 className="font-serif-display text-2xl" style={{ color: 'var(--app-text)' }}>
               Storage Quota &amp; Usage
             </h2>
@@ -86,7 +86,7 @@ export function StorageUsageSection({ onLoaded }: StorageUsageSectionProps) {
           <button
             type="button"
             onClick={() => void loadUsage()}
-            className="app-btn-secondary min-h-[36px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+            className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Retry</span>
@@ -142,11 +142,11 @@ export function StorageUsageSection({ onLoaded }: StorageUsageSectionProps) {
     .sort((a, b) => b[1] - a[1]);
 
   return (
-    <div className="app-card p-6 space-y-5">
+    <div className="app-card p-4 sm:p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
           <HardDrive className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
-          <div>
+          <div className="min-w-0">
             <h2 className="font-serif-display text-2xl leading-tight" style={{ color: 'var(--app-text)' }}>
               Storage Quota &amp; Usage
             </h2>
@@ -157,7 +157,7 @@ export function StorageUsageSection({ onLoaded }: StorageUsageSectionProps) {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
           <span
             className="inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap"
             style={{ color: status.textColor }}
@@ -176,7 +176,7 @@ export function StorageUsageSection({ onLoaded }: StorageUsageSectionProps) {
             type="button"
             onClick={() => void loadUsage()}
             disabled={loading}
-            className="app-btn-secondary min-h-[36px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
+            className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>

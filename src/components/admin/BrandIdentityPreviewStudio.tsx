@@ -205,7 +205,7 @@ export function BrandIdentityPreviewStudio({
     <div className="space-y-6">
       {/* Controls Toolbar */}
       <div className="app-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="app-btn-row">
           {(
             [
               { id: 'desktop', label: 'Desktop', icon: Monitor },
@@ -220,7 +220,7 @@ export function BrandIdentityPreviewStudio({
                 key={item.id}
                 type="button"
                 onClick={() => setViewport(item.id)}
-                className="min-h-[38px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors"
+                className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors"
                 style={{
                   borderRadius: 'var(--app-btn-radius)',
                   backgroundColor: active ? 'var(--app-primary)' : 'var(--app-background)',
@@ -237,7 +237,7 @@ export function BrandIdentityPreviewStudio({
           <button
             type="button"
             onClick={() => setComparePublished((v) => !v)}
-            className="min-h-[38px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors"
+            className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors"
             style={{
               borderRadius: 'var(--app-btn-radius)',
               backgroundColor: comparePublished ? 'var(--app-primary-soft)' : 'var(--app-background)',
@@ -251,12 +251,12 @@ export function BrandIdentityPreviewStudio({
         </div>
 
         {/* Independent Explicit Publish Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="app-btn-row">
           <button
             type="button"
             disabled={bannerSaving || !bannerDiffers}
             onClick={() => void publishBanner(draftBanner)}
-            className="app-btn-secondary min-h-[38px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+            className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
           >
             <Check className="w-3.5 h-3.5" />
             <span>{bannerSaving ? 'Publishing Banner...' : 'Publish Proposed Banner'}</span>
@@ -265,7 +265,7 @@ export function BrandIdentityPreviewStudio({
             type="button"
             disabled={logoSaving || !logoDiffers}
             onClick={() => void publishLogo(draftLogo)}
-            className="app-btn-primary min-h-[38px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+            className="app-btn-primary min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
           >
             <Check className="w-3.5 h-3.5" />
             <span>{logoSaving ? 'Publishing Logo...' : 'Publish Proposed Logo'}</span>

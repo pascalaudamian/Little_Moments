@@ -142,7 +142,7 @@ export function ThemeGallerySection({
 
         {/* Category Filter Tabs */}
         <div
-          className="flex items-center gap-2 overflow-x-auto pb-1"
+          className="app-scroll-row flex items-center gap-2 overflow-x-auto pb-1"
           role="tablist"
           aria-label="Theme gallery categories"
         >
@@ -155,7 +155,7 @@ export function ThemeGallerySection({
                 role="tab"
                 aria-selected={active}
                 onClick={() => handleSelectCategory(cat.id)}
-                className="min-h-[42px] px-4 py-2 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2"
+                className="min-h-[44px] sm:min-h-[42px] px-4 py-2 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2"
                 style={
                   active
                     ? {
@@ -243,12 +243,12 @@ export function ThemeGallerySection({
                 borderColor: 'var(--app-border)',
               }}
             >
-              <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-medium inline-flex items-center gap-1.5" style={{ color: 'var(--app-text)' }}>
-                  <Palette className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+                  <Palette className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />
                   <span>{tg.paletteLabel}</span>
                 </span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {activeTheme.swatches.map((hex) => (
                     <span
                       key={hex}
@@ -301,7 +301,7 @@ export function ThemeGallerySection({
                 </div>
 
                 <div
-                  className="inline-flex items-center p-1 rounded-xl border shrink-0"
+                  className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl border max-w-full"
                   style={{
                     backgroundColor: cardBg,
                     borderColor: cardBorder,
@@ -310,27 +310,27 @@ export function ThemeGallerySection({
                   <button
                     type="button"
                     onClick={() => setPreviewMode('cover')}
-                    className="min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                    className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                     style={
                       previewMode === 'cover'
                         ? { backgroundColor: accentColor, color: activeTheme.isDark ? '#0F1B17' : '#FFFFFF' }
                         : { color: titleColor }
                     }
                   >
-                    <Layout className="w-3.5 h-3.5" />
+                    <Layout className="w-3.5 h-3.5 shrink-0" />
                     <span>{tg.coverViewLabel}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setPreviewMode('interior')}
-                    className="min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                    className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                     style={
                       previewMode === 'interior'
                         ? { backgroundColor: accentColor, color: activeTheme.isDark ? '#0F1B17' : '#FFFFFF' }
                         : { color: titleColor }
                     }
                   >
-                    <BookOpen className="w-3.5 h-3.5" />
+                    <BookOpen className="w-3.5 h-3.5 shrink-0" />
                     <span>{tg.interiorViewLabel}</span>
                   </button>
                 </div>
@@ -423,29 +423,29 @@ export function ThemeGallerySection({
               )}
 
               {/* Preview Footer Actions */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="app-btn-row app-mobile-stack justify-between gap-2.5 sm:gap-3 pt-1">
                 <button
                   type="button"
                   onClick={() => onOpenExplorer(activeCategory.demoRoute)}
-                  className="min-h-[42px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 transition-opacity hover:opacity-90 whitespace-nowrap"
+                  className="min-h-[44px] sm:min-h-[42px] px-4 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-opacity hover:opacity-90 sm:whitespace-nowrap"
                   style={{
                     backgroundColor: cardBg,
                     borderColor: cardBorder,
                     color: titleColor,
                   }}
                 >
-                  <Play className="w-3.5 h-3.5" style={{ color: accentColor }} />
+                  <Play className="w-3.5 h-3.5 shrink-0" style={{ color: accentColor }} />
                   <span>{tg.tryDemoCta}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={onCreateAction}
-                  className="app-btn-primary min-h-[42px] px-5 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 transition-opacity hover:opacity-95 whitespace-nowrap shadow-xs"
+                  className="app-btn-primary min-h-[44px] sm:min-h-[42px] px-5 py-2 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-opacity hover:opacity-95 sm:whitespace-nowrap shadow-xs"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
                   <span>{isAuthenticated ? v2.smartCta.openWorkspace : tg.startLookCta}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                 </button>
               </div>
             </motion.div>
