@@ -2,7 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Archive,
   ArchiveRestore,
+  ArrowDown,
   ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpDown,
   Ban,
   BookOpen,
   Check,
@@ -10,8 +14,11 @@ import {
   Edit3,
   ExternalLink,
   Film,
+  GripVertical,
   ImagePlus,
   Images,
+  Layers,
+  LayoutGrid,
   Link2,
   Mic,
   Palette,
@@ -51,6 +58,7 @@ import {
   fetchMemoryWallMembers,
   fetchQrCodeDataUrl,
   removeMemoryWallMember,
+  reorderMemoryWallEntries,
   resendFamilyInvitation,
   revokeFamilyInvitation,
   revokeMemoryWallMember,
@@ -66,6 +74,7 @@ import { buildDefaultThemeConfig, FONT_LABELS, mergeThemeConfig } from '../../li
 import { toDateInputValue } from '../../lib/date';
 import { useI18n } from '../../lib/i18n';
 import { createShareTranslator } from '../../lib/shareI18n';
+import { getMobileCopy } from '../../lib/mobileI18n';
 import { ShareExperienceModal } from '../sharing/ShareExperienceModal';
 import { ShareManagementPanel } from '../sharing/ShareManagementPanel';
 import { useToast } from '../ToastContext';
@@ -101,14 +110,23 @@ export function MemoryWallStudio({
   const { notify, confirm } = useToast();
   const { language } = useI18n();
   const st = createShareTranslator(language);
+  const mobileCopy = getMobileCopy(language);
+  const captureCopy = mobileCopy.capture;
+  const viewerCopy = mobileCopy.viewer;
   const [socialShareOpen, setSocialShareOpen] = useState(false);
   const [section, setSection] = useState<MemoryWallStudioSection>(initialSection);
   const [detail, setDetail] = useState<MemoryWallDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Entry creation & editing state
-  const [entryFile, setEntryFile] = useState<File | null>(null);
+  // Entry creation & editing state (supports multi-photo batch upload + reorder)
+  const [entryPhotoQueue, setEntryPhotoQueue] = useState<
+    Array<{ id: string; file: File; previewUrl: string; baseName: string }>
+  >([]);
+  const [batchSaveMode, setBatchSaveMode] = useState<'grouped' | 'separate'>('grouped');
+  const [queueDragIdx, setQueueDragIdx] = useState<number | null>(null);
+  const [queueDragOverIdx, setQueueDragOverIdx] = useState<number | null>(null);
+  const [uploadStatusText, setUploadStatusText] = useState<string | null>(null);
   const [entryTitle, setEntryTitle] = useState('');
   const [entryCaption, setEntryCaption] = useState('');
   const [entryDescription, setEntryDescription] = useState('');
@@ -129,6 +147,14 @@ export function MemoryWallStudio({
   const [uploadPercent, setUploadPercent] = useState(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const extraPhotosInputRef = useRef<HTMLInputElement | null>(null);
+  const queueUrlsRef = useRef<Set<string>>(new Set());
+
+  // Entry drag-and-drop & mobile arrow reordering
+  const [reorderMode, setReorderMode] = useState(false);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [dragEntryId, setDragEntryId] = useState<string | null>(null);
+  const [dragOverEntryId, setDragOverEntryId] = useState<string | null>(null);
+  const reorderSeqRef = useRef(0);
 
   const [editingEntry, setEditingEntry] = useState<MemoryWallEntryRecord | null>(null);
   const [savingEntryEdit, setSavingEntryEdit] = useState(false);
@@ -232,6 +258,71 @@ export function MemoryWallStudio({
   const canEdit = Boolean(detail?.can_edit_content);
   const canCustomize = Boolean(detail?.can_customize_theme);
 
+  useEffect(() => {
+    const urls = queueUrlsRef.current;
+    return () => {
+      for (const u of urls) URL.revokeObjectURL(u);
+      urls.clear();
+    };
+  }, []);
+
+  const handleSelectEntryPhotos = (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const valid: Array<{ id: string; file: File; previewUrl: string; baseName: string }> = [];
+    for (const file of Array.from(files)) {
+      if (file.size > 20 * 1024 * 1024) {
+        notify(`"${file.name}" exceeds 20 MB and was skipped.`, 'error');
+        continue;
+      }
+      const previewUrl = URL.createObjectURL(file);
+      queueUrlsRef.current.add(previewUrl);
+      valid.push({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+        file,
+        previewUrl,
+        baseName: file.name.replace(/\.[^.]+$/, ''),
+      });
+    }
+    if (valid.length === 0) return;
+    setEntryPhotoQueue((prev) => {
+      const combined = [...prev, ...valid];
+      if (combined.length > 15) {
+        notify('Up to 15 photos can be queued per batch.', 'info');
+        for (const extra of combined.slice(15)) {
+          URL.revokeObjectURL(extra.previewUrl);
+          queueUrlsRef.current.delete(extra.previewUrl);
+        }
+        return combined.slice(0, 15);
+      }
+      return combined;
+    });
+    if (!entryTitle.trim() && valid[0]?.baseName) {
+      setEntryTitle(valid[0].baseName);
+    }
+  };
+
+  const removeQueuedEntryPhoto = (id: string) => {
+    setEntryPhotoQueue((prev) => {
+      const target = prev.find((p) => p.id === id);
+      if (target) {
+        URL.revokeObjectURL(target.previewUrl);
+        queueUrlsRef.current.delete(target.previewUrl);
+      }
+      return prev.filter((p) => p.id !== id);
+    });
+  };
+
+  const moveQueuedEntryPhoto = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0) return;
+    setEntryPhotoQueue((prev) => {
+      if (fromIdx >= prev.length || toIdx >= prev.length) return prev;
+      const next = prev.slice();
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+  };
+
   const handleExtraPhotosSelected = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     setUploadingExtraPhotos(true);
@@ -255,6 +346,9 @@ export function MemoryWallStudio({
           storage_path: asset.storage_path || null,
           signed_url: asset.signed_url || null,
           thumbnail_url: asset.thumbnail_url || asset.signed_url || null,
+          image_width: asset.image_width ?? null,
+          image_height: asset.image_height ?? null,
+          variants: asset.variants ?? null,
           title: asset.title,
         });
       }
@@ -269,10 +363,60 @@ export function MemoryWallStudio({
     }
   };
 
+  const persistEntryOrder = async (nextEntries: MemoryWallEntryRecord[]) => {
+    if (!detail) return;
+    const previousEntries = detail.entries;
+    const seq = ++reorderSeqRef.current;
+    setDetail((prev) => (prev ? { ...prev, entries: nextEntries } : prev));
+    setSavingOrder(true);
+    try {
+      const res = await reorderMemoryWallEntries(
+        wallId,
+        nextEntries.map((e) => e.id)
+      );
+      if (seq === reorderSeqRef.current) {
+        setDetail((prev) => (prev ? { ...prev, entries: res.entries } : prev));
+        notify(viewerCopy.orderSaved, 'success');
+        await onWorkspaceChanged();
+      }
+    } catch (err) {
+      if (seq === reorderSeqRef.current) {
+        setDetail((prev) => (prev ? { ...prev, entries: previousEntries } : prev));
+        notify((err as Error).message, 'error');
+      }
+    } finally {
+      if (seq === reorderSeqRef.current) {
+        setSavingOrder(false);
+      }
+    }
+  };
+
+  const moveEntryById = (fromId: string, toId: string) => {
+    if (!detail || fromId === toId) return;
+    const list = detail.entries.slice();
+    const fromIdx = list.findIndex((e) => e.id === fromId);
+    const toIdx = list.findIndex((e) => e.id === toId);
+    if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+    const [moved] = list.splice(fromIdx, 1);
+    list.splice(toIdx, 0, moved);
+    void persistEntryOrder(list);
+  };
+
+  const moveEntryByOffset = (entryId: string, delta: number) => {
+    if (!detail) return;
+    const list = detail.entries.slice();
+    const fromIdx = list.findIndex((e) => e.id === entryId);
+    const toIdx = fromIdx + delta;
+    if (fromIdx < 0 || toIdx < 0 || toIdx >= list.length) return;
+    const [moved] = list.splice(fromIdx, 1);
+    list.splice(toIdx, 0, moved);
+    void persistEntryOrder(list);
+  };
+
   const handleAddEntry = async (e: React.FormEvent) => {
     e.preventDefault();
     if (
-      !entryFile &&
+      entryPhotoQueue.length === 0 &&
       entryExtraPhotos.length === 0 &&
       !entryTitle.trim() &&
       !entryCaption.trim() &&
@@ -283,38 +427,139 @@ export function MemoryWallStudio({
       notify('Please select media or enter a memory story.', 'error');
       return;
     }
-    if (entryFile && entryFile.size > 20 * 1024 * 1024) {
-      notify('Photographs must be 20 MB or smaller.', 'error');
-      return;
-    }
+
+    const categoriesList = entryCategories
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const peopleList = entryPeople
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
 
     setUploadingEntry(true);
     setUploadPercent(5);
+    setUploadStatusText(null);
+    let savedInBatch = 0;
+    const totalQueued = entryPhotoQueue.length;
+    const isSeparateBatch = totalQueued > 1 && batchSaveMode === 'separate';
+
     try {
-      await uploadMemoryWallEntry(
-        wallId,
-        entryFile,
-        {
-          title: entryTitle.trim(),
-          caption: entryCaption.trim(),
-          description: entryDescription.trim(),
-          entry_date: entryDate || null,
-          location: entryLocation.trim(),
-          categories: entryCategories
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean),
-          people_tags: entryPeople
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean),
-          media_items: entryExtraPhotos,
-          audio_url: entryAudioUrl,
-          video_url: entryVideoUrl,
-        },
-        (pct) => setUploadPercent(pct)
-      );
-      setEntryFile(null);
+      if (isSeparateBatch) {
+        const snapshot = entryPhotoQueue.slice();
+        for (let idx = 0; idx < snapshot.length; idx++) {
+          const item = snapshot[idx];
+          setUploadStatusText(
+            captureCopy.uploadingItemProgress
+              .replace('{current}', String(idx + 1))
+              .replace('{total}', String(snapshot.length))
+          );
+          const itemTitle = entryTitle.trim()
+            ? `${entryTitle.trim()} (${idx + 1}/${snapshot.length})`
+            : item.baseName || `Memory ${idx + 1}`;
+          await uploadMemoryWallEntry(
+            wallId,
+            item.file,
+            {
+              title: itemTitle,
+              caption: entryCaption.trim(),
+              description: entryDescription.trim(),
+              entry_date: entryDate || null,
+              location: entryLocation.trim(),
+              categories: categoriesList,
+              people_tags: peopleList,
+              media_items: idx === 0 ? entryExtraPhotos : [],
+              audio_url: idx === 0 ? entryAudioUrl : null,
+              video_url: idx === 0 ? entryVideoUrl : null,
+            },
+            (pct) => {
+              const overall = Math.round(((idx + pct / 100) / snapshot.length) * 100);
+              setUploadPercent(Math.max(5, Math.min(99, overall)));
+            }
+          );
+          savedInBatch++;
+          removeQueuedEntryPhoto(item.id);
+        }
+      } else {
+        const primaryItem = entryPhotoQueue[0] || null;
+        const extraQueued = entryPhotoQueue.slice(1);
+        const totalSteps = Math.max(1, entryPhotoQueue.length);
+        const uploadedQueuedExtras: MediaAttachmentItem[] = [];
+
+        for (let i = 0; i < extraQueued.length; i++) {
+          const item = extraQueued[i];
+          setUploadStatusText(
+            captureCopy.uploadingItemProgress
+              .replace('{current}', String(i + 2))
+              .replace('{total}', String(totalSteps))
+          );
+          const res = await uploadMediaAsset(
+            item.file,
+            {
+              resourceType: 'memory_wall',
+              resourceId: wallId,
+              expectedKind: 'image',
+              title: item.baseName || `Photo ${i + 2}`,
+            },
+            (pct) => {
+              const overall = Math.round((((i + 1) + pct / 100) / totalSteps) * 100);
+              setUploadPercent(Math.max(10, Math.min(99, overall)));
+            }
+          );
+          const asset = res.asset as MediaAssetRecord & { storage_path?: string };
+          uploadedQueuedExtras.push({
+            id: asset.id,
+            media_kind: 'image',
+            storage_path: asset.storage_path || null,
+            signed_url: asset.signed_url || null,
+            thumbnail_url: asset.thumbnail_url || asset.signed_url || null,
+            image_width: asset.image_width ?? null,
+            image_height: asset.image_height ?? null,
+            variants: asset.variants ?? null,
+            title: asset.title,
+          });
+        }
+
+        if (primaryItem && totalSteps > 1) {
+          setUploadStatusText(
+            captureCopy.uploadingItemProgress
+              .replace('{current}', '1')
+              .replace('{total}', String(totalSteps))
+          );
+        }
+
+        await uploadMemoryWallEntry(
+          wallId,
+          primaryItem ? primaryItem.file : null,
+          {
+            title: entryTitle.trim(),
+            caption: entryCaption.trim(),
+            description: entryDescription.trim(),
+            entry_date: entryDate || null,
+            location: entryLocation.trim(),
+            categories: categoriesList,
+            people_tags: peopleList,
+            media_items: [...uploadedQueuedExtras, ...entryExtraPhotos],
+            audio_url: entryAudioUrl,
+            video_url: entryVideoUrl,
+          },
+          (pct) => {
+            const overall =
+              extraQueued.length > 0
+                ? Math.round(((extraQueued.length + pct / 100) / totalSteps) * 100)
+                : pct;
+            setUploadPercent(overall);
+          }
+        );
+
+        for (const q of entryPhotoQueue) {
+          URL.revokeObjectURL(q.previewUrl);
+          queueUrlsRef.current.delete(q.previewUrl);
+        }
+        setEntryPhotoQueue([]);
+      }
+
+      setBatchSaveMode('grouped');
       setEntryExtraPhotos([]);
       setEntryTitle('');
       setEntryCaption('');
@@ -328,13 +573,24 @@ export function MemoryWallStudio({
       setShowVideo(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
       if (extraPhotosInputRef.current) extraPhotosInputRef.current.value = '';
-      notify('Memory added to the wall.', 'success');
+      notify(isSeparateBatch ? `${savedInBatch} memories added to the wall.` : 'Memory added to the wall.', 'success');
       await Promise.all([loadWall(), onWorkspaceChanged()]);
     } catch (err) {
-      notify((err as Error).message, 'error');
+      if (isSeparateBatch && savedInBatch > 0) {
+        notify(
+          captureCopy.partialBatchError
+            .replace('{saved}', String(savedInBatch))
+            .replace('{remaining}', String(Math.max(0, totalQueued - savedInBatch))),
+          'error'
+        );
+        await Promise.all([loadWall(), onWorkspaceChanged()]);
+      } else {
+        notify((err as Error).message, 'error');
+      }
     } finally {
       setUploadingEntry(false);
       setUploadPercent(0);
+      setUploadStatusText(null);
     }
   };
 
@@ -934,16 +1190,20 @@ export function MemoryWallStudio({
                     className="block text-xs font-medium mb-1"
                     style={{ color: 'var(--app-text)' }}
                   >
-                    Photograph (up to 20 MB)
+                    Photographs (multi-select, up to 20 MB each)
                   </label>
                   <input
                     id="studio-entry-photo"
                     name="photo"
                     ref={fileInputRef}
                     type="file"
+                    multiple
                     accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/gif,image/bmp,image/tiff,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.gif,.bmp,.tif,.tiff"
-                    onChange={(e) => setEntryFile(e.target.files?.[0] || null)}
-                    className="app-input w-full min-h-[44px] sm:min-h-[42px] px-2.5 py-1.5 text-xs"
+                    onChange={(e) => {
+                      handleSelectEntryPhotos(e.target.files);
+                      e.target.value = '';
+                    }}
+                    className="app-input w-full max-w-full min-w-0 overflow-hidden min-h-[44px] sm:min-h-[42px] px-2.5 py-1.5 text-xs"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -1007,6 +1267,183 @@ export function MemoryWallStudio({
                   />
                 </div>
               </div>
+
+              {entryPhotoQueue.length > 0 && (
+                <div
+                  data-testid="studio-photo-queue"
+                  className="rounded-2xl border p-3.5 space-y-3"
+                  style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold tabular-nums" style={{ color: 'var(--app-text)' }}>
+                      {captureCopy.photosQueuedCount.replace('{n}', String(entryPhotoQueue.length))}
+                    </span>
+                    {entryPhotoQueue.length > 1 && (
+                      <span className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
+                        {captureCopy.reorderHint}
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
+                    {entryPhotoQueue.map((item, idx) => {
+                      const isDragging = queueDragIdx === idx;
+                      const isDropTarget = queueDragOverIdx === idx && queueDragIdx !== null && queueDragIdx !== idx;
+                      return (
+                        <div
+                          key={item.id}
+                          data-testid={`studio-queue-item-${idx}`}
+                          draggable={!uploadingEntry && entryPhotoQueue.length > 1}
+                          onDragStart={(e) => {
+                            setQueueDragIdx(idx);
+                            e.dataTransfer.effectAllowed = 'move';
+                            e.dataTransfer.setData('text/plain', String(idx));
+                          }}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            if (queueDragOverIdx !== idx) setQueueDragOverIdx(idx);
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            const src = queueDragIdx ?? Number(e.dataTransfer.getData('text/plain'));
+                            if (!Number.isNaN(src) && src !== idx) moveQueuedEntryPhoto(src, idx);
+                            setQueueDragIdx(null);
+                            setQueueDragOverIdx(null);
+                          }}
+                          onDragEnd={() => {
+                            setQueueDragIdx(null);
+                            setQueueDragOverIdx(null);
+                          }}
+                          className={`rounded-xl border overflow-hidden flex flex-col ${
+                            isDragging ? 'opacity-60' : ''
+                          } ${isDropTarget ? 'ring-2' : ''}`}
+                          style={{
+                            borderColor: isDropTarget ? 'var(--app-primary)' : 'var(--app-border)',
+                            backgroundColor: 'var(--app-surface)',
+                          }}
+                        >
+                          <div className="relative aspect-[4/3] bg-black/5 overflow-hidden">
+                            <img
+                              src={item.previewUrl}
+                              alt={item.baseName}
+                              className="w-full h-full object-cover select-none pointer-events-none"
+                            />
+                            <span
+                              className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold text-white tabular-nums"
+                              style={{ backgroundColor: idx === 0 ? 'var(--app-primary)' : 'rgba(20,20,20,0.72)' }}
+                            >
+                              {idx === 0 && batchSaveMode === 'grouped' ? `#1 · ${captureCopy.coverBadge}` : `#${idx + 1}`}
+                            </span>
+                            {entryPhotoQueue.length > 1 && (
+                              <span
+                                aria-hidden="true"
+                                className="hidden sm:flex absolute top-1 right-1 w-6 h-6 rounded-md bg-black/55 text-white items-center justify-center cursor-grab"
+                              >
+                                <GripVertical className="w-3.5 h-3.5" />
+                              </span>
+                            )}
+                          </div>
+                          <div className="p-1.5 flex items-center justify-between gap-1">
+                            {entryPhotoQueue.length > 1 ? (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  disabled={uploadingEntry || idx === 0}
+                                  data-testid={`studio-move-earlier-${idx}`}
+                                  aria-label={captureCopy.moveEarlier}
+                                  onClick={() => moveQueuedEntryPhoto(idx, idx - 1)}
+                                  className="min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] rounded-lg border flex items-center justify-center disabled:opacity-35"
+                                  style={{ borderColor: 'var(--app-border)', color: 'var(--app-text)' }}
+                                >
+                                  <ArrowLeft className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={uploadingEntry || idx === entryPhotoQueue.length - 1}
+                                  data-testid={`studio-move-later-${idx}`}
+                                  aria-label={captureCopy.moveLater}
+                                  onClick={() => moveQueuedEntryPhoto(idx, idx + 1)}
+                                  className="min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] rounded-lg border flex items-center justify-center disabled:opacity-35"
+                                  style={{ borderColor: 'var(--app-border)', color: 'var(--app-text)' }}
+                                >
+                                  <ArrowRight className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-[11px] truncate px-1" style={{ color: 'var(--app-muted)' }}>
+                                {item.baseName}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              disabled={uploadingEntry}
+                              data-testid={`studio-remove-${idx}`}
+                              aria-label={captureCopy.removeFile}
+                              onClick={() => removeQueuedEntryPhoto(item.id)}
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] rounded-lg border flex items-center justify-center hover:bg-rose-50 hover:text-rose-700 shrink-0"
+                              style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {entryPhotoQueue.length > 1 && (
+                    <div className="pt-2 border-t space-y-2" style={{ borderColor: 'var(--app-border)' }}>
+                      <p className="text-xs font-medium" style={{ color: 'var(--app-text)' }}>
+                        {captureCopy.batchModeLabel}
+                      </p>
+                      <div role="radiogroup" aria-label={captureCopy.batchModeLabel} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={batchSaveMode === 'grouped'}
+                          data-testid="studio-batch-mode-grouped"
+                          onClick={() => setBatchSaveMode('grouped')}
+                          className="min-h-[52px] px-3 py-2 rounded-xl border text-left flex items-start gap-2.5"
+                          style={{
+                            borderColor: batchSaveMode === 'grouped' ? 'var(--app-primary)' : 'var(--app-border)',
+                            backgroundColor: batchSaveMode === 'grouped' ? 'var(--app-surface-tint)' : 'var(--app-surface)',
+                          }}
+                        >
+                          <Layers className="w-4 h-4 mt-0.5 shrink-0" style={{ color: batchSaveMode === 'grouped' ? 'var(--app-primary)' : 'var(--app-muted)' }} />
+                          <span>
+                            <span className="block text-xs font-semibold" style={{ color: 'var(--app-text)' }}>
+                              {captureCopy.batchModeGrouped}
+                            </span>
+                            <span className="block text-[11px]" style={{ color: 'var(--app-muted)' }}>
+                              {captureCopy.batchModeGroupedHint.replace('{n}', String(entryPhotoQueue.length))}
+                            </span>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={batchSaveMode === 'separate'}
+                          data-testid="studio-batch-mode-separate"
+                          onClick={() => setBatchSaveMode('separate')}
+                          className="min-h-[52px] px-3 py-2 rounded-xl border text-left flex items-start gap-2.5"
+                          style={{
+                            borderColor: batchSaveMode === 'separate' ? 'var(--app-primary)' : 'var(--app-border)',
+                            backgroundColor: batchSaveMode === 'separate' ? 'var(--app-surface-tint)' : 'var(--app-surface)',
+                          }}
+                        >
+                          <LayoutGrid className="w-4 h-4 mt-0.5 shrink-0" style={{ color: batchSaveMode === 'separate' ? 'var(--app-primary)' : 'var(--app-muted)' }} />
+                          <span>
+                            <span className="block text-xs font-semibold" style={{ color: 'var(--app-text)' }}>
+                              {captureCopy.batchModeSeparate}
+                            </span>
+                            <span className="block text-[11px]" style={{ color: 'var(--app-muted)' }}>
+                              {captureCopy.batchModeSeparateHint.replace('{n}', String(entryPhotoQueue.length))}
+                            </span>
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1123,7 +1560,7 @@ export function MemoryWallStudio({
                     />
                   </div>
                   <p className="text-xs tabular-nums" style={{ color: 'var(--app-muted)' }}>
-                    Uploading memory ({uploadPercent}%)...
+                    {uploadStatusText || `Uploading memory (${uploadPercent}%)...`}
                   </p>
                 </div>
               )}
@@ -1132,10 +1569,16 @@ export function MemoryWallStudio({
                 <button
                   type="submit"
                   disabled={uploadingEntry}
-                  className="app-btn-primary min-h-[42px] px-5 py-2 text-xs font-medium flex items-center gap-2 disabled:opacity-60"
+                  className="app-btn-primary min-h-[44px] sm:min-h-[42px] px-5 py-2 text-xs font-medium flex items-center gap-2 disabled:opacity-60"
                 >
                   <ImagePlus className="w-4 h-4" />
-                  <span>{uploadingEntry ? 'Saving Memory...' : 'Add to Memory Wall'}</span>
+                  <span>
+                    {uploadingEntry
+                      ? captureCopy.saving
+                      : entryPhotoQueue.length > 1 && batchSaveMode === 'separate'
+                      ? `Add ${entryPhotoQueue.length} Memories`
+                      : 'Add to Memory Wall'}
+                  </span>
                 </button>
               </div>
             </form>
@@ -1256,7 +1699,7 @@ export function MemoryWallStudio({
             </form>
           )}
 
-          {/* Entries List */}
+          {/* Entries List & Drag-and-Drop Reorder Toolbar */}
           {detail.entries.length === 0 ? (
             <div className="app-card p-12 text-center space-y-2">
               <Images className="w-8 h-8 mx-auto" style={{ color: 'var(--app-primary)' }} />
@@ -1270,75 +1713,180 @@ export function MemoryWallStudio({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {detail.entries.map((entry) => (
-                <div key={entry.id} className="app-card overflow-hidden flex flex-col justify-between">
-                  <div>
-                    {(entry.thumbnail_url || entry.photo_url) && (
-                      <div
-                        className="relative aspect-[4/3] border-b overflow-hidden"
-                        style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
-                      >
-                        <img
-                          src={entry.thumbnail_url || entry.photo_url || ''}
-                          alt={entry.title || entry.caption || 'Memory'}
-                          loading="lazy"
-                          className="w-full h-full object-cover"
-                        />
-                        {(entry.media_items?.filter((m) => m.media_kind === 'image').length || 0) > 0 && (
-                          <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
-                            +{entry.media_items?.filter((m) => m.media_kind === 'image').length} more
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    <div className="p-4 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-serif-display text-xl truncate" style={{ color: 'var(--app-text)' }}>
-                          {entry.title || 'Untitled Memory'}
-                        </p>
-                        <span className="text-[11px] tabular-nums shrink-0" style={{ color: 'var(--app-muted)' }}>
-                          {entry.entry_date}
-                        </span>
-                      </div>
-                      {entry.caption && (
-                        <p className="text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
-                          {entry.caption}
-                        </p>
-                      )}
-                      {entry.description && (
-                        <p className="text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
-                          {entry.description}
-                        </p>
-                      )}
-                    </div>
+            <div className="space-y-3">
+              {canEdit && detail.entries.length > 1 && (
+                <div
+                  className="app-card px-4 py-3 flex flex-wrap items-center justify-between gap-2.5"
+                  style={{ borderColor: reorderMode ? 'var(--app-primary)' : 'var(--app-border)' }}
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold" style={{ color: 'var(--app-text)' }}>
+                      {viewerCopy.sortCustom} · {detail.entries.length} memories
+                    </p>
+                    <p className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
+                      {savingOrder ? viewerCopy.savingOrder : viewerCopy.dragToReorderHint}
+                    </p>
                   </div>
-                  {canEdit && (
-                    <div
-                      className="px-4 py-2.5 border-t app-btn-row justify-end"
-                      style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setEditingEntry(entry)}
-                        className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1"
-                      >
-                        <Edit3 className="w-3 h-3" />
-                        <span>Edit</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteEntry(entry)}
-                        className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl border hover:border-rose-300 hover:bg-rose-50 text-xs hover:text-rose-700 flex items-center gap-1"
-                        style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        <span>Delete</span>
-                      </button>
-                    </div>
-                  )}
+                  <button
+                    type="button"
+                    data-testid="studio-reorder-toggle"
+                    onClick={() => setReorderMode((v) => !v)}
+                    className={`${reorderMode ? 'app-btn-primary' : 'app-btn-secondary'} min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 shrink-0`}
+                  >
+                    <ArrowUpDown className="w-3.5 h-3.5" />
+                    <span>{reorderMode ? viewerCopy.doneArranging : viewerCopy.arrangeOrder}</span>
+                  </button>
                 </div>
-              ))}
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {detail.entries.map((entry, idx) => {
+                  const isDragging = dragEntryId === entry.id;
+                  const isDropTarget = dragOverEntryId === entry.id && dragEntryId !== null && dragEntryId !== entry.id;
+                  const allowDrag = canEdit && detail.entries.length > 1;
+                  return (
+                    <div
+                      key={entry.id}
+                      data-testid={`studio-entry-card-${entry.id}`}
+                      draggable={allowDrag}
+                      onDragStart={(e) => {
+                        if (!allowDrag) return;
+                        setDragEntryId(entry.id);
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', entry.id);
+                      }}
+                      onDragOver={(e) => {
+                        if (!allowDrag) return;
+                        e.preventDefault();
+                        if (dragOverEntryId !== entry.id) setDragOverEntryId(entry.id);
+                      }}
+                      onDrop={(e) => {
+                        if (!allowDrag) return;
+                        e.preventDefault();
+                        const srcId = dragEntryId || e.dataTransfer.getData('text/plain');
+                        if (srcId && srcId !== entry.id) {
+                          moveEntryById(srcId, entry.id);
+                        }
+                        setDragEntryId(null);
+                        setDragOverEntryId(null);
+                      }}
+                      onDragEnd={() => {
+                        setDragEntryId(null);
+                        setDragOverEntryId(null);
+                      }}
+                      className={`app-card overflow-hidden flex flex-col justify-between transition-all ${
+                        isDragging ? 'opacity-60 scale-[0.98]' : ''
+                      } ${isDropTarget ? 'ring-2' : ''}`}
+                      style={{
+                        borderColor: isDropTarget ? 'var(--app-primary)' : undefined,
+                      }}
+                    >
+                      <div>
+                        {(entry.thumbnail_url || entry.photo_url) && (
+                          <div
+                            className="relative aspect-[4/3] border-b overflow-hidden"
+                            style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
+                          >
+                            <img
+                              src={entry.thumbnail_url || entry.photo_url || ''}
+                              alt={entry.title || entry.caption || 'Memory'}
+                              loading="lazy"
+                              className="w-full h-full object-cover"
+                            />
+                            {allowDrag && (reorderMode || (entry.sort_order ?? 0) > 0) && (
+                              <span
+                                className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/65 text-white text-[11px] font-medium tabular-nums inline-flex items-center gap-1"
+                              >
+                                <GripVertical className="w-3 h-3" />
+                                #{idx + 1}
+                              </span>
+                            )}
+                            {(entry.media_items?.filter((m) => m.media_kind === 'image').length || 0) > 0 && (
+                              <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/65 text-white text-[11px] font-medium tabular-nums">
+                                +{entry.media_items?.filter((m) => m.media_kind === 'image').length} more
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        <div className="p-4 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="font-serif-display text-xl truncate" style={{ color: 'var(--app-text)' }}>
+                              {entry.title || 'Untitled Memory'}
+                            </p>
+                            <span className="text-[11px] tabular-nums shrink-0" style={{ color: 'var(--app-muted)' }}>
+                              {entry.entry_date}
+                            </span>
+                          </div>
+                          {entry.caption && (
+                            <p className="text-xs font-medium" style={{ color: 'var(--app-primary)' }}>
+                              {entry.caption}
+                            </p>
+                          )}
+                          {entry.description && (
+                            <p className="text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
+                              {entry.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      {canEdit && (
+                        <div
+                          className="px-4 py-2.5 border-t flex flex-wrap items-center justify-between gap-2"
+                          style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-background)' }}
+                        >
+                          {reorderMode && detail.entries.length > 1 ? (
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                data-testid={`studio-move-up-${idx}`}
+                                aria-label={viewerCopy.moveUp}
+                                onClick={() => moveEntryByOffset(entry.id, -1)}
+                                className="app-btn-secondary min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] px-2 flex items-center justify-center disabled:opacity-35"
+                              >
+                                <ArrowUp className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === detail.entries.length - 1}
+                                data-testid={`studio-move-down-${idx}`}
+                                aria-label={viewerCopy.moveDown}
+                                onClick={() => moveEntryByOffset(entry.id, 1)}
+                                className="app-btn-secondary min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] px-2 flex items-center justify-center disabled:opacity-35"
+                              >
+                                <ArrowDown className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] tabular-nums" style={{ color: 'var(--app-muted)' }}>
+                              #{idx + 1}
+                            </span>
+                          )}
+                          <div className="app-btn-row justify-end">
+                            <button
+                              type="button"
+                              onClick={() => setEditingEntry(entry)}
+                              className="app-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-medium flex items-center gap-1"
+                            >
+                              <Edit3 className="w-3 h-3" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteEntry(entry)}
+                              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl border hover:border-rose-300 hover:bg-rose-50 text-xs hover:text-rose-700 flex items-center gap-1"
+                              style={{ borderColor: 'var(--app-border)', color: 'var(--app-muted)' }}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
 

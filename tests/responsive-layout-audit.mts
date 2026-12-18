@@ -326,6 +326,7 @@ async function main(): Promise<void> {
 
   const vite = await createViteServer({
     root: process.cwd(),
+    cacheDir: path.join(tmpDir, 'vite-cache'),
     server: { middlewareMode: true, hmr: false, ws: false },
     appType: 'spa',
   });

@@ -1,12 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
+  ArrowDown,
   ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpDown,
   BookOpen,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  GripVertical,
   Heart,
   ImagePlus,
+  Layers,
   LayoutGrid,
   Lock,
   MapPin,
@@ -14,8 +20,6 @@ import {
   Play,
   Search,
   Settings,
-  Trash2,
-  Upload,
   X,
 } from 'lucide-react';
 import type {
@@ -29,6 +33,7 @@ import type {
 import {
   fetchMemoryWallDetail,
   recordRecentlyOpened,
+  reorderMemoryWallEntries,
   toggleFavorite,
   uploadMediaAsset,
   uploadMemoryWallEntry,
@@ -102,7 +107,13 @@ export function MemoryWallViewerPage({
   const [detail, setDetail] = useState<MemoryWallDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'custom'>('newest');
+  const initializedSortWallRef = useRef<string | null>(null);
+  const [arrangeMode, setArrangeMode] = useState(false);
+  const [savingArrange, setSavingArrange] = useState(false);
+  const [dragEntryId, setDragEntryId] = useState<string | null>(null);
+  const [dragOverEntryId, setDragOverEntryId] = useState<string | null>(null);
+  const arrangeSeqRef = useRef(0);
   const [viewLayout, setViewLayout] = useState<MemoryWallLayout>('masonry');
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -111,7 +122,9 @@ export function MemoryWallViewerPage({
   const [lightboxPhotoIndex, setLightboxPhotoIndex] = useState(0);
   const [lightboxPopBurst, setLightboxPopBurst] = useState(false);
   const { language } = useI18n();
-  const viewerCopy = getMobileCopy(language).viewer;
+  const mobileCopy = getMobileCopy(language);
+  const viewerCopy = mobileCopy.viewer;
+  const captureCopy = mobileCopy.capture;
   const lbZoom = usePinchZoom();
   const lightboxTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const canHover = useCanHover();
@@ -126,12 +139,17 @@ export function MemoryWallViewerPage({
     setLightboxDetailsOpen(false);
   }, [lightboxIndex]);
 
-  // Contribution drawer for authorized contributors
+  // Contribution drawer for authorized contributors (multi-photo batch queue)
   const [addOpen, setAddOpen] = useState(false);
-  const [addFile, setAddFile] = useState<File | null>(null);
-  const [addFilePreview, setAddFilePreview] = useState<string | null>(null);
+  const [addPhotoQueue, setAddPhotoQueue] = useState<
+    Array<{ id: string; file: File; previewUrl: string; baseName: string }>
+  >([]);
+  const [addBatchMode, setAddBatchMode] = useState<'grouped' | 'separate'>('grouped');
+  const [addQueueDragIdx, setAddQueueDragIdx] = useState<number | null>(null);
+  const [addQueueDragOverIdx, setAddQueueDragOverIdx] = useState<number | null>(null);
   const [addDragActive, setAddDragActive] = useState(false);
   const [addUploadPercent, setAddUploadPercent] = useState<number | null>(null);
+  const [addUploadStatusText, setAddUploadStatusText] = useState<string | null>(null);
   const [addExtraPhotos, setAddExtraPhotos] = useState<MediaAttachmentItem[]>([]);
   const [uploadingExtras, setUploadingExtras] = useState(false);
   const [addTitle, setAddTitle] = useState('');
@@ -147,6 +165,15 @@ export function MemoryWallViewerPage({
   const addFormRef = useRef<HTMLFormElement | null>(null);
   const addFileRef = useRef<HTMLInputElement | null>(null);
   const addExtrasRef = useRef<HTMLInputElement | null>(null);
+  const addQueueUrlsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const urls = addQueueUrlsRef.current;
+    return () => {
+      for (const u of urls) URL.revokeObjectURL(u);
+      urls.clear();
+    };
+  }, []);
 
   useEffect(() => {
     if (!addOpen) return;
@@ -155,25 +182,61 @@ export function MemoryWallViewerPage({
     });
   }, [addOpen]);
 
-  useEffect(() => {
-    if (!addFile) {
-      setAddFilePreview(null);
-      return;
+  const handleSelectAddFiles = (files: FileList | File[] | null) => {
+    if (!files || files.length === 0) return;
+    const valid: Array<{ id: string; file: File; previewUrl: string; baseName: string }> = [];
+    for (const file of Array.from(files)) {
+      if (file.size > 20 * 1024 * 1024) {
+        notify(`"${file.name}" exceeds the 20 MB limit.`, 'error');
+        continue;
+      }
+      const previewUrl = URL.createObjectURL(file);
+      addQueueUrlsRef.current.add(previewUrl);
+      valid.push({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+        file,
+        previewUrl,
+        baseName: file.name.replace(/\.[^.]+$/, ''),
+      });
     }
-    const url = URL.createObjectURL(addFile);
-    setAddFilePreview(url);
-    return () => {
-      URL.revokeObjectURL(url);
-    };
-  }, [addFile]);
+    if (valid.length === 0) return;
+    setAddPhotoQueue((prev) => {
+      const combined = [...prev, ...valid];
+      if (combined.length > 15) {
+        notify('Up to 15 photos can be added per batch.', 'info');
+        for (const extra of combined.slice(15)) {
+          URL.revokeObjectURL(extra.previewUrl);
+          addQueueUrlsRef.current.delete(extra.previewUrl);
+        }
+        return combined.slice(0, 15);
+      }
+      return combined;
+    });
+    if (!addTitle.trim() && valid[0]?.baseName) {
+      setAddTitle(valid[0].baseName);
+    }
+  };
 
-  const handleSelectAddFile = (file: File | null) => {
-    if (!file) return;
-    if (file.size > 20 * 1024 * 1024) {
-      notify('Please choose an image up to 20 MB.', 'error');
-      return;
-    }
-    setAddFile(file);
+  const removeAddQueuedPhoto = (id: string) => {
+    setAddPhotoQueue((prev) => {
+      const target = prev.find((p) => p.id === id);
+      if (target) {
+        URL.revokeObjectURL(target.previewUrl);
+        addQueueUrlsRef.current.delete(target.previewUrl);
+      }
+      return prev.filter((p) => p.id !== id);
+    });
+  };
+
+  const moveAddQueuedPhoto = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0) return;
+    setAddPhotoQueue((prev) => {
+      if (fromIdx >= prev.length || toIdx >= prev.length) return prev;
+      const next = prev.slice();
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
   };
 
   useOverlayBack('memory-wall-quick-add', addOpen, () => setAddOpen(false));
@@ -186,6 +249,12 @@ export function MemoryWallViewerPage({
       const res = await fetchMemoryWallDetail(wallId);
       setDetail(res);
       setViewLayout(res.wall.layout_style || 'masonry');
+      if (initializedSortWallRef.current !== wallId) {
+        initializedSortWallRef.current = wallId;
+        const hasCuratedOrder = (res.entries || []).some((e) => (e.sort_order ?? 0) > 0);
+        setSortOrder(hasCuratedOrder ? 'custom' : 'newest');
+        setArrangeMode(false);
+      }
       if (isAuthenticated && res.wall?.title) {
         void recordRecentlyOpened({
           resource_type: 'memory_wall',
@@ -265,11 +334,20 @@ export function MemoryWallViewerPage({
       }
       return true;
     });
-    list.sort((a, b) =>
-      sortOrder === 'newest'
-        ? b.entry_date.localeCompare(a.entry_date) || b.created_at.localeCompare(a.created_at)
-        : a.entry_date.localeCompare(b.entry_date) || a.created_at.localeCompare(b.created_at)
-    );
+    if (sortOrder === 'custom') {
+      list.sort((a, b) => {
+        const ao = typeof a.sort_order === 'number' ? a.sort_order : 0;
+        const bo = typeof b.sort_order === 'number' ? b.sort_order : 0;
+        if (ao > 0 && bo > 0 && ao !== bo) return ao - bo;
+        if (ao > 0 && bo <= 0) return 1;
+        if (bo > 0 && ao <= 0) return -1;
+        return b.entry_date.localeCompare(a.entry_date) || b.created_at.localeCompare(a.created_at);
+      });
+    } else if (sortOrder === 'newest') {
+      list.sort((a, b) => b.entry_date.localeCompare(a.entry_date) || b.created_at.localeCompare(a.created_at));
+    } else {
+      list.sort((a, b) => a.entry_date.localeCompare(b.entry_date) || a.created_at.localeCompare(b.created_at));
+    }
     return list;
   }, [detail?.entries, sortOrder, searchQuery, categoryFilter, monthFilter]);
 
@@ -351,10 +429,62 @@ export function MemoryWallViewerPage({
     }
   };
 
+  const persistViewerOrder = async (nextEntries: MemoryWallEntryRecord[]) => {
+    if (!detail) return;
+    const previousEntries = detail.entries;
+    const seq = ++arrangeSeqRef.current;
+    setDetail((prev) => (prev ? { ...prev, entries: nextEntries } : prev));
+    setSortOrder('custom');
+    setSavingArrange(true);
+    try {
+      const res = await reorderMemoryWallEntries(
+        wallId,
+        nextEntries.map((e) => e.id)
+      );
+      if (seq === arrangeSeqRef.current) {
+        setDetail((prev) => (prev ? { ...prev, entries: res.entries } : prev));
+        notify(viewerCopy.orderSaved, 'success');
+      }
+    } catch (err) {
+      if (seq === arrangeSeqRef.current) {
+        setDetail((prev) => (prev ? { ...prev, entries: previousEntries } : prev));
+        notify((err as Error).message, 'error');
+      }
+    } finally {
+      if (seq === arrangeSeqRef.current) {
+        setSavingArrange(false);
+      }
+    }
+  };
+
+  const moveViewerEntryById = (fromId: string, toId: string) => {
+    if (!detail || fromId === toId) return;
+    const list = sortedEntries.slice();
+    const fromIdx = list.findIndex((e) => e.id === fromId);
+    const toIdx = list.findIndex((e) => e.id === toId);
+    if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+    const [moved] = list.splice(fromIdx, 1);
+    list.splice(toIdx, 0, moved);
+    const remaining = detail.entries.filter((e) => !list.some((x) => x.id === e.id));
+    void persistViewerOrder([...list, ...remaining]);
+  };
+
+  const moveViewerEntryOffset = (entryId: string, delta: number) => {
+    if (!detail) return;
+    const list = sortedEntries.slice();
+    const fromIdx = list.findIndex((e) => e.id === entryId);
+    const toIdx = fromIdx + delta;
+    if (fromIdx < 0 || toIdx < 0 || toIdx >= list.length) return;
+    const [moved] = list.splice(fromIdx, 1);
+    list.splice(toIdx, 0, moved);
+    const remaining = detail.entries.filter((e) => !list.some((x) => x.id === e.id));
+    void persistViewerOrder([...list, ...remaining]);
+  };
+
   const handleQuickAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (
-      !addFile &&
+      addPhotoQueue.length === 0 &&
       addExtraPhotos.length === 0 &&
       !addTitle.trim() &&
       !addCaption.trim() &&
@@ -364,33 +494,144 @@ export function MemoryWallViewerPage({
       notify('Please select media or enter a title.', 'error');
       return;
     }
+
+    const categoriesList = addCategories
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const peopleList = addPeople
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
     setAdding(true);
-    setAddUploadPercent(addFile ? 0 : null);
+    setAddUploadPercent(addPhotoQueue.length > 0 ? 5 : null);
+    setAddUploadStatusText(null);
+    let savedInBatch = 0;
+    let anyPending = false;
+    const totalQueued = addPhotoQueue.length;
+    const isSeparateBatch = totalQueued > 1 && addBatchMode === 'separate';
+
     try {
-      const res = await uploadMemoryWallEntry(
-        wallId,
-        addFile,
-        {
-          title: addTitle.trim(),
-          caption: addCaption.trim(),
-          description: addDescription.trim(),
-          entry_date: addDate || null,
-          location: addLocation.trim(),
-          categories: addCategories
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean),
-          people_tags: addPeople
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean),
-          media_items: addExtraPhotos,
-          audio_url: addAudioUrl,
-          video_url: addVideoUrl,
-        },
-        addFile ? (pct) => setAddUploadPercent(pct) : undefined
-      );
-      setAddFile(null);
+      if (isSeparateBatch) {
+        const snapshot = addPhotoQueue.slice();
+        for (let idx = 0; idx < snapshot.length; idx++) {
+          const item = snapshot[idx];
+          setAddUploadStatusText(
+            captureCopy.uploadingItemProgress
+              .replace('{current}', String(idx + 1))
+              .replace('{total}', String(snapshot.length))
+          );
+          const itemTitle = addTitle.trim()
+            ? `${addTitle.trim()} (${idx + 1}/${snapshot.length})`
+            : item.baseName || `Memory ${idx + 1}`;
+          const res = await uploadMemoryWallEntry(
+            wallId,
+            item.file,
+            {
+              title: itemTitle,
+              caption: addCaption.trim(),
+              description: addDescription.trim(),
+              entry_date: addDate || null,
+              location: addLocation.trim(),
+              categories: categoriesList,
+              people_tags: peopleList,
+              media_items: idx === 0 ? addExtraPhotos : [],
+              audio_url: idx === 0 ? addAudioUrl : null,
+              video_url: idx === 0 ? addVideoUrl : null,
+            },
+            (pct) => {
+              const overall = Math.round(((idx + pct / 100) / snapshot.length) * 100);
+              setAddUploadPercent(Math.max(5, Math.min(99, overall)));
+            }
+          );
+          if (res.entry.approval_status === 'pending') anyPending = true;
+          savedInBatch++;
+          removeAddQueuedPhoto(item.id);
+        }
+      } else {
+        const primaryItem = addPhotoQueue[0] || null;
+        const extraQueued = addPhotoQueue.slice(1);
+        const totalSteps = Math.max(1, addPhotoQueue.length);
+        const uploadedQueuedExtras: MediaAttachmentItem[] = [];
+
+        for (let i = 0; i < extraQueued.length; i++) {
+          const item = extraQueued[i];
+          setAddUploadStatusText(
+            captureCopy.uploadingItemProgress
+              .replace('{current}', String(i + 2))
+              .replace('{total}', String(totalSteps))
+          );
+          const assetRes = await uploadMediaAsset(
+            item.file,
+            {
+              resourceType: 'memory_wall',
+              resourceId: wallId,
+              expectedKind: 'image',
+              title: item.baseName || `Photo ${i + 2}`,
+            },
+            (pct) => {
+              const overall = Math.round((((i + 1) + pct / 100) / totalSteps) * 100);
+              setAddUploadPercent(Math.max(10, Math.min(99, overall)));
+            }
+          );
+          const asset = assetRes.asset as MediaAssetRecord & { storage_path?: string };
+          uploadedQueuedExtras.push({
+            id: asset.id,
+            media_kind: 'image',
+            storage_path: asset.storage_path || null,
+            signed_url: asset.signed_url || null,
+            thumbnail_url: asset.thumbnail_url || asset.signed_url || null,
+            image_width: asset.image_width ?? null,
+            image_height: asset.image_height ?? null,
+            variants: asset.variants ?? null,
+            title: asset.title,
+          });
+        }
+
+        if (primaryItem && totalSteps > 1) {
+          setAddUploadStatusText(
+            captureCopy.uploadingItemProgress
+              .replace('{current}', '1')
+              .replace('{total}', String(totalSteps))
+          );
+        }
+
+        const res = await uploadMemoryWallEntry(
+          wallId,
+          primaryItem ? primaryItem.file : null,
+          {
+            title: addTitle.trim(),
+            caption: addCaption.trim(),
+            description: addDescription.trim(),
+            entry_date: addDate || null,
+            location: addLocation.trim(),
+            categories: categoriesList,
+            people_tags: peopleList,
+            media_items: [...uploadedQueuedExtras, ...addExtraPhotos],
+            audio_url: addAudioUrl,
+            video_url: addVideoUrl,
+          },
+          primaryItem
+            ? (pct) => {
+                const overall =
+                  extraQueued.length > 0
+                    ? Math.round(((extraQueued.length + pct / 100) / totalSteps) * 100)
+                    : pct;
+                setAddUploadPercent(overall);
+              }
+            : undefined
+        );
+        anyPending = res.entry.approval_status === 'pending';
+
+        for (const q of addPhotoQueue) {
+          URL.revokeObjectURL(q.previewUrl);
+          addQueueUrlsRef.current.delete(q.previewUrl);
+        }
+        setAddPhotoQueue([]);
+      }
+
+      setAddBatchMode('grouped');
       setAddExtraPhotos([]);
       setAddTitle('');
       setAddCaption('');
@@ -404,17 +645,30 @@ export function MemoryWallViewerPage({
       if (addExtrasRef.current) addExtrasRef.current.value = '';
       setAddOpen(false);
       notify(
-        res.entry.approval_status === 'pending'
+        anyPending
           ? 'Memory submitted for owner approval.'
+          : isSeparateBatch
+          ? `${savedInBatch} memories added.`
           : 'Memory added.',
         'success'
       );
       await loadWall();
     } catch (err) {
-      notify((err as Error).message, 'error');
+      if (isSeparateBatch && savedInBatch > 0) {
+        notify(
+          captureCopy.partialBatchError
+            .replace('{saved}', String(savedInBatch))
+            .replace('{remaining}', String(Math.max(0, totalQueued - savedInBatch))),
+          'error'
+        );
+        await loadWall();
+      } else {
+        notify((err as Error).message, 'error');
+      }
     } finally {
       setAdding(false);
       setAddUploadPercent(null);
+      setAddUploadStatusText(null);
     }
   };
 
@@ -959,17 +1213,53 @@ export function MemoryWallViewerPage({
 
             <button
               type="button"
-              onClick={() => setSortOrder((s) => (s === 'newest' ? 'oldest' : 'newest'))}
+              data-testid="wall-sort-toggle"
+              onClick={() =>
+                setSortOrder((s) => (s === 'newest' ? 'oldest' : s === 'oldest' ? 'custom' : 'newest'))
+              }
               className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 backdrop-blur-md transition-transform active:scale-[0.98]"
               style={{
-                borderColor: theme.tile_settings.borderColor,
+                borderColor: sortOrder === 'custom' ? theme.typography_settings.accentColor : theme.tile_settings.borderColor,
                 backgroundColor: isDark ? 'rgba(21, 44, 37, 0.72)' : 'rgba(255, 255, 255, 0.78)',
                 color: theme.typography_settings.titleColor,
               }}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
-              <span>{sortOrder === 'newest' ? 'Newest First' : 'Chronological'}</span>
+              <span>
+                {sortOrder === 'custom'
+                  ? viewerCopy.sortCustom
+                  : sortOrder === 'newest'
+                  ? viewerCopy.sortNewest
+                  : viewerCopy.sortOldest}
+              </span>
             </button>
+
+            {detail.can_edit_content && detail.entries.length > 1 && (
+              <button
+                type="button"
+                data-testid="viewer-reorder-toggle"
+                onClick={() => {
+                  setArrangeMode((v) => {
+                    const next = !v;
+                    if (next) setSortOrder('custom');
+                    return next;
+                  });
+                }}
+                className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 backdrop-blur-md transition-transform active:scale-[0.98]"
+                style={{
+                  borderColor: arrangeMode ? theme.typography_settings.accentColor : theme.tile_settings.borderColor,
+                  backgroundColor: arrangeMode
+                    ? theme.typography_settings.accentColor
+                    : isDark
+                    ? 'rgba(21, 44, 37, 0.72)'
+                    : 'rgba(255, 255, 255, 0.78)',
+                  color: arrangeMode ? '#FFFFFF' : theme.typography_settings.titleColor,
+                }}
+              >
+                <ArrowUpDown className="w-3.5 h-3.5" />
+                <span>{arrangeMode ? viewerCopy.doneArranging : viewerCopy.arrangeOrder}</span>
+              </button>
+            )}
           </div>
         </motion.div>
 
@@ -1082,140 +1372,243 @@ export function MemoryWallViewerPage({
               </button>
             </div>
 
-            {/* Dedicated Picture Upload Field (integrates with upload.single('photo')) */}
-            <div className="space-y-2.5">
+            {/* Dedicated Batch Photo Upload Field */}
+            <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label
                   htmlFor="contribute-photo-input"
                   className="text-xs font-medium"
                   style={{ color: theme.typography_settings.titleColor }}
                 >
-                  Upload a Picture (Optional · up to 20 MB)
+                  Upload Photographs (Optional · multi-select up to 20 MB each)
                 </label>
                 <span className="text-xs" style={{ color: theme.typography_settings.subtitleColor }}>
-                  JPEG, PNG, WEBP, AVIF, HEIC, GIF, BMP, TIFF
+                  JPEG, PNG, WEBP, AVIF, HEIC
                 </span>
               </div>
 
-              {!addFile ? (
-                <div
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setAddDragActive(true);
-                  }}
-                  onDragLeave={() => setAddDragActive(false)}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setAddDragActive(false);
-                    handleSelectAddFile(e.dataTransfer.files?.[0] || null);
-                  }}
-                  className="rounded-2xl border border-dashed p-4 space-y-3 transition-colors"
-                  style={{
-                    borderColor: addDragActive
-                      ? theme.typography_settings.accentColor
-                      : theme.tile_settings.borderColor,
-                    backgroundColor: isDark ? 'rgba(14,31,26,0.35)' : 'rgba(255,255,255,0.55)',
-                  }}
-                >
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0"
-                        style={{
-                          borderColor: theme.tile_settings.borderColor,
-                          color: theme.typography_settings.accentColor,
-                        }}
-                      >
-                        <ImagePlus className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium" style={{ color: theme.typography_settings.titleColor }}>
-                          Add a keepsake photograph
-                        </p>
-                        <p className="text-xs" style={{ color: theme.typography_settings.subtitleColor }}>
-                          Choose an image file below or drag &amp; drop a picture here.
-                        </p>
-                      </div>
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setAddDragActive(true);
+                }}
+                onDragLeave={() => setAddDragActive(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setAddDragActive(false);
+                  handleSelectAddFiles(e.dataTransfer.files);
+                }}
+                className="rounded-2xl border border-dashed p-4 space-y-3 transition-colors"
+                style={{
+                  borderColor: addDragActive
+                    ? theme.typography_settings.accentColor
+                    : theme.tile_settings.borderColor,
+                  backgroundColor: isDark ? 'rgba(14,31,26,0.35)' : 'rgba(255,255,255,0.55)',
+                }}
+              >
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0"
+                      style={{
+                        borderColor: theme.tile_settings.borderColor,
+                        color: theme.typography_settings.accentColor,
+                      }}
+                    >
+                      <ImagePlus className="w-5 h-5" />
                     </div>
-                    <input
-                      id="contribute-photo-input"
-                      name="photo"
-                      ref={addFileRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/gif,image/bmp,image/tiff,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.gif,.bmp,.tif,.tiff"
-                      onChange={(e) => handleSelectAddFile(e.target.files?.[0] || null)}
-                      className="app-input w-full sm:w-auto max-w-full min-h-[44px] sm:min-h-[40px] px-2.5 py-1.5 text-xs file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:cursor-pointer"
-                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium" style={{ color: theme.typography_settings.titleColor }}>
+                        Add one or multiple keepsake photographs
+                      </p>
+                      <p className="text-xs" style={{ color: theme.typography_settings.subtitleColor }}>
+                        Choose multiple files below or drag &amp; drop pictures here.
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <div
-                  className="rounded-2xl border p-3.5 flex flex-col sm:flex-row items-start sm:items-center gap-4"
-                  style={{
-                    borderColor: theme.tile_settings.borderColor,
-                    backgroundColor: isDark ? 'rgba(14,31,26,0.35)' : 'rgba(255,255,255,0.55)',
-                  }}
-                >
                   <input
                     id="contribute-photo-input"
                     name="photo"
                     ref={addFileRef}
                     type="file"
+                    multiple
                     accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/gif,image/bmp,image/tiff,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.gif,.bmp,.tif,.tiff"
-                    onChange={(e) => handleSelectAddFile(e.target.files?.[0] || null)}
-                    className="sr-only"
+                    onChange={(e) => {
+                      handleSelectAddFiles(e.target.files);
+                      e.target.value = '';
+                    }}
+                    className="app-input w-full sm:w-auto max-w-full min-w-0 overflow-hidden min-h-[44px] sm:min-h-[40px] px-2.5 py-1.5 text-xs file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:cursor-pointer"
                   />
-                  {addFilePreview && (
-                    <img
-                      src={addFilePreview}
-                      alt={addFile.name}
-                      className="w-20 h-20 rounded-xl object-cover border shrink-0"
-                      style={{ borderColor: theme.tile_settings.borderColor }}
-                    />
-                  )}
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <p
-                      className="text-sm font-medium truncate"
-                      style={{ color: theme.typography_settings.titleColor }}
-                    >
-                      {addFile.name}
-                    </p>
-                    <p className="text-xs" style={{ color: theme.typography_settings.subtitleColor }}>
-                      {addFile.size < 1024 * 1024
-                        ? `${Math.max(1, Math.round(addFile.size / 1024))} KB`
-                        : `${(addFile.size / (1024 * 1024)).toFixed(1)} MB`}{' '}
-                      · Ready to share
-                    </p>
-                    <div className="pt-1 flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => addFileRef.current?.click()}
-                        className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-                        style={{
-                          borderColor: theme.tile_settings.borderColor,
-                          color: theme.typography_settings.titleColor,
-                        }}
-                      >
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>Change Picture</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAddFile(null);
-                          if (addFileRef.current) addFileRef.current.value = '';
-                        }}
-                        className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-                        style={{
-                          borderColor: theme.tile_settings.borderColor,
-                          color: theme.typography_settings.subtitleColor,
-                        }}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Remove</span>
-                      </button>
-                    </div>
+                </div>
+              </div>
+
+              {addPhotoQueue.length > 0 && (
+                <div
+                  data-testid="viewer-contribute-photo-queue"
+                  className="rounded-2xl border p-3.5 space-y-3"
+                  style={{
+                    borderColor: theme.tile_settings.borderColor,
+                    backgroundColor: isDark ? 'rgba(14,31,26,0.35)' : 'rgba(255,255,255,0.55)',
+                  }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold tabular-nums" style={{ color: theme.typography_settings.titleColor }}>
+                      {captureCopy.photosQueuedCount.replace('{n}', String(addPhotoQueue.length))}
+                    </span>
+                    {addPhotoQueue.length > 1 && (
+                      <span className="text-[11px]" style={{ color: theme.typography_settings.subtitleColor }}>
+                        {captureCopy.reorderHint}
+                      </span>
+                    )}
                   </div>
+                  <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {addPhotoQueue.map((item, idx) => {
+                      const isDragging = addQueueDragIdx === idx;
+                      const isDropTarget = addQueueDragOverIdx === idx && addQueueDragIdx !== null && addQueueDragIdx !== idx;
+                      return (
+                        <div
+                          key={item.id}
+                          data-testid={`viewer-contribute-queue-item-${idx}`}
+                          draggable={!adding && addPhotoQueue.length > 1}
+                          onDragStart={(e) => {
+                            setAddQueueDragIdx(idx);
+                            e.dataTransfer.effectAllowed = 'move';
+                            e.dataTransfer.setData('text/plain', String(idx));
+                          }}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            if (addQueueDragOverIdx !== idx) setAddQueueDragOverIdx(idx);
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            const src = addQueueDragIdx ?? Number(e.dataTransfer.getData('text/plain'));
+                            if (!Number.isNaN(src) && src !== idx) moveAddQueuedPhoto(src, idx);
+                            setAddQueueDragIdx(null);
+                            setAddQueueDragOverIdx(null);
+                          }}
+                          onDragEnd={() => {
+                            setAddQueueDragIdx(null);
+                            setAddQueueDragOverIdx(null);
+                          }}
+                          className={`rounded-xl border overflow-hidden flex flex-col ${
+                            isDragging ? 'opacity-60' : ''
+                          } ${isDropTarget ? 'ring-2' : ''}`}
+                          style={{
+                            borderColor: isDropTarget ? theme.typography_settings.accentColor : theme.tile_settings.borderColor,
+                            backgroundColor: theme.tile_settings.cardBg,
+                          }}
+                        >
+                          <div className="relative aspect-[4/3] bg-black/5 overflow-hidden">
+                            <img
+                              src={item.previewUrl}
+                              alt={item.baseName}
+                              className="w-full h-full object-cover select-none pointer-events-none"
+                            />
+                            <span
+                              className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold text-white tabular-nums"
+                              style={{ backgroundColor: idx === 0 ? theme.typography_settings.accentColor : 'rgba(20,20,20,0.72)' }}
+                            >
+                              {idx === 0 && addBatchMode === 'grouped' ? `#1 · ${captureCopy.coverBadge}` : `#${idx + 1}`}
+                            </span>
+                          </div>
+                          <div className="p-1.5 flex items-center justify-between gap-1">
+                            {addPhotoQueue.length > 1 ? (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  disabled={adding || idx === 0}
+                                  data-testid={`viewer-contribute-move-earlier-${idx}`}
+                                  aria-label={captureCopy.moveEarlier}
+                                  onClick={() => moveAddQueuedPhoto(idx, idx - 1)}
+                                  className="min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] rounded-lg border flex items-center justify-center disabled:opacity-35"
+                                  style={{ borderColor: theme.tile_settings.borderColor, color: theme.typography_settings.titleColor }}
+                                >
+                                  <ArrowLeft className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={adding || idx === addPhotoQueue.length - 1}
+                                  data-testid={`viewer-contribute-move-later-${idx}`}
+                                  aria-label={captureCopy.moveLater}
+                                  onClick={() => moveAddQueuedPhoto(idx, idx + 1)}
+                                  className="min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] rounded-lg border flex items-center justify-center disabled:opacity-35"
+                                  style={{ borderColor: theme.tile_settings.borderColor, color: theme.typography_settings.titleColor }}
+                                >
+                                  <ArrowRight className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-[11px] truncate px-1" style={{ color: theme.typography_settings.subtitleColor }}>
+                                {item.baseName}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              disabled={adding}
+                              data-testid={`viewer-contribute-remove-${idx}`}
+                              aria-label={captureCopy.removeFile}
+                              onClick={() => removeAddQueuedPhoto(item.id)}
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] rounded-lg border flex items-center justify-center shrink-0"
+                              style={{ borderColor: theme.tile_settings.borderColor, color: theme.typography_settings.subtitleColor }}
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {addPhotoQueue.length > 1 && (
+                    <div className="pt-2 border-t space-y-2" style={{ borderColor: theme.tile_settings.borderColor }}>
+                      <p className="text-xs font-medium" style={{ color: theme.typography_settings.titleColor }}>
+                        {captureCopy.batchModeLabel}
+                      </p>
+                      <div role="radiogroup" aria-label={captureCopy.batchModeLabel} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={addBatchMode === 'grouped'}
+                          onClick={() => setAddBatchMode('grouped')}
+                          className="min-h-[50px] px-3 py-2 rounded-xl border text-left flex items-start gap-2.5"
+                          style={{
+                            borderColor: addBatchMode === 'grouped' ? theme.typography_settings.accentColor : theme.tile_settings.borderColor,
+                            backgroundColor: addBatchMode === 'grouped' ? `${theme.typography_settings.accentColor}14` : theme.tile_settings.cardBg,
+                          }}
+                        >
+                          <Layers className="w-4 h-4 mt-0.5 shrink-0" style={{ color: theme.typography_settings.accentColor }} />
+                          <span>
+                            <span className="block text-xs font-semibold" style={{ color: theme.typography_settings.titleColor }}>
+                              {captureCopy.batchModeGrouped}
+                            </span>
+                            <span className="block text-[11px]" style={{ color: theme.typography_settings.subtitleColor }}>
+                              {captureCopy.batchModeGroupedHint.replace('{n}', String(addPhotoQueue.length))}
+                            </span>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={addBatchMode === 'separate'}
+                          onClick={() => setAddBatchMode('separate')}
+                          className="min-h-[50px] px-3 py-2 rounded-xl border text-left flex items-start gap-2.5"
+                          style={{
+                            borderColor: addBatchMode === 'separate' ? theme.typography_settings.accentColor : theme.tile_settings.borderColor,
+                            backgroundColor: addBatchMode === 'separate' ? `${theme.typography_settings.accentColor}14` : theme.tile_settings.cardBg,
+                          }}
+                        >
+                          <LayoutGrid className="w-4 h-4 mt-0.5 shrink-0" style={{ color: theme.typography_settings.accentColor }} />
+                          <span>
+                            <span className="block text-xs font-semibold" style={{ color: theme.typography_settings.titleColor }}>
+                              {captureCopy.batchModeSeparate}
+                            </span>
+                            <span className="block text-[11px]" style={{ color: theme.typography_settings.subtitleColor }}>
+                              {captureCopy.batchModeSeparateHint.replace('{n}', String(addPhotoQueue.length))}
+                            </span>
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1338,13 +1731,14 @@ export function MemoryWallViewerPage({
               <button
                 type="submit"
                 disabled={adding}
-                className="min-h-[42px] px-5 py-2 rounded-xl text-xs font-medium text-white disabled:opacity-60 whitespace-nowrap shrink-0"
+                className="min-h-[44px] sm:min-h-[42px] px-5 py-2 rounded-xl text-xs font-medium text-white disabled:opacity-60 whitespace-nowrap shrink-0"
                 style={{ backgroundColor: theme.typography_settings.accentColor }}
               >
                 {adding
-                  ? addUploadPercent !== null
-                    ? `Uploading (${addUploadPercent}%)...`
-                    : 'Saving...'
+                  ? addUploadStatusText ||
+                    (addUploadPercent !== null ? `Uploading (${addUploadPercent}%)...` : 'Saving...')
+                  : addPhotoQueue.length > 1 && addBatchMode === 'separate'
+                  ? `Save ${addPhotoQueue.length} Memories`
                   : 'Save Memory'}
               </button>
             </div>
@@ -1381,6 +1775,144 @@ export function MemoryWallViewerPage({
                 <span>Contribute &amp; Upload a Picture</span>
               </button>
             )}
+          </div>
+        ) : arrangeMode && detail.can_edit_content ? (
+          <div data-testid="viewer-arrange-grid" className="space-y-4">
+            <div
+              className="rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 backdrop-blur-md"
+              style={{
+                borderColor: theme.typography_settings.accentColor,
+                backgroundColor: isDark ? 'rgba(21, 44, 37, 0.85)' : 'rgba(255, 255, 255, 0.88)',
+              }}
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-semibold" style={{ color: theme.typography_settings.titleColor }}>
+                  {viewerCopy.sortCustom} · {sortedEntries.length}
+                </p>
+                <p className="text-[11px]" style={{ color: theme.typography_settings.subtitleColor }}>
+                  {savingArrange ? viewerCopy.savingOrder : viewerCopy.dragToReorderHint}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setArrangeMode(false)}
+                className="min-h-[44px] sm:min-h-[36px] px-4 py-1.5 rounded-xl text-xs font-medium text-white shrink-0"
+                style={{ backgroundColor: theme.typography_settings.accentColor }}
+              >
+                {viewerCopy.doneArranging}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {sortedEntries.map((entry, idx) => {
+                const photos = getEntryPhotos(entry);
+                const isDragging = dragEntryId === entry.id;
+                const isDropTarget = dragOverEntryId === entry.id && dragEntryId !== null && dragEntryId !== entry.id;
+                return (
+                  <div
+                    key={entry.id}
+                    data-testid={`viewer-arrange-card-${entry.id}`}
+                    draggable
+                    onDragStart={(e) => {
+                      setDragEntryId(entry.id);
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', entry.id);
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      if (dragOverEntryId !== entry.id) setDragOverEntryId(entry.id);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const srcId = dragEntryId || e.dataTransfer.getData('text/plain');
+                      if (srcId && srcId !== entry.id) {
+                        moveViewerEntryById(srcId, entry.id);
+                      }
+                      setDragEntryId(null);
+                      setDragOverEntryId(null);
+                    }}
+                    onDragEnd={() => {
+                      setDragEntryId(null);
+                      setDragOverEntryId(null);
+                    }}
+                    className={`rounded-2xl border overflow-hidden flex flex-col justify-between transition-all ${
+                      isDragging ? 'opacity-60 scale-[0.98]' : ''
+                    } ${isDropTarget ? 'ring-2' : ''}`}
+                    style={{
+                      borderColor: isDropTarget ? theme.typography_settings.accentColor : theme.tile_settings.borderColor,
+                      backgroundColor: theme.tile_settings.cardBg,
+                    }}
+                  >
+                    <div>
+                      {photos[0] && (
+                        <div className="relative aspect-[4/3] overflow-hidden bg-black/5">
+                          <img
+                            src={photos[0].thumbnailUrl || photos[0].url}
+                            alt={entry.title || 'Memory'}
+                            className="w-full h-full object-cover select-none pointer-events-none"
+                          />
+                          <span
+                            className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/70 text-white text-[11px] font-semibold tabular-nums inline-flex items-center gap-1"
+                          >
+                            <GripVertical className="w-3 h-3" />
+                            #{idx + 1}
+                          </span>
+                        </div>
+                      )}
+                      <div className="p-3.5 space-y-1">
+                        <p
+                          className="text-lg font-medium truncate"
+                          style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
+                        >
+                          {entry.title || 'Untitled Memory'}
+                        </p>
+                        <p className="text-[11px] tabular-nums" style={{ color: theme.typography_settings.subtitleColor }}>
+                          {entry.entry_date}
+                        </p>
+                      </div>
+                    </div>
+                    <div
+                      className="px-3.5 py-2.5 border-t flex items-center justify-between gap-2"
+                      style={{ borderColor: theme.tile_settings.borderColor }}
+                    >
+                      <span className="text-[11px] tabular-nums font-medium" style={{ color: theme.typography_settings.subtitleColor }}>
+                        #{idx + 1} / {sortedEntries.length}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          data-testid={`viewer-move-up-${idx}`}
+                          aria-label={viewerCopy.moveUp}
+                          onClick={() => moveViewerEntryOffset(entry.id, -1)}
+                          className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] rounded-xl border flex items-center justify-center disabled:opacity-35"
+                          style={{
+                            borderColor: theme.tile_settings.borderColor,
+                            color: theme.typography_settings.titleColor,
+                          }}
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === sortedEntries.length - 1}
+                          data-testid={`viewer-move-down-${idx}`}
+                          aria-label={viewerCopy.moveDown}
+                          onClick={() => moveViewerEntryOffset(entry.id, 1)}
+                          className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] rounded-xl border flex items-center justify-center disabled:opacity-35"
+                          style={{
+                            borderColor: theme.tile_settings.borderColor,
+                            color: theme.typography_settings.titleColor,
+                          }}
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         ) : (
           <AnimatePresence mode="wait">

@@ -112,6 +112,19 @@ export interface MobileExperienceCopy {
     savedPending: string;
     validationDestination: string;
     validationContent: string;
+    addMorePhotosBtn: string;
+    photosQueuedCount: string;
+    batchModeLabel: string;
+    batchModeGrouped: string;
+    batchModeGroupedHint: string;
+    batchModeSeparate: string;
+    batchModeSeparateHint: string;
+    reorderHint: string;
+    coverBadge: string;
+    moveEarlier: string;
+    moveLater: string;
+    uploadingItemProgress: string;
+    partialBatchError: string;
   };
   voice: {
     cardTitle: string;
@@ -161,6 +174,16 @@ export interface MobileExperienceCopy {
     familyNotesHint: string;
     noPhoto: string;
     untitledMemory: string;
+    sortNewest: string;
+    sortOldest: string;
+    sortCustom: string;
+    arrangeOrder: string;
+    doneArranging: string;
+    savingOrder: string;
+    orderSaved: string;
+    moveUp: string;
+    moveDown: string;
+    dragToReorderHint: string;
   };
   calendar: {
     eyebrow: string;
@@ -450,6 +473,19 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
       savedPending: 'Submitted for owner approval.',
       validationDestination: 'Please select a destination album.',
       validationContent: 'Please add a title, story, photo, audio, or video first.',
+      addMorePhotosBtn: 'Add More Photos',
+      photosQueuedCount: '{n} photos selected',
+      batchModeLabel: 'How should these photos save?',
+      batchModeGrouped: 'One grouped story',
+      batchModeGroupedHint: 'Keep all {n} photos in a single card',
+      batchModeSeparate: 'Separate cards',
+      batchModeSeparateHint: 'Create {n} individual memories in order',
+      reorderHint: 'Drag thumbnails or tap arrows to reorder. #1 becomes the cover.',
+      coverBadge: 'Cover',
+      moveEarlier: 'Move earlier',
+      moveLater: 'Move later',
+      uploadingItemProgress: 'Uploading photo {current} of {total}...',
+      partialBatchError: '{saved} saved — {remaining} still in queue. Tap Save to retry.',
     },
     voice: {
       cardTitle: 'Voice Memory Recorder & Upload',
@@ -499,6 +535,16 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
       familyNotesHint: 'Family notes are preserved alongside this memory’s comments.',
       noPhoto: 'This memory has no photo.',
       untitledMemory: 'Cherished Memory',
+      sortNewest: 'Newest First',
+      sortOldest: 'Chronological',
+      sortCustom: 'Custom Order',
+      arrangeOrder: 'Arrange Order',
+      doneArranging: 'Done Arranging',
+      savingOrder: 'Saving order...',
+      orderSaved: 'Memory order saved.',
+      moveUp: 'Move earlier',
+      moveDown: 'Move later',
+      dragToReorderHint: 'Drag cards or tap arrows to curate your viewing order.',
     },
     calendar: {
       eyebrow: 'Important Family Dates',
@@ -788,6 +834,19 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
       savedPending: 'Trimisă spre aprobarea proprietarului.',
       validationDestination: 'Selectează un album destinație.',
       validationContent: 'Adaugă un titlu, o poveste, o fotografie, voce sau video.',
+      addMorePhotosBtn: 'Adaugă mai multe poze',
+      photosQueuedCount: '{n} fotografii selectate',
+      batchModeLabel: 'Cum să salvăm aceste fotografii?',
+      batchModeGrouped: 'O singură poveste',
+      batchModeGroupedHint: 'Păstrează toate cele {n} poze într-un singur card',
+      batchModeSeparate: 'Carduri separate',
+      batchModeSeparateHint: 'Creează {n} amintiri individuale în ordine',
+      reorderHint: 'Trage pozele sau apasă săgețile pentru ordine. #1 devine coperta.',
+      coverBadge: 'Copertă',
+      moveEarlier: 'Mută mai devreme',
+      moveLater: 'Mută mai târziu',
+      uploadingItemProgress: 'Se încarcă fotografia {current} din {total}...',
+      partialBatchError: '{saved} salvate — {remaining} rămase. Apasă Salvează pentru a reîncerca.',
     },
     voice: {
       cardTitle: 'Înregistrare și încărcare voce',
@@ -837,6 +896,16 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
       familyNotesHint: 'Notițele de familie sunt păstrate împreună cu comentariile acestei fotografii.',
       noPhoto: 'Această amintire nu are fotografie.',
       untitledMemory: 'Amintire dragă',
+      sortNewest: 'Cele mai noi',
+      sortOldest: 'Cronologic',
+      sortCustom: 'Ordine personalizată',
+      arrangeOrder: 'Aranjează ordinea',
+      doneArranging: 'Gata aranjarea',
+      savingOrder: 'Se salvează ordinea...',
+      orderSaved: 'Ordinea amintirilor a fost salvată.',
+      moveUp: 'Mută mai sus',
+      moveDown: 'Mută mai jos',
+      dragToReorderHint: 'Trage cardurile sau folosește săgețile pentru a alege ordinea.',
     },
     calendar: {
       eyebrow: 'Date importante în familie',
@@ -1126,6 +1195,19 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
       savedPending: 'Enviado para aprobación.',
       validationDestination: 'Selecciona un álbum de destino.',
       validationContent: 'Añade un título, historia, foto, audio o vídeo.',
+      addMorePhotosBtn: 'Añadir más fotos',
+      photosQueuedCount: '{n} fotos seleccionadas',
+      batchModeLabel: '¿Cómo guardar estas fotos?',
+      batchModeGrouped: 'Una historia agrupada',
+      batchModeGroupedHint: 'Todas las {n} fotos en una sola tarjeta',
+      batchModeSeparate: 'Tarjetas separadas',
+      batchModeSeparateHint: 'Crear {n} recuerdos individuales en orden',
+      reorderHint: 'Arrastra o usa las flechas para ordenar. La #1 será la portada.',
+      coverBadge: 'Portada',
+      moveEarlier: 'Mover antes',
+      moveLater: 'Mover después',
+      uploadingItemProgress: 'Subiendo foto {current} de {total}...',
+      partialBatchError: '{saved} guardadas — quedan {remaining}. Pulsa Guardar para reintentar.',
     },
     voice: {
       cardTitle: 'Grabadora y carga de voz',
@@ -1175,6 +1257,16 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
       familyNotesHint: 'Las notas familiares se guardan junto con los comentarios de esta foto.',
       noPhoto: 'Este recuerdo no tiene foto.',
       untitledMemory: 'Recuerdo querido',
+      sortNewest: 'Más recientes',
+      sortOldest: 'Cronológico',
+      sortCustom: 'Orden personalizado',
+      arrangeOrder: 'Ordenar',
+      doneArranging: 'Listo',
+      savingOrder: 'Guardando orden...',
+      orderSaved: 'Orden de recuerdos guardado.',
+      moveUp: 'Mover antes',
+      moveDown: 'Mover después',
+      dragToReorderHint: 'Arrastra las tarjetas o usa las flechas para elegir el orden.',
     },
     calendar: {
       eyebrow: 'Fechas familiares importantes',
@@ -1464,6 +1556,19 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
       savedPending: 'Soumis pour approbation.',
       validationDestination: 'Veuillez choisir une destination.',
       validationContent: 'Ajoutez un titre, un récit, une photo, une voix ou une vidéo.',
+      addMorePhotosBtn: 'Ajouter d’autres photos',
+      photosQueuedCount: '{n} photos sélectionnées',
+      batchModeLabel: 'Comment enregistrer ces photos ?',
+      batchModeGrouped: 'Un seul récit groupé',
+      batchModeGroupedHint: 'Regrouper les {n} photos dans une seule carte',
+      batchModeSeparate: 'Cartes séparées',
+      batchModeSeparateHint: 'Créer {n} souvenirs distincts dans cet ordre',
+      reorderHint: 'Glissez ou utilisez les flèches pour trier. La n°1 sera la couverture.',
+      coverBadge: 'Couverture',
+      moveEarlier: 'Déplacer avant',
+      moveLater: 'Déplacer après',
+      uploadingItemProgress: 'Envoi de la photo {current} sur {total}...',
+      partialBatchError: '{saved} enregistrées — {remaining} restantes. Appuyez sur Enregistrer pour réessayer.',
     },
     voice: {
       cardTitle: 'Enregistreur et import vocal',
@@ -1513,6 +1618,16 @@ const MOBILE_COPY: Record<SupportedLanguage, MobileExperienceCopy> = {
       familyNotesHint: 'Les notes familiales sont conservées avec les commentaires de cette photo.',
       noPhoto: 'Ce souvenir n’a pas de photo.',
       untitledMemory: 'Souvenir précieux',
+      sortNewest: 'Plus récents',
+      sortOldest: 'Chronologique',
+      sortCustom: 'Ordre personnalisé',
+      arrangeOrder: 'Réorganiser',
+      doneArranging: 'Terminé',
+      savingOrder: 'Enregistrement de l’ordre...',
+      orderSaved: 'Ordre des souvenirs enregistré.',
+      moveUp: 'Déplacer avant',
+      moveDown: 'Déplacer après',
+      dragToReorderHint: 'Glissez les cartes ou utilisez les flèches pour définir l’ordre.',
     },
     calendar: {
       eyebrow: 'Dates familiales importantes',

@@ -533,6 +533,21 @@ export function updateMemoryWallEntry(
   );
 }
 
+export async function reorderMemoryWallEntries(
+  wallId: string,
+  orderedEntryIds: string[]
+): Promise<{ entries: MemoryWallEntryRecord[] }> {
+  const res = await apiFetch<{ entries: MemoryWallEntryRecord[] }>(
+    `/api/memory-walls/${encodeURIComponent(wallId)}/entries/reorder`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ orderedEntryIds }),
+    }
+  );
+  invalidateMutationCaches();
+  return res;
+}
+
 export function approveMemoryWallEntry(
   wallId: string,
   entryId: string,

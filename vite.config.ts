@@ -117,6 +117,25 @@ export default defineConfig(({mode}) => {
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
+      dedupe: ['react', 'react-dom', 'motion', 'motion/react'],
+    },
+    optimizeDeps: {
+      include: [
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'motion/react',
+        'lucide-react',
+        '@supabase/supabase-js',
+        'qrcode',
+        'pdfjs-dist',
+        'pdf-lib',
+        '@pdf-lib/fontkit',
+        'bmp-js',
+        'heic-decode',
+      ],
     },
     envPrefix: ['VITE_', 'NEXT_PUBLIC_ADVENT_SUPABASE_'],
     server: {

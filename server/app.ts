@@ -2249,6 +2249,33 @@ export async function createApiApp(): Promise<Express> {
     });
   });
 
+  app.put('/api/memory-walls/:id/entries/reorder', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const wallId = req.params.id;
+      const perms = await repository.getMemoryWallPermissions(wallId, req.authUser!);
+      if (!perms.canEditContent) {
+        res.status(403).json({ error: 'Forbidden: you do not have permission to reorder entries on this Memory Wall.' });
+        return;
+      }
+      const body = (req.body || {}) as { orderedEntryIds?: unknown; entryIds?: unknown };
+      const rawIds = Array.isArray(body.orderedEntryIds)
+        ? body.orderedEntryIds
+        : Array.isArray(body.entryIds)
+        ? body.entryIds
+        : null;
+      if (!rawIds || rawIds.length === 0) {
+        res.status(400).json({ error: 'orderedEntryIds must be a non-empty array of memory entry IDs.' });
+        return;
+      }
+      const orderedEntryIds = rawIds.map((id) => String(id || '').trim()).filter(Boolean);
+      const entries = await repository.reorderMemoryWallEntries(wallId, orderedEntryIds, req.authUser!.id);
+      res.json({ entries });
+    } catch (err) {
+      const msg = (err as Error).message || '';
+      res.status(msg === 'Memory Wall not found.' ? 404 : 400).json({ error: msg });
+    }
+  });
+
   app.patch('/api/memory-walls/:id/entries/:entryId', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { id, entryId } = req.params;

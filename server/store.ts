@@ -8115,10 +8115,20 @@ export class CalendarRepository {
       rawEntries = (data || []) as MemoryWallEntryRecord[];
     } else {
       const db = readLocalDb();
-      rawEntries = (db.memoryWallEntries || [])
-        .filter((e) => e.memory_wall_id === wall.id)
-        .sort((a, b) => (b.entry_date || b.created_at).localeCompare(a.entry_date || a.created_at));
+      rawEntries = (db.memoryWallEntries || []).filter((e) => e.memory_wall_id === wall.id);
     }
+
+    rawEntries.sort((a, b) => {
+      const aOrder = typeof a.sort_order === 'number' ? a.sort_order : 0;
+      const bOrder = typeof b.sort_order === 'number' ? b.sort_order : 0;
+      if (aOrder > 0 && bOrder > 0 && aOrder !== bOrder) return aOrder - bOrder;
+      if (aOrder > 0 && bOrder <= 0) return 1;
+      if (bOrder > 0 && aOrder <= 0) return -1;
+      return (
+        (b.entry_date || b.created_at).localeCompare(a.entry_date || a.created_at) ||
+        b.created_at.localeCompare(a.created_at)
+      );
+    });
 
     const visibleEntries = rawEntries.filter((e) => {
       const status = e.approval_status || 'approved';
@@ -9317,6 +9327,114 @@ export class CalendarRepository {
       { approval_status: decision },
       actorUserId
     );
+  }
+
+  async reorderMemoryWallEntries(
+    wallId: string,
+    orderedEntryIds: string[],
+    actorUserId?: string
+  ): Promise<MemoryWallEntryRecord[]> {
+    await this.getInternalMemoryWallRecord(wallId);
+    const uniqueOrdered = Array.from(
+      new Set(orderedEntryIds.map((id) => String(id || '').trim()).filter(Boolean))
+    );
+    if (uniqueOrdered.length === 0) {
+      throw new Error('orderedEntryIds must contain at least one memory ID.');
+    }
+
+    const now = new Date().toISOString();
+    const sb = getSupabaseAdminClient();
+    if (sb) {
+      const { data: existingRows, error: fetchErr } = await sb
+        .from('memory_wall_entries')
+        .select('*')
+        .eq('memory_wall_id', wallId);
+      if (fetchErr) throw new Error(fetchErr.message);
+      const existingList = (existingRows || []) as MemoryWallEntryRecord[];
+      const existingMap = new Map(existingList.map((e) => [e.id, e]));
+      const validOrdered = uniqueOrdered.filter((id) => existingMap.has(id));
+      if (validOrdered.length === 0) {
+        throw new Error('No matching memory entries found on this Memory Wall.');
+      }
+      const remaining = existingList
+        .filter((e) => !validOrdered.includes(e.id))
+        .sort((a, b) => {
+          const ao = typeof a.sort_order === 'number' && a.sort_order > 0 ? a.sort_order : Number.MAX_SAFE_INTEGER;
+          const bo = typeof b.sort_order === 'number' && b.sort_order > 0 ? b.sort_order : Number.MAX_SAFE_INTEGER;
+          if (ao !== bo) return ao - bo;
+          return (b.entry_date || b.created_at).localeCompare(a.entry_date || a.created_at);
+        });
+      const finalOrderIds = [...validOrdered, ...remaining.map((r) => r.id)];
+
+      for (let i = 0; i < finalOrderIds.length; i++) {
+        await sb
+          .from('memory_wall_entries')
+          .update({ sort_order: i + 1 })
+          .eq('memory_wall_id', wallId)
+          .eq('id', finalOrderIds[i]);
+      }
+      await sb.from('memory_walls').update({ updated_at: now }).eq('id', wallId);
+      await this.logActivity(
+        null,
+        actorUserId || null,
+        'memory_wall_entries_reordered',
+        { count: validOrdered.length },
+        wallId
+      );
+
+      const { data: refreshed } = await sb
+        .from('memory_wall_entries')
+        .select('*')
+        .eq('memory_wall_id', wallId)
+        .order('sort_order', { ascending: true });
+      const sorted = ((refreshed || []) as MemoryWallEntryRecord[]).sort(
+        (a, b) => (a.sort_order || 0) - (b.sort_order || 0)
+      );
+      return Promise.all(sorted.map((e) => this.signMemoryWallEntry(e, 'admin')));
+    }
+
+    const db = readLocalDb();
+    const wallEntries = (db.memoryWallEntries || []).filter((e) => e.memory_wall_id === wallId);
+    const entryMap = new Map(wallEntries.map((e) => [e.id, e]));
+    const validOrdered = uniqueOrdered.filter((id) => entryMap.has(id));
+    if (validOrdered.length === 0) {
+      throw new Error('No matching memory entries found on this Memory Wall.');
+    }
+    const remaining = wallEntries
+      .filter((e) => !validOrdered.includes(e.id))
+      .sort((a, b) => {
+        const ao = typeof a.sort_order === 'number' && a.sort_order > 0 ? a.sort_order : Number.MAX_SAFE_INTEGER;
+        const bo = typeof b.sort_order === 'number' && b.sort_order > 0 ? b.sort_order : Number.MAX_SAFE_INTEGER;
+        if (ao !== bo) return ao - bo;
+        return (b.entry_date || b.created_at).localeCompare(a.entry_date || a.created_at);
+      });
+    const finalOrderIds = [...validOrdered, ...remaining.map((r) => r.id)];
+
+    finalOrderIds.forEach((entryId, idx) => {
+      const target = entryMap.get(entryId);
+      if (target) {
+        target.sort_order = idx + 1;
+        target.updated_at = now;
+      }
+    });
+    const targetWall = (db.memoryWalls || []).find((w) => w.id === wallId);
+    if (targetWall) targetWall.updated_at = now;
+    db.activityLogs = [
+      {
+        id: crypto.randomUUID(),
+        user_id: actorUserId || null,
+        calendar_id: null,
+        memory_wall_id: wallId,
+        action: 'memory_wall_entries_reordered',
+        details: { count: validOrdered.length },
+        created_at: now,
+      },
+      ...(db.activityLogs || []),
+    ].slice(0, 100);
+    writeLocalDb(db);
+
+    const sortedLocal = wallEntries.slice().sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+    return Promise.all(sortedLocal.map((e) => this.signMemoryWallEntry(e, 'admin')));
   }
 
   async deleteMemoryWallEntry(
