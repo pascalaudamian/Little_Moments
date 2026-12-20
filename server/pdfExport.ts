@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import sharp from 'sharp';
-import type { BrandLogoId, PdfBookExportOptions } from '../src/types/calendar.ts';
+import type { BrandLogoId, PdfBookExportOptions, PdfCoverCropConfig } from '../src/types/calendar.ts';
 import {
   getPdfTemplate,
   type PdfBookTemplateDefinition,
@@ -29,6 +29,7 @@ import {
 } from './pdfArtwork.ts';
 
 export interface PdfBookPageEntry {
+  sourceKey?: string;
   title: string;
   subtitle?: string;
   badgeLabel?: string;
@@ -237,6 +238,69 @@ async function embedHighResPhoto(
   }
 }
 
+async function embedCroppedCoverPhoto(
+  pdfDoc: PDFDocument,
+  rawBuffer: Buffer,
+  targetAspectRatio: number,
+  crop: Partial<PdfCoverCropConfig> | undefined,
+  isPreviewMode: boolean
+): Promise<PDFImage | null> {
+  try {
+    const maxDim = isPreviewMode ? 1200 : 2200;
+    const format = detectImageMagicFormat(rawBuffer);
+    let workingBuffer = rawBuffer;
+    if (format === 'heic' || format === 'bmp' || format === 'tiff' || format === 'avif') {
+      workingBuffer = await decodeImageToSharpMaster(rawBuffer);
+    }
+
+    const rotatedBuffer = await sharp(workingBuffer, { failOn: 'none', limitInputPixels: false })
+      .rotate()
+      .toColorspace('srgb')
+      .png({ compressionLevel: 2 })
+      .toBuffer({ resolveWithObject: true });
+
+    const imgW = Math.max(16, rotatedBuffer.info.width);
+    const imgH = Math.max(16, rotatedBuffer.info.height);
+
+    const focalX =
+      typeof crop?.focalX === 'number' && Number.isFinite(crop.focalX)
+        ? Math.min(1, Math.max(0, crop.focalX))
+        : 0.5;
+    const focalY =
+      typeof crop?.focalY === 'number' && Number.isFinite(crop.focalY)
+        ? Math.min(1, Math.max(0, crop.focalY))
+        : 0.5;
+    const zoom =
+      typeof crop?.zoom === 'number' && Number.isFinite(crop.zoom)
+        ? Math.min(3, Math.max(1, crop.zoom))
+        : 1;
+
+    const aspect = targetAspectRatio > 0 ? targetAspectRatio : 4 / 3;
+    const baseW = imgW / imgH > aspect ? Math.round(imgH * aspect) : imgW;
+    const baseH = imgW / imgH > aspect ? imgH : Math.round(imgW / aspect);
+    const cropW = Math.max(16, Math.min(imgW, Math.round(baseW / zoom)));
+    const cropH = Math.max(16, Math.min(imgH, Math.round(baseH / zoom)));
+
+    const left = Math.max(0, Math.min(imgW - cropW, Math.round(focalX * imgW - cropW / 2)));
+    const top = Math.max(0, Math.min(imgH - cropH, Math.round(focalY * imgH - cropH / 2)));
+
+    const jpgBuf = await sharp(rotatedBuffer.data, { limitInputPixels: false })
+      .extract({ left, top, width: cropW, height: cropH })
+      .resize({
+        width: maxDim,
+        height: maxDim,
+        fit: 'inside',
+        withoutEnlargement: true,
+      })
+      .jpeg({ quality: 92, mozjpeg: true, chromaSubsampling: '4:4:4' })
+      .toBuffer();
+
+    return await pdfDoc.embedJpg(jpgBuf);
+  } catch {
+    return embedHighResPhoto(pdfDoc, rawBuffer, isPreviewMode);
+  }
+}
+
 function drawCenteredText(
   page: PDFPage,
   text: string,
@@ -353,6 +417,7 @@ export async function generateMemoryBookPdf(input: {
   adventOverview?: PdfAdventOverviewItem[];
   babyChapters?: PdfBabyChapterSection[];
   brandLogoId?: BrandLogoId;
+  coverPhotoBuffer?: Buffer | null;
 }): Promise<Buffer> {
   const {
     options,
@@ -369,6 +434,7 @@ export async function generateMemoryBookPdf(input: {
     adventOverview = [],
     babyChapters = [],
     brandLogoId = 'primary',
+    coverPhotoBuffer = null,
   } = input;
 
   const template = getPdfTemplate(options.templateId);
@@ -412,19 +478,23 @@ export async function generateMemoryBookPdf(input: {
   const isPreviewMode = Boolean(options.previewMode);
 
   // =========================================================================
-  // 1. ILLUSTRATED COVER PAGE
+  // 1. ILLUSTRATED COVER PAGE (WITH OPTIONAL CROPPED COVER PHOTOGRAPH)
   // =========================================================================
   const coverPage = pdfDoc.addPage([pageW, pageH]);
   drawCoverArtwork(coverPage, pageW, pageH, motif, pal);
+
+  const coverEmbedded = coverPhotoBuffer
+    ? await embedCroppedCoverPhoto(pdfDoc, coverPhotoBuffer, 4 / 3, options.coverCrop, isPreviewMode)
+    : null;
 
   // For dark full-bleed covers without an inner cream card, render text in crisp bright tones;
   // for covers with an inner cream card (`wonderland-ornaments` gets one cleanly below), render dark ink.
   if (motif === 'wonderland-ornaments') {
     coverPage.drawRectangle({
       x: 54,
-      y: pageH * 0.16,
+      y: coverEmbedded ? pageH * 0.12 : pageH * 0.16,
       width: pageW - 108,
-      height: pageH * 0.56,
+      height: coverEmbedded ? pageH * 0.65 : pageH * 0.56,
       color: pal.paper,
       borderColor: pal.highlightAccent,
       borderWidth: 1.6,
@@ -435,6 +505,7 @@ export async function generateMemoryBookPdf(input: {
   const coverInk = coverHasLightCard ? pal.ink : rgb(0.97, 0.99, 1);
   const coverMuted = coverHasLightCard ? pal.mutedInk : rgb(0.82, 0.91, 0.96);
   const coverAccent = coverHasLightCard ? pal.primaryAccent : rgb(0.75, 0.91, 0.98);
+  const coverFooterY = motif === 'storybook-bunting' ? 66 : 52;
 
   const badgeText = sanitizePdfText(
     bookKind === 'advent_calendar'
@@ -443,7 +514,8 @@ export async function generateMemoryBookPdf(input: {
         ? `${template.name} · Baby's First Year`
         : `${template.name} · Keepsake Book`
   );
-  const titleBoxTop =
+
+  let titleBoxTop =
     motif === 'happy-geometric'
       ? pageH * 0.56
       : motif === 'rainbow-clouds'
@@ -452,41 +524,107 @@ export async function generateMemoryBookPdf(input: {
           ? pageH * 0.58
           : pageH * 0.57;
 
-  drawCenteredText(coverPage, badgeText, titleBoxTop + 42, 9.5, bodyFont, coverAccent, pageW, margin + 22);
+  if (coverEmbedded) {
+    const safeTop =
+      motif === 'rainbow-clouds'
+        ? pageH - 200
+        : motif === 'wonderland-ornaments'
+          ? pageH * 0.745
+          : motif === 'happy-geometric'
+            ? pageH - 148
+            : Math.min(pageH * 0.78, pageH - 164);
 
-  const coverTitleLines = wrapLinesByWidth(bookTitle, headingFont, 26, contentW - 52).slice(0, 4);
+    drawCenteredText(coverPage, badgeText, safeTop - 6, 9, bodyFont, coverAccent, pageW, margin + 22);
+
+    const minBelowPhotoNeeded = 152;
+    const maxPhotoH = Math.max(92, safeTop - 22 - (coverFooterY + minBelowPhotoNeeded));
+    const desiredPhotoH = Math.min(Math.round(pageH * 0.26), maxPhotoH);
+    const photoBoxW = Math.min(contentW - 60, Math.round(desiredPhotoH * (4 / 3)));
+    const photoBoxH = Math.round(photoBoxW * 0.75);
+    const photoX = (pageW - photoBoxW) / 2;
+    const photoTopY = safeTop - 20;
+    const photoY = photoTopY - photoBoxH;
+
+    // Soft drop shadow + archival mat frame around cover photo
+    coverPage.drawRectangle({
+      x: photoX - 5,
+      y: photoY - 11,
+      width: photoBoxW + 14,
+      height: photoBoxH + 14,
+      color: mixRgb(pal.ink, pal.paper, 0.88),
+      opacity: 0.42,
+    });
+    coverPage.drawRectangle({
+      x: photoX - 7,
+      y: photoY - 9,
+      width: photoBoxW + 14,
+      height: photoBoxH + 16,
+      color: pal.frameBg,
+      borderColor: pal.highlightAccent,
+      borderWidth: 1.25,
+    });
+    coverPage.drawImage(coverEmbedded, {
+      x: photoX,
+      y: photoY,
+      width: photoBoxW,
+      height: photoBoxH,
+    });
+    drawCornerMounts(
+      coverPage,
+      photoX - 7,
+      photoY - 9,
+      photoBoxW + 14,
+      photoBoxH + 16,
+      pal.highlightAccent,
+      9
+    );
+
+    titleBoxTop = photoY - 34;
+  } else {
+    drawCenteredText(coverPage, badgeText, titleBoxTop + 42, 9.5, bodyFont, coverAccent, pageW, margin + 22);
+  }
+
+  const titleFontSize = coverEmbedded && pageH < 640 ? 21 : 26;
+  const titleLineStep = coverEmbedded && pageH < 640 ? 26 : 33;
+  const coverTitleLines = wrapLinesByWidth(bookTitle, headingFont, titleFontSize, contentW - 52).slice(
+    0,
+    coverEmbedded ? 2 : 4
+  );
   let coverY = titleBoxTop;
   for (const line of coverTitleLines) {
-    drawCenteredText(coverPage, line, coverY, 26, headingFont, coverInk, pageW, margin + 24);
-    coverY -= 33;
+    drawCenteredText(coverPage, line, coverY, titleFontSize, headingFont, coverInk, pageW, margin + 24);
+    coverY -= titleLineStep;
   }
 
   if (subjectName && sanitizePdfText(subjectName) !== bookTitle) {
-    coverY -= 4;
+    coverY -= 2;
     drawCenteredText(
       coverPage,
       sanitizePdfText(subjectName),
       coverY,
-      13,
+      coverEmbedded ? 11.5 : 13,
       headingFont,
       coverAccent,
       pageW,
       margin + 28
     );
-    coverY -= 20;
+    coverY -= 18;
   }
 
   if (bookSubtitle) {
-    coverY -= 6;
-    const subLines = wrapLinesByWidth(bookSubtitle, italicFont, 12, contentW - 64).slice(0, 3);
+    coverY -= 4;
+    const subLines = wrapLinesByWidth(bookSubtitle, italicFont, 11.5, contentW - 64).slice(
+      0,
+      coverEmbedded ? 2 : 3
+    );
     for (const line of subLines) {
-      drawCenteredText(coverPage, line, coverY, 12, italicFont, coverMuted, pageW, margin + 30);
-      coverY -= 17;
+      drawCenteredText(coverPage, line, coverY, 11.5, italicFont, coverMuted, pageW, margin + 30);
+      coverY -= 16;
     }
   }
 
   // Ornamental Golden Memory Thread & Brand Seal divider
-  const divY = Math.max(pageH * 0.22, coverY - 16);
+  const divY = Math.max(coverFooterY + 42, Math.min(coverY - 12, pageH * 0.34));
   drawGoldenMemoryThreadPdf(
     coverPage,
     pageW / 2,
@@ -497,7 +635,7 @@ export async function generateMemoryBookPdf(input: {
   drawStorynoraBrandCoverSeal(
     coverPage,
     pageW / 2,
-    divY - 24,
+    divY - 22,
     brandLogoId,
     coverAccent,
     pal.highlightAccent
@@ -527,7 +665,6 @@ export async function generateMemoryBookPdf(input: {
       : motif === 'winter-aurora'
         ? pal.coverSurface
         : coverAccent;
-  const coverFooterY = motif === 'storybook-bunting' ? 66 : 52;
   drawCenteredText(coverPage, coverFooterLine, coverFooterY, 9.5, bodyFont, coverFooterColor, pageW, margin + 20);
 
   let pageNumber = 1;
@@ -578,14 +715,16 @@ export async function generateMemoryBookPdf(input: {
     borderWidth: 1,
   });
 
+  const customDedication = sanitizePdfText(options.dedicationText || '');
   const introParagraph =
-    bookKind === 'advent_calendar'
+    customDedication ||
+    (bookKind === 'advent_calendar'
       ? `Every door in this Advent Calendar preserves a moment of family wonder, warmth, and togetherness. Collected day by day in the ${template.name} keepsake edition so these holiday photographs and stories remain timeless.`
       : bookKind === 'baby_first_year'
         ? `From the very first breath to the twelfth month milestone, every ounce, first smile, tiny footprint, and family note is woven into this ${template.name} keepsake chronicle of a magical first year.`
-        : `These treasured photographs, stories, and handwritten family notes have been preserved in the ${template.name} keepsake collection for generations to revisit and cherish.`;
+        : `These treasured photographs, stories, and handwritten family notes have been preserved in the ${template.name} keepsake collection for generations to revisit and cherish.`);
 
-  const introTextLines = wrapLinesByWidth(introParagraph, bodyFont, 11, contentW - 64);
+  const introTextLines = wrapLinesByWidth(introParagraph, bodyFont, 11, contentW - 64).slice(0, 6);
   let py = introY - 34;
   for (const line of introTextLines) {
     drawCenteredText(introPage, line, py, 11, bodyFont, pal.ink, pageW, margin + 28);

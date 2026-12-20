@@ -177,8 +177,13 @@ export function QuickMemoryCaptureModal({
     if (!submitting) onClose();
   });
 
+  const wasOpenRef = useRef(false);
+
   useEffect(() => {
-    if (!open) return;
+    const justOpened = open && !wasOpenRef.current;
+    wasOpenRef.current = open;
+    if (!justOpened) return;
+
     setMode(initialMode);
     setTitle('');
     setNote('');
@@ -192,12 +197,18 @@ export function QuickMemoryCaptureModal({
     setVoiceAsset(null);
     setProgress(null);
     setUploadStatusText(null);
-    if (!selectedDestKey && destinations.length > 0) {
-      setSelectedDestKey(destinations[0].key);
-    } else if (selectedDestKey && !destinations.some((d) => d.key === selectedDestKey)) {
-      setSelectedDestKey(destinations[0]?.key || '');
+  }, [open, initialMode, revokeAllTrackedUrls]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (destinations.length === 0) {
+      if (selectedDestKey) setSelectedDestKey('');
+      return;
     }
-  }, [open, initialMode, destinations, selectedDestKey, revokeAllTrackedUrls]);
+    if (!selectedDestKey || !destinations.some((d) => d.key === selectedDestKey)) {
+      setSelectedDestKey(destinations[0].key);
+    }
+  }, [open, destinations, selectedDestKey]);
 
   const selectedDestination = useMemo(
     () => destinations.find((d) => d.key === selectedDestKey) || null,

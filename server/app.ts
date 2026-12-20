@@ -61,6 +61,14 @@ import { weddingGuestSharing } from './weddingGuestSharing.ts';
 import { socialSharing, type SocialShareVisibility } from './socialSharing.ts';
 import { brandIdentityService } from './brandIdentity.ts';
 import {
+  applyPageOverridesToEntries,
+  buildPdfBookStudioPayload,
+  normalizeCoverCrop,
+  resolveAuthorizedCoverPhotoBuffer,
+  sanitizePageOverrides,
+  upsertPdfBookDraftRecord,
+} from './pdfBookStudio.ts';
+import {
   checkRateLimitShared,
   sha256Hex,
   signToken,
@@ -5710,6 +5718,92 @@ export async function createApiApp(): Promise<Express> {
     }
   });
 
+  app.get('/api/exports/pdf/draft', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const resourceType = typeof req.query.resourceType === 'string' ? req.query.resourceType.trim() : '';
+      const resourceId = typeof req.query.resourceId === 'string' ? req.query.resourceId.trim() : '';
+      if (
+        !resourceType ||
+        !['calendar', 'memory_wall', 'experience'].includes(resourceType) ||
+        !resourceId ||
+        resourceId.length > 128
+      ) {
+        res.status(400).json({ error: 'Valid resourceType and resourceId are required.' });
+        return;
+      }
+
+      const access = await platformStore.canAccessResource(
+        req.authUser!,
+        resourceType as ResourceType,
+        resourceId
+      );
+      if (!access.allowed) {
+        res.status(403).json({ error: 'Forbidden: you do not have access to this keepsake book.' });
+        return;
+      }
+      if (access.capsuleLocked) {
+        res.status(403).json({ error: 'Forbidden: cannot access a Time Capsule while it is sealed.' });
+        return;
+      }
+
+      const payload = await buildPdfBookStudioPayload(
+        resourceType as ResourceType,
+        resourceId,
+        req.authUser!,
+        access.canEditContent
+      );
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.json(payload);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.put('/api/exports/pdf/draft', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const resourceType = typeof body.resourceType === 'string' ? body.resourceType.trim() : '';
+      const resourceId = typeof body.resourceId === 'string' ? body.resourceId.trim() : '';
+      if (
+        !resourceType ||
+        !['calendar', 'memory_wall', 'experience'].includes(resourceType) ||
+        !resourceId ||
+        resourceId.length > 128
+      ) {
+        res.status(400).json({ error: 'Valid resourceType and resourceId are required.' });
+        return;
+      }
+
+      const access = await platformStore.canAccessResource(
+        req.authUser!,
+        resourceType as ResourceType,
+        resourceId
+      );
+      if (!access.allowed) {
+        res.status(403).json({ error: 'Forbidden: you do not have access to this album.' });
+        return;
+      }
+      if (access.capsuleLocked) {
+        res.status(403).json({ error: 'Forbidden: cannot edit a Time Capsule book draft while it is sealed.' });
+        return;
+      }
+      if (!access.canEditContent) {
+        res.status(403).json({ error: 'Forbidden: only album owners and editors can save book drafts.' });
+        return;
+      }
+
+      const draft = await upsertPdfBookDraftRecord(
+        resourceType as ResourceType,
+        resourceId,
+        body,
+        req.authUser!.id
+      );
+      res.json({ draft });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
   app.post('/api/exports/pdf', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const body = (req.body || {}) as Partial<PdfBookExportOptions> & {
@@ -5717,10 +5811,19 @@ export async function createApiApp(): Promise<Express> {
         resourceId?: string;
         includeDates?: boolean;
       };
-      if (!body.resourceType || !body.resourceId) {
-        res.status(400).json({ error: 'resourceType and resourceId are required.' });
+      const rawResourceType = typeof body.resourceType === 'string' ? body.resourceType.trim() : '';
+      const rawResourceId = typeof body.resourceId === 'string' ? body.resourceId.trim() : '';
+      if (
+        !rawResourceType ||
+        !['calendar', 'memory_wall', 'experience'].includes(rawResourceType) ||
+        !rawResourceId ||
+        rawResourceId.length > 128
+      ) {
+        res.status(400).json({ error: 'Valid resourceType and resourceId are required.' });
         return;
       }
+      body.resourceType = rawResourceType as ResourceType;
+      body.resourceId = rawResourceId;
       const access = await platformStore.canAccessResource(
         req.authUser!,
         body.resourceType,
@@ -5782,6 +5885,7 @@ export async function createApiApp(): Promise<Express> {
           if (!d.photo_title && !d.message && !d.caption && !d.storage_path && !d.original_path) continue;
           const imgBuf = await platformStore.loadStorageBuffer(d.original_path || d.storage_path);
           entries.push({
+            sourceKey: `cal-day:${d.day_number}`,
             title: d.photo_title || `Day ${d.day_number}`,
             badgeLabel: `DAY ${String(d.day_number).padStart(2, '0')}`,
             dateLabel: includeDates ? d.scheduled_date : undefined,
@@ -5806,6 +5910,7 @@ export async function createApiApp(): Promise<Express> {
             }
           }
           entries.push({
+            sourceKey: `wall-entry:${e.id}`,
             title: e.title || 'Memory',
             dateLabel: includeDates ? e.entry_date : undefined,
             caption: e.caption,
@@ -5876,6 +5981,7 @@ export async function createApiApp(): Promise<Express> {
           ].filter(Boolean);
           const chapterSubtitle = [chapter?.title || '', measureParts.join(' · ')].filter(Boolean).join(' — ');
           const mappedEntry: PdfBookPageEntry = {
+            sourceKey: `exp-entry:${e.id}`,
             title: e.title || chapter?.title || 'Keepsake Chapter',
             badgeLabel: chapter ? `Month ${chapter.chapter_index}` : undefined,
             subtitle: bookKind === 'baby_first_year' ? undefined : chapterSubtitle || undefined,
@@ -5926,6 +6032,7 @@ export async function createApiApp(): Promise<Express> {
             if (g.photos.length === 0) {
               if (g.contribution.message) {
                 entries.push({
+                  sourceKey: `wedding-guest:${g.contribution.id}:wish`,
                   title: `Guestbook Wish · ${guestLabel}`,
                   subtitle: 'Family Wishes & Guestbook · QR Guest Upload',
                   dateLabel: dateStr,
@@ -5938,6 +6045,7 @@ export async function createApiApp(): Promise<Express> {
               for (let idx = 0; idx < g.photos.length; idx++) {
                 const p = g.photos[idx];
                 entries.push({
+                  sourceKey: `wedding-guest:${g.contribution.id}:photo:${idx}`,
                   title:
                     g.photos.length > 1
                       ? `Shared by ${guestLabel} (${idx + 1}/${g.photos.length})`
@@ -5954,14 +6062,50 @@ export async function createApiApp(): Promise<Express> {
         }
       }
 
+      const sanitizedOverrides = sanitizePageOverrides(body.pageOverrides);
+      const finalEntries =
+        sanitizedOverrides.length > 0
+          ? applyPageOverridesToEntries(entries, sanitizedOverrides)
+          : entries;
+      const finalBabyChapters =
+        sanitizedOverrides.length > 0 && babyChapters.length > 0
+          ? babyChapters.map((ch) => ({
+              ...ch,
+              entries: applyPageOverridesToEntries(ch.entries, sanitizedOverrides),
+            }))
+          : babyChapters;
+
+      const coverCrop = normalizeCoverCrop(body.coverCrop);
+      const coverPhotoBuffer = body.coverPhotoKey
+        ? await resolveAuthorizedCoverPhotoBuffer(
+            body.resourceType,
+            body.resourceId,
+            body.coverPhotoKey,
+            req.authUser!,
+            access.canEditContent
+          )
+        : null;
+
       const exportOptions: PdfBookExportOptions = {
         resourceType: body.resourceType,
         resourceId: body.resourceId,
         templateId: body.templateId,
         experienceType: detectedExperienceType,
         previewMode: Boolean(body.previewMode),
-        coverTitle: body.coverTitle?.trim() || defaultTitle,
-        coverSubtitle: body.coverSubtitle?.trim() || defaultSubtitle,
+        coverTitle:
+          typeof body.coverTitle === 'string'
+            ? body.coverTitle.trim().slice(0, 160) || defaultTitle
+            : defaultTitle,
+        coverSubtitle:
+          typeof body.coverSubtitle === 'string'
+            ? body.coverSubtitle.trim().slice(0, 240) || defaultSubtitle
+            : defaultSubtitle,
+        dedicationText:
+          typeof body.dedicationText === 'string'
+            ? body.dedicationText.trim().slice(0, 1500)
+            : undefined,
+        coverPhotoKey: body.coverPhotoKey || null,
+        coverCrop,
         pageSize: body.pageSize || 'a4',
         orientation: body.orientation || 'portrait',
         fontChoice: body.fontChoice || 'cormorant',
@@ -5970,8 +6114,10 @@ export async function createApiApp(): Promise<Express> {
         accentColor: body.accentColor || '',
         photoLayout: body.photoLayout || 'editorial',
         includeCaptions: body.includeCaptions !== false,
+        includeDates,
         includePageNumbers: body.includePageNumbers !== false,
         chapterOrder: body.chapterOrder,
+        pageOverrides: sanitizedOverrides.length > 0 ? sanitizedOverrides : undefined,
       };
 
       const { logo: activeLogoConfig } = await brandIdentityService.getLogo().catch(() => ({
@@ -5980,15 +6126,16 @@ export async function createApiApp(): Promise<Express> {
 
       const pdfBytes = await generateMemoryBookPdf({
         options: exportOptions,
-        entries,
+        entries: finalEntries,
         collectionTitle: defaultTitle,
         collectionSubtitle: defaultSubtitle,
         bookKind,
         subjectName: subjectName || undefined,
         dateRangeLabel: dateRangeLabel || undefined,
         adventOverview,
-        babyChapters,
+        babyChapters: finalBabyChapters,
         brandLogoId: activeLogoConfig.active_logo_id,
+        coverPhotoBuffer,
       });
 
       if (!body.previewMode) {
@@ -5996,6 +6143,7 @@ export async function createApiApp(): Promise<Express> {
       }
       const safeFilename = (exportOptions.coverTitle || defaultTitle)
         .replace(/[^a-z0-9-_]+/gi, '-')
+        .replace(/^-+|-+$/g, '')
         .toLowerCase();
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Cache-Control', 'private, no-store, max-age=0');

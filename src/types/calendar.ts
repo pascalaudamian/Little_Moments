@@ -1256,14 +1256,30 @@ export type PdfTemplateId =
   | 'storybook-adventure'
   | 'classic-heirloom';
 
-export interface PdfBookExportOptions {
+export interface PdfCoverCropConfig {
+  focalX: number; // 0..1 normalized horizontal focal center
+  focalY: number; // 0..1 normalized vertical focal center
+  zoom: number;   // 1..3 magnification factor
+}
+
+export interface PdfBookPageOverride {
+  key: string;
+  included: boolean;
+  title?: string;
+  caption?: string;
+  order?: number;
+}
+
+export interface PdfBookDraftRecord {
+  id: string;
   resourceType: ResourceType;
   resourceId: string;
-  templateId?: PdfTemplateId;
-  experienceType?: ExperienceType;
-  previewMode?: boolean;
+  templateId: PdfTemplateId;
   coverTitle: string;
-  coverSubtitle?: string;
+  coverSubtitle: string;
+  dedicationText: string;
+  coverPhotoKey: string | null;
+  coverCrop: PdfCoverCropConfig;
   pageSize: 'a4' | 'letter' | 'square';
   orientation: 'portrait' | 'landscape';
   fontChoice: FontChoice;
@@ -1272,10 +1288,76 @@ export interface PdfBookExportOptions {
   accentColor: string;
   photoLayout: 'single' | 'editorial' | 'grid';
   includeCaptions: boolean;
+  includeDates: boolean;
+  includePageNumbers: boolean;
+  orderMode: 'chronological' | 'reverse';
+  includeGuestContributions: boolean;
+  selectedGuestContributionIds: string[];
+  pageOverrides: PdfBookPageOverride[];
+  updatedAt: string;
+  updatedBy: string | null;
+}
+
+export interface PdfBookStudioPhotoOption {
+  key: string;
+  label: string;
+  dateLabel?: string;
+  thumbnailUrl: string | null;
+  previewUrl: string | null;
+}
+
+export interface PdfBookStudioItem {
+  key: string;
+  defaultTitle: string;
+  defaultCaption: string;
+  defaultBody: string;
+  dateLabel: string;
+  badgeLabel?: string;
+  chapterTitle?: string;
+  hasPhoto: boolean;
+  photoKey: string | null;
+  thumbnailUrl: string | null;
+  previewUrl: string | null;
+}
+
+export interface PdfBookStudioDraftResponse {
+  draft: PdfBookDraftRecord | null;
+  items: PdfBookStudioItem[];
+  photos: PdfBookStudioPhotoOption[];
+  canSaveDraft: boolean;
+  defaults: {
+    coverTitle: string;
+    coverSubtitle: string;
+    dedicationText: string;
+    bookKind: 'advent_calendar' | 'baby_first_year' | 'keepsake';
+  };
+}
+
+export interface PdfBookExportOptions {
+  resourceType: ResourceType;
+  resourceId: string;
+  templateId?: PdfTemplateId;
+  experienceType?: ExperienceType;
+  previewMode?: boolean;
+  coverTitle: string;
+  coverSubtitle?: string;
+  dedicationText?: string;
+  coverPhotoKey?: string | null;
+  coverCrop?: PdfCoverCropConfig;
+  pageSize: 'a4' | 'letter' | 'square';
+  orientation: 'portrait' | 'landscape';
+  fontChoice: FontChoice;
+  backgroundColor: string;
+  textColor: string;
+  accentColor: string;
+  photoLayout: 'single' | 'editorial' | 'grid';
+  includeCaptions: boolean;
+  includeDates?: boolean;
   includePageNumbers: boolean;
   chapterOrder?: string[];
   includeGuestContributions?: boolean;
   selectedGuestContributionIds?: string[];
+  pageOverrides?: PdfBookPageOverride[];
 }
 
 export type WeddingShareTemplateId =

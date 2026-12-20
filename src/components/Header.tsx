@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Menu, Play, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import type { CalendarThemeConfig, UserRole } from '../types/calendar';
 import { FONT_FAMILY_MAP, getButtonRadiusPx } from '../lib/themes';
@@ -170,22 +170,23 @@ export function Header({
         backgroundColor: headerBg,
         borderColor: headerStyle === 'minimal' && hasCustomTheme ? 'transparent' : borderColor,
         boxShadow: !hasCustomTheme && scrolled ? '0 10px 26px -20px rgba(64, 49, 47, 0.25)' : 'none',
+        paddingTop: 'env(safe-area-inset-top, 0px)',
       }}
     >
-      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
         {/* Zone 1: Clean single-line STORYNORA Brand Wordmark or custom calendar title */}
         <button
           type="button"
           onClick={() => handleNav('home')}
           aria-label={hasCustomTheme ? title || BRAND.name : `${BRAND.name} Home`}
-          className="min-h-[44px] min-w-[44px] inline-flex items-center transition-opacity hover:opacity-90 whitespace-nowrap shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 rounded-lg py-1"
+          className="min-h-[44px] min-w-[44px] max-w-full inline-flex items-center transition-opacity hover:opacity-90 shrink text-left focus-visible:outline-none focus-visible:ring-2 rounded-lg py-1 overflow-hidden"
           style={{
             fontFamily: titleFont,
             color: titleColor,
           }}
         >
           {hasCustomTheme ? (
-            <span className="text-xl sm:text-2xl font-medium tracking-tight">
+            <span className="text-lg sm:text-2xl font-medium tracking-tight truncate block max-w-full">
               {title || BRAND.name}
             </span>
           ) : compactMobileLogo ? (
@@ -303,13 +304,8 @@ export function Header({
 
         {/* Zone 3: Top Language Dropdown, Accessibility Navigation, Smart Primary Action + Mobile Drawer Toggle */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <div className="hidden sm:flex items-center gap-2">
+          <div className="hidden md:flex items-center gap-2">
             <LanguageDropdown id="header-language-select" theme={theme} />
-            <AccessibilityTrigger theme={theme} compact />
-          </div>
-
-          <div className="flex sm:hidden items-center gap-1.5">
-            <LanguageDropdown id="header-language-select-mobile-bar" theme={theme} compactOnMobile />
             <AccessibilityTrigger theme={theme} compact />
           </div>
 
@@ -321,7 +317,7 @@ export function Header({
                 type="button"
                 onClick={onToggleMusic}
                 aria-label={isMusicPlaying ? 'Pause holiday music' : 'Play holiday music'}
-                className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-xs font-medium border transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
+                className="min-h-[44px] min-w-[44px] md:min-h-[40px] px-2.5 md:px-3 py-2 text-xs font-medium border transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
                 style={{
                   borderRadius: buttonRadius,
                   backgroundColor: isMusicPlaying ? accentColor : cardBg,
@@ -368,8 +364,16 @@ export function Header({
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
-            className="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl transition-colors"
-            style={{ color: titleColor }}
+            className="mobile-menu-toggle lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl shrink-0 border"
+            style={
+              {
+                color: titleColor,
+                backgroundColor: hasCustomTheme ? cardBg : 'transparent',
+                borderColor: hasCustomTheme ? borderColor : 'transparent',
+                borderRadius: hasCustomTheme ? buttonRadius : undefined,
+                '--menu-ring-color': accentColor,
+              } as CSSProperties
+            }
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -379,7 +383,7 @@ export function Header({
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div
-          className="lg:hidden border-t px-4 py-3 flex flex-col gap-1.5"
+          className="lg:hidden border-t px-4 py-3 flex flex-col gap-1.5 max-h-[calc(100dvh-4rem-env(safe-area-inset-top,0px))] overflow-y-auto"
           style={{
             backgroundColor: !hasCustomTheme
               ? 'var(--app-background)'

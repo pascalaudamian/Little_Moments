@@ -46,7 +46,11 @@ import type {
   MemoryWallSummary,
   NotificationPreferences,
   NotificationRecord,
+  PdfBookDraftRecord,
   PdfBookExportOptions,
+  PdfBookPageOverride,
+  PdfBookStudioDraftResponse,
+  PdfCoverCropConfig,
   PlatformTemplate,
   PublicCalendarResponse,
   ResourceCommentRecord,
@@ -2015,6 +2019,50 @@ export function requestAiAssist(payload: {
 }> {
   return apiFetch('/api/ai/assist', {
     method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchPdfBookDraft(
+  resourceType: ResourceType,
+  resourceId: string,
+  fetchOptions?: { signal?: AbortSignal }
+): Promise<PdfBookStudioDraftResponse> {
+  const qs = new URLSearchParams({
+    resourceType,
+    resourceId,
+  });
+  return apiFetch(`/api/exports/pdf/draft?${qs.toString()}`, {
+    signal: fetchOptions?.signal,
+  });
+}
+
+export async function savePdfBookDraft(payload: {
+  resourceType: ResourceType;
+  resourceId: string;
+  templateId: string;
+  coverTitle: string;
+  coverSubtitle: string;
+  dedicationText: string;
+  coverPhotoKey: string | null;
+  coverCrop: PdfCoverCropConfig;
+  pageSize: 'a4' | 'letter' | 'square';
+  orientation: 'portrait' | 'landscape';
+  fontChoice: string;
+  backgroundColor: string;
+  textColor: string;
+  accentColor: string;
+  photoLayout: 'single' | 'editorial' | 'grid';
+  includeCaptions: boolean;
+  includeDates: boolean;
+  includePageNumbers: boolean;
+  orderMode: 'chronological' | 'reverse';
+  includeGuestContributions: boolean;
+  selectedGuestContributionIds: string[];
+  pageOverrides: PdfBookPageOverride[];
+}): Promise<{ draft: PdfBookDraftRecord }> {
+  return apiFetch('/api/exports/pdf/draft', {
+    method: 'PUT',
     body: JSON.stringify(payload),
   });
 }

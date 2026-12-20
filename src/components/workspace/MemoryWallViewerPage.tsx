@@ -941,14 +941,15 @@ export function MemoryWallViewerPage({
           boxShadow: isDark
             ? 'inset 0 -1px 0 rgba(255,255,255,0.06), 0 8px 24px -18px rgba(0,0,0,0.45)'
             : 'inset 0 1px 0 rgba(255,255,255,0.65), 0 8px 24px -18px rgba(45,38,30,0.16)',
+          paddingTop: 'env(safe-area-inset-top, 0px)',
         }}
       >
-        <div className="max-w-6xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-3">
-          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={onBackWorkspace}
-              className="min-h-[44px] px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
+              className="min-h-[44px] min-w-[44px] justify-center px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
               style={{
                 borderColor: theme.tile_settings.borderColor,
                 backgroundColor: theme.tile_settings.cardBg,
@@ -956,20 +957,22 @@ export function MemoryWallViewerPage({
               }}
               aria-label={isAuthenticated ? 'Back to Workspace' : 'Back to Home'}
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span className="hidden min-[380px]:inline">{isAuthenticated ? 'Workspace' : 'Home'}</span>
+              <ArrowLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
+              <span className="hidden min-[420px]:inline">{isAuthenticated ? 'Workspace' : 'Home'}</span>
             </button>
             <span
-              className="text-base sm:text-xl font-medium truncate"
+              className="text-base sm:text-xl font-medium truncate min-w-0"
               style={{ fontFamily: titleFont, color: theme.typography_settings.titleColor }}
             >
               {wall.title}
             </span>
           </div>
 
-          <div className="relative flex items-center gap-1 sm:gap-2 shrink-0">
-            <LanguageDropdown id="memory-wall-language-select" theme={theme} compactOnMobile />
-            <AccessibilityTrigger theme={theme} compact />
+          <div className="relative flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="hidden md:flex items-center gap-2 shrink-0">
+              <LanguageDropdown id="memory-wall-language-select" theme={theme} compactOnMobile />
+              <AccessibilityTrigger theme={theme} compact />
+            </div>
             {sortedEntries.length > 0 && (
               <>
                 <button
@@ -1007,11 +1010,11 @@ export function MemoryWallViewerPage({
                 type="button"
                 onClick={() => setAddOpen((v) => !v)}
                 aria-label="Contribute Memory"
-                className="min-h-[44px] px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="min-h-[44px] min-w-[44px] justify-center px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-medium text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                 style={{ backgroundColor: theme.typography_settings.accentColor }}
               >
-                <ImagePlus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                <span className="hidden min-[380px]:inline">Contribute</span>
+                <ImagePlus className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span className="hidden min-[420px]:inline">Contribute</span>
               </button>
             )}
             {(detail.resource_role === 'owner' ||
@@ -1032,29 +1035,27 @@ export function MemoryWallViewerPage({
               </button>
             )}
 
-            {(sortedEntries.length > 0 ||
-              detail.resource_role === 'owner' ||
-              detail.can_edit_content ||
-              detail.can_customize_theme) && (
-              <button
-                type="button"
-                onClick={() => setMobileHeaderMenuOpen((v) => !v)}
-                aria-expanded={mobileHeaderMenuOpen}
-                aria-label="More memory wall actions"
-                className="lg:hidden min-h-[44px] min-w-[44px] rounded-xl border flex items-center justify-center shrink-0"
-                style={{
+            <button
+              type="button"
+              onClick={() => setMobileHeaderMenuOpen((v) => !v)}
+              aria-expanded={mobileHeaderMenuOpen}
+              aria-label="More memory wall actions"
+              className="mobile-menu-toggle lg:hidden min-h-[44px] min-w-[44px] rounded-xl border flex items-center justify-center shrink-0"
+              style={
+                {
                   borderColor: theme.tile_settings.borderColor,
                   backgroundColor: theme.tile_settings.cardBg,
                   color: theme.typography_settings.titleColor,
-                }}
-              >
-                <MoreVertical className="w-4 h-4" />
-              </button>
-            )}
+                  '--menu-ring-color': theme.typography_settings.accentColor,
+                } as CSSProperties
+              }
+            >
+              <MoreVertical className="w-4 h-4" />
+            </button>
 
             {mobileHeaderMenuOpen && (
               <div
-                className="lg:hidden absolute right-0 top-full mt-2 w-48 rounded-2xl border shadow-xl p-1.5 space-y-1 z-40"
+                className="lg:hidden absolute right-0 top-full mt-2 w-56 max-w-[calc(100vw-1.5rem)] rounded-2xl border shadow-xl p-1.5 space-y-1 z-40"
                 style={{
                   borderColor: theme.tile_settings.borderColor,
                   backgroundColor: theme.tile_settings.cardBg,
@@ -1104,6 +1105,13 @@ export function MemoryWallViewerPage({
                     <span>Studio &amp; Settings</span>
                   </button>
                 )}
+                <div
+                  className="md:hidden pt-1.5 mt-1 border-t flex flex-col gap-2 px-1 pb-1"
+                  style={{ borderColor: theme.tile_settings.borderColor }}
+                >
+                  <LanguageDropdown id="memory-wall-drawer-language-select" theme={theme} fullWidth />
+                  <AccessibilityTrigger theme={theme} fullWidth />
+                </div>
               </div>
             )}
           </div>

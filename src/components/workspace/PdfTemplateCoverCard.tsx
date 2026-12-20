@@ -306,7 +306,7 @@ export function PdfTemplateCoverCard({
               onSelect();
               onPreview();
             }}
-            className="w-full min-h-[32px] px-2.5 py-1 rounded-lg border text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors hover:opacity-90 whitespace-nowrap"
+            className="w-full min-h-[44px] sm:min-h-[32px] px-2.5 py-1.5 sm:py-1 rounded-lg border text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors hover:opacity-90 whitespace-nowrap"
             style={{
               borderColor: 'var(--app-border)',
               backgroundColor: selected ? 'var(--app-primary)' : 'var(--app-background)',

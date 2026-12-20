@@ -231,6 +231,7 @@ export interface LocalDatabase {
   storageUploadReservations?: Array<Record<string, unknown>>;
   storageReconciliationRuns?: Array<Record<string, unknown>>;
   socialShares?: Array<Record<string, unknown>>;
+  pdfBookDrafts?: Array<Record<string, unknown>>;
 }
 
 const MAX_PASSWORD_LENGTH = 512;

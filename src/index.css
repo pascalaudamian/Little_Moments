@@ -920,6 +920,68 @@ html.a11y-strong-focus *:focus-visible {
   }
 }
 
+/* Mobile menu toggle button hover scale & pulsing focus ring */
+@keyframes mobile-menu-focus-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2px var(--menu-ring-color, var(--app-primary)),
+      0 0 0 5px color-mix(in srgb, var(--menu-ring-color, var(--app-primary)) 34%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px var(--menu-ring-color, var(--app-primary)),
+      0 0 0 9px color-mix(in srgb, var(--menu-ring-color, var(--app-primary)) 12%, transparent);
+  }
+}
+
+.mobile-menu-toggle {
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.mobile-menu-toggle:hover {
+  transform: scale(1.07);
+}
+
+.mobile-menu-toggle:active {
+  transform: scale(0.95);
+}
+
+.mobile-menu-toggle:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--menu-ring-color, var(--app-primary)),
+    0 0 0 5px color-mix(in srgb, var(--menu-ring-color, var(--app-primary)) 32%, transparent);
+  animation: mobile-menu-focus-pulse 1.8s ease-in-out infinite;
+}
+
+html.a11y-reduced-motion .mobile-menu-toggle,
+html.a11y-reduced-motion .mobile-menu-toggle:hover,
+html.a11y-reduced-motion .mobile-menu-toggle:active {
+  transform: none;
+  transition: none;
+}
+
+html.a11y-reduced-motion .mobile-menu-toggle:focus-visible {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-menu-toggle,
+  .mobile-menu-toggle:hover,
+  .mobile-menu-toggle:active {
+    transform: none;
+    transition: none;
+  }
+
+  .mobile-menu-toggle:focus-visible {
+    animation: none;
+  }
+}
+
 /* Subtle custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
