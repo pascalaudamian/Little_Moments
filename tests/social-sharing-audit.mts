@@ -590,6 +590,16 @@ async function main() {
       share: { creator_name: string | null; allow_media_download: boolean };
       experience: { title: string; cover_photo_url: string | null };
       items: Array<{ title: string; body: string; day_number: number }>;
+      calendar_experience?: {
+        calendar_title: string;
+        days: Array<{
+          day_number: number;
+          is_available: boolean;
+          photo_title: string | null;
+          message: string | null;
+          photo_url: string | null;
+        }>;
+      };
     }>(`/api/public/share/${encodeURIComponent(calRawToken)}`);
     assert.equal(calPub.status, 200);
     assert.equal(calPub.headers.get('x-robots-tag'), 'noindex, nofollow, noarchive');
@@ -597,10 +607,20 @@ async function main() {
     assert.equal(calPub.data.share.creator_name, null, 'Creator name hidden when toggle false');
     assert.equal(calPub.data.items.length, 1, 'Only Day 1 should be visible; Day 2 is future/locked');
     assert.equal(calPub.data.items[0].day_number, 1);
+    assert.ok(calPub.data.calendar_experience, 'Active calendar share must include interactive calendar_experience');
+    assert.ok(calPub.data.calendar_experience!.days.length >= 2, 'calendar_experience must include locked doors for the 24-door grid');
+    const sharedDay1 = calPub.data.calendar_experience!.days.find((d) => d.day_number === 1);
+    const sharedDay2 = calPub.data.calendar_experience!.days.find((d) => d.day_number === 2);
+    assert.equal(sharedDay1?.is_available, true, 'Day 1 should be interactive/available');
+    assert.equal(sharedDay2?.is_available, false, 'Day 2 must remain locked');
+    assert.equal(sharedDay2?.photo_title, null, 'Locked door title must be null');
+    assert.equal(sharedDay2?.message, null, 'Locked door message must be null');
+    assert.equal(sharedDay2?.photo_url, null, 'Locked door photo_url must be null');
     const calJson = JSON.stringify(calPub.data);
     assert.ok(!calJson.includes('SECRET FUTURE DOOR'));
     assert.ok(!calJson.includes('clara-share@example.com'));
     assert.ok(!calJson.includes(ownerA.user.id));
+    assert.ok(!calJson.includes(calId), 'Internal calendar UUID must not leak in public share payload');
 
     // Toggle show_creator_name true -> creator name visible without email
     assert.equal(

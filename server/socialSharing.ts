@@ -6,6 +6,8 @@ import type {
   ExperienceEntryRecord,
   ExperienceRecord,
   MemoryWallEntryRecord,
+  PublicCalendarDay,
+  PublicShareCalendarExperience,
   ResourceCommentRecord,
   ResourceType,
   SignedImageVariantsMap,
@@ -46,7 +48,7 @@ import {
   repository,
   writeLocalDb,
 } from './store.ts';
-import { isDateUnlocked } from './timezone.ts';
+import { getTodayInTimezone, isDateUnlocked, isTodayInTimezone } from './timezone.ts';
 
 export type SocialShareVisibility = 'link' | 'invite_only';
 
@@ -185,6 +187,7 @@ export interface PublicSocialShareResponse {
   }>;
   items?: PublicShareItemDto[];
   comments?: PublicShareCommentDto[];
+  calendar_experience?: PublicShareCalendarExperience;
 }
 
 export type ShareCrawlerMetadata = RichSocialMetadata;
@@ -348,6 +351,7 @@ interface ApprovedResourceSnapshot {
   }>;
   items: PublicShareItemDto[];
   comments: PublicShareCommentDto[];
+  calendarExperience?: PublicShareCalendarExperience;
 }
 
 export class SocialSharingService {
@@ -946,6 +950,91 @@ export class SocialSharingService {
         ? await this.resolveApprovedComments('calendar', settings.id)
         : [];
 
+      const safeAudioUrl =
+        settings.background_audio_url &&
+        /^(https?:\/\/|\/api\/)/i.test(settings.background_audio_url.trim())
+          ? settings.background_audio_url.trim()
+          : null;
+
+      const sanitizedDays: PublicCalendarDay[] = allDays.map((day) => {
+        const unlocked = isDateUnlocked(day.scheduled_date, settings.timezone);
+        const isToday = isTodayInTimezone(day.scheduled_date, settings.timezone);
+        const isPublished = day.status === 'published' || (day.status === 'scheduled' && unlocked);
+        const isAvailable = unlocked && isPublished;
+
+        if (!isAvailable) {
+          return {
+            day_number: day.day_number,
+            scheduled_date: day.scheduled_date,
+            is_unlocked: unlocked,
+            is_today: isToday,
+            is_available: false,
+            photo_url: null,
+            thumbnail_url: null,
+            variants: null,
+            photo_title: null,
+            message: null,
+            caption: null,
+            published_at: null,
+            content_blocks: null,
+            media_items: null,
+            activity_prompt: null,
+            quiz_question: null,
+            quiz_options: null,
+            quiz_answer: null,
+            surprise_note: null,
+            external_link: null,
+            audio_url: null,
+            video_url: null,
+          };
+        }
+
+        return {
+          day_number: day.day_number,
+          scheduled_date: day.scheduled_date,
+          is_unlocked: true,
+          is_today: isToday,
+          is_available: true,
+          photo_url: day.photo_url,
+          thumbnail_url: day.thumbnail_url,
+          variants: day.variants ?? null,
+          photo_title: day.photo_title,
+          message: day.message,
+          caption: day.caption,
+          published_at: day.published_at,
+          content_blocks: day.content_blocks ?? [],
+          media_items: day.media_items ?? [],
+          activity_prompt: day.activity_prompt ?? '',
+          quiz_question: day.quiz_question ?? '',
+          quiz_options: day.quiz_options ?? [],
+          quiz_answer: day.quiz_answer ?? '',
+          surprise_note: day.surprise_note ?? '',
+          external_link: day.external_link ?? '',
+          audio_url: day.audio_url ?? null,
+          video_url: day.video_url ?? null,
+        };
+      });
+
+      const calendarExperience: PublicShareCalendarExperience = {
+        baby_name: settings.baby_name || '',
+        calendar_title: settings.calendar_title || 'Advent Calendar',
+        calendar_year: settings.calendar_year || new Date().getUTCFullYear(),
+        start_date: settings.start_date,
+        end_date: settings.end_date,
+        timezone: settings.timezone || 'Europe/Bucharest',
+        total_days: settings.total_days || sanitizedDays.length || 24,
+        hero_title: settings.hero_title || 'A Little Surprise Every Day',
+        hero_subtitle: settings.hero_subtitle || '24 days. 24 little memories. One beautiful story.',
+        countdown_visible: Boolean(settings.countdown_visible ?? true),
+        music_enabled: Boolean(settings.music_enabled ?? true),
+        snow_enabled: Boolean(settings.snow_enabled ?? true),
+        sound_effects_enabled: Boolean(settings.sound_effects_enabled ?? true),
+        confetti_enabled: Boolean(settings.confetti_enabled ?? true),
+        background_audio_url: safeAudioUrl,
+        server_today: getTodayInTimezone(settings.timezone),
+        days: sanitizedDays,
+      };
+
       return {
         resourceType: 'calendar',
         resourceId: settings.id,
@@ -988,6 +1077,7 @@ export class SocialSharingService {
             })),
         })),
         comments,
+        calendarExperience,
       };
     }
 
@@ -1569,6 +1659,7 @@ export class SocialSharingService {
         chapters: snapshot.chapters,
         items: snapshot.items,
         comments: share.include_comments ? snapshot.comments : [],
+        ...(snapshot.calendarExperience ? { calendar_experience: snapshot.calendarExperience } : {}),
       },
     };
   }

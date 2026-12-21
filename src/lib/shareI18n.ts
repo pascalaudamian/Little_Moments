@@ -182,6 +182,12 @@ export const SHARE_TRANSLATIONS: Record<SupportedLanguage, Record<string, string
     'share.publicTempErrorDesc':
       'A temporary connection issue prevented this keepsake from opening. Please try again in a moment.',
     'share.publicRetry': 'Try Again',
+    'share.calTabCalendar': 'Calendar',
+    'share.calTabPhotos': 'Photos',
+    'share.calPlayMusic': 'Play Lullaby',
+    'share.calPauseMusic': 'Pause Lullaby',
+    'share.calDoorLockedToast': 'Door {day} opens on {date}.',
+    'share.calDoorPendingToast': "Today's memory for Day {day} is still being wrapped.",
   },
   ro: {
     'share.button': 'Distribuie',
@@ -362,6 +368,12 @@ export const SHARE_TRANSLATIONS: Record<SupportedLanguage, Record<string, string
     'share.publicTempErrorDesc':
       'O problemă temporară de conexiune a împiedicat deschiderea acestei amintiri. Te rugăm să încerci din nou.',
     'share.publicRetry': 'Încearcă Din Nou',
+    'share.calTabCalendar': 'Calendar',
+    'share.calTabPhotos': 'Fotografii',
+    'share.calPlayMusic': 'Pornește Muzica',
+    'share.calPauseMusic': 'Oprește Muzica',
+    'share.calDoorLockedToast': 'Ușița {day} se deschide pe {date}.',
+    'share.calDoorPendingToast': 'Amintirea pentru Ziua {day} este încă în pregătire.',
   },
   es: {
     'share.button': 'Compartir',
@@ -542,6 +554,12 @@ export const SHARE_TRANSLATIONS: Record<SupportedLanguage, Record<string, string
     'share.publicTempErrorDesc':
       'Un problema temporal de conexión impidió abrir este recuerdo. Inténtalo de nuevo en un momento.',
     'share.publicRetry': 'Intentar de Nuevo',
+    'share.calTabCalendar': 'Calendario',
+    'share.calTabPhotos': 'Fotos',
+    'share.calPlayMusic': 'Reproducir Canción',
+    'share.calPauseMusic': 'Pausar Canción',
+    'share.calDoorLockedToast': 'La puerta {day} se abre el {date}.',
+    'share.calDoorPendingToast': 'El recuerdo del Día {day} aún se está preparando.',
   },
   fr: {
     'share.button': 'Partager',
@@ -722,6 +740,12 @@ export const SHARE_TRANSLATIONS: Record<SupportedLanguage, Record<string, string
     'share.publicTempErrorDesc':
       'Un problème temporaire de connexion a empêché l’ouverture de ce souvenir. Veuillez réessayer dans un instant.',
     'share.publicRetry': 'Réessayer',
+    'share.calTabCalendar': 'Calendrier',
+    'share.calTabPhotos': 'Photos',
+    'share.calPlayMusic': 'Lire la Berceuse',
+    'share.calPauseMusic': 'Mettre en Pause',
+    'share.calDoorLockedToast': 'La porte {day} s’ouvre le {date}.',
+    'share.calDoorPendingToast': 'Le souvenir du Jour {day} est encore en préparation.',
   },
 };
 

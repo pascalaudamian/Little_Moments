@@ -1746,5 +1746,26 @@ export interface PublicSocialShareResponse {
   }>;
   items?: PublicShareItemDto[];
   comments?: PublicShareCommentDto[];
+  calendar_experience?: PublicShareCalendarExperience;
+}
+
+export interface PublicShareCalendarExperience {
+  baby_name: string;
+  calendar_title: string;
+  calendar_year: number;
+  start_date: string;
+  end_date: string;
+  timezone: string;
+  total_days: number;
+  hero_title: string;
+  hero_subtitle: string;
+  countdown_visible: boolean;
+  music_enabled: boolean;
+  snow_enabled: boolean;
+  sound_effects_enabled: boolean;
+  confetti_enabled: boolean;
+  background_audio_url: string | null;
+  server_today: string;
+  days: PublicCalendarDay[];
 }
 

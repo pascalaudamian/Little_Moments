@@ -21,6 +21,7 @@ import { createShareTranslator } from '../../lib/shareI18n';
 import { getThemePreset } from '../../lib/themes';
 import { BrandMark } from '../BrandMark';
 import { GoldenMemoryThread } from '../brand/GoldenMemoryThread';
+import { SharedAdventCalendarView } from './SharedAdventCalendarView';
 import type { PublicShareItemDto, PublicSocialShareResponse } from '../../types/calendar';
 
 interface PublicSharePageProps {
@@ -374,6 +375,18 @@ export function PublicSharePage({
   }
 
   const { share, experience, chapters = [], comments = [] } = payload;
+
+  if (payload.calendar_experience) {
+    return (
+      <SharedAdventCalendarView
+        token={token}
+        payload={payload}
+        onNavigateHome={onNavigateHome}
+        onNavigateSignup={onNavigateSignup}
+      />
+    );
+  }
+
   const subtypeLabel =
     st(`share.subtype.${experience.experience_type}`) || experience.experience_type;
 
