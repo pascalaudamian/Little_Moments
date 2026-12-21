@@ -52,7 +52,9 @@ export function PublicSharePage({
   onNavigateSignup,
 }: PublicSharePageProps) {
   const { language, setLanguage } = useI18n();
-  const st = createShareTranslator(language);
+  // Memoized: a new translator per render made loadShare change every render,
+  // which re-ran the load effect and re-fetched the share in a loop.
+  const st = useMemo(() => createShareTranslator(language), [language]);
 
   const [loading, setLoading] = useState(true);
   const [payload, setPayload] = useState<PublicSocialShareResponse | null>(null);
