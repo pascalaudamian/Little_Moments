@@ -42,26 +42,29 @@ export function InvitationLandingPage({
   const [accepting, setAccepting] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [imgError, setImgError] = useState(false);
+  const [loadErrorState, setLoadErrorState] = useState<'none' | 'rate_limited' | 'temporary'>(
+    'none'
+  );
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setLoadErrorState('none');
     fetchInvitationPreview(token)
       .then((res) => {
         if (active) setPreview(res);
       })
-      .catch(() => {
-        if (active) {
-          setPreview({
-            valid: false,
-            reason: 'invalid',
-            invited_name: '',
-            calendar_title: 'STORYNORA',
-            baby_name: '',
-            calendar_year: 2026,
-            expires_at: null,
-          });
+      .catch((err: unknown) => {
+        if (!active) return;
+        const apiErr = err as { status?: number; message?: string };
+        const msg = String(apiErr?.message || '').toLowerCase();
+        if (apiErr?.status === 429 || msg.includes('too many')) {
+          setLoadErrorState('rate_limited');
+        } else {
+          setLoadErrorState('temporary');
         }
+        setPreview(null);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -69,7 +72,7 @@ export function InvitationLandingPage({
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, reloadKey]);
 
   const canAcceptWithoutAccount = Boolean(
     preview?.valid &&
@@ -327,6 +330,44 @@ export function InvitationLandingPage({
                   </div>
                 </div>
               )}
+            </>
+          ) : loadErrorState !== 'none' ? (
+            <>
+              <div className="mt-3 flex items-center gap-2" style={{ color: 'var(--app-warning, #B45309)' }}>
+                <AlertCircle className="w-5 h-5 shrink-0" />
+                <h1
+                  className="font-serif-display text-3xl font-medium"
+                  style={{ color: 'var(--app-text)' }}
+                >
+                  {loadErrorState === 'rate_limited'
+                    ? 'Too Many Attempts'
+                    : 'Unable to Check Invitation'}
+                </h1>
+              </div>
+              <p
+                className="mt-2 text-sm leading-relaxed"
+                style={{ color: 'var(--app-muted)' }}
+              >
+                {loadErrorState === 'rate_limited'
+                  ? 'Too many invitation checks were sent in a short time. Please wait a moment and try again.'
+                  : 'A temporary connection issue prevented us from verifying this invitation. Please try again.'}
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => setReloadKey((k) => k + 1)}
+                  className="app-btn-primary min-h-[44px] px-5 py-2.5 text-sm font-medium"
+                >
+                  Try Again
+                </button>
+                <button
+                  type="button"
+                  onClick={onNavigateLogin}
+                  className="app-btn-secondary min-h-[44px] px-5 py-2.5 text-sm font-medium"
+                >
+                  Sign In Instead
+                </button>
+              </div>
             </>
           ) : (
             <>

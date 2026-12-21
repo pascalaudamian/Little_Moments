@@ -169,6 +169,14 @@ export function FamilyInvitationsManager({
   };
 
   const handleResend = async (inv: FamilyInvitationRecord) => {
+    const ok = await confirm({
+      title: `Replace invitation link for "${inv.invited_name}"?`,
+      description:
+        'Generating a new link replaces the existing token and will make any previously sent link stop working ("not recognized").',
+      confirmLabel: 'Replace & Generate New Link',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       const res = await resendFamilyInvitation(inv.id, activeCalArg, activeWallArg);
       const url = `${window.location.origin}/invite/${encodeURIComponent(res.rawToken)}`;
@@ -192,6 +200,14 @@ export function FamilyInvitationsManager({
       notify('Invitation link copied.', 'success');
       return;
     }
+    const ok = await confirm({
+      title: `Generate a new link for "${inv.invited_name}"?`,
+      description:
+        'For security, the original link is only stored as a one-way hash and cannot be re-copied after refreshing. Creating a new link will replace and invalidate the old link sent earlier.',
+      confirmLabel: 'Create & Copy New Link',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       const res = await resendFamilyInvitation(inv.id, activeCalArg, activeWallArg);
       const url = `${window.location.origin}/invite/${encodeURIComponent(res.rawToken)}`;
@@ -203,7 +219,7 @@ export function FamilyInvitationsManager({
       setCopiedId(inv.id);
       setTimeout(() => setCopiedId((curr) => (curr === inv.id ? null : curr)), 2000);
       onChanged?.();
-      notify('Fresh invitation link generated and copied.', 'success');
+      notify('New invitation link generated and copied (previous link replaced).', 'success');
     } catch (err) {
       notify((err as Error).message, 'error');
     }

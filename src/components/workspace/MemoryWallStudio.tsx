@@ -752,6 +752,14 @@ export function MemoryWallStudio({
       notify('Invitation link copied.', 'success');
       return;
     }
+    const ok = await confirm({
+      title: `Generate a new link for "${inv.invited_name}"?`,
+      description:
+        'For security, the original link is only stored as a one-way hash and cannot be re-copied after refreshing. Creating a new link will replace and invalidate the old link sent earlier.',
+      confirmLabel: 'Create & Copy New Link',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       const res = await resendFamilyInvitation(inv.id, undefined, wallId);
       const url = `${window.location.origin}/invite/${encodeURIComponent(res.rawToken)}`;
@@ -761,7 +769,7 @@ export function MemoryWallStudio({
       await navigator.clipboard?.writeText(url);
       setCopiedId(inv.id);
       setTimeout(() => setCopiedId(null), 2000);
-      notify('Fresh invitation link generated and copied.', 'success');
+      notify('New invitation link generated and copied (previous link replaced).', 'success');
     } catch (err) {
       notify((err as Error).message, 'error');
     }

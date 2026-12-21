@@ -3737,11 +3737,15 @@ export class CalendarRepository {
     const sb = getSupabaseAdminClient();
 
     if (sb) {
-      const { data: inv } = await sb
+      const { data: inv, error } = await sb
         .from('family_invitations')
         .select('*')
         .eq('token_hash', tokenHash)
         .maybeSingle();
+
+      if (error) {
+        throw new Error(error.message || 'Unable to verify invitation.');
+      }
 
       if (!inv) {
         return {
