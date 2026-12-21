@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Copy, Check, Download, Mail, MessageCircle, QrCode, Sparkles, X } from 'lucide-react';
 import { createFamilyInvitation, fetchQrCodeDataUrl } from '../../lib/api';
 import type { FamilyInvitationRecord } from '../../types/calendar';
@@ -32,6 +32,12 @@ export function ShareCalendarModal({
   const [copied, setCopied] = useState(false);
 
   useOverlayBack('share-calendar-modal', open, onClose);
+
+  useEffect(() => {
+    setGeneratedUrl('');
+    setQrDataUrl('');
+    setCopied(false);
+  }, [calendarId]);
 
   if (!open) return null;
 
@@ -111,7 +117,7 @@ export function ShareCalendarModal({
               Share My Advent Calendar
             </h2>
             <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--app-muted)' }}>
-              Generate a unique personal invitation link &amp; printable QR code. Only people with an active link can unwrap your calendar.
+              Generate a unique personal invitation link &amp; printable QR code. Recipients first see the private &ldquo;You&apos;re Invited!&rdquo; page, then open the full interactive Advent Calendar after accepting.
             </p>
           </div>
           <button

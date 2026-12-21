@@ -63,6 +63,7 @@ export interface ShareExperienceModalProps {
   capsuleOpenAt?: string | null;
   itemCount?: number;
   chapterCount?: number;
+  onSwitchToInviteShare?: () => void;
 }
 
 type ModalTab = 'share' | 'privacy' | 'preview' | 'links';
@@ -82,6 +83,7 @@ export function ShareExperienceModal({
   capsuleOpenAt = null,
   itemCount = 0,
   chapterCount = 0,
+  onSwitchToInviteShare,
 }: ShareExperienceModalProps) {
   useOverlayBack('share-experience-modal', open, onClose);
   const { language } = useI18n();
@@ -564,6 +566,26 @@ export function ShareExperienceModal({
 
           {activeTab === 'share' && (
             <div className="space-y-6">
+              {resourceType === 'calendar' && onSwitchToInviteShare && (
+                <div className="rounded-2xl border border-[#DFC4B1] bg-[#FAF0E6] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-0.5 min-w-0">
+                    <p className="text-xs font-semibold text-[#7D243B]">
+                      Private Family Invitation Link Recommended
+                    </p>
+                    <p className="text-xs text-[#644E48]">
+                      Send an invitation link (/invite/…) so family members first see the &ldquo;You&apos;re Invited!&rdquo; page and then open the full interactive Advent Calendar.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onSwitchToInviteShare}
+                    className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl bg-[#7D243B] text-[#FFFDF9] text-xs font-medium hover:bg-[#651B2E] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    Create Invite Link
+                  </button>
+                </div>
+              )}
+
               {/* Protected Link & Copy Bar */}
               <div className="rounded-2xl border border-[#E5D4C7] bg-[#FFFDF9] p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">

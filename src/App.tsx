@@ -153,6 +153,7 @@ interface ParsedLocation {
   experienceId: string | null;
   weddingShareToken: string | null;
   socialShareToken?: string | null;
+  calendarId?: string | null;
 }
 
 const ADMIN_PATH_TO_TAB: Record<string, AdminTab> = {
@@ -203,8 +204,9 @@ function getInitialCalendarId(): string {
   }
 }
 
-function parseRoute(pathname: string): ParsedLocation {
+function parseRoute(pathname: string, search = ''): ParsedLocation {
   const clean = pathname.replace(/\/+$/, '') || '/';
+  const queryCalId = search ? new URLSearchParams(search).get('calendarId')?.trim() || null : null;
   if (clean === '/login') {
     return { route: 'login', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
   }
@@ -321,12 +323,33 @@ function parseRoute(pathname: string): ParsedLocation {
     return { route: 'demo-birthdays', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
   }
   if (clean === '/memories' || clean.startsWith('/memories/') || clean === '/gallery') {
-    return { route: 'memories', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
+    return {
+      route: 'memories',
+      adminTab: 'overview',
+      inviteToken: null,
+      memoryWallId: null,
+      experienceId: null,
+      weddingShareToken: null,
+      calendarId: queryCalId,
+    };
   }
   if (clean === '/calendar' || clean.startsWith('/calendar/')) {
-    return { route: 'calendar', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
+    const pathCalPart = clean.startsWith('/calendar/')
+      ? clean.slice('/calendar/'.length).split('/')[0] || ''
+      : '';
+    const resolvedCalId =
+      queryCalId || (pathCalPart ? decodeURIComponent(pathCalPart) : null);
+    return {
+      route: 'calendar',
+      adminTab: 'overview',
+      inviteToken: null,
+      memoryWallId: null,
+      experienceId: null,
+      weddingShareToken: null,
+      calendarId: resolvedCalId,
+    };
   }
-  return { route: 'home', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null };
+  return { route: 'home', adminTab: 'overview', inviteToken: null, memoryWallId: null, experienceId: null, weddingShareToken: null, calendarId: queryCalId };
 }
 
 function buildPathForRoute(
@@ -410,7 +433,10 @@ function AppContent() {
   const { effectiveReducedMotion } = useAccessibility();
   const { pushRouteHistory, setRoutePopStateHandler } = useOverlayHistoryNavigation();
 
-  const initialLoc = useMemo(() => parseRoute(window.location.pathname), []);
+  const initialLoc = useMemo(
+    () => parseRoute(window.location.pathname, window.location.search),
+    []
+  );
   const [route, setRoute] = useState<AppRoute>(initialLoc.route);
   const [adminTab, setAdminTab] = useState<AdminTab>(initialLoc.adminTab);
   const [inviteToken, setInviteToken] = useState<string | null>(initialLoc.inviteToken);
@@ -437,8 +463,8 @@ function AppContent() {
     }
     return resolved || null;
   });
-  const [selectedCalendarId, setSelectedCalendarId] = useState<string>(() =>
-    getInitialCalendarId()
+  const [selectedCalendarId, setSelectedCalendarId] = useState<string>(
+    () => initialLoc.calendarId || getInitialCalendarId()
   );
 
   const [publicData, setPublicData] = useState<PublicCalendarResponse | null>(null);
@@ -465,6 +491,11 @@ function AppContent() {
   const [adminMobileOpen, setAdminMobileOpen] = useState(false);
   const [mobileToolbarOpen, setMobileToolbarOpen] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareCalendarTarget, setShareCalendarTarget] = useState<{
+    id: string;
+    title: string;
+    babyName: string;
+  } | null>(null);
   const [createCalendarModalOpen, setCreateCalendarModalOpen] = useState(false);
   const [createMemoryWallModalOpen, setCreateMemoryWallModalOpen] = useState(false);
   const [experienceSelectorOpen, setExperienceSelectorOpen] = useState(false);
@@ -682,9 +713,9 @@ function AppContent() {
 
   useEffect(() => {
     const onPopState = () => {
-      const parsed = parseRoute(window.location.pathname);
+      const parsed = parseRoute(window.location.pathname, window.location.search);
       const params = new URLSearchParams(window.location.search);
-      const urlCal = params.get('calendarId');
+      const urlCal = parsed.calendarId ?? params.get('calendarId');
       const queryInvite = params.get('inviteToken') || params.get('invite');
       setRoute(parsed.route);
       setAdminTab(parsed.adminTab);
@@ -696,7 +727,7 @@ function AppContent() {
       if (parsed.inviteToken || queryInvite) {
         savePendingInvite(parsed.inviteToken || queryInvite);
       }
-      if (urlCal !== null) {
+      if (urlCal) {
         persistSelectedCalendarId(urlCal);
       }
     };
@@ -2135,6 +2166,14 @@ function AppContent() {
                   void navigate('calendar', 'overview', calId);
                 }}
                 onSelectCalendar={(calId, tab) => void handleSelectCalendar(calId, tab)}
+                onShareCalendar={(cal) => {
+                  setShareCalendarTarget({
+                    id: cal.id,
+                    title: cal.calendar_title,
+                    babyName: cal.baby_name || '',
+                  });
+                  setShareModalOpen(true);
+                }}
                 onOpenMemoryWallViewer={(wallId) =>
                   void navigate('memory-wall', 'overview', undefined, null, wallId)
                 }
@@ -2203,6 +2242,7 @@ function AppContent() {
                 calendarId={activeStudioCalendarId}
                 calendarTitle={adminSettings?.calendar_title || 'Advent Calendar'}
                 canEdit={canEditContent}
+                isOwner={isCalendarAdmin}
                 days={adminDays}
                 onEditDay={(day) => {
                   if (canEditContent) setEditingDay(day);
@@ -2228,6 +2268,10 @@ function AppContent() {
                 }}
                 onOpenPdfExport={() => setCalendarPdfOpen(true)}
                 onOpenSlideshow={() => setCalendarSlideshowOpen(true)}
+                onOpenShareModal={() => {
+                  setShareCalendarTarget(null);
+                  setShareModalOpen(true);
+                }}
               />
             ) : effectiveTab === 'photos' && canEditContent ? (
               <PhotoUploader
@@ -2342,11 +2386,14 @@ function AppContent() {
 
         <ShareCalendarModal
           open={shareModalOpen}
-          calendarId={activeStudioCalendarId}
-          calendarTitle={adminSettings?.calendar_title || `${BRAND.name} Keepsake`}
-          babyName={adminSettings?.baby_name || ''}
-          onClose={() => setShareModalOpen(false)}
-          onInvitationCreated={() => void loadAdminOverview(activeStudioCalendarId)}
+          calendarId={shareCalendarTarget?.id || activeStudioCalendarId}
+          calendarTitle={shareCalendarTarget?.title || adminSettings?.calendar_title || `${BRAND.name} Keepsake`}
+          babyName={shareCalendarTarget?.babyName ?? adminSettings?.baby_name ?? ''}
+          onClose={() => {
+            setShareModalOpen(false);
+            setShareCalendarTarget(null);
+          }}
+          onInvitationCreated={() => void loadAdminOverview(shareCalendarTarget?.id || activeStudioCalendarId)}
         />
 
         <CreateCalendarModal

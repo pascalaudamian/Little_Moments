@@ -658,6 +658,32 @@ async function main() {
       'All 4 languages must define share.publicRateLimitedTitle'
     );
 
+    // Regression guard: interactive Advent Calendar invite-first Share flow + /calendar?calendarId= resolution
+    const appSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
+    const resourcesSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/workspace/WorkspaceResourcesView.tsx'),
+      'utf8'
+    );
+    const calManagerSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/admin/CalendarManager.tsx'),
+      'utf8'
+    );
+    assert.ok(
+      appSrc.includes('function parseRoute(pathname: string, search = \'\')') &&
+        appSrc.includes('queryCalId'),
+      'App.tsx parseRoute must resolve ?calendarId= query parameter'
+    );
+    assert.ok(
+      resourcesSrc.includes('if (cal.is_owner && onShareCalendar)') &&
+        appSrc.includes('onShareCalendar={(cal) =>'),
+      'WorkspaceResourcesView must prioritize ShareCalendarModal (/invite/...) for calendar owners'
+    );
+    assert.ok(
+      calManagerSrc.includes('isOwner && onOpenShareModal') &&
+        appSrc.includes('isOwner={isCalendarAdmin}'),
+      'CalendarManager must prioritize ShareCalendarModal (/invite/...) for calendar owners'
+    );
+
     console.log('✅ SMART SOCIAL SHARING & PREMIUM LINK PREVIEWS AUDIT PASSED');
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));

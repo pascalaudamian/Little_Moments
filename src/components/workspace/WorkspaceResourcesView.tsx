@@ -54,6 +54,7 @@ interface WorkspaceResourcesViewProps {
   onCreateExperience?: () => void;
   onOpenCalendarViewer: (calendarId: string) => void;
   onSelectCalendar: (calendarId: string, targetTab: AdminTab) => void;
+  onShareCalendar?: (calendar: CalendarSummary) => void;
   onOpenMemoryWallViewer: (wallId: string) => void;
   onManageMemoryWall: (wallId: string, initialSection?: 'entries' | 'design' | 'sharing' | 'settings') => void;
   onOpenExperience?: (experienceId: string) => void;
@@ -73,6 +74,7 @@ export function WorkspaceResourcesView({
   onCreateExperience,
   onOpenCalendarViewer,
   onSelectCalendar,
+  onShareCalendar,
   onOpenMemoryWallViewer,
   onManageMemoryWall,
   onOpenExperience,
@@ -333,7 +335,11 @@ export function WorkspaceResourcesView({
               </button>
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  if (cal.is_owner && onShareCalendar) {
+                    onShareCalendar(cal);
+                    return;
+                  }
                   setShareTarget({
                     resourceType: 'calendar',
                     resourceId: cal.id,
@@ -342,8 +348,8 @@ export function WorkspaceResourcesView({
                     subtitle: cal.description,
                     coverPhotoUrl: cal.cover_url || null,
                     itemCount: cal.days_count ?? 24,
-                  })
-                }
+                  });
+                }}
                 className="app-btn-secondary min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center gap-1 sm:whitespace-nowrap shrink-0"
               >
                 <Share2 className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--app-primary)' }} />

@@ -23,6 +23,7 @@ interface CalendarManagerProps {
   calendarId?: string;
   calendarTitle?: string;
   canEdit?: boolean;
+  isOwner?: boolean;
   days: CalendarDayAdmin[];
   onEditDay: (day: CalendarDayAdmin) => void;
   onDeleteDay: (day: CalendarDayAdmin) => Promise<void>;
@@ -31,6 +32,7 @@ interface CalendarManagerProps {
   onOpenLivePreview?: () => void;
   onOpenPdfExport?: () => void;
   onOpenSlideshow?: () => void;
+  onOpenShareModal?: () => void;
 }
 
 const STATUS_FILTERS: Array<{ id: 'all' | DayStatus; label: string }> = [
@@ -52,6 +54,7 @@ export function CalendarManager({
   calendarId,
   calendarTitle = 'Advent Calendar',
   canEdit = true,
+  isOwner = false,
   days,
   onEditDay,
   onDeleteDay,
@@ -60,6 +63,7 @@ export function CalendarManager({
   onOpenLivePreview,
   onOpenPdfExport,
   onOpenSlideshow,
+  onOpenShareModal,
 }: CalendarManagerProps) {
   const { notify } = useToast();
   const { language } = useI18n();
@@ -200,14 +204,35 @@ export function CalendarManager({
           )}
           {calendarId && canEdit && (
             <>
-              <button
-                type="button"
-                onClick={() => setSocialShareOpen(true)}
-                className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
-              >
-                <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
-                <span>{st('share.buttonExperience')}</span>
-              </button>
+              {isOwner && onOpenShareModal ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={onOpenShareModal}
+                    className="app-btn-primary min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>{st('share.button')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSocialShareOpen(true)}
+                    className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                  >
+                    <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+                    <span>Social Preview</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setSocialShareOpen(true)}
+                  className="app-btn-secondary min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                >
+                  <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--app-primary)' }} />
+                  <span>{st('share.buttonExperience')}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -470,6 +495,14 @@ export function CalendarManager({
           title={calendarTitle}
           coverPhotoUrl={firstUnlockedPhoto}
           itemCount={days.filter((d) => d.status === 'published' || d.status === 'scheduled').length}
+          onSwitchToInviteShare={
+            isOwner && onOpenShareModal
+              ? () => {
+                  setSocialShareOpen(false);
+                  onOpenShareModal();
+                }
+              : undefined
+          }
         />
       )}
     </div>
