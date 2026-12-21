@@ -175,6 +175,13 @@ export const SHARE_TRANSLATIONS: Record<SupportedLanguage, Record<string, string
     'share.publicCtaButton': 'Create Your Own Story',
     'share.publicCtaExplore': 'Explore STORYNORA',
     'share.publicBackHome': 'Return Home',
+    'share.publicRateLimitedTitle': 'Too Many Requests',
+    'share.publicRateLimitedDesc':
+      'Too many requests were sent in a short time. Please wait a moment and try again.',
+    'share.publicTempErrorTitle': 'Unable to Load Keepsake Right Now',
+    'share.publicTempErrorDesc':
+      'A temporary connection issue prevented this keepsake from opening. Please try again in a moment.',
+    'share.publicRetry': 'Try Again',
   },
   ro: {
     'share.button': 'Distribuie',
@@ -348,6 +355,13 @@ export const SHARE_TRANSLATIONS: Record<SupportedLanguage, Record<string, string
     'share.publicCtaButton': 'Creează Propria Ta Poveste',
     'share.publicCtaExplore': 'Descoperă STORYNORA',
     'share.publicBackHome': 'Înapoi Acasă',
+    'share.publicRateLimitedTitle': 'Prea Multe Cereri',
+    'share.publicRateLimitedDesc':
+      'Au fost trimise prea multe cereri într-un timp scurt. Te rugăm să aștepți un moment și să încerci din nou.',
+    'share.publicTempErrorTitle': 'Amintirea Nu Poate Fi Încărcată Acum',
+    'share.publicTempErrorDesc':
+      'O problemă temporară de conexiune a împiedicat deschiderea acestei amintiri. Te rugăm să încerci din nou.',
+    'share.publicRetry': 'Încearcă Din Nou',
   },
   es: {
     'share.button': 'Compartir',
@@ -521,6 +535,13 @@ export const SHARE_TRANSLATIONS: Record<SupportedLanguage, Record<string, string
     'share.publicCtaButton': 'Crea Tu Propia Historia',
     'share.publicCtaExplore': 'Explorar STORYNORA',
     'share.publicBackHome': 'Volver al Inicio',
+    'share.publicRateLimitedTitle': 'Demasiadas Solicitudes',
+    'share.publicRateLimitedDesc':
+      'Se enviaron demasiadas solicitudes en poco tiempo. Espera un momento e inténtalo de nuevo.',
+    'share.publicTempErrorTitle': 'No Se Puede Cargar Este Recuerdo Ahora',
+    'share.publicTempErrorDesc':
+      'Un problema temporal de conexión impidió abrir este recuerdo. Inténtalo de nuevo en un momento.',
+    'share.publicRetry': 'Intentar de Nuevo',
   },
   fr: {
     'share.button': 'Partager',
@@ -694,11 +715,23 @@ export const SHARE_TRANSLATIONS: Record<SupportedLanguage, Record<string, string
     'share.publicCtaButton': 'Créez Votre Propre Histoire',
     'share.publicCtaExplore': 'Découvrir STORYNORA',
     'share.publicBackHome': "Retour à l'Accueil",
+    'share.publicRateLimitedTitle': 'Trop de Requêtes',
+    'share.publicRateLimitedDesc':
+      'Trop de requêtes ont été envoyées en peu de temps. Veuillez patienter un instant et réessayer.',
+    'share.publicTempErrorTitle': 'Impossible de Charger ce Souvenir',
+    'share.publicTempErrorDesc':
+      'Un problème temporaire de connexion a empêché l’ouverture de ce souvenir. Veuillez réessayer dans un instant.',
+    'share.publicRetry': 'Réessayer',
   },
 };
 
-export function createShareTranslator(language: SupportedLanguage) {
-  return (key: string, params?: Record<string, string | number>): string => {
+type ShareTranslator = (key: string, params?: Record<string, string | number>) => string;
+const SHARE_TRANSLATOR_CACHE = new Map<SupportedLanguage, ShareTranslator>();
+
+export function createShareTranslator(language: SupportedLanguage): ShareTranslator {
+  const cached = SHARE_TRANSLATOR_CACHE.get(language);
+  if (cached) return cached;
+  const translator: ShareTranslator = (key, params) => {
     let text = SHARE_TRANSLATIONS[language]?.[key] || SHARE_TRANSLATIONS.en[key] || key;
     if (params) {
       for (const [k, v] of Object.entries(params)) {
@@ -707,4 +740,6 @@ export function createShareTranslator(language: SupportedLanguage) {
     }
     return text;
   };
+  SHARE_TRANSLATOR_CACHE.set(language, translator);
+  return translator;
 }

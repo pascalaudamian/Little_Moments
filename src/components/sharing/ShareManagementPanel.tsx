@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Check,
   Copy,
@@ -40,7 +40,7 @@ export function ShareManagementPanel({
   compact = false,
 }: ShareManagementPanelProps) {
   const { language } = useI18n();
-  const st = createShareTranslator(language);
+  const st = useMemo(() => createShareTranslator(language), [language]);
   const { notify, confirm } = useToast();
 
   const [shares, setShares] = useState<SocialShareManagementDto[]>([]);

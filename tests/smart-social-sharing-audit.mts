@@ -616,6 +616,48 @@ async function main() {
     assert.equal(capOgInfo.width, 1200);
     assert.equal(capOgInfo.height, 630);
 
+    // Regression guard: prevent infinite 429 re-fetch loop on /share/:token
+    const { createShareTranslator } = await import('../src/lib/shareI18n.ts');
+    assert.equal(
+      createShareTranslator('en'),
+      createShareTranslator('en'),
+      'createShareTranslator must return a referentially stable function per language'
+    );
+    assert.notEqual(
+      createShareTranslator('en'),
+      createShareTranslator('ro'),
+      'createShareTranslator must distinguish different languages'
+    );
+    const publicShareSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/sharing/PublicSharePage.tsx'),
+      'utf8'
+    );
+    assert.ok(
+      /const\s+st\s*=\s*useMemo\(\(\)\s*=>\s*createShareTranslator\(language\),\s*\[language\]\)/.test(
+        publicShareSrc
+      ),
+      'PublicSharePage must memoize createShareTranslator(language)'
+    );
+    const loadShareMatch = publicShareSrc.match(
+      /const\s+loadShare\s*=\s*useCallback\([\s\S]*?,\s*\[([^\]]*)\]\s*\);/
+    );
+    assert.ok(loadShareMatch, 'PublicSharePage must declare loadShare with useCallback');
+    assert.ok(
+      !loadShareMatch[1].split(',').map((s) => s.trim()).includes('st'),
+      `loadShare must not depend on translator reference "st" (found deps: [${loadShareMatch[1]}])`
+    );
+    assert.ok(
+      publicShareSrc.includes('res.httpStatus === 429'),
+      'PublicSharePage must explicitly handle HTTP 429 rate-limit responses'
+    );
+    assert.ok(
+      SHARE_TRANSLATIONS.en['share.publicRateLimitedTitle'] &&
+        SHARE_TRANSLATIONS.ro['share.publicRateLimitedTitle'] &&
+        SHARE_TRANSLATIONS.es['share.publicRateLimitedTitle'] &&
+        SHARE_TRANSLATIONS.fr['share.publicRateLimitedTitle'],
+      'All 4 languages must define share.publicRateLimitedTitle'
+    );
+
     console.log('✅ SMART SOCIAL SHARING & PREMIUM LINK PREVIEWS AUDIT PASSED');
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));

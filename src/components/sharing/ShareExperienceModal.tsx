@@ -85,7 +85,7 @@ export function ShareExperienceModal({
 }: ShareExperienceModalProps) {
   useOverlayBack('share-experience-modal', open, onClose);
   const { language } = useI18n();
-  const st = createShareTranslator(language);
+  const st = useMemo(() => createShareTranslator(language), [language]);
   const { notify } = useToast();
 
   const [activeTab, setActiveTab] = useState<ModalTab>('share');
