@@ -17,6 +17,8 @@ import {
 import {
   createResourceShare,
   fetchResourceShares,
+  fetchShareCrawlerPreview,
+  refreshShareCrawlerPreview,
   updateResourceShare,
 } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
@@ -39,6 +41,7 @@ import {
 import type {
   ResourceType,
   SocialShareManagementDto,
+  SocialSharePreviewMetadata,
   SocialShareVisibility,
 } from '../../types/calendar';
 import { useToast } from '../ToastContext';
@@ -100,12 +103,16 @@ export function ShareExperienceModal({
   // Editable form state synced with activeShare
   const [customMessage, setCustomMessage] = useState('');
   const [visibility, setVisibility] = useState<SocialShareVisibility>('link');
+  const [preferredLocale, setPreferredLocale] = useState<'auto' | 'en' | 'ro' | 'es' | 'fr'>('auto');
   const [passwordInput, setPasswordInput] = useState('');
   const [expirationPreset, setExpirationPreset] = useState<'never' | '7d' | '30d' | '90d'>('never');
   const [showCreatorName, setShowCreatorName] = useState(false);
   const [showCoverPhoto, setShowCoverPhoto] = useState(true);
   const [includeComments, setIncludeComments] = useState(false);
   const [allowMediaDownload, setAllowMediaDownload] = useState(false);
+  const [serverPreview, setServerPreview] = useState<SocialSharePreviewMetadata | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState(false);
+  const [refreshingPreview, setRefreshingPreview] = useState(false);
 
   const subtypeLabel = st(`share.subtype.${experienceSubtype}`) || experienceSubtype;
 
@@ -113,6 +120,7 @@ export function ShareExperienceModal({
     setActiveShare(share);
     setCustomMessage(share.custom_message || '');
     setVisibility(share.visibility);
+    setPreferredLocale(share.preferred_locale || 'auto');
     setShowCreatorName(Boolean(share.show_creator_name));
     setShowCoverPhoto(share.show_cover_photo !== false);
     setIncludeComments(Boolean(share.include_comments));
@@ -144,6 +152,8 @@ export function ShareExperienceModal({
           resource_id: resourceId,
           visibility: explicitCreate ? visibility : 'link',
           custom_message: explicitCreate ? customMessage : '',
+          preferred_locale:
+            explicitCreate && preferredLocale !== 'auto' ? preferredLocale : null,
           show_creator_name: explicitCreate ? showCreatorName : false,
           show_cover_photo: explicitCreate ? showCoverPhoto : true,
           include_comments: explicitCreate ? includeComments : false,
@@ -152,6 +162,7 @@ export function ShareExperienceModal({
           password: explicitCreate && passwordInput.trim() ? passwordInput.trim() : null,
         });
         syncFormFromShare(res.share);
+        setServerPreview(null);
         if (explicitCreate) {
           notify(st('share.copied'), 'success');
           if (res.share.share_path) {
@@ -171,6 +182,7 @@ export function ShareExperienceModal({
       includeComments,
       notify,
       passwordInput,
+      preferredLocale,
       resourceId,
       resourceType,
       showCoverPhoto,
@@ -235,6 +247,48 @@ export function ShareExperienceModal({
     return `${window.location.origin}/api/public/share/${rawToken}/og-image`;
   }, [activeShare]);
 
+  useEffect(() => {
+    if (!open || activeTab !== 'preview' || !activeShare?.id) return;
+    let cancelled = false;
+    setLoadingPreview(true);
+    const previewLang = preferredLocale === 'auto' ? language : preferredLocale;
+    fetchShareCrawlerPreview(activeShare.id, previewLang)
+      .then((res) => {
+        if (!cancelled) {
+          setServerPreview(res.preview);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setServerPreview(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingPreview(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, activeTab, activeShare?.id, activeShare?.updated_at, preferredLocale, language]);
+
+  const handleRefreshPreview = async () => {
+    if (!activeShare) return;
+    setRefreshingPreview(true);
+    try {
+      const previewLang = preferredLocale === 'auto' ? language : preferredLocale;
+      const res = await refreshShareCrawlerPreview(activeShare.id, previewLang);
+      syncFormFromShare(res.share);
+      setServerPreview(res.preview);
+      notify(st('share.socialPreviewRefreshed'), 'success');
+    } catch (err) {
+      notify((err as Error).message, 'error');
+    } finally {
+      setRefreshingPreview(false);
+    }
+  };
+
   const handleSaveSettings = async (overrideMessage?: string) => {
     if (!activeShare) return;
     setSaving(true);
@@ -242,6 +296,7 @@ export function ShareExperienceModal({
       const res = await updateResourceShare(activeShare.id, {
         visibility,
         custom_message: overrideMessage ?? customMessage,
+        preferred_locale: preferredLocale === 'auto' ? null : preferredLocale,
         show_creator_name: showCreatorName,
         show_cover_photo: showCoverPhoto,
         include_comments: includeComments,
@@ -250,6 +305,7 @@ export function ShareExperienceModal({
         ...(passwordInput.trim() ? { password: passwordInput.trim() } : {}),
       });
       syncFormFromShare(res.share);
+      setServerPreview(null);
       notify(st('share.settingsSaved'), 'success');
     } catch (err) {
       notify((err as Error).message, 'error');
@@ -881,6 +937,34 @@ export function ShareExperienceModal({
                   </div>
                 </div>
 
+                {/* Social Preview Language Selector */}
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="share-preview-locale-select"
+                    className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6E5751]"
+                  >
+                    {st('share.previewLocaleLabel')}
+                  </label>
+                  <select
+                    id="share-preview-locale-select"
+                    data-testid="share-preview-locale-select"
+                    value={preferredLocale}
+                    onChange={(e) =>
+                      setPreferredLocale(e.target.value as 'auto' | 'en' | 'ro' | 'es' | 'fr')
+                    }
+                    className="w-full sm:max-w-xs min-h-[44px] rounded-xl border border-[#E1D0C2] bg-[#FAF4ED] px-3.5 py-2.5 text-base sm:text-sm text-[#3B2C2A] focus:outline-none focus:border-[#B99162]"
+                  >
+                    <option value="auto">{st('share.previewLocaleAuto')}</option>
+                    <option value="en">English (EN)</option>
+                    <option value="ro">Română (RO)</option>
+                    <option value="es">Español (ES)</option>
+                    <option value="fr">Français (FR)</option>
+                  </select>
+                  <p className="text-[11px] text-[#7A635D] leading-relaxed">
+                    {st('share.previewLocaleHint')}
+                  </p>
+                </div>
+
                 {/* Boolean Privacy Checkboxes */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   {(
@@ -922,7 +1006,102 @@ export function ShareExperienceModal({
           )}
 
           {activeTab === 'preview' && (
-            <div className="space-y-4">
+            <div className="space-y-5">
+              {/* Server-Computed Social Link Preview Card */}
+              <div
+                data-testid="social-link-preview-card"
+                className="rounded-2xl border border-[#DFCBBF] bg-[#FFFDF9] p-4 sm:p-5 space-y-4 shadow-sm"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-0.5 min-w-0">
+                    <h4 className="font-serif text-lg font-semibold text-[#362725]">
+                      {st('share.socialPreviewHeading')}
+                    </h4>
+                    <p className="text-xs text-[#715B55]">{st('share.socialPreviewHint')}</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {serverPreview && (
+                      <span className="inline-flex items-center rounded-lg border border-[#E1D0C2] bg-[#FAF4ED] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6E5751]">
+                        {serverPreview.locale.toUpperCase()} · {st('share.socialPreviewDims')}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      data-testid="refresh-social-preview-btn"
+                      disabled={refreshingPreview || loadingPreview || !activeShare}
+                      onClick={() => void handleRefreshPreview()}
+                      className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#C8B09A] bg-[#FBF5EE] text-xs font-medium text-[#543F3A] hover:bg-[#F2E5DA] disabled:opacity-50 transition-colors"
+                    >
+                      <RefreshCw
+                        className={`w-3.5 h-3.5 ${refreshingPreview ? 'animate-spin' : ''}`}
+                      />
+                      <span>
+                        {refreshingPreview
+                          ? st('share.socialPreviewRefreshing')
+                          : st('share.socialPreviewRefresh')}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {loadingPreview ? (
+                  <div className="rounded-xl border border-[#E7D8CB] bg-[#FAF4ED] px-4 py-8 text-center text-xs text-[#7A635D]">
+                    {st('share.socialPreviewLoading')}
+                  </div>
+                ) : serverPreview ? (
+                  <div className="space-y-3">
+                    {serverPreview.isProtectedOrUnavailable && (
+                      <div className="flex items-start gap-2.5 rounded-xl border border-[#DFC8B4] bg-[#FAF2E7] px-3.5 py-2.5 text-xs text-[#6E4D28]">
+                        <Shield className="w-4 h-4 shrink-0 mt-0.5" />
+                        <span>{st('share.socialPreviewProtectedNote')}</span>
+                      </div>
+                    )}
+
+                    <div className="max-w-xl overflow-hidden rounded-2xl border border-[#DECBBF] bg-[#F7F1EB]">
+                      <div className="relative aspect-[1200/630] bg-[#EFE3D7] overflow-hidden">
+                        <img
+                          src={serverPreview.ogImageUrl}
+                          alt={serverPreview.ogImageAlt}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="p-3.5 sm:p-4 bg-[#FFFDF9] border-t border-[#E8D8CC] space-y-1">
+                        <div className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#8A6D5E] truncate">
+                          {(() => {
+                            try {
+                              return new URL(serverPreview.canonicalUrl).host;
+                            } catch {
+                              return 'STORYNORA';
+                            }
+                          })()}
+                        </div>
+                        <div className="font-serif text-base sm:text-lg font-semibold text-[#362725] leading-snug line-clamp-2">
+                          {serverPreview.title}
+                        </div>
+                        <p className="text-xs text-[#6E5A55] leading-relaxed line-clamp-2">
+                          {serverPreview.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                      <p className="text-[11px] text-[#7A635D] leading-relaxed">
+                        {st('share.socialPreviewMetaNote')}
+                      </p>
+                      <a
+                        href={serverPreview.metaDebuggerUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl border border-[#D8C4B4] bg-[#FBF5EE] text-xs font-medium text-[#7D243B] hover:bg-[#F3E7DC] transition-colors shrink-0"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>{st('share.socialPreviewMetaDebugger')}</span>
+                      </a>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
               <div className="rounded-xl border border-[#E5D4C7] bg-[#FFFDF9] px-4 py-3 text-xs text-[#6B5650]">
                 {st('share.previewHint')}
               </div>

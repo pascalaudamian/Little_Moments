@@ -15,6 +15,20 @@ import type {
 import { getThemePreset, mergeThemeConfig } from '../src/lib/themes.ts';
 import { platformStore } from './platformStore.ts';
 import {
+  buildCategoryTemplateCopy,
+  buildGenericProtectedMetadata,
+  buildRichMetadata,
+  computeMetadataCacheVersion,
+  invalidateShareOgCache,
+  mapSubtypeToCategory,
+  normalizePreviewLocale,
+  renderCategoryPreviewPng,
+  renderDynamicSharePreviewPng,
+  resolveShareLocale,
+  type RichSocialMetadata,
+  type SocialPreviewLocale,
+} from './socialPreviewEngine.ts';
+import {
   decryptSocialShareToken,
   encryptSocialShareToken,
   hashSecret,
@@ -59,6 +73,7 @@ export interface InternalSocialShareRow {
   include_comments: boolean;
   allow_media_download: boolean;
   allowed_platforms: string[];
+  preferred_locale?: SocialPreviewLocale | null;
   view_count: number;
   last_viewed_at: string | null;
   created_at: string;
@@ -81,6 +96,7 @@ export interface SocialShareManagementDto {
   include_comments: boolean;
   allow_media_download: boolean;
   allowed_platforms: string[];
+  preferred_locale?: SocialPreviewLocale | null;
   view_count: number;
   last_viewed_at: string | null;
   created_at: string;
@@ -171,13 +187,7 @@ export interface PublicSocialShareResponse {
   comments?: PublicShareCommentDto[];
 }
 
-export interface ShareCrawlerMetadata {
-  title: string;
-  description: string;
-  ogImageUrl: string;
-  canonicalUrl: string;
-  isProtectedOrUnavailable: boolean;
-}
+export type ShareCrawlerMetadata = RichSocialMetadata;
 
 const VALID_RESOURCE_TYPES = new Set<ResourceType>(['calendar', 'memory_wall', 'experience']);
 
@@ -209,6 +219,7 @@ function toManagementDto(row: InternalSocialShareRow): SocialShareManagementDto 
     include_comments: Boolean(row.include_comments),
     allow_media_download: Boolean(row.allow_media_download),
     allowed_platforms: Array.isArray(row.allowed_platforms) ? row.allowed_platforms : [],
+    preferred_locale: normalizePreviewLocale(row.preferred_locale),
     view_count: Number(row.view_count || 0),
     last_viewed_at: row.last_viewed_at || null,
     created_at: row.created_at,
@@ -481,6 +492,7 @@ export class SocialSharingService {
       include_comments?: boolean;
       allow_media_download?: boolean;
       allowed_platforms?: string[];
+      preferred_locale?: string | null;
     },
     actor: UserProfile
   ): Promise<{ share: SocialShareManagementDto; rawToken: string }> {
@@ -504,6 +516,7 @@ export class SocialSharingService {
     const allowedPlatforms = Array.isArray(input.allowed_platforms)
       ? input.allowed_platforms.map((x) => String(x).trim()).filter(Boolean).slice(0, 20)
       : [];
+    const preferredLocale = normalizePreviewLocale(input.preferred_locale);
 
     const row: InternalSocialShareRow = {
       id: crypto.randomUUID(),
@@ -526,6 +539,7 @@ export class SocialSharingService {
       include_comments: Boolean(input.include_comments),
       allow_media_download: Boolean(input.allow_media_download),
       allowed_platforms: allowedPlatforms,
+      preferred_locale: preferredLocale,
       view_count: 0,
       last_viewed_at: null,
       created_at: now,
@@ -534,11 +548,21 @@ export class SocialSharingService {
 
     const sb = getSupabaseAdminClient();
     if (sb) {
-      const { data, error } = await sb
+      let { data, error } = await sb
         .from('experience_social_shares')
         .insert(row)
         .select('*')
         .single();
+      if (error && /preferred_locale/i.test(error.message || '')) {
+        const { preferred_locale: _omit, ...fallbackRow } = row;
+        const retry = await sb
+          .from('experience_social_shares')
+          .insert(fallbackRow)
+          .select('*')
+          .single();
+        data = retry.data;
+        error = retry.error;
+      }
       if (error || !data) {
         throw new Error(error?.message || 'Unable to create social share link.');
       }
@@ -574,6 +598,7 @@ export class SocialSharingService {
       include_comments?: boolean;
       allow_media_download?: boolean;
       allowed_platforms?: string[];
+      preferred_locale?: string | null;
     },
     actor: UserProfile
   ): Promise<SocialShareManagementDto> {
@@ -622,15 +647,34 @@ export class SocialSharingService {
         ? updates.allowed_platforms.map((x) => String(x).trim()).filter(Boolean).slice(0, 20)
         : [];
     }
+    if (updates.preferred_locale !== undefined) {
+      patch.preferred_locale =
+        updates.preferred_locale === null || updates.preferred_locale === ''
+          ? null
+          : normalizePreviewLocale(updates.preferred_locale);
+    }
+
+    invalidateShareOgCache(shareId);
 
     const sb = getSupabaseAdminClient();
     if (sb) {
-      const { data, error } = await sb
+      let { data, error } = await sb
         .from('experience_social_shares')
         .update(patch)
         .eq('id', shareId)
         .select('*')
         .single();
+      if (error && /preferred_locale/i.test(error.message || '')) {
+        const { preferred_locale: _omit, ...fallbackPatch } = patch;
+        const retry = await sb
+          .from('experience_social_shares')
+          .update(fallbackPatch)
+          .eq('id', shareId)
+          .select('*')
+          .single();
+        data = retry.data;
+        error = retry.error;
+      }
       if (error || !data) throw new Error(error?.message || 'Unable to update share link.');
       return toManagementDto(data as InternalSocialShareRow);
     }
@@ -661,6 +705,8 @@ export class SocialSharingService {
       updated_by: actor.id !== 'env-admin' && isUuidString(actor.id) ? actor.id : null,
     };
 
+    invalidateShareOgCache(shareId);
+
     const sb = getSupabaseAdminClient();
     if (sb) {
       const { data, error } = await sb
@@ -681,6 +727,63 @@ export class SocialSharingService {
     Object.assign(target, patch);
     writeLocalDb(db);
     return toManagementDto(target);
+  }
+
+  async getOwnerSharePreview(
+    shareId: string,
+    actor: UserProfile,
+    baseOrigin: string,
+    opts?: { queryLang?: string | null; acceptLanguage?: string | null }
+  ): Promise<{ share: SocialShareManagementDto; preview: RichSocialMetadata }> {
+    const existing = await this.getShareById(shareId);
+    if (!existing) {
+      throw new Error('NOT_FOUND: Social share link not found.');
+    }
+    await this.assertCanManage(existing.resource_type, existing.resource_id, actor);
+    const dto = toManagementDto(existing);
+    const rawToken = dto.share_path ? decodeURIComponent(dto.share_path.replace(/^\/share\//, '')) : '';
+    const preview = rawToken
+      ? await this.getShareCrawlerMetadata(rawToken, baseOrigin, opts)
+      : buildGenericProtectedMetadata(
+          baseOrigin,
+          `${baseOrigin.replace(/\/+$/, '')}/`,
+          resolveShareLocale({
+            explicitLocale: existing.preferred_locale,
+            queryLang: opts?.queryLang,
+            acceptLanguage: opts?.acceptLanguage,
+          })
+        );
+    return { share: dto, preview };
+  }
+
+  async refreshSharePreview(
+    shareId: string,
+    actor: UserProfile,
+    baseOrigin: string,
+    opts?: { queryLang?: string | null; acceptLanguage?: string | null }
+  ): Promise<{ share: SocialShareManagementDto; preview: RichSocialMetadata }> {
+    const existing = await this.getShareById(shareId);
+    if (!existing) {
+      throw new Error('NOT_FOUND: Social share link not found.');
+    }
+    await this.assertCanManage(existing.resource_type, existing.resource_id, actor);
+    const now = new Date().toISOString();
+    invalidateShareOgCache(shareId);
+
+    const sb = getSupabaseAdminClient();
+    if (sb) {
+      await sb.from('experience_social_shares').update({ updated_at: now }).eq('id', shareId);
+    } else {
+      const db = readLocalDb();
+      const target = (db.socialShares || []).find((s) => s.id === shareId) as
+        | InternalSocialShareRow
+        | undefined;
+      if (target) {
+        target.updated_at = now;
+        writeLocalDb(db);
+      }
+    }
+    return this.getOwnerSharePreview(shareId, actor, baseOrigin, opts);
   }
 
   async verifySharePassword(
@@ -1470,176 +1573,179 @@ export class SocialSharingService {
     };
   }
 
-  async getShareCrawlerMetadata(rawToken: string, baseOrigin: string): Promise<ShareCrawlerMetadata> {
+  async getShareCrawlerMetadata(
+    rawToken: string,
+    baseOrigin: string,
+    opts?: { queryLang?: string | null; acceptLanguage?: string | null }
+  ): Promise<ShareCrawlerMetadata> {
     const cleanOrigin = baseOrigin.replace(/\/+$/, '');
     const canonicalUrl = `${cleanOrigin}/share/${encodeURIComponent(rawToken)}`;
-    const fallbackMeta: ShareCrawlerMetadata = {
-      title: 'Private Family Keepsake · STORYNORA',
-      description:
-        'A private family memory preserved with STORYNORA. Open this keepsake link to view or unlock.',
-      ogImageUrl: `${cleanOrigin}/og-image.png`,
-      canonicalUrl,
-      isProtectedOrUnavailable: true,
-    };
+    const defaultLocale = resolveShareLocale({
+      queryLang: opts?.queryLang,
+      acceptLanguage: opts?.acceptLanguage,
+    });
 
     const share = await this.getShareByRawToken(rawToken);
     if (!share || computeShareStatus(share) !== 'active') {
-      return fallbackMeta;
+      return buildGenericProtectedMetadata(cleanOrigin, canonicalUrl, defaultLocale);
     }
+
+    const locale = resolveShareLocale({
+      explicitLocale: share.preferred_locale,
+      queryLang: opts?.queryLang,
+      acceptLanguage: opts?.acceptLanguage,
+    });
 
     // Never expose protected titles, descriptions, or media to crawlers
     if (share.visibility === 'invite_only' || share.password_hash) {
-      return fallbackMeta;
+      return buildGenericProtectedMetadata(cleanOrigin, canonicalUrl, locale);
     }
 
     const snapshot = await this.buildApprovedResourceSnapshot(share).catch(() => null);
     if (!snapshot) {
-      return fallbackMeta;
+      return buildGenericProtectedMetadata(cleanOrigin, canonicalUrl, locale);
     }
 
+    const category = mapSubtypeToCategory(snapshot.subtype);
+    const tpl = buildCategoryTemplateCopy(category, locale);
     const subtypeLabel = formatSubtypeLabel(snapshot.subtype);
-    const title = `${snapshot.title} · ${subtypeLabel} | STORYNORA`;
+    const cacheVersion = computeMetadataCacheVersion([
+      share.id,
+      share.updated_at,
+      snapshot.title,
+      share.custom_message,
+      share.show_cover_photo,
+      snapshot.coverStoragePath || '',
+      snapshot.isCapsuleLocked,
+      snapshot.items.length,
+      locale,
+    ]);
+    const ogImageUrl = `${cleanOrigin}/api/public/share/${encodeURIComponent(rawToken)}/og-image?v=${cacheVersion}&lang=${locale}`;
 
     if (snapshot.isCapsuleLocked) {
-      return {
-        title,
-        description: `Sealed ${subtypeLabel} on STORYNORA. Opens ${snapshot.capsuleOpenAt ? snapshot.capsuleOpenAt.slice(0, 10) : 'on a future reveal date'}.`,
-        ogImageUrl: `${cleanOrigin}/api/public/share/${encodeURIComponent(rawToken)}/og-image`,
+      const openDate = snapshot.capsuleOpenAt ? snapshot.capsuleOpenAt.slice(0, 10) : null;
+      const sealedDesc =
+        locale === 'ro'
+          ? `Capsulă a Timpului sigilată pe STORYNORA. Se deschide ${openDate ? `pe ${openDate}` : 'la data stabilită'}.`
+          : locale === 'es'
+          ? `Cápsula del Tiempo sellada en STORYNORA. Se abre ${openDate ? `el ${openDate}` : 'en la fecha elegida'}.`
+          : locale === 'fr'
+          ? `Capsule Temporelle scellée sur STORYNORA. Ouverture ${openDate ? `le ${openDate}` : 'à la date prévue'}.`
+          : `Sealed ${subtypeLabel} on STORYNORA. Opens ${openDate || 'on a future reveal date'}.`;
+      return buildRichMetadata({
+        title: `${snapshot.title} · ${subtypeLabel} | STORYNORA`,
+        description: sealedDesc,
+        ogImageUrl,
+        ogImageAlt: `${snapshot.title} — ${tpl.sealedLabel}`,
         canonicalUrl,
+        locale,
+        category,
         isProtectedOrUnavailable: false,
-      };
+        includeCanonical: true,
+        cacheVersion,
+      });
     }
 
     const description =
       share.custom_message ||
       snapshot.subtitle ||
       snapshot.description ||
-      `${subtypeLabel} preserved on STORYNORA — Your Family. Your Stories. Forever.`;
+      tpl.description;
 
-    return {
-      title: title.slice(0, 140),
-      description: description.slice(0, 260),
-      ogImageUrl: `${cleanOrigin}/api/public/share/${encodeURIComponent(rawToken)}/og-image`,
+    return buildRichMetadata({
+      title: `${snapshot.title} · ${subtypeLabel} | STORYNORA`,
+      description,
+      ogImageUrl,
+      ogImageAlt: `${snapshot.title} — ${tpl.badge} | STORYNORA`,
       canonicalUrl,
+      locale,
+      category,
       isProtectedOrUnavailable: false,
-    };
+      includeCanonical: true,
+      cacheVersion,
+    });
   }
 
-  async renderShareOgImage(rawToken: string): Promise<Buffer> {
-    const fallbackSvg = `
-      <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-        <defs>
-          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#FBF5EE"/>
-            <stop offset="55%" stop-color="#F6EAE2"/>
-            <stop offset="100%" stop-color="#EEDFD7"/>
-          </linearGradient>
-        </defs>
-        <rect width="1200" height="630" fill="url(#bg)"/>
-        <rect x="44" y="44" width="1112" height="542" rx="28" fill="none" stroke="#B99162" stroke-opacity="0.45" stroke-width="2"/>
-        <text x="600" y="210" text-anchor="middle" font-family="Georgia, serif" font-size="28" letter-spacing="8" fill="#7D243B">STORYNORA</text>
-        <text x="600" y="310" text-anchor="middle" font-family="Georgia, serif" font-size="58" fill="#40312F">Private Family Keepsake</text>
-        <text x="600" y="380" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#6F5B57">Your Family. Your Stories. Forever.</text>
-      </svg>
-    `;
-
+  async renderShareOgImageWithMeta(
+    rawToken: string,
+    opts?: { queryLang?: string | null; acceptLanguage?: string | null }
+  ): Promise<{ buffer: Buffer; isPublic: boolean; cacheVersion: string }> {
     const share = await this.getShareByRawToken(rawToken);
+    const defaultLocale = resolveShareLocale({
+      queryLang: opts?.queryLang,
+      acceptLanguage: opts?.acceptLanguage,
+    });
+
     if (
       !share ||
       computeShareStatus(share) !== 'active' ||
       share.visibility === 'invite_only' ||
       share.password_hash
     ) {
-      return sharp(Buffer.from(fallbackSvg)).png().toBuffer();
+      const buffer = await renderCategoryPreviewPng('generic', defaultLocale);
+      return { buffer, isPublic: false, cacheVersion: 'protected' };
     }
 
     const snapshot = await this.buildApprovedResourceSnapshot(share).catch(() => null);
     if (!snapshot) {
-      return sharp(Buffer.from(fallbackSvg)).png().toBuffer();
+      const buffer = await renderCategoryPreviewPng('generic', defaultLocale);
+      return { buffer, isPublic: false, cacheVersion: 'missing' };
     }
 
-    const subtypeLabel = escapeXml(formatSubtypeLabel(snapshot.subtype).toUpperCase());
-    const safeTitle = escapeXml(snapshot.title.slice(0, 44));
-    const safeSub = escapeXml(
-      (
-        share.custom_message ||
-        snapshot.subtitle ||
-        (snapshot.isCapsuleLocked ? 'Sealed until unlock date' : 'Shared family keepsake')
-      ).slice(0, 74)
-    );
-    const badgeRight = escapeXml(
-      snapshot.isCapsuleLocked
-        ? 'SEALED CAPSULE'
-        : `${snapshot.items.length} ${snapshot.items.length === 1 ? 'MEMORY' : 'MEMORIES'}`
-    );
+    const locale = resolveShareLocale({
+      explicitLocale: share.preferred_locale,
+      queryLang: opts?.queryLang,
+      acceptLanguage: opts?.acceptLanguage,
+    });
+    const category = mapSubtypeToCategory(snapshot.subtype);
+    const tpl = buildCategoryTemplateCopy(category, locale);
+
+    const cacheVersion = computeMetadataCacheVersion([
+      share.id,
+      share.updated_at,
+      snapshot.title,
+      share.custom_message,
+      share.show_cover_photo,
+      snapshot.coverStoragePath || '',
+      snapshot.isCapsuleLocked,
+      snapshot.items.length,
+      locale,
+    ]);
+    const cacheKey = `share:${share.id}:${cacheVersion}:${locale}`;
 
     const coverBytes =
       share.show_cover_photo && snapshot.coverStoragePath && !snapshot.isCapsuleLocked
         ? await platformStore.loadStorageBuffer(snapshot.coverStoragePath).catch(() => null)
         : null;
 
-    if (coverBytes && coverBytes.length > 0) {
-      try {
-        const preparedPhoto = await sharp(coverBytes)
-          .rotate()
-          .resize(520, 490, { fit: 'cover', position: 'attention' })
-          .png()
-          .toBuffer();
+    const subtitle =
+      share.custom_message ||
+      snapshot.subtitle ||
+      (snapshot.isCapsuleLocked ? tpl.sealedLabel : tpl.description);
+    const footerRightText = snapshot.isCapsuleLocked
+      ? tpl.sealedLabel
+      : tpl.memoriesLabel(snapshot.items.length);
 
-        const layoutSvg = `
-          <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-            <defs>
-              <linearGradient id="iv" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#FBF5EE"/>
-                <stop offset="100%" stop-color="#F3E4DB"/>
-              </linearGradient>
-            </defs>
-            <rect width="1200" height="630" fill="url(#iv)"/>
-            <rect x="36" y="36" width="1128" height="558" rx="28" fill="none" stroke="#B99162" stroke-opacity="0.4" stroke-width="2"/>
-            <text x="640" y="130" font-family="sans-serif" font-size="18" font-weight="600" letter-spacing="4" fill="#7D243B">${subtypeLabel}</text>
-            <text x="640" y="235" font-family="Georgia, serif" font-size="48" font-weight="600" fill="#40312F">${safeTitle}</text>
-            <text x="640" y="305" font-family="sans-serif" font-size="24" fill="#6D5854">${safeSub}</text>
-            <line x1="640" y1="430" x2="1080" y2="430" stroke="#B99162" stroke-opacity="0.45" stroke-width="1.5"/>
-            <text x="640" y="485" font-family="Georgia, serif" font-size="26" letter-spacing="5" fill="#7D243B">STORYNORA</text>
-            <text x="640" y="520" font-family="sans-serif" font-size="18" fill="#8A726D">${badgeRight}</text>
-          </svg>
-        `;
+    const buffer = await renderDynamicSharePreviewPng({
+      cacheKey,
+      shareId: share.id,
+      category,
+      locale,
+      title: snapshot.title,
+      subtitle,
+      badgeText: tpl.badge,
+      footerRightText,
+      coverBytes,
+    });
+    return { buffer, isPublic: true, cacheVersion };
+  }
 
-        return sharp(Buffer.from(layoutSvg))
-          .composite([
-            {
-              input: preparedPhoto,
-              left: 72,
-              top: 70,
-            },
-          ])
-          .png()
-          .toBuffer();
-      } catch {
-        // fall through to clean typographic card
-      }
-    }
-
-    const typographicSvg = `
-      <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-        <defs>
-          <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#FBF5EE"/>
-            <stop offset="50%" stop-color="#F7EBE3"/>
-            <stop offset="100%" stop-color="#EDD9CF"/>
-          </linearGradient>
-        </defs>
-        <rect width="1200" height="630" fill="url(#bg2)"/>
-        <rect x="44" y="44" width="1112" height="542" rx="28" fill="none" stroke="#B99162" stroke-opacity="0.5" stroke-width="2"/>
-        <text x="600" y="160" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="600" letter-spacing="5" fill="#7D243B">${subtypeLabel}</text>
-        <text x="600" y="280" text-anchor="middle" font-family="Georgia, serif" font-size="56" font-weight="600" fill="#40312F">${safeTitle}</text>
-        <text x="600" y="348" text-anchor="middle" font-family="sans-serif" font-size="25" fill="#6D5854">${safeSub}</text>
-        <text x="600" y="485" text-anchor="middle" font-family="Georgia, serif" font-size="26" letter-spacing="6" fill="#7D243B">STORYNORA</text>
-        <text x="600" y="520" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#8A726D">${badgeRight}</text>
-      </svg>
-    `;
-
-    return sharp(Buffer.from(typographicSvg)).png().toBuffer();
+  async renderShareOgImage(
+    rawToken: string,
+    opts?: { queryLang?: string | null; acceptLanguage?: string | null }
+  ): Promise<Buffer> {
+    const res = await this.renderShareOgImageWithMeta(rawToken, opts);
+    return res.buffer;
   }
 }
 

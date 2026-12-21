@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bell, BellRing, CheckCheck, ExternalLink, Settings2 } from 'lucide-react';
+import { Bell, BellRing, CheckCheck, Clock, ExternalLink, Send, Settings2 } from 'lucide-react';
 import type {
   NotificationPreferences,
   NotificationRecord,
@@ -7,13 +7,40 @@ import type {
 } from '../../types/calendar';
 import {
   fetchNotifications,
+  getLocalIsoDate,
   markNotificationsRead,
+  sendTestDailyReminder,
   updateNotificationPreferences,
 } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { formatLocalizedDate, getMobileCopy } from '../../lib/mobileI18n';
 import { getWebPushCapability, type WebPushCapability } from '../../lib/pwaPush';
 import { useToast } from '../ToastContext';
+
+type LegacyBooleanPrefKey =
+  | 'invites'
+  | 'comments'
+  | 'contributions'
+  | 'unlocks'
+  | 'milestones'
+  | 'capsules'
+  | 'email_digest';
+
+type ReminderBooleanPrefKey =
+  | 'daily_reminder_enabled'
+  | 'daily_reminder_email'
+  | 'weekly_recap_enabled'
+  | 'weekly_recap_email';
+
+const REMINDER_HOURS = Array.from({ length: 16 }, (_, idx) => idx + 7);
+
+function detectBrowserTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {
+    return 'UTC';
+  }
+}
 
 interface NotificationsCenterViewProps {
   onOpenResource?: (resourceType: ResourceType, resourceId: string) => void;
@@ -33,8 +60,9 @@ export function NotificationsCenterView({
   const [savingPrefs, setSavingPrefs] = useState(false);
   const [pushCap, setPushCap] = useState<WebPushCapability>(() => getWebPushCapability());
   const [requestingPush, setRequestingPush] = useState(false);
+  const [sendingTestReminder, setSendingTestReminder] = useState(false);
 
-  const prefItems: Array<{ key: keyof Omit<NotificationPreferences, 'user_id'>; label: string }> = [
+  const prefItems: Array<{ key: LegacyBooleanPrefKey; label: string }> = [
     { key: 'invites', label: copy.prefLabels.invites },
     { key: 'comments', label: copy.prefLabels.comments },
     { key: 'contributions', label: copy.prefLabels.contributions },
@@ -92,18 +120,57 @@ export function NotificationsCenterView({
     }
   };
 
-  const handleTogglePref = async (key: keyof Omit<NotificationPreferences, 'user_id'>) => {
+  const handleTogglePref = async (key: LegacyBooleanPrefKey | ReminderBooleanPrefKey) => {
     if (!prefs) return;
-    const nextVal = !prefs[key];
-    setPrefs({ ...prefs, [key]: nextVal });
+    const nextVal = !Boolean(prefs[key]);
+    const browserTz = detectBrowserTimezone();
+    const payload: Partial<NotificationPreferences> = { [key]: nextVal };
+    if (key.startsWith('daily_reminder_') || key.startsWith('weekly_recap_')) {
+      payload.reminder_timezone = prefs.reminder_timezone || browserTz;
+    }
+    setPrefs({ ...prefs, ...payload });
     setSavingPrefs(true);
     try {
-      const res = await updateNotificationPreferences({ [key]: nextVal });
+      const res = await updateNotificationPreferences(payload);
       setPrefs(res.preferences);
     } catch (err) {
       notify((err as Error).message, 'error');
     } finally {
       setSavingPrefs(false);
+    }
+  };
+
+  const handleReminderHourChange = async (hour: number) => {
+    if (!prefs) return;
+    const tz = detectBrowserTimezone();
+    const payload: Partial<NotificationPreferences> = {
+      daily_reminder_hour: hour,
+      reminder_timezone: tz,
+    };
+    setPrefs({ ...prefs, ...payload });
+    setSavingPrefs(true);
+    try {
+      const res = await updateNotificationPreferences(payload);
+      setPrefs(res.preferences);
+      notify(`Daily reminder set for ${String(hour).padStart(2, '0')}:00 (${tz}).`, 'success');
+    } catch (err) {
+      notify((err as Error).message, 'error');
+    } finally {
+      setSavingPrefs(false);
+    }
+  };
+
+  const handleSendTestReminder = async () => {
+    if (sendingTestReminder) return;
+    setSendingTestReminder(true);
+    try {
+      const res = await sendTestDailyReminder(getLocalIsoDate());
+      notify(res.delivery.message, res.delivery.emailSent ? 'success' : 'info');
+      await load();
+    } catch (err) {
+      notify((err as Error).message, 'error');
+    } finally {
+      setSendingTestReminder(false);
     }
   };
 
@@ -275,6 +342,137 @@ export function NotificationsCenterView({
               >
                 {copy.pushEnableBtn}
               </button>
+            )}
+          </section>
+
+          {/* Daily Reminder & Weekly Recap Schedule Card */}
+          <section
+            data-testid="daily-reminder-settings-card"
+            className="app-card p-5 space-y-4"
+          >
+            <div
+              className="flex items-center justify-between gap-2 pb-2 border-b"
+              style={{ borderColor: 'var(--app-border)' }}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Clock className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
+                <div className="min-w-0">
+                  <h2 className="font-serif-display text-xl truncate" style={{ color: 'var(--app-text)' }}>
+                    Daily Reminder &amp; Weekly Recap
+                  </h2>
+                  <p className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
+                    Keep your family memory rhythm gentle and consistent
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {prefs ? (
+              <div className="space-y-3">
+                <label
+                  className="flex items-center justify-between gap-3 text-xs cursor-pointer min-h-[44px]"
+                  style={{ color: 'var(--app-text)' }}
+                >
+                  <span className="leading-relaxed">Daily in-app memory reminder</span>
+                  <input
+                    type="checkbox"
+                    data-testid="pref-daily-reminder-enabled"
+                    checked={prefs.daily_reminder_enabled !== false}
+                    onChange={() => void handleTogglePref('daily_reminder_enabled')}
+                    style={{ accentColor: 'var(--app-primary)' }}
+                  />
+                </label>
+
+                <label
+                  className="flex items-center justify-between gap-3 text-xs cursor-pointer min-h-[44px]"
+                  style={{ color: 'var(--app-text)' }}
+                >
+                  <span className="leading-relaxed">Send daily reminder by email</span>
+                  <input
+                    type="checkbox"
+                    data-testid="pref-daily-reminder-email"
+                    checked={Boolean(prefs.daily_reminder_email)}
+                    onChange={() => void handleTogglePref('daily_reminder_email')}
+                    style={{ accentColor: 'var(--app-primary)' }}
+                  />
+                </label>
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-1">
+                  <label
+                    htmlFor="daily-reminder-hour-select"
+                    className="text-xs font-medium"
+                    style={{ color: 'var(--app-text)' }}
+                  >
+                    Reminder time
+                  </label>
+                  <select
+                    id="daily-reminder-hour-select"
+                    data-testid="pref-daily-reminder-hour"
+                    value={typeof prefs.daily_reminder_hour === 'number' ? prefs.daily_reminder_hour : 19}
+                    onChange={(e) => void handleReminderHourChange(Number(e.target.value))}
+                    className="min-h-[44px] rounded-xl border px-3 text-xs tabular-nums"
+                    style={{
+                      backgroundColor: 'var(--app-background)',
+                      borderColor: 'var(--app-border)',
+                      color: 'var(--app-text)',
+                    }}
+                  >
+                    {REMINDER_HOURS.map((h) => (
+                      <option key={h} value={h}>
+                        {String(h).padStart(2, '0')}:00
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <p className="text-[11px]" style={{ color: 'var(--app-muted)' }}>
+                  Timezone: {prefs.reminder_timezone || detectBrowserTimezone()}
+                </p>
+
+                <div className="pt-2 border-t space-y-2" style={{ borderColor: 'var(--app-border)' }}>
+                  <label
+                    className="flex items-center justify-between gap-3 text-xs cursor-pointer min-h-[44px]"
+                    style={{ color: 'var(--app-text)' }}
+                  >
+                    <span className="leading-relaxed">Weekly family recap digest</span>
+                    <input
+                      type="checkbox"
+                      data-testid="pref-weekly-recap-enabled"
+                      checked={prefs.weekly_recap_enabled !== false}
+                      onChange={() => void handleTogglePref('weekly_recap_enabled')}
+                      style={{ accentColor: 'var(--app-primary)' }}
+                    />
+                  </label>
+                  <label
+                    className="flex items-center justify-between gap-3 text-xs cursor-pointer min-h-[44px]"
+                    style={{ color: 'var(--app-text)' }}
+                  >
+                    <span className="leading-relaxed">Email me weekly family recaps</span>
+                    <input
+                      type="checkbox"
+                      data-testid="pref-weekly-recap-email"
+                      checked={Boolean(prefs.weekly_recap_email)}
+                      onChange={() => void handleTogglePref('weekly_recap_email')}
+                      style={{ accentColor: 'var(--app-primary)' }}
+                    />
+                  </label>
+                </div>
+
+                <button
+                  type="button"
+                  data-testid="send-test-reminder-btn"
+                  disabled={sendingTestReminder}
+                  onClick={() => void handleSendTestReminder()}
+                  className="app-btn-secondary min-h-[44px] w-full px-4 py-2 text-xs font-medium inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  <Send className="w-4 h-4 shrink-0" style={{ color: 'var(--app-primary)' }} />
+                  <span>{sendingTestReminder ? 'Sending...' : 'Send test reminder'}</span>
+                </button>
+              </div>
+            ) : (
+              <p className="text-xs" style={{ color: 'var(--app-muted)' }}>
+                Loading reminder settings...
+              </p>
             )}
           </section>
 

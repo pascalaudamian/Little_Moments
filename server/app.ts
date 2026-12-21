@@ -59,6 +59,12 @@ import {
 } from './weddingQrCards.ts';
 import { weddingGuestSharing } from './weddingGuestSharing.ts';
 import { socialSharing, type SocialShareVisibility } from './socialSharing.ts';
+import { resolveBaseOriginFromRequest } from './shareMeta.ts';
+import {
+  renderCategoryPreviewPng,
+  resolveShareLocale,
+  type SocialPreviewCategory,
+} from './socialPreviewEngine.ts';
 import { brandIdentityService } from './brandIdentity.ts';
 import {
   applyPageOverridesToEntries,
@@ -68,6 +74,15 @@ import {
   sanitizePageOverrides,
   upsertPdfBookDraftRecord,
 } from './pdfBookStudio.ts';
+import {
+  buildFamilyRecap,
+  checkAndCreateDueDailyReminder,
+  isValidIsoDate,
+  maybeNotifyStreakMilestone,
+  sanitizeNotificationPreferencesPatch,
+  sendFamilyRecapDigest,
+  sendTestDailyReminder,
+} from './dailyEngagement.ts';
 import {
   checkRateLimitShared,
   sha256Hex,
@@ -5571,7 +5586,8 @@ export async function createApiApp(): Promise<Express> {
 
   app.put('/api/notifications/preferences', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const preferences = await platformStore.updateNotificationPreferences(req.authUser!.id, req.body || {});
+      const sanitized = sanitizeNotificationPreferencesPatch(req.body || {});
+      const preferences = await platformStore.updateNotificationPreferences(req.authUser!.id, sanitized);
       res.json({ preferences });
     } catch (err) {
       res.status(400).json({ error: (err as Error).message });
@@ -5657,9 +5673,98 @@ export async function createApiApp(): Promise<Express> {
         resourceId: body.resourceId || null,
         entryId: body.entryId || null,
       });
+      await maybeNotifyStreakMilestone(req.authUser!.id, status.streakCount).catch(() => {});
       res.json({ status });
     } catch (err) {
       res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Family Recaps & Daily Memory Reminders
+  // ---------------------------------------------------------------------------
+  app.get('/api/family-recap', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const rawDate = typeof req.query.localDate === 'string' ? req.query.localDate.trim() : '';
+      if (rawDate && !isValidIsoDate(rawDate)) {
+        res.status(400).json({ error: 'Invalid localDate format (expected YYYY-MM-DD).' });
+        return;
+      }
+      const rawDays = Number(req.query.days);
+      const rangeDays = rawDays === 30 ? 30 : 7;
+      const recap = await buildFamilyRecap(req.authUser!, rawDate || undefined, rangeDays);
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.json({ recap });
+    } catch (err) {
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to load family recap.') });
+    }
+  });
+
+  app.post('/api/family-recap/send-email', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    const limit = await checkRateLimitShared(
+      `family-recap-email:${req.authUser!.id}`,
+      6,
+      15 * 60 * 1000,
+      { failClosed: false }
+    );
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many recap requests. Please wait a few minutes.' });
+      return;
+    }
+    try {
+      const body = (req.body || {}) as { localDate?: string; days?: number };
+      const localDate = typeof body.localDate === 'string' ? body.localDate.trim() : '';
+      if (localDate && !isValidIsoDate(localDate)) {
+        res.status(400).json({ error: 'Invalid localDate format (expected YYYY-MM-DD).' });
+        return;
+      }
+      const rangeDays = Number(body.days) === 30 ? 30 : 7;
+      const result = await sendFamilyRecapDigest(req.authUser!, localDate || undefined, rangeDays);
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to send family recap.') });
+    }
+  });
+
+  app.post('/api/daily-memory/reminders/check', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as { localDate?: string };
+      const localDate = typeof body.localDate === 'string' ? body.localDate.trim() : '';
+      if (localDate && !isValidIsoDate(localDate)) {
+        res.status(400).json({ error: 'Invalid localDate format (expected YYYY-MM-DD).' });
+        return;
+      }
+      const delivery = await checkAndCreateDueDailyReminder(req.authUser!, localDate || undefined);
+      res.json({ delivery });
+    } catch (err) {
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to check daily reminder.') });
+    }
+  });
+
+  app.post('/api/daily-memory/reminders/send-test', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    const limit = await checkRateLimitShared(
+      `daily-reminder-test:${req.authUser!.id}`,
+      10,
+      15 * 60 * 1000,
+      { failClosed: false }
+    );
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many test reminders sent. Please wait a moment.' });
+      return;
+    }
+    try {
+      const body = (req.body || {}) as { localDate?: string };
+      const localDate = typeof body.localDate === 'string' ? body.localDate.trim() : '';
+      if (localDate && !isValidIsoDate(localDate)) {
+        res.status(400).json({ error: 'Invalid localDate format (expected YYYY-MM-DD).' });
+        return;
+      }
+      const delivery = await sendTestDailyReminder(req.authUser!, localDate || undefined);
+      res.json({ delivery });
+    } catch (err) {
+      res.status(500).json({ error: safeErrorMessage(err, 'Unable to send test reminder.') });
     }
   });
 
@@ -6325,6 +6430,16 @@ export async function createApiApp(): Promise<Express> {
     }
   });
 
+  const ALLOWED_PREVIEW_CATEGORIES = new Set<SocialPreviewCategory>([
+    'generic',
+    'advent_calendar',
+    'memory_wall',
+    'baby_first_year',
+    'time_capsule',
+    'wedding',
+    'birthday',
+  ]);
+
   app.post('/api/shares', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const body = (req.body || {}) as {
@@ -6334,6 +6449,7 @@ export async function createApiApp(): Promise<Express> {
         password?: string | null;
         expires_at?: string | null;
         custom_message?: string;
+        preferred_locale?: string | null;
         show_creator_name?: boolean;
         show_cover_photo?: boolean;
         include_comments?: boolean;
@@ -6348,6 +6464,7 @@ export async function createApiApp(): Promise<Express> {
           password: body.password ?? null,
           expires_at: body.expires_at ?? null,
           custom_message: body.custom_message,
+          preferred_locale: body.preferred_locale ?? null,
           show_creator_name: body.show_creator_name,
           show_cover_photo: body.show_cover_photo,
           include_comments: body.include_comments,
@@ -6370,6 +6487,7 @@ export async function createApiApp(): Promise<Express> {
         clear_password?: boolean;
         expires_at?: string | null;
         custom_message?: string;
+        preferred_locale?: string | null;
         show_creator_name?: boolean;
         show_cover_photo?: boolean;
         include_comments?: boolean;
@@ -6380,6 +6498,89 @@ export async function createApiApp(): Promise<Express> {
       res.json({ share });
     } catch (err) {
       sendShareError(res, err, 'Unable to update social share link.');
+    }
+  });
+
+  app.get('/api/shares/:shareId/preview', requireAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const baseOrigin = resolveBaseOriginFromRequest(req);
+      const queryLang = typeof req.query.lang === 'string' ? req.query.lang : null;
+      const acceptLanguage =
+        typeof req.headers['accept-language'] === 'string' ? req.headers['accept-language'] : null;
+      const result = await socialSharing.getOwnerSharePreview(
+        req.params.shareId || '',
+        req.authUser!,
+        baseOrigin,
+        { queryLang, acceptLanguage }
+      );
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.setHeader('Vary', 'Authorization, Accept-Language');
+      res.json(result);
+    } catch (err) {
+      sendShareError(res, err, 'Unable to load social preview.');
+    }
+  });
+
+  app.post(
+    '/api/shares/:shareId/refresh-preview',
+    requireAuthenticated,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const baseOrigin = resolveBaseOriginFromRequest(req);
+        const queryLang = typeof req.query.lang === 'string' ? req.query.lang : null;
+        const acceptLanguage =
+          typeof req.headers['accept-language'] === 'string'
+            ? req.headers['accept-language']
+            : null;
+        const result = await socialSharing.refreshSharePreview(
+          req.params.shareId || '',
+          req.authUser!,
+          baseOrigin,
+          { queryLang, acceptLanguage }
+        );
+        res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+        res.json(result);
+      } catch (err) {
+        sendShareError(res, err, 'Unable to refresh social preview.');
+      }
+    }
+  );
+
+  app.get('/api/social-preview/category/:categoryFile', async (req, res) => {
+    const rawFile = String(req.params.categoryFile || '').trim().toLowerCase();
+    if (!rawFile.endsWith('.png')) {
+      res.status(404).send('Preview not found');
+      return;
+    }
+    const rawCat = rawFile.slice(0, -4) as SocialPreviewCategory;
+    if (!ALLOWED_PREVIEW_CATEGORIES.has(rawCat)) {
+      res.status(404).send('Preview not found');
+      return;
+    }
+    const limit = await checkRateLimitShared(
+      `social-preview-cat:${getClientIp(req)}`,
+      120,
+      15 * 60 * 1000,
+      { failClosed: false }
+    );
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).send('Too many requests');
+      return;
+    }
+
+    try {
+      const queryLang = typeof req.query.lang === 'string' ? req.query.lang : null;
+      const acceptLanguage =
+        typeof req.headers['accept-language'] === 'string' ? req.headers['accept-language'] : null;
+      const locale = resolveShareLocale({ queryLang, acceptLanguage });
+      const pngBuffer = await renderCategoryPreviewPng(rawCat, locale);
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+      res.setHeader('Vary', 'Accept-Language');
+      res.send(pngBuffer);
+    } catch {
+      res.status(500).send('Unable to generate preview card');
     }
   });
 
@@ -6497,6 +6698,43 @@ export async function createApiApp(): Promise<Express> {
     }
   });
 
+  app.get('/api/public/share/:token/metadata', async (req, res) => {
+    const limit = await checkRateLimitShared(
+      `social-share-meta:${getClientIp(req)}`,
+      90,
+      15 * 60 * 1000,
+      { failClosed: true }
+    );
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Too many requests. Please wait a moment.' });
+      return;
+    }
+
+    try {
+      const rawToken = (req.params.token || '').trim();
+      const baseOrigin = resolveBaseOriginFromRequest(req);
+      const queryLang = typeof req.query.lang === 'string' ? req.query.lang : null;
+      const acceptLanguage =
+        typeof req.headers['accept-language'] === 'string' ? req.headers['accept-language'] : null;
+      const metadata = await socialSharing.getShareCrawlerMetadata(rawToken, baseOrigin, {
+        queryLang,
+        acceptLanguage,
+      });
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      res.setHeader('Vary', 'Accept-Language');
+      res.setHeader(
+        'Cache-Control',
+        metadata.isProtectedOrUnavailable
+          ? 'private, no-store, max-age=0'
+          : 'public, max-age=60, stale-while-revalidate=300'
+      );
+      res.json({ metadata });
+    } catch {
+      res.status(500).json({ error: 'Unable to load preview metadata.' });
+    }
+  });
+
   app.get('/api/public/share/:token/og-image', async (req, res) => {
     const limit = await checkRateLimitShared(
       `social-share-og:${getClientIp(req)}`,
@@ -6511,11 +6749,23 @@ export async function createApiApp(): Promise<Express> {
     }
 
     try {
-      const pngBuffer = await socialSharing.renderShareOgImage((req.params.token || '').trim());
+      const queryLang = typeof req.query.lang === 'string' ? req.query.lang : null;
+      const acceptLanguage =
+        typeof req.headers['accept-language'] === 'string' ? req.headers['accept-language'] : null;
+      const { buffer, isPublic } = await socialSharing.renderShareOgImageWithMeta(
+        (req.params.token || '').trim(),
+        { queryLang, acceptLanguage }
+      );
       res.setHeader('Content-Type', 'image/png');
       res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
-      res.setHeader('Cache-Control', 'no-cache, max-age=0, must-revalidate');
-      res.send(pngBuffer);
+      res.setHeader('Vary', 'Accept-Language');
+      res.setHeader(
+        'Cache-Control',
+        isPublic
+          ? 'public, max-age=300, stale-while-revalidate=600'
+          : 'private, no-store, max-age=0'
+      );
+      res.send(buffer);
     } catch {
       res.status(500).send('Unable to generate preview card');
     }

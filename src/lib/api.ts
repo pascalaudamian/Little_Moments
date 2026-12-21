@@ -18,6 +18,8 @@ import type {
   CalendarThemeConfig,
   ContributionSettings,
   DailyMemoryStatus,
+  FamilyRecapResponse,
+  ReminderDeliveryResult,
   DashboardStats,
   DayStatus,
   EntitlementSnapshot,
@@ -76,6 +78,7 @@ import type {
   WorkspaceOverviewResponse,
   SocialShareVisibility,
   SocialShareManagementDto,
+  SocialSharePreviewMetadata,
   PublicSocialShareResponse,
 } from '../types/calendar';
 
@@ -1998,6 +2001,43 @@ export async function completeDailyMemory(payload: {
   return res;
 }
 
+export function fetchFamilyRecap(
+  localDate = getLocalIsoDate(),
+  days: 7 | 30 = 7
+): Promise<{ recap: FamilyRecapResponse }> {
+  return apiFetch(
+    `/api/family-recap?localDate=${encodeURIComponent(localDate)}&days=${encodeURIComponent(String(days))}`
+  );
+}
+
+export function sendFamilyRecapEmail(
+  localDate = getLocalIsoDate(),
+  days: 7 | 30 = 7
+): Promise<{ recap: FamilyRecapResponse; delivery: ReminderDeliveryResult }> {
+  return apiFetch('/api/family-recap/send-email', {
+    method: 'POST',
+    body: JSON.stringify({ localDate, days }),
+  });
+}
+
+export function checkDailyMemoryReminder(
+  localDate = getLocalIsoDate()
+): Promise<{ delivery: ReminderDeliveryResult }> {
+  return apiFetch('/api/daily-memory/reminders/check', {
+    method: 'POST',
+    body: JSON.stringify({ localDate }),
+  });
+}
+
+export function sendTestDailyReminder(
+  localDate = getLocalIsoDate()
+): Promise<{ delivery: ReminderDeliveryResult }> {
+  return apiFetch('/api/daily-memory/reminders/send-test', {
+    method: 'POST',
+    body: JSON.stringify({ localDate }),
+  });
+}
+
 // -----------------------------------------------------------------------------
 // AI Studio, PDF Memory Book Export, QR Code, Entitlements & Referrals
 // -----------------------------------------------------------------------------
@@ -2428,6 +2468,7 @@ export function createResourceShare(input: {
   password?: string | null;
   expires_at?: string | null;
   custom_message?: string;
+  preferred_locale?: 'en' | 'ro' | 'es' | 'fr' | null;
   show_creator_name?: boolean;
   show_cover_photo?: boolean;
   include_comments?: boolean;
@@ -2448,6 +2489,7 @@ export function updateResourceShare(
     clear_password?: boolean;
     expires_at?: string | null;
     custom_message?: string;
+    preferred_locale?: 'en' | 'ro' | 'es' | 'fr' | null;
     show_creator_name?: boolean;
     show_cover_photo?: boolean;
     include_comments?: boolean;
@@ -2458,6 +2500,25 @@ export function updateResourceShare(
   return apiFetch(`/api/shares/${encodeURIComponent(shareId)}`, {
     method: 'PATCH',
     body: JSON.stringify(updates),
+  });
+}
+
+export function fetchShareCrawlerPreview(
+  shareId: string,
+  lang?: 'en' | 'ro' | 'es' | 'fr' | null
+): Promise<{ share: SocialShareManagementDto; preview: SocialSharePreviewMetadata }> {
+  const suffix = lang ? `?lang=${encodeURIComponent(lang)}` : '';
+  return apiFetch(`/api/shares/${encodeURIComponent(shareId)}/preview${suffix}`);
+}
+
+export function refreshShareCrawlerPreview(
+  shareId: string,
+  lang?: 'en' | 'ro' | 'es' | 'fr' | null
+): Promise<{ share: SocialShareManagementDto; preview: SocialSharePreviewMetadata }> {
+  const suffix = lang ? `?lang=${encodeURIComponent(lang)}` : '';
+  return apiFetch(`/api/shares/${encodeURIComponent(shareId)}/refresh-preview${suffix}`, {
+    method: 'POST',
+    body: JSON.stringify({}),
   });
 }
 

@@ -47,6 +47,7 @@ import { formatLocalizedDate, getMobileCopy } from '../../lib/mobileI18n';
 import { formatStorageBytes, getStorageStatusPresentation } from '../../lib/storageFormat';
 import { PWAInstallButton } from '../PWAInstallButton';
 import { OneMemoryADayCard } from './OneMemoryADayCard';
+import { FamilyRecapCard } from './FamilyRecapCard';
 import { DiscoverLifeExperiencesSection } from './DiscoverLifeExperiencesSection';
 
 type ExperienceCategoryKey =
@@ -621,6 +622,15 @@ export function WorkspaceOverview({
           if (onQuickCapture) onQuickCapture(mode, true);
           else onCreateNewMemory();
         }}
+      />
+
+      {/* 3b. Family Recap Card (7-day / 30-day unlocked highlights & stats) */}
+      <FamilyRecapCard
+        dailyMemoryStatus={dailyMemoryStatus}
+        onOpenCalendarViewer={onOpenCalendarViewer}
+        onOpenMemoryWallViewer={onOpenMemoryWallViewer}
+        onOpenExperience={onOpenExperience}
+        onOpenReminderSettings={() => onNavigateTab('notifications')}
       />
 
       {/* 4. My Experiences — Real User Creations & Shared Keepsakes Grouped Across All 6 Categories */}

@@ -96,6 +96,23 @@ export const SHARE_TRANSLATIONS: Record<SupportedLanguage, Record<string, string
     'share.previewHint':
       'This mirrors exactly what a guest sees when opening your link—respecting your cover, creator name, comments, and capsule lock toggles.',
     'share.previewLockedCapsule': 'Time Capsule Sealed — preview hides letters until reveal date.',
+    'share.previewLocaleLabel': 'Social Link Preview Language',
+    'share.previewLocaleAuto': 'Auto (match viewer browser)',
+    'share.previewLocaleHint':
+      'Controls the language of STORYNORA template titles, badges, and fallback descriptions in social link previews. Your custom text is never auto-translated.',
+    'share.socialPreviewHeading': 'Social Link Preview (Facebook · WhatsApp · Messenger)',
+    'share.socialPreviewHint':
+      'Rendered directly by the server so link crawlers see the exact image, title, and description below without running JavaScript.',
+    'share.socialPreviewRefresh': 'Refresh Preview',
+    'share.socialPreviewRefreshing': 'Refreshing…',
+    'share.socialPreviewRefreshed': 'Social link preview refreshed with a new version key.',
+    'share.socialPreviewLoading': 'Loading server-rendered preview…',
+    'share.socialPreviewMetaDebugger': 'Open Meta Sharing Debugger',
+    'share.socialPreviewMetaNote':
+      'If Facebook or WhatsApp cached an older preview, paste this share URL in Meta Sharing Debugger and click Scrape Again.',
+    'share.socialPreviewProtectedNote':
+      'Privacy protection active: this link is password-protected, invite-only, or inactive, so crawlers receive only generic STORYNORA artwork with no private details.',
+    'share.socialPreviewDims': '1200 × 630 PNG',
     'share.manageEmpty': 'No share links have been created for this keepsake yet.',
     'share.manageLoading': 'Loading share links…',
     'share.statusActive': 'Active',
@@ -254,6 +271,23 @@ export const SHARE_TRANSLATIONS: Record<SupportedLanguage, Record<string, string
     'share.previewHint':
       'Arată exact ce vede un invitat când deschide linkul tău—respectând setările de copertă, nume, comentarii și capsulă.',
     'share.previewLockedCapsule': 'Capsulă Sigilată — scrisorile rămân ascunse până la data deschiderii.',
+    'share.previewLocaleLabel': 'Limba Previzualizării Linkului Social',
+    'share.previewLocaleAuto': 'Automat (limba browserului)',
+    'share.previewLocaleHint':
+      'Controlează limba titlurilor, etichetelor și descrierilor șablon STORYNORA din previzualizarea socială. Textul tău personal nu este tradus automat.',
+    'share.socialPreviewHeading': 'Previzualizare Link Social (Facebook · WhatsApp · Messenger)',
+    'share.socialPreviewHint':
+      'Generată direct de server pentru ca platformele sociale să afișeze imaginea, titlul și descrierea de mai jos fără JavaScript.',
+    'share.socialPreviewRefresh': 'Reîmprospătează',
+    'share.socialPreviewRefreshing': 'Se actualizează…',
+    'share.socialPreviewRefreshed': 'Previzualizarea socială a fost actualizată cu o versiune nouă.',
+    'share.socialPreviewLoading': 'Se încarcă previzualizarea de pe server…',
+    'share.socialPreviewMetaDebugger': 'Deschide Meta Sharing Debugger',
+    'share.socialPreviewMetaNote':
+      'Dacă Facebook sau WhatsApp au păstrat o previzualizare veche, introdu linkul în Meta Sharing Debugger și apasă Scrape Again.',
+    'share.socialPreviewProtectedNote':
+      'Protecție activă: acest link este protejat cu parolă, doar pe bază de invitație sau inactiv, așa că rețelele primesc doar cardul generic STORYNORA fără detalii private.',
+    'share.socialPreviewDims': '1200 × 630 PNG',
     'share.manageEmpty': 'Nu există încă linkuri de distribuire create pentru această amintire.',
     'share.manageLoading': 'Se încarcă linkurile…',
     'share.statusActive': 'Activ',
@@ -410,6 +444,23 @@ export const SHARE_TRANSLATIONS: Record<SupportedLanguage, Record<string, string
     'share.previewHint':
       'Refleja exactamente lo que verá tu invitado al abrir el enlace, respetando portada, autor, comentarios y cápsula.',
     'share.previewLockedCapsule': 'Cápsula Sellada — las cartas permanecen ocultas hasta la fecha de apertura.',
+    'share.previewLocaleLabel': 'Idioma de la Vista Previa Social',
+    'share.previewLocaleAuto': 'Automático (según navegador)',
+    'share.previewLocaleHint':
+      'Define el idioma de los títulos, etiquetas y descripciones de plantilla STORYNORA en vistas previas. Tu texto personalizado no se traduce automáticamente.',
+    'share.socialPreviewHeading': 'Vista Previa de Enlace (Facebook · WhatsApp · Messenger)',
+    'share.socialPreviewHint':
+      'Generada directamente por el servidor para que las plataformas sociales vean la imagen, título y descripción exactos sin ejecutar JavaScript.',
+    'share.socialPreviewRefresh': 'Actualizar Vista',
+    'share.socialPreviewRefreshing': 'Actualizando…',
+    'share.socialPreviewRefreshed': 'Vista previa actualizada con una nueva versión.',
+    'share.socialPreviewLoading': 'Cargando vista previa del servidor…',
+    'share.socialPreviewMetaDebugger': 'Abrir Meta Sharing Debugger',
+    'share.socialPreviewMetaNote':
+      'Si Facebook o WhatsApp guardaron una vista anterior, pega este enlace en Meta Sharing Debugger y pulsa Scrape Again.',
+    'share.socialPreviewProtectedNote':
+      'Privacidad activa: este enlace está protegido con clave, es solo por invitación o está inactivo, por lo que solo se muestra arte genérico de STORYNORA.',
+    'share.socialPreviewDims': '1200 × 630 PNG',
     'share.manageEmpty': 'Todavía no hay enlaces creados para este recuerdo.',
     'share.manageLoading': 'Cargando enlaces…',
     'share.statusActive': 'Activo',
@@ -566,6 +617,23 @@ export const SHARE_TRANSLATIONS: Record<SupportedLanguage, Record<string, string
     'share.previewHint':
       'Affiche exactement ce qu’un invité verra en ouvrant votre lien selon vos options.',
     'share.previewLockedCapsule': 'Capsule Scellée — les lettres restent masquées jusqu’à la date prévue.',
+    'share.previewLocaleLabel': 'Langue de l’Aperçu de Lien Social',
+    'share.previewLocaleAuto': 'Automatique (selon le navigateur)',
+    'share.previewLocaleHint':
+      'Définit la langue des titres, badges et descriptions de modèle STORYNORA dans les aperçus sociaux. Votre texte personnel n’est jamais traduit automatiquement.',
+    'share.socialPreviewHeading': 'Aperçu de Lien Social (Facebook · WhatsApp · Messenger)',
+    'share.socialPreviewHint':
+      'Généré directement par le serveur afin que les plateformes affichent l’image, le titre et la description ci-dessous sans JavaScript.',
+    'share.socialPreviewRefresh': 'Actualiser l’Aperçu',
+    'share.socialPreviewRefreshing': 'Actualisation…',
+    'share.socialPreviewRefreshed': 'Aperçu social actualisé avec une nouvelle version.',
+    'share.socialPreviewLoading': 'Chargement de l’aperçu serveur…',
+    'share.socialPreviewMetaDebugger': 'Ouvrir Meta Sharing Debugger',
+    'share.socialPreviewMetaNote':
+      'Si Facebook ou WhatsApp affichent un ancien aperçu, collez ce lien dans Meta Sharing Debugger et cliquez sur Scrape Again.',
+    'share.socialPreviewProtectedNote':
+      'Confidentialité active : ce lien est protégé par mot de passe, réservé aux invités ou inactif ; seul le visuel générique STORYNORA est transmis.',
+    'share.socialPreviewDims': '1200 × 630 PNG',
     'share.manageEmpty': 'Aucun lien de partage créé pour ce souvenir pour le moment.',
     'share.manageLoading': 'Chargement des liens…',
     'share.statusActive': 'Actif',

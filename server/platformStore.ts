@@ -4377,6 +4377,12 @@ export class PlatformStore {
       milestones: true,
       capsules: true,
       email_digest: true,
+      daily_reminder_enabled: true,
+      daily_reminder_email: false,
+      daily_reminder_hour: 19,
+      reminder_timezone: 'UTC',
+      weekly_recap_enabled: true,
+      weekly_recap_email: false,
     };
     const sb = getSupabaseAdminClient();
     if (sb && userId !== 'env-admin') {
@@ -4403,7 +4409,21 @@ export class PlatformStore {
     const merged = { ...(await this.getNotificationPreferences(userId)), ...patch, user_id: userId };
     const sb = getSupabaseAdminClient();
     if (sb && userId !== 'env-admin') {
-      await sb.from('notification_preferences').upsert(merged, { onConflict: 'user_id' });
+      const { error } = await sb.from('notification_preferences').upsert(merged, { onConflict: 'user_id' });
+      if (error && String(error.message || '').toLowerCase().includes('column')) {
+        // Fallback when migration 029 has not yet been applied to an external database
+        const legacyPayload = {
+          user_id: merged.user_id,
+          invites: merged.invites,
+          comments: merged.comments,
+          contributions: merged.contributions,
+          unlocks: merged.unlocks,
+          milestones: merged.milestones,
+          capsules: merged.capsules,
+          email_digest: merged.email_digest,
+        };
+        await sb.from('notification_preferences').upsert(legacyPayload, { onConflict: 'user_id' });
+      }
       return merged;
     }
     const db = readLocalDb();
@@ -4804,21 +4824,78 @@ export class PlatformStore {
   // ---------------------------------------------------------------------------
   // One Memory a Day (per-user atomic daily check-in & streak state)
   // ---------------------------------------------------------------------------
-  private computeStreak(completedDates: string[], localDate: string): number {
-    const set = new Set(completedDates);
-    let streak = 0;
-    const parts = localDate.split('-').map(Number);
-    let cursorMs = Date.UTC(parts[0], parts[1] - 1, parts[2]);
-    if (!set.has(localDate)) {
-      cursorMs -= 86_400_000;
+  private computeStreakMetrics(
+    rows: Array<{ localDate: string; status: string }>,
+    localDate: string
+  ) {
+    const milestones = [3, 7, 14, 30, 60, 100, 365];
+    const addDays = (iso: string, delta: number): string => {
+      const p = iso.split('-').map(Number);
+      return new Date(Date.UTC(p[0], p[1] - 1, p[2]) + delta * 86_400_000).toISOString().slice(0, 10);
+    };
+
+    const byDate = new Map<string, string>();
+    const completedSet = new Set<string>();
+    for (const r of rows) {
+      const d = String(r.localDate || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+      byDate.set(d, r.status);
+      if (r.status === 'completed') completedSet.add(d);
     }
-    for (let i = 0; i < 365; i++) {
-      const iso = new Date(cursorMs).toISOString().slice(0, 10);
-      if (!set.has(iso)) break;
-      streak += 1;
-      cursorMs -= 86_400_000;
+
+    let streakCount = 0;
+    let cursor = completedSet.has(localDate) ? localDate : addDays(localDate, -1);
+    for (let i = 0; i < 366; i++) {
+      if (!completedSet.has(cursor)) break;
+      streakCount += 1;
+      cursor = addDays(cursor, -1);
     }
-    return streak;
+
+    const sortedCompleted = Array.from(completedSet).sort();
+    let bestStreakCount = 0;
+    let run = 0;
+    let prev = '';
+    for (const d of sortedCompleted) {
+      if (prev && addDays(prev, 1) === d) {
+        run += 1;
+      } else {
+        run = 1;
+      }
+      if (run > bestStreakCount) bestStreakCount = run;
+      prev = d;
+    }
+
+    const nextMilestoneDays = milestones.find((m) => m > streakCount) ?? milestones[milestones.length - 1];
+    const daysUntilMilestone = Math.max(0, nextMilestoneDays - streakCount);
+
+    const last7Days: Array<{
+      date: string;
+      status: 'completed' | 'dismissed' | 'missed' | 'pending';
+      isToday: boolean;
+    }> = [];
+    for (let offset = -6; offset <= 0; offset++) {
+      const date = addDays(localDate, offset);
+      const isToday = offset === 0;
+      const raw = byDate.get(date);
+      const status =
+        raw === 'completed'
+          ? 'completed'
+          : raw === 'dismissed'
+          ? 'dismissed'
+          : isToday
+          ? 'pending'
+          : 'missed';
+      last7Days.push({ date, status, isToday });
+    }
+
+    return {
+      streakCount,
+      bestStreakCount,
+      totalCompletedDays: completedSet.size,
+      nextMilestoneDays,
+      daysUntilMilestone,
+      last7Days,
+    };
   }
 
   async getDailyMemoryStatus(userId: string, localDateInput?: string): Promise<DailyMemoryStatus> {
@@ -4844,13 +4921,14 @@ export class PlatformStore {
           completed_at?: string | null;
         }>;
         const todayRow = rows.find((r) => String(r.local_date).slice(0, 10) === cleanDate);
-        const completedDates = rows
-          .filter((r) => r.status === 'completed')
-          .map((r) => String(r.local_date).slice(0, 10));
+        const metrics = this.computeStreakMetrics(
+          rows.map((r) => ({ localDate: String(r.local_date).slice(0, 10), status: r.status })),
+          cleanDate
+        );
         return {
           localDate: cleanDate,
           status: todayRow?.status || 'pending',
-          streakCount: this.computeStreak(completedDates, cleanDate),
+          ...metrics,
           completedAt: todayRow?.completed_at || null,
           resourceType: todayRow?.resource_type || null,
           resourceId: todayRow?.resource_id || null,
@@ -4865,16 +4943,20 @@ export class PlatformStore {
       (r) => String(r.user_id || '') === userId
     );
     const todayRow = rows.find((r) => String(r.local_date || '').slice(0, 10) === cleanDate);
-    const completedDates = rows
-      .filter((r) => r.status === 'completed')
-      .map((r) => String(r.local_date || '').slice(0, 10));
+    const metrics = this.computeStreakMetrics(
+      rows.map((r) => ({
+        localDate: String(r.local_date || '').slice(0, 10),
+        status: String(r.status || ''),
+      })),
+      cleanDate
+    );
     return {
       localDate: cleanDate,
       status:
         todayRow?.status === 'completed' || todayRow?.status === 'dismissed'
           ? todayRow.status
           : 'pending',
-      streakCount: this.computeStreak(completedDates, cleanDate),
+      ...metrics,
       completedAt: (todayRow?.completed_at as string | null) || null,
       resourceType: (todayRow?.resource_type as ResourceType | null) || null,
       resourceId: (todayRow?.resource_id as string | null) || null,

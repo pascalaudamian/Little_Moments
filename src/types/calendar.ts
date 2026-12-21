@@ -841,10 +841,21 @@ export interface WorkspaceMemoryHighlightItem {
   experience_type?: ExperienceType;
 }
 
+export interface DailyMemoryRhythmDay {
+  date: string;
+  status: 'completed' | 'dismissed' | 'missed' | 'pending';
+  isToday: boolean;
+}
+
 export interface DailyMemoryStatus {
   localDate: string;
   status: 'pending' | 'completed' | 'dismissed';
   streakCount: number;
+  bestStreakCount?: number;
+  totalCompletedDays?: number;
+  nextMilestoneDays?: number;
+  daysUntilMilestone?: number;
+  last7Days?: DailyMemoryRhythmDay[];
   completedAt: string | null;
   resourceType?: ResourceType | null;
   resourceId?: string | null;
@@ -1186,7 +1197,10 @@ export interface NotificationRecord {
     | 'approval_request'
     | 'calendar_unlock'
     | 'milestone'
-    | 'capsule_open';
+    | 'capsule_open'
+    | 'daily_reminder'
+    | 'streak_milestone'
+    | 'family_recap';
   title: string;
   body: string;
   resource_type?: ResourceType | null;
@@ -1204,6 +1218,46 @@ export interface NotificationPreferences {
   milestones: boolean;
   capsules: boolean;
   email_digest: boolean;
+  daily_reminder_enabled?: boolean;
+  daily_reminder_email?: boolean;
+  daily_reminder_hour?: number;
+  reminder_timezone?: string;
+  weekly_recap_enabled?: boolean;
+  weekly_recap_email?: boolean;
+}
+
+export interface FamilyRecapHighlight {
+  id: string;
+  title: string;
+  subtitle: string;
+  resourceType: ResourceType;
+  resourceId: string;
+  dateLabel: string;
+  thumbnailUrl: string | null;
+  kind: 'photo' | 'story' | 'milestone';
+}
+
+export interface FamilyRecapResponse {
+  rangeDays: number;
+  startDate: string;
+  endDate: string;
+  memoriesAdded: number;
+  photosAdded: number;
+  commentsAndReactions: number;
+  activeDaysCount: number;
+  currentStreak: number;
+  bestStreak: number;
+  totalCompletedDays: number;
+  pendingPromptToday: boolean;
+  highlights: FamilyRecapHighlight[];
+}
+
+export interface ReminderDeliveryResult {
+  inAppCreated: boolean;
+  emailSent: boolean;
+  emailConfigured: boolean;
+  channel: 'in_app_and_email' | 'in_app_only' | 'skipped';
+  message: string;
 }
 
 export interface EntitlementSnapshot {
@@ -1569,6 +1623,7 @@ export interface SocialShareManagementDto {
   expires_at: string | null;
   revoked_at: string | null;
   custom_message: string;
+  preferred_locale?: 'en' | 'ro' | 'es' | 'fr' | null;
   show_creator_name: boolean;
   show_cover_photo: boolean;
   include_comments: boolean;
@@ -1581,6 +1636,35 @@ export interface SocialShareManagementDto {
   token_prefix: string;
   share_path: string | null;
   status: SocialShareStatus;
+}
+
+export interface SocialSharePreviewMetadata {
+  title: string;
+  description: string;
+  ogImageUrl: string;
+  ogImageSecureUrl: string | null;
+  ogImageWidth: number;
+  ogImageHeight: number;
+  ogImageAlt: string;
+  canonicalUrl: string;
+  ogType: 'website';
+  ogSiteName: 'STORYNORA';
+  ogLocale: string;
+  ogLocaleAlternates: string[];
+  twitterCard: 'summary_large_image';
+  locale: 'en' | 'ro' | 'es' | 'fr';
+  category:
+    | 'generic'
+    | 'advent_calendar'
+    | 'memory_wall'
+    | 'baby_first_year'
+    | 'time_capsule'
+    | 'wedding'
+    | 'birthday';
+  isProtectedOrUnavailable: boolean;
+  includeCanonical: boolean;
+  cacheVersion: string;
+  metaDebuggerUrl: string;
 }
 
 export interface PublicShareItemDto {

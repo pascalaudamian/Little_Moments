@@ -6,8 +6,7 @@ import { createServer as createViteServer } from 'vite';
 import { createApiApp } from './server/app.ts';
 import { createCompressionMiddleware } from './server/compression.ts';
 import { closeRailwayPgPool } from './server/pgBackend.ts';
-import { injectRobotsMetaIntoHtml, resolveRobotsPolicy } from './server/seoPolicy.ts';
-import { renderShareRouteHtml } from './server/shareMeta.ts';
+import { renderPublicRouteMetadataHtml, renderShareRouteHtml } from './server/shareMeta.ts';
 
 function resolveCliArg(flag: string): string | undefined {
   const idx = process.argv.indexOf(flag);
@@ -135,13 +134,19 @@ async function startServer(): Promise<void> {
         },
         appType: 'spa',
       });
+      const devTransform = (url: string, html: string) => vite.transformIndexHtml(url, html);
       rootApp.get('/share/:token', async (req, res, next) => {
         try {
-          const templatePath = path.resolve(process.cwd(), 'index.html');
-          const rawTemplate = fs.readFileSync(templatePath, 'utf8');
-          await renderShareRouteHtml(req, res, rawTemplate, (url, html) =>
-            vite.transformIndexHtml(url, html)
-          );
+          const rawTemplate = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+          await renderShareRouteHtml(req, res, rawTemplate, devTransform);
+        } catch (err) {
+          next(err);
+        }
+      });
+      rootApp.get(['/', '/demos', '/demo/:slug', '/wedding-share/:token'], async (req, res, next) => {
+        try {
+          const rawTemplate = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+          await renderPublicRouteMetadataHtml(req, res, rawTemplate, devTransform);
         } catch (err) {
           next(err);
         }
@@ -166,6 +171,18 @@ async function startServer(): Promise<void> {
             return;
           }
           await renderShareRouteHtml(req, res, html);
+        } catch (err) {
+          next(err);
+        }
+      });
+      rootApp.get(['/', '/demos', '/demo/:slug', '/wedding-share/:token'], async (req, res, next) => {
+        try {
+          const html = loadProdIndexHtml();
+          if (!html) {
+            res.status(500).send('Application bundle missing. Run npm run build first.');
+            return;
+          }
+          await renderPublicRouteMetadataHtml(req, res, html);
         } catch (err) {
           next(err);
         }
@@ -198,17 +215,18 @@ async function startServer(): Promise<void> {
           },
         })
       );
-      rootApp.get('*', (req, res) => {
-        const html = loadProdIndexHtml();
-        if (!html) {
-          res.status(500).send('Application bundle missing. Run npm run build first.');
-          return;
+      rootApp.get('*', async (req, res, next) => {
+        try {
+          const html = loadProdIndexHtml();
+          if (!html) {
+            res.status(500).send('Application bundle missing. Run npm run build first.');
+            return;
+          }
+          res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+          await renderPublicRouteMetadataHtml(req, res, html);
+        } catch (err) {
+          next(err);
         }
-        const rawHost = (req.headers['x-forwarded-host'] || req.headers.host || '') as string;
-        const robotsPolicy = resolveRobotsPolicy(req.path, rawHost);
-        res.setHeader('Cache-Control', 'private, no-store, max-age=0');
-        res.setHeader('X-Robots-Tag', robotsPolicy);
-        res.type('html').send(injectRobotsMetaIntoHtml(html, robotsPolicy));
       });
     }
 
